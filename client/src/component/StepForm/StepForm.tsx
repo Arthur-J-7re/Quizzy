@@ -20,6 +20,7 @@ interface Step {
   fourInARowStep?: boolean;
   coupParCoupStep?: boolean;
   faceAFaceStep?: boolean;
+  ninePointsStep?: boolean;
   minQuestionsRequired?: number;
   gridWidth?: number;
   gridHeight?: number;
@@ -92,7 +93,9 @@ export function StepForm({
   // l'option, sans quoi personne ne serait là pour juger. Une étape peut
   // aussi exiger un pool de questions minimum (ex. "Les 9 points gagnants" du
   // blueprint QPUC) : purement un filtre ici, rien à valider côté moteur.
-  const requiredQuizzMode = step.coupParCoupStep
+  const requiredQuizzMode = step.ninePointsStep
+    ? "NINE_POINTS"
+    : step.coupParCoupStep
     ? "COUP_PAR_COUP"
     : step.faceAFaceStep
     ? "FACE_A_FACE_LIST"
@@ -265,6 +268,18 @@ export function StepForm({
               setStep={setStep}
               number={number}
               onQuizzCreated={onQuizzCreated}
+            />
+          ) : step.ninePointsStep ? (
+            <ListFamilyStepEditor
+              step={step}
+              quizzList={quizz}
+              setStep={setStep}
+              number={number}
+              onQuizzCreated={onQuizzCreated}
+              targetQuizzMode="NINE_POINTS"
+              questionMode={["FREE", "DCC"]}
+              label="9 points gagnants"
+              hint="Au moins 30 questions à réponse libre. Sélectionnez-les dans l'ordre facile → moyenne → difficile : elles valent 1, 2 puis 3 points en boucle."
             />
           ) : step.coupParCoupStep ? (
             <ListFamilyStepEditor

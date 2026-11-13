@@ -43,6 +43,12 @@ export interface Step {
    */
   faceAFaceStep?: boolean;
   /**
+   * Étape LIST "Les 9 points gagnants" (blueprint QPUC) : l'éditeur d'étape
+   * ne propose que des quizz `NINE_POINTS` (≥ 30 questions à réponse libre),
+   * joués par le moteur buzzer NinePointsGame côté serveur.
+   */
+  ninePointsStep?: boolean;
+  /**
    * Nombre minimum de questions que doit avoir un quizz LIST pour être
    * sélectionnable sur cette étape (ex. "Les 9 points gagnants" du blueprint
    * QPUC : assez de questions pour tenir sur 4 joueurs à plusieurs niveaux de
@@ -201,6 +207,7 @@ export const EMISSION_BLUEPRINTS: EmissionBlueprint[] = [
         last: false,
         played: false,
         minQuestionsRequired: 30,
+        ninePointsStep: true,
       },
       {
         name: "Le 4 à la suite",

@@ -27,6 +27,7 @@ export function ListFamilyStepEditor({
     extraFilter,
     extraFilterHint,
     label,
+    hint,
 }: {
     step: { quizz: any };
     quizzList: any[];
@@ -35,13 +36,15 @@ export function ListFamilyStepEditor({
     onQuizzCreated?: (quizz: any) => void;
     /** Mode du quizz à créer/choisir (ex. "COUP_PAR_COUP"). */
     targetQuizzMode: string;
-    /** Mode des questions sélectionnables pour ce quizz (ex. "INTRUS"). */
-    questionMode: string;
+    /** Mode(s) des questions sélectionnables pour ce quizz (ex. "INTRUS", ou ["FREE", "DCC"]). */
+    questionMode: string | string[];
     /** Filtre client-side supplémentaire (ex. Intrus : exactement 7 entrées). */
     extraFilter?: (question: any) => boolean;
     /** Message affiché quand `extraFilter` exclut tout le vivier. */
     extraFilterHint?: string;
     label: string;
+    /** Consigne affichée au-dessus du choix des questions (ex. ordre facile → difficile). */
+    hint?: string;
 }) {
     const auth = useContext(AuthContext);
     const existingQuizz = useMemo(
@@ -58,11 +61,13 @@ export function ListFamilyStepEditor({
     // Verrouille le picker sur le mode de question attendu : pas de sélecteur
     // de type ici (cf. docstring), donc rien d'autre ne peut le faire dériver.
     useEffect(() => {
-        picker.setFilter((prev) => ({ ...prev, type: questionMode }));
+        // Plusieurs modes acceptés : pas de filtre serveur, tri côté client.
+        picker.setFilter((prev) => ({ ...prev, type: Array.isArray(questionMode) ? "all" : questionMode }));
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [questionMode]);
+    }, [String(questionMode)]);
 
-    const eligible = picker.results.filter((q) => q.mode === questionMode && (!extraFilter || extraFilter(q)));
+    const acceptedModes = Array.isArray(questionMode) ? questionMode : [questionMode];
+    const eligible = picker.results.filter((q) => acceptedModes.includes(q.mode) && (!extraFilter || extraFilter(q)));
 
     const toggle = (question_id: number) => {
         setSelectedIds((prev) =>
@@ -119,6 +124,7 @@ export function ListFamilyStepEditor({
                     onChange={(e) => picker.setFilter((prev) => ({ ...prev, search: e.target.value }))}
                     fullWidth
                 />
+                {hint && <p className="filler">{hint}</p>}
                 <p className="filler">{selectedIds.length} question(s) sélectionnée(s).</p>
                 <div className="tagSpanDispencer">
                     {eligible.map((q) => (

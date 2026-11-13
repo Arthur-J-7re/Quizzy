@@ -1,0 +1,213 @@
+import { useEffect, useRef, useState } from "react";
+import { Socket } from "socket.io-client";
+import {
+    NINE_POINTS_ACTIONS,
+    NINE_POINTS_EVENTS,
+    NINE_POINTS_TARGET,
+    type NinePointsHostVerdict,
+    type NinePointsQuestionPayload,
+    type NinePointsRanking,
+    type NinePointsRevealPayload,
+    type NinePointsState,
+} from "shared-types";
+import FinalRanking from "../FinalRanking/FinalRanking";
+import GameQuestionAnswer from "../GameQuestionAnswer/GameQuestionAnswer";
+import { formatGivenAnswer } from "../List/formatGivenAnswer";
+import NinePointsHostView from "./NinePointsHostView";
+import { expectedAnswer } from "./expectedAnswer";
+import "./NinePointsBoard.css";
+
+/**
+ * Plateau du round « Les 9 points gagnants » (cf. NinePointsGame côté
+ * serveur) : buzzer, un seul joueur a la main. Aucune vérité de jeu ici,
+ * tout vient du serveur — le bouton BUZZ envoie juste l'intention.
+ */
+export default function NinePointsBoard({
+    socket,
+    username,
+    isPresentator = false,
+    withPresentator = false,
+}: {
+    socket: Socket;
+    username: string;
+    isPresentator?: boolean;
+    withPresentator?: boolean;
+}) {
+    const [state, setState] = useState<NinePointsState | null>(null);
+    const [active, setActive] = useState<NinePointsQuestionPayload | null>(null);
+    const [reveal, setReveal] = useState<NinePointsRevealPayload | null>(null);
+    const [ranking, setRanking] = useState<NinePointsRanking[] | null>(null);
+    const [error, setError] = useState("");
+    const [countdown, setCountdown] = useState<number | null>(null);
+    const countdownTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+    useEffect(() => {
+        const startCountdown = (durationMs: number | undefined) => {
+            if (countdownTimer.current) clearInterval(countdownTimer.current);
+            countdownTimer.current = null;
+            if (durationMs === undefined) {
+                setCountdown(null);
+                return;
+            }
+            const endsAt = Date.now() + durationMs;
+            setCountdown(Math.ceil(durationMs / 1000));
+            countdownTimer.current = setInterval(() => {
+                setCountdown(Math.max(0, Math.ceil((endsAt - Date.now()) / 1000)));
+            }, 250);
+        };
+
+        const onState = (next: NinePointsState) => {
+            setState(next);
+            startCountdown(next.phase === "open" || next.phase === "answering" ? next.remainingMs : undefined);
+        };
+        const onQuestion = (payload: NinePointsQuestionPayload) => {
+            setActive(payload);
+            setReveal(null);
+        };
+        const onReveal = (payload: NinePointsRevealPayload) => setReveal(payload);
+        const onFinished = ({ ranking: r }: { ranking: NinePointsRanking[] }) => {
+            setRanking(r);
+            setActive(null);
+        };
+        const onError = ({ message }: { message: string }) => {
+            setError(message);
+            setTimeout(() => setError(""), 4000);
+        };
+
+        socket.on(NINE_POINTS_EVENTS.state, onState);
+        socket.on(NINE_POINTS_EVENTS.question, onQuestion);
+        socket.on(NINE_POINTS_EVENTS.reveal, onReveal);
+        socket.on(NINE_POINTS_EVENTS.finished, onFinished);
+        socket.on(NINE_POINTS_EVENTS.error, onError);
+        return () => {
+            socket.off(NINE_POINTS_EVENTS.state, onState);
+            socket.off(NINE_POINTS_EVENTS.question, onQuestion);
+            socket.off(NINE_POINTS_EVENTS.reveal, onReveal);
+            socket.off(NINE_POINTS_EVENTS.finished, onFinished);
+            socket.off(NINE_POINTS_EVENTS.error, onError);
+            if (countdownTimer.current) clearInterval(countdownTimer.current);
+        };
+    }, [socket]);
+
+    const me = state?.players.find((p) => p.name === username);
+    const canBuzz = Boolean(
+        state && me && !isPresentator && state.phase === "open" && me.qualifiedRank === null && !state.lockedOut.includes(username)
+    );
+    const buzz = () => {
+        if (canBuzz) socket.emit(NINE_POINTS_ACTIONS.buzz);
+    };
+
+    // Barre d'espace = buzzer (sauf pendant la saisie d'une réponse).
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.code !== "Space" || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+            e.preventDefault();
+            buzz();
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    });
+
+    const judge = (verdict: NinePointsHostVerdict) => socket.emit(NINE_POINTS_ACTIONS.hostJudge, { verdict });
+
+    if (!state) {
+        return <div className="npWaiting">En attente du lancement de la manche…</div>;
+    }
+
+    const hasHand = state.phase === "answering" && state.buzzer === username;
+
+    return (
+        <div className="npContainer">
+            <header className="npHeader">
+                <div className="npPhase">
+                    {state.phase === "finished" ? "Manche terminée" : `Question ${state.index + 1} / ${state.total}`}
+                    {state.phase !== "finished" && <span className="npValue">{state.value} pt{state.value > 1 ? "s" : ""}</span>}
+                    {countdown !== null && countdown > 0 && <span className="npCountdown">{countdown}s</span>}
+                </div>
+            </header>
+
+            {error && <div className="npError">{error}</div>}
+
+            <ul className="npScores">
+                {state.players.map((p) => (
+                    <li
+                        key={p.name}
+                        className={[
+                            "npScore",
+                            p.qualifiedRank !== null ? "qualified" : "",
+                            state.buzzer === p.name ? "hasHand" : "",
+                            state.lockedOut.includes(p.name) ? "lockedOut" : "",
+                        ].join(" ")}
+                    >
+                        <span className="npName">{p.name}{p.name === username ? " (vous)" : ""}</span>
+                        <span className="npGauge" aria-label={`${p.score} points sur ${NINE_POINTS_TARGET}`}>
+                            <span style={{ width: `${Math.min(100, (p.score / NINE_POINTS_TARGET) * 100)}%` }} />
+                        </span>
+                        <span className="npPoints">{p.score} / {NINE_POINTS_TARGET}</span>
+                        {p.qualifiedRank !== null && <span className="npBadge">Qualifié n°{p.qualifiedRank}</span>}
+                    </li>
+                ))}
+            </ul>
+
+            {isPresentator ? (
+                state.phase !== "finished" && (
+                    <NinePointsHostView
+                        question={active?.question}
+                        buzzer={state.buzzer}
+                        canJudge={state.phase === "answering"}
+                        onJudge={judge}
+                    />
+                )
+            ) : (
+                state.phase !== "finished" && (
+                    <div className="npPlayZone">
+                        {active?.question && <h2 className="npQuestion">{active.question.title}</h2>}
+                        {hasHand && !withPresentator && active?.question ? (
+                            <GameQuestionAnswer
+                                question={active.question}
+                                socket={socket}
+                                room_id=""
+                                username={username}
+                                canAnswer={true}
+                                answerEvent={NINE_POINTS_ACTIONS.answer}
+                            />
+                        ) : hasHand ? (
+                            <p className="npInfo">À vous ! Répondez à voix haute.</p>
+                        ) : state.phase === "answering" ? (
+                            <p className="npInfo">{state.buzzer} a la main…</p>
+                        ) : (
+                            <button type="button" className="npBuzzer" disabled={!canBuzz} onClick={buzz}>
+                                BUZZ
+                            </button>
+                        )}
+                        {me?.qualifiedRank != null && <p className="npInfo">Vous êtes qualifié !</p>}
+                        {state.lockedOut.includes(username) && state.phase === "open" && (
+                            <p className="npInfo">Vous ne pouvez plus buzzer sur cette question.</p>
+                        )}
+                    </div>
+                )
+            )}
+
+            {state.lastWrong && state.phase !== "reveal" && (
+                <p className="npLastWrong">
+                    {state.lastWrong.player} s'est trompé
+                    {active?.question && state.lastWrong.given != null
+                        ? ` : « ${formatGivenAnswer(active.question, state.lastWrong.given)} »`
+                        : ""}
+                </p>
+            )}
+
+            {reveal && state.phase === "reveal" && (
+                <div className="npReveal">
+                    <h3>{reveal.question.title}</h3>
+                    <p>
+                        Réponse : <strong>{expectedAnswer(reveal.question)}</strong>
+                    </p>
+                    <p>{reveal.winner ? `${reveal.winner} marque ${reveal.points} pt${reveal.points > 1 ? "s" : ""}` : "Personne n'a trouvé."}</p>
+                </div>
+            )}
+
+            {ranking && <FinalRanking ranking={ranking} currentUsername={username} />}
+        </div>
+    );
+}
