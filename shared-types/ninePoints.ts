@@ -73,7 +73,7 @@ export const NINE_POINTS_ACTIONS = {
   buzz: "ninePoints:buzz",
   /** Sans présentateur uniquement : réponse tapée du joueur qui a la main. */
   answer: "ninePoints:answer",
-  /** Réservé au présentateur : verdict sur la réponse donnée à voix haute. */
+  /** Réservé au présentateur : `{ verdict, target }`, verdict sur la réponse orale de `target`. */
   hostJudge: "ninePoints:hostJudge",
 } as const;
 

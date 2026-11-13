@@ -296,11 +296,11 @@ const ninePointsBuzz = (room_id : string, username : string) => {
 }
 
 /** Réservé au présentateur (vérifié côté NinePointsGame.hostJudge) : verdict sur la réponse orale. */
-const ninePointsHostJudge = (room_id : string, username : string, verdict : "correct" | "wrong") => {
+const ninePointsHostJudge = (room_id : string, username : string, verdict : "correct" | "wrong", target : string) => {
     const room = rooms.get(room_id);
     if (!room) return;
     room.touch();
-    room.getThread().ninePointsHostJudge(username, verdict);
+    room.getThread().ninePointsHostJudge(username, verdict, target);
 }
 
 /** Réservé au présentateur : lance la question suivante (mode LIST hébergé). */

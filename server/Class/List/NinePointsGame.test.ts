@@ -185,9 +185,9 @@ describe("NinePointsGame", () => {
         game.buzz("A");
         game.answer("A", "ok");
         expect(player("A").score).toBe(0);
-        game.hostJudge("A", "correct");
+        game.hostJudge("A", "correct", "A");
         expect(player("A").score).toBe(0);
-        game.hostJudge("host", "correct");
+        game.hostJudge("host", "correct", "A");
         expect(player("A").score).toBe(1);
     });
 
@@ -216,6 +216,28 @@ describe("NinePointsGame", () => {
         game.sendStateTo("host");
         const toHost = eventsOf("ninePoints:question").find((e) => e.target === "socket-host")!.payload;
         expect(toHost.question.answers).toEqual(["ok"]);
+    });
+
+    it("mode présentateur : un verdict visant un autre joueur que celui qui a la main est ignoré", async () => {
+        game = make({ hosted: true, presentatorName: "host" });
+        await game.start(["A", "B", "C", "D"]);
+        game.buzz("A");
+        vi.advanceTimersByTime(ANSWER_MS + 10); // A compté faux, buzzers rouverts
+        game.buzz("B");
+        game.hostJudge("host", "correct", "A"); // clic tardif destiné à A
+        expect(player("B").score).toBe(0);
+        expect(lastState().buzzer).toBe("B");
+        game.hostJudge("host", "correct", "B");
+        expect(player("B").score).toBe(1);
+    });
+
+    it("termine dès que les joueurs encore en lice suffisent à remplir les places", async () => {
+        game = make({ qualifyCount: 3 });
+        const onFinished = vi.fn();
+        game.onFinished(onFinished);
+        await game.start(["A", "B", "C"]);
+        expect(onFinished).toHaveBeenCalledTimes(1);
+        expect(eventsOf("ninePoints:question")).toHaveLength(0);
     });
 
     it("refuse de démarrer sans question exploitable (QCM filtré)", async () => {

@@ -27,14 +27,19 @@ export default function NinePointsBoard({
     username,
     isPresentator = false,
     withPresentator = false,
+    initialState = null,
+    initialQuestion = null,
 }: {
     socket: Socket;
     username: string;
     isPresentator?: boolean;
     withPresentator?: boolean;
+    /** Derniers état/question reçus avant le montage du plateau (cf. Room.tsx). */
+    initialState?: NinePointsState | null;
+    initialQuestion?: NinePointsQuestionPayload | null;
 }) {
-    const [state, setState] = useState<NinePointsState | null>(null);
-    const [active, setActive] = useState<NinePointsQuestionPayload | null>(null);
+    const [state, setState] = useState<NinePointsState | null>(initialState);
+    const [active, setActive] = useState<NinePointsQuestionPayload | null>(initialQuestion);
     const [reveal, setReveal] = useState<NinePointsRevealPayload | null>(null);
     const [ranking, setRanking] = useState<NinePointsRanking[] | null>(null);
     const [error, setError] = useState("");
@@ -108,7 +113,9 @@ export default function NinePointsBoard({
         return () => window.removeEventListener("keydown", onKey);
     });
 
-    const judge = (verdict: NinePointsHostVerdict) => socket.emit(NINE_POINTS_ACTIONS.hostJudge, { verdict });
+    // `target` : le serveur ignore le verdict si la main a changé entre-temps (clic tardif, double clic).
+    const judge = (verdict: NinePointsHostVerdict) =>
+        socket.emit(NINE_POINTS_ACTIONS.hostJudge, { verdict, target: state?.buzzer });
 
     if (!state) {
         return <div className="npWaiting">En attente du lancement de la manche…</div>;
@@ -164,7 +171,7 @@ export default function NinePointsBoard({
             ) : (
                 state.phase !== "finished" && (
                     <div className="npPlayZone">
-                        {question && <h2 className="npQuestion">{question.title}</h2>}
+                        {question && !(hasHand && !withPresentator) && <h2 className="npQuestion">{question.title}</h2>}
                         {hasHand && !withPresentator && question ? (
                             <GameQuestionAnswer
                                 question={question}
@@ -193,7 +200,7 @@ export default function NinePointsBoard({
 
             {state.lastWrong && state.phase !== "reveal" && (
                 <p className="npLastWrong">
-                    {state.lastWrong.player} s'est trompé
+                    {state.lastWrong.player === username ? "Vous vous êtes trompé" : `${state.lastWrong.player} s'est trompé`}
                     {question && state.lastWrong.given != null
                         ? ` : « ${formatGivenAnswer(question, state.lastWrong.given)} »`
                         : ""}

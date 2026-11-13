@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import RoomLink from "../../../tools/RoomLink";
 import { useSocket } from "../../../context/socketContext";
@@ -11,7 +11,7 @@ import ListBoard from "../../../component/List/ListBoard";
 import TimerBoard from "../../../component/Timer/TimerBoard";
 import DuelBoard from "../../../component/Duel/DuelBoard";
 import NinePointsBoard from "../../../component/NinePoints/NinePointsBoard";
-import { NINE_POINTS_EVENTS } from "shared-types";
+import { NINE_POINTS_EVENTS, type NinePointsQuestionPayload, type NinePointsState } from "shared-types";
 import PointsBoard from "../../../component/Points/PointsBoard";
 import BrBoard from "../../../component/BR/BrBoard";
 import "../../Emission/emission.css";
@@ -92,16 +92,30 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
 
     // Une étape LIST peut tourner sur le moteur « 9 points gagnants » (quizz
     // NINE_POINTS, choisi côté serveur) : son premier état suffit à basculer
-    // de plateau ; tout nouveau lancement d'étape repart sur ListBoard.
+    // de plateau ; tout nouveau lancement d'étape repart sur ListBoard. Le
+    // plateau se monte APRÈS ce premier état (et la 1re question) : on les
+    // garde ici pour les lui transmettre, sinon la question 1 est perdue.
     const [ninePointsActive, setNinePointsActive] = useState(false);
+    const ninePointsLast = useRef<{ state: NinePointsState | null; question: NinePointsQuestionPayload | null }>({ state: null, question: null });
     useEffect(() => {
         if (!socket) return;
-        const onNinePoints = () => setNinePointsActive(true);
-        const onStart = () => setNinePointsActive(false);
+        const onNinePoints = (state: NinePointsState) => {
+            ninePointsLast.current.state = state;
+            setNinePointsActive(true);
+        };
+        const onQuestion = (payload: NinePointsQuestionPayload) => {
+            ninePointsLast.current.question = payload;
+        };
+        const onStart = () => {
+            ninePointsLast.current = { state: null, question: null };
+            setNinePointsActive(false);
+        };
         socket.on(NINE_POINTS_EVENTS.state, onNinePoints);
+        socket.on(NINE_POINTS_EVENTS.question, onQuestion);
         socket.on("Starting game", onStart);
         return () => {
             socket.off(NINE_POINTS_EVENTS.state, onNinePoints);
+            socket.off(NINE_POINTS_EVENTS.question, onQuestion);
             socket.off("Starting game", onStart);
         };
     }, [socket]);
@@ -451,7 +465,14 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                         isReferee={isReferee}
                     />
                 ) : mode === "LIST" && ninePointsActive && socket ? (
-                    <NinePointsBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} />
+                    <NinePointsBoard
+                        socket={socket}
+                        username={username}
+                        isPresentator={isPresentator}
+                        withPresentator={room.withPresentator}
+                        initialState={ninePointsLast.current.state}
+                        initialQuestion={ninePointsLast.current.question}
+                    />
                 ) : mode === "LIST" && socket ? (
                     <ListBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} isReferee={isReferee} />
                 ) : mode === "TIMER" && socket ? (

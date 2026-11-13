@@ -682,8 +682,8 @@ export default class Thread {
         this.ninePoints?.buzz(username);
     }
 
-    public ninePointsHostJudge(username: string, verdict: NinePointsHostVerdict): void {
-        this.ninePoints?.hostJudge(username, verdict);
+    public ninePointsHostJudge(username: string, verdict: NinePointsHostVerdict, target: string): void {
+        this.ninePoints?.hostJudge(username, verdict, target);
     }
 
     // --- Mode List (quizz "avec présentateur") --------------------------------

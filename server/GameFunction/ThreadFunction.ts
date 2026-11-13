@@ -115,8 +115,9 @@ export default function threadSocket (io : any, socket : Socket & {user_id : num
         const { room_id, username } = socket.data ?? {};
         if (!room_id || !username) return;
         const verdict = String(data?.verdict ?? "");
-        if (verdict !== "correct" && verdict !== "wrong") return;
-        room.ninePointsHostJudge(room_id, username, verdict);
+        const target = String(data?.target ?? "");
+        if ((verdict !== "correct" && verdict !== "wrong") || !target) return;
+        room.ninePointsHostJudge(room_id, username, verdict, target);
     })
 
     // Réservé au présentateur : choisit ce que l'écran `/show` affiche.

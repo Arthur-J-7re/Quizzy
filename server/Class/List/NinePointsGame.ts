@@ -124,7 +124,11 @@ export default class NinePointsGame extends PhaseTimerEngine<NinePointsPhase, Ni
     private nextQuestion(): void {
         this.clearPhaseTimer();
         this.currentIndex += 1;
-        if (this.currentIndex >= this.questionIds.length || this.qualifiedCount() >= this.config.qualifyCount) {
+        // Fin aussi quand les joueurs encore en lice suffisent à remplir les
+        // places restantes : sinon les questions tourneraient à vide (ou un
+        // joueur seul jouerait jusqu'à 9) — ils sont classés par points.
+        const openSlots = this.config.qualifyCount - this.qualifiedCount();
+        if (this.currentIndex >= this.questionIds.length || openSlots <= 0 || this.inContest().length <= openSlots) {
             this.finish();
             return;
         }
@@ -176,10 +180,14 @@ export default class NinePointsGame extends PhaseTimerEngine<NinePointsPhase, Ni
         else this.wrong(username, given);
     }
 
-    /** Réservé au présentateur : verdict sur la réponse orale du joueur qui a la main. */
-    public hostJudge(username: string, verdict: NinePointsHostVerdict): void {
+    /**
+     * Réservé au présentateur : verdict sur la réponse orale du joueur qui a
+     * la main. `target` = joueur que le présentateur juge : un clic arrivé
+     * après le délai de 7 s (main passée à un autre) ou un double clic est ignoré.
+     */
+    public hostJudge(username: string, verdict: NinePointsHostVerdict, target: string): void {
         if (!this.isHosted() || username !== this.config.presentatorName) return;
-        if (this.phase !== "answering" || !this.buzzer) return;
+        if (this.phase !== "answering" || !this.buzzer || target !== this.buzzer) return;
         if (verdict === "correct") this.right(this.buzzer);
         else this.wrong(this.buzzer, null);
     }
