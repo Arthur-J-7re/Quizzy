@@ -227,12 +227,28 @@ const timerHostJudge = (room_id : string, username : string, verdict : "correct"
     room.getThread().timerHostJudge(username, verdict);
 }
 
+/** Quizz "Face à Face" hébergé uniquement : verdict manuel sur la réponse donnée à voix haute. */
+const duelHostJudge = (room_id : string, username : string, verdict : "correct" | "wrong") => {
+    const room = rooms.get(room_id);
+    if (!room) return;
+    room.touch();
+    room.getThread().duelHostJudge(username, verdict);
+}
+
 /** Mode équipe : n'importe quel membre du duo attendu réclame le tour de manche 1. */
 const timerClaimTurn = (room_id : string, username : string) => {
     const room = rooms.get(room_id);
     if (!room) return;
     room.touch();
     room.getThread().timerClaimTurn(username);
+}
+
+/** Quizz "4 à la suite" uniquement : choix d'un thème par le joueur dont c'est le tour. */
+const timerPickTheme = (room_id : string, username : string, theme_id : number) => {
+    const room = rooms.get(room_id);
+    if (!room) return;
+    room.touch();
+    room.getThread().timerPickTheme(username, theme_id);
 }
 
 const pbDraftPick = (room_id : string, username : string, theme_id : number) => {
@@ -420,7 +436,7 @@ const setDccMode = async (room_id :string, username:string, mode: string) => {
 
 
 export default {create, getInfo, connect,ping,start, autoConnect, disconnect, showJoin,
-    gridPick, gridAnswer: gameAnswer, timerHostJudge, timerClaimTurn,
+    gridPick, gridAnswer: gameAnswer, timerHostJudge, timerClaimTurn, timerPickTheme, duelHostJudge,
     pbDraftPick, pbDraftGive, pbDraftBan, pbChoose,
     assignPlayerTheme, eliminatePlayer, confirmBonusMalus, resetScores,
     listHostAdvance, pointsHostAdvance, brHostAdvance, refereeOverride, setShowView,

@@ -4,6 +4,7 @@ import QcmAnswer from "./QcmAnswer";
 import FreeAnswer from "./FreeAnswer";
 import DccAnswer from "./DCCAnswer/DccAnswer";
 import VfAnswer from "./VfAnswer";
+import IntrusAnswer from "./IntrusAnswer";
 import {Question} from "shared-types"
 
 function renderComponent(mode: string, question: Question, socket: any, room_id : string, username: string, canAnswer: boolean, answerEvent?: string) {
@@ -18,6 +19,8 @@ function renderComponent(mode: string, question: Question, socket: any, room_id 
             return <DccAnswer question={question} socket={socket} room_id={room_id} username={username} canAnswer={canAnswer} answerEvent={answerEvent}/>;
         case "VF":
             return <VfAnswer question={question} socket={socket} room_id={room_id} username={username} canAnswer={canAnswer} answerEvent={answerEvent}/>
+        case "INTRUS":
+            return <IntrusAnswer question={question} socket={socket} room_id={room_id} username={username} canAnswer={canAnswer} answerEvent={answerEvent}/>;
         default:
             return <div>Mode non supporté</div>;
     }

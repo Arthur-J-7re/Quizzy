@@ -14,7 +14,7 @@ export interface DuelConfig {
     timePerPlayerMs: number;
 }
 
-interface DuelPlayer {
+export interface DuelPlayer {
     name: string;
     remainingMs: number;
 }
@@ -35,15 +35,15 @@ const TICK_MS = 250;
  * plus de temps restant l'emporte.
  */
 export default class DuelGame {
-    private phase: DuelPhase = "waiting";
-    private players: [DuelPlayer, DuelPlayer] = [
+    protected phase: DuelPhase = "waiting";
+    protected players: [DuelPlayer, DuelPlayer] = [
         { name: "", remainingMs: 0 },
         { name: "", remainingMs: 0 },
     ];
-    private activeIndex: 0 | 1 = 0;
-    private questionIds: number[] = [];
-    private currentIndex = -1;
-    private questionsById = new Map<number, any>();
+    protected activeIndex: 0 | 1 = 0;
+    protected questionIds: number[] = [];
+    protected currentIndex = -1;
+    protected questionsById = new Map<number, any>();
 
     private tickTimer?: NodeJS.Timeout;
     private lastTickAt = 0;
@@ -51,11 +51,16 @@ export default class DuelGame {
     private onFinishedCallback: ((ranking: DuelRanking[]) => void) | null = null;
 
     constructor(
-        private readonly roomId: string,
-        private readonly io: Server,
+        protected readonly roomId: string,
+        protected readonly io: Server,
         private readonly config: DuelConfig,
-        private readonly loadQuestions: QuestionLoader
+        protected readonly loadQuestions: QuestionLoader
     ) {}
+
+    /** Question courante (doc brut, avec la/les bonne(s) réponse(s)) — pratique pour les sous-classes. */
+    protected currentQuestion(): any {
+        return this.questionsById.get(this.questionIds[this.currentIndex]);
+    }
 
     // ---------------------------------------------------------------- cycle
 
@@ -97,7 +102,7 @@ export default class DuelGame {
 
     // ------------------------------------------------------------ questions
 
-    private nextQuestion(): void {
+    protected nextQuestion(): void {
         this.clearTick();
         this.currentIndex += 1;
         if (this.currentIndex >= this.questionIds.length) {
@@ -106,8 +111,15 @@ export default class DuelGame {
         }
 
         this.phase = "question";
-        const question = this.questionsById.get(this.questionIds[this.currentIndex]);
+        this.presentQuestion(this.currentQuestion());
+    }
 
+    /**
+     * Diffuse la question courante et lance le chrono. No-op par défaut au
+     * dela de ça : point d'extension pour une variante qui présente la
+     * question autrement (ex. FaceAFaceDuelGame, un indice à la fois).
+     */
+    protected presentQuestion(question: any): void {
         this.io.to(this.roomId).emit(DUEL_EVENTS.question, {
             questionIndex: this.currentIndex,
             questionsTotal: this.questionIds.length,
@@ -123,7 +135,23 @@ export default class DuelGame {
         if (this.phase !== "question") return;
         if (this.players[this.activeIndex].name !== username) return;
 
-        const question = this.questionsById.get(this.questionIds[this.currentIndex]);
+        this.resolveAnswerAttempt(username, given);
+    }
+
+    /**
+     * Réservé à FaceAFaceDuelGame : no-op ici, seule cette variante a un mode
+     * hébergé (le présentateur juge une réponse donnée à voix haute).
+     */
+    public hostJudge(_presentatorUsername: string, _verdict: "correct" | "wrong"): void {}
+
+    /**
+     * Score l'essai du joueur actif et enchaîne. Comportement par défaut :
+     * verdict immédiat et définitif (une question = un essai). Point
+     * d'extension pour une variante à essais multiples (ex. FaceAFaceDuelGame,
+     * un essai par indice révélé) — cf. `advanceToNextQuestion`.
+     */
+    protected resolveAnswerAttempt(username: string, given: unknown): void {
+        const question = this.currentQuestion();
         let correct = false;
         try {
             correct = Boolean(verify(username, question, given));
@@ -132,27 +160,38 @@ export default class DuelGame {
         }
 
         this.clearTick();
-        // Bonne réponse : la main passe à l'adversaire pour la question
-        // suivante. Mauvaise réponse : le joueur actif la garde.
-        if (correct) {
-            this.activeIndex = this.activeIndex === 0 ? 1 : 0;
-        }
+        this.emitAnswerResult(username, correct, given);
+        this.advanceToNextQuestion(correct);
+    }
 
+    /** Diffuse le résultat d'un essai — `extra` pour les champs propres à une variante (ex. points). */
+    protected emitAnswerResult(username: string, correct: boolean, given: unknown, extra: Record<string, unknown> = {}): void {
         this.io.to(this.roomId).emit(DUEL_EVENTS.result, {
             player: username,
             correct,
             givenAnswer: given,
             questionIndex: this.currentIndex,
             questionsTotal: this.questionIds.length,
-            nextActivePlayer: this.players[this.activeIndex].name,
+            nextActivePlayer: this.players[correct ? (this.activeIndex === 0 ? 1 : 0) : this.activeIndex].name,
+            ...extra,
         });
+    }
 
+    /**
+     * Bonne réponse : la main passe à l'adversaire pour la question
+     * suivante. Mauvaise réponse (ou essais épuisés) : le joueur actif la
+     * garde. Dans tous les cas, passe à la question suivante du quizz.
+     */
+    protected advanceToNextQuestion(correct: boolean): void {
+        if (correct) {
+            this.activeIndex = this.activeIndex === 0 ? 1 : 0;
+        }
         this.nextQuestion();
     }
 
     // ---------------------------------------------------------------- chrono
 
-    private startTick(): void {
+    protected startTick(): void {
         this.lastTickAt = Date.now();
         this.tickTimer = setInterval(() => this.tick(), TICK_MS);
     }
@@ -171,7 +210,7 @@ export default class DuelGame {
         }
     }
 
-    private clearTick(): void {
+    protected clearTick(): void {
         if (this.tickTimer) {
             clearInterval(this.tickTimer);
             this.tickTimer = undefined;
@@ -181,13 +220,13 @@ export default class DuelGame {
     // --------------------------------------------------------------- issue
 
     /** Le joueur actif a épuisé son temps : il perd immédiatement. */
-    private finishByTimeout(): void {
+    protected finishByTimeout(): void {
         const winnerIndex = this.activeIndex === 0 ? 1 : 0;
         this.finish(winnerIndex);
     }
 
     /** Plus de question à poser : celui qui a le plus de temps restant l'emporte. */
-    private finishByTime(): void {
+    protected finishByTime(): void {
         const [p0, p1] = this.players;
         if (p0.remainingMs === p1.remainingMs) {
             this.finish(null);
@@ -196,21 +235,33 @@ export default class DuelGame {
         this.finish(p0.remainingMs > p1.remainingMs ? 0 : 1);
     }
 
-    private finish(winnerIndex: 0 | 1 | null): void {
+    protected finish(winnerIndex: 0 | 1 | null): void {
         this.clearTick();
         this.phase = "finished";
-        const ranking: DuelRanking[] =
-            winnerIndex === null
-                ? this.players.map((p) => ({ rank: 1, name: p.name, score: 0 }))
-                : [
-                      { rank: 1, name: this.players[winnerIndex].name, score: 1 },
-                      { rank: 2, name: this.players[winnerIndex === 0 ? 1 : 0].name, score: 0 },
-                  ];
+        const ranking = this.buildRanking(winnerIndex);
 
         this.broadcastState();
         this.io.to(this.roomId).emit(DUEL_EVENTS.finished, { ranking });
         logger.debug(`[duel ${this.roomId}] duel terminé`);
         this.onFinishedCallback?.(ranking);
+    }
+
+    /**
+     * Classement final à partir du gagnant déterminé par `finish` (`null` =
+     * égalité de temps). Comportement par défaut : un point pour le gagnant,
+     * 0 pour l'autre (le score du Duel classique n'est qu'un flag victoire,
+     * jamais un cumul). Point d'extension pour une variante où le score réel
+     * s'accumule au fil des questions (ex. FaceAFaceDuelGame, cf. `emitAnswerResult`) —
+     * `winnerIndex` n'y sert alors qu'à départager un score à égalité, jamais
+     * à écraser le score réel.
+     */
+    protected buildRanking(winnerIndex: 0 | 1 | null): DuelRanking[] {
+        return winnerIndex === null
+            ? this.players.map((p) => ({ rank: 1, name: p.name, score: 0 }))
+            : [
+                  { rank: 1, name: this.players[winnerIndex].name, score: 1 },
+                  { rank: 2, name: this.players[winnerIndex === 0 ? 1 : 0].name, score: 0 },
+              ];
     }
 
     /** Permet à l'orchestrateur (Thread) de savoir quand passer à la suite. */
@@ -224,7 +275,7 @@ export default class DuelGame {
 
     // ------------------------------------------------------------- diffusion
 
-    private buildState(): DuelState {
+    protected buildState(): DuelState {
         const players: [DuelPlayerState, DuelPlayerState] = [
             { name: this.players[0].name, remainingMs: this.players[0].remainingMs },
             { name: this.players[1].name, remainingMs: this.players[1].remainingMs },
@@ -248,16 +299,16 @@ export default class DuelGame {
     }
 
     /** Retire la bonne réponse avant de diffuser la question à tous. */
-    private sanitizeQuestion(question: any): any {
+    protected sanitizeQuestion(question: any): any {
         const { answer, answers, truth, ...safe } = question?.toObject?.() ?? question ?? {};
         return safe;
     }
 
-    private emitError(message: string): void {
+    protected emitError(message: string): void {
         this.io.to(this.roomId).emit(DUEL_EVENTS.error, { message });
     }
 
-    private emitTo(username: string, event: string, payload: unknown): void {
+    protected emitTo(username: string, event: string, payload: unknown): void {
         const socketId = this.socketIdResolver?.(username);
         if (socketId) {
             this.io.to(socketId).emit(event, payload);

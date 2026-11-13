@@ -1,8 +1,8 @@
-import Button from '@mui/material/Button';
 import "./CreateQuestionCss.css"
 import TagEditor from './TagEditor';
 import AnswerListEditor from './AnswerListEditor';
 import QcmChoiceGrid from './QcmChoiceGrid';
+import QuestionSendButtons from './QuestionSendButtons';
 import submitQuestion from './submitQuestion';
 import validateBase from './validateBase';
 
@@ -21,6 +21,8 @@ interface CreateDccFormProps {
     setCarre: React.Dispatch<React.SetStateAction<{ ans1: string; ans2: string; ans3: string; ans4: string }>>;
     duoContain: (nombre: number) => boolean;
     manageDuo: (nombre: number) => void;
+    themeIds: number[];
+    quizzListIds: number[];
     dccData:{creator: number; mode : string;title: string;level: number; tags: string[]; carre: { ans1: string; ans2: string; ans3: string; ans4: string };duo: number, answer: number; cash : string[] };
     setDccData: React.Dispatch<React.SetStateAction<CreateDccFormProps["dccData"]>>;
   }
@@ -40,6 +42,8 @@ export function CreateDCCForm({
     setCarre,
     duoContain,
     manageDuo,
+    themeIds,
+    quizzListIds,
     dccData,
     setDccData,
   }: CreateDccFormProps)   {
@@ -72,9 +76,9 @@ export function CreateDCCForm({
         return true;
     }
 
-    const sendDcc = () => {
+    const sendDcc = (publish: boolean) => {
         if (validateDcc()) {
-            submitQuestion(question_id, dccData, endTask);
+            submitQuestion(question_id, dccData, endTask, { themeIds, quizzListIds, publish });
         }
     };
 
@@ -101,7 +105,7 @@ export function CreateDCCForm({
         </div>
         <AnswerListEditor answers={answers} addAnswer={addAnswer} removeAnswer={removeAnswer} />
         <TagEditor tags={tags} addTag={addTag} removeTag={removeTag} />
-        <Button className='SendButton' onClick={()=>sendDcc()}>{question_id === 0 ? "Finaliser la création de" : "Sauvegarder"} la question</Button>
+        <QuestionSendButtons question_id={question_id} onSend={sendDcc} />
     </div>
     )
 }

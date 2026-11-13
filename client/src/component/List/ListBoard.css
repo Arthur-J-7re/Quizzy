@@ -1,6 +1,6 @@
 .listBoardContainer {
     padding: 20px;
-    max-width: 1100px;
+    max-width: 1300px;
     margin: 0 auto;
 }
 
@@ -166,37 +166,4 @@
 .listPlayerPoints {
     font-weight: 700;
     white-space: nowrap;
-}
-
-.listRanking {
-    margin-top: 28px;
-    background: var(--bg-white);
-    border-radius: var(--radius-lg);
-    padding: var(--spacing-lg);
-    box-shadow: var(--shadow-md);
-}
-
-.listRanking ol {
-    list-style: none;
-    counter-reset: rank;
-}
-
-.listRanking li {
-    counter-increment: rank;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 0;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-}
-
-.listRanking li::before {
-    content: counter(rank) ".";
-    font-weight: 700;
-    color: var(--primary-color);
-    min-width: 24px;
-}
-
-.listRanking li strong {
-    margin-left: auto;
 }

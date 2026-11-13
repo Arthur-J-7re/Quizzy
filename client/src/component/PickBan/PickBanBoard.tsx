@@ -9,6 +9,7 @@ import {
     type PickBanState,
     type PickBanThemeComplete,
 } from "shared-types";
+import FinalRanking from "../FinalRanking/FinalRanking";
 import GameQuestionAnswer from "../GameQuestionAnswer/GameQuestionAnswer";
 import RefereeOverrideButton, { isRefereeEligible } from "../Referee/RefereeOverrideButton";
 import "./PickBanBoard.css";
@@ -359,17 +360,7 @@ export default function PickBanBoard({
             )}
 
             {ranking && (
-                <div className="pbRanking">
-                    <h2>Classement final</h2>
-                    <ol>
-                        {ranking.map((r) => (
-                            <li key={r.name}>
-                                {displayName(r.name)}
-                                <strong>{r.score} pts</strong>
-                            </li>
-                        ))}
-                    </ol>
-                </div>
+                <FinalRanking ranking={ranking} currentUsername={myIdentity} getDisplayName={displayName} />
             )}
         </div>
     );

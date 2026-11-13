@@ -1,4 +1,4 @@
-import { resolveDccMode, shuffledChoiceOrder, shuffledPairOrder } from "./threadHelper";
+import { resolveDccMode, shuffledChoiceOrder, shuffledEntryOrder, shuffledPairOrder } from "./threadHelper";
 import { ForcedQuestionType } from "../../shared-types/scoring";
 
 export interface QuestionSanitizerContext {
@@ -15,7 +15,7 @@ export interface QuestionSanitizerContext {
  * volontairement plus simple (pas de forcedType), ce n'est pas un oubli.
  */
 export function sanitizeQuestionForBroadcast(question: any, ctx: QuestionSanitizerContext): any {
-    const { answer, answers, truth, ...safe } = question?.toObject?.() ?? question ?? {};
+    const { answer, answers, truth, intrusIndex, ...safe } = question?.toObject?.() ?? question ?? {};
     if (safe.mode === "DCC") {
         safe.forcedDccMode = resolveDccMode(`${ctx.roomId}:${safe.question_id}:dccmode`, ctx.forcedType);
     }
@@ -25,6 +25,12 @@ export function sanitizeQuestionForBroadcast(question: any, ctx: QuestionSanitiz
     if (safe.mode === "DCC") {
         const duoPair = shuffledPairOrder(`${ctx.roomId}:${safe.question_id}:duo`, answer, safe.duo);
         safe.duoChoices = duoPair.map((id: number) => ({ id, value: safe.carre?.[`ans${id}`] }));
+    }
+    // Mode natif (quizz Coup par Coup) uniquement : hors de là, une question
+    // INTRUS n'est jamais broadcast sous cette forme (cf. resolveIntrusAsQcm,
+    // déjà appliqué en amont — la question arrive ici avec mode "QCM").
+    if (safe.mode === "INTRUS") {
+        safe.entryOrder = shuffledEntryOrder(`${ctx.roomId}:${safe.question_id}`, (safe.entries ?? []).length);
     }
     return safe;
 }

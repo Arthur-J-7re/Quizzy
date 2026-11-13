@@ -6,7 +6,9 @@ export function getQuestionFilter () {
             {value:"QCM", title:"QCM"},
             {value:"FREE", title:"Réponses Libres"},
             {value:"DCC", title:"Duo Carré Cash"},
-            {value:"VF", title:"Vrai/Faux"}
+            {value:"VF", title:"Vrai/Faux"},
+            {value:"INTRUS", title:"Intrus"},
+            {value:"FACE_A_FACE", title:"Face à Face"}
         ],
         searchText:'',
         scope:"all",

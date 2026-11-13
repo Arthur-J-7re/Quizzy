@@ -6,16 +6,20 @@ import PickBanGame, { type PickBanConfig, DEFAULT_SCORING as DEFAULT_PICKBAN_SCO
 import ListGame, { type ListConfig, DEFAULT_SCORING as DEFAULT_LIST_SCORING } from "../List/ListGame";
 import TimerGame, { type TimerConfig, DEFAULT_SCORING as DEFAULT_TIMER_SCORING } from "../Timer/TimerGame";
 import EmissionTimerGame, { type EmissionTimerConfig } from "../Timer/EmissionTimerGame";
+import FourInARowTimerGame, { type FourInARowConfig } from "../Timer/FourInARowTimerGame";
 import DuelGame, { type DuelConfig } from "../Duel/DuelGame";
+import FaceAFaceDuelGame, { type FaceAFaceDuelConfig } from "../Duel/FaceAFaceDuelGame";
 import PointsGame, { type PointsConfig, type QuestionDrawer, DEFAULT_SCORING as DEFAULT_POINTS_SCORING } from "../Points/PointsGame";
 import BrGame, { type BrConfig } from "../BR/BrGame";
 import type { TimerHostVerdict } from "../../../shared-types/timer";
+import type { DuelHostVerdict } from "../../../shared-types/duel";
 import type { ShowView } from "../../../shared-types/show";
 import { DEFAULT_DCC_POINTS, FORCED_TYPE_ALLOWED_MODES, type ForcedQuestionType } from "../../../shared-types/scoring";
 import quizzManager from "../../function/quizzManager";
 import questionManager from "../../function/questionManager";
 import tagManager from "../../function/tagManager";
 import getterPlay from "../../function/getterPlay";
+import { resolveIntrusAsQcm } from "../../GameFunction/threadHelper";
 import { io } from "../../index";
 import logger from "../../utils/logger";
 import EmissionStepRunner from "./EmissionStepRunner";
@@ -171,7 +175,7 @@ export default class Thread {
     }
 
     private async startList(step: any): Promise<void> {
-        const quizz: any = await quizzManager.getListQuizz(Number(step.quizz));
+        const quizz: any = await quizzManager.getListFamilyQuizz(Number(step.quizz));
         if (!quizz) {
             io.to(String(this.room.id)).emit("list:error", {
                 message: "Quizz introuvable.",
@@ -180,11 +184,19 @@ export default class Thread {
             return;
         }
 
+        // Un quizz "Coup par Coup" n'a pas de champ forcedType (cf. Collection/quizz.ts,
+        // CoupParCoupQuizzModel) : ses questions sont garanties 100% INTRUS par
+        // assertOnlyCoupParCoupCompatible. Le défaut "ALL" ci-dessous exclut
+        // pourtant INTRUS (cf. FORCED_TYPE_ALLOWED_MODES), ce qui filtrait la
+        // totalité des questions du quizz et bloquait l'étape indéfiniment sans
+        // erreur visible. "QCM" est le seul bucket qui autorise INTRUS.
+        const forcedType = quizz.mode === "COUP_PAR_COUP" ? "QCM" : (quizz.forcedType ?? "ALL");
+
         const config: ListConfig = {
             questions: (quizz.questions ?? []).map(Number),
             answerDurationMs: quizz.answerDurationMs ?? 20000,
             scoring: quizz.scoring ?? DEFAULT_LIST_SCORING,
-            forcedType: quizz.forcedType ?? "ALL",
+            forcedType,
             hosted: this.room.withPresentator,
             presentatorName: this.stepRunner.presentatorName(),
             hasReferee: this.room.withRef,
@@ -365,7 +377,7 @@ export default class Thread {
             };
             this.timer = new EmissionTimerGame(String(this.room.id), io, emissionConfig, loadQuestions);
         } else {
-            const quizz: any = await quizzManager.getTimerQuizz(Number(step.quizz));
+            const quizz: any = await quizzManager.getTimerOrFourInARowQuizz(Number(step.quizz));
             if (!quizz) {
                 io.to(String(this.room.id)).emit("timer:error", {
                     message: "Quizz Timer introuvable.",
@@ -383,15 +395,34 @@ export default class Thread {
                 return;
             }
 
-            playerNames = this.stepRunner.playingPlayerNames();
-            const config: TimerConfig = {
-                ...sharedConfig,
-                turnDurationMs: quizz.turnDurationMs ?? 100000,
-                themes: (quizz.themes ?? []).map((t: any) => this.toGridThemeInput(t)),
-                scoring: quizz.scoring ?? DEFAULT_TIMER_SCORING,
-                forcedType: quizz.forcedType ?? "ALL",
-            };
-            this.timer = new TimerGame(String(this.room.id), io, config, loadQuestions);
+            // Quizz "4 à la suite" (blueprint QPUC) : choix de thème puis
+            // passage à tour de rôle dans l'ordre de qualification de
+            // l'étape précédente, jamais l'ordre d'arrivée dans le salon.
+            if (quizz.mode === "FOUR_IN_A_ROW") {
+                playerNames = this.stepRunner.activePlayersInLastRankingOrder();
+                const fourInARowConfig: FourInARowConfig = {
+                    ...sharedConfig,
+                    turnDurationMs: quizz.turnDurationMs ?? 90000,
+                    themes: (quizz.themes ?? []).map((t: any) => ({
+                        ...this.toGridThemeInput(t),
+                        mystery: Number(t.theme_id) === Number(quizz.mysteryThemeId),
+                    })),
+                    qualificationOrder: playerNames,
+                    scoring: { correctPoints: 0, wrongPoints: 0, streakBonus: { everyN: 1, bonusPoints: 0 } },
+                    forcedType: quizz.forcedType ?? "ALL",
+                };
+                this.timer = new FourInARowTimerGame(String(this.room.id), io, fourInARowConfig, loadQuestions);
+            } else {
+                playerNames = this.stepRunner.playingPlayerNames();
+                const config: TimerConfig = {
+                    ...sharedConfig,
+                    turnDurationMs: quizz.turnDurationMs ?? 100000,
+                    themes: (quizz.themes ?? []).map((t: any) => this.toGridThemeInput(t)),
+                    scoring: quizz.scoring ?? DEFAULT_TIMER_SCORING,
+                    forcedType: quizz.forcedType ?? "ALL",
+                };
+                this.timer = new TimerGame(String(this.room.id), io, config, loadQuestions);
+            }
         }
 
         this.timer.setSocketIdResolver((name) => this.players[name]?.socketId);
@@ -406,7 +437,7 @@ export default class Thread {
      * quizz LIST comme n'importe quelle autre étape.
      */
     private async startDuel(step: any): Promise<void> {
-        const quizz: any = await quizzManager.getListQuizz(Number(step.quizz));
+        const quizz: any = await quizzManager.getListFamilyQuizz(Number(step.quizz));
         if (!quizz) {
             io.to(String(this.room.id)).emit("duel:error", {
                 message: "Quizz introuvable.",
@@ -424,13 +455,27 @@ export default class Thread {
             return;
         }
 
-        const config: DuelConfig = {
-            questions: (quizz.questions ?? []).map(Number),
-            timePerPlayerMs: step.duelTimePerPlayerMs ?? 60000,
-        };
         const loadQuestions = (ids: number[]) => questionManager.getQuestionsByIds(ids);
 
-        this.duel = new DuelGame(String(this.room.id), io, config, loadQuestions);
+        // Round "Face à Face" (blueprint QPUC) : 4 indices révélés un à un
+        // au lieu d'une question classique à essai unique — cf.
+        // FaceAFaceDuelGame. Détecté au mode réel du quizz chargé, jamais au
+        // mode de l'étape (toujours "DUEL").
+        if (quizz.mode === "FACE_A_FACE_LIST") {
+            const faceAFaceConfig: FaceAFaceDuelConfig = {
+                questions: (quizz.questions ?? []).map(Number),
+                timePerPlayerMs: step.duelTimePerPlayerMs ?? 60000,
+                hosted: this.room.withPresentator,
+                presentatorName: this.stepRunner.presentatorName(),
+            };
+            this.duel = new FaceAFaceDuelGame(String(this.room.id), io, faceAFaceConfig, loadQuestions);
+        } else {
+            const config: DuelConfig = {
+                questions: (quizz.questions ?? []).map(Number),
+                timePerPlayerMs: step.duelTimePerPlayerMs ?? 60000,
+            };
+            this.duel = new DuelGame(String(this.room.id), io, config, loadQuestions);
+        }
         this.duel.setSocketIdResolver((name) => this.players[name]?.socketId);
         this.duel.onFinished((ranking) => this.finishStep(ranking));
         await this.duel.start(participants);
@@ -455,13 +500,22 @@ export default class Thread {
             tagManager.lookupTagIds(blockedTagNames ?? []),
         ]);
         const allowedModes = FORCED_TYPE_ALLOWED_MODES[forcedType];
-        return (excludedIds: number[]) =>
-            getterPlay.getRandomDocWithTags({
+        const roomId = String(this.room.id);
+        return async (excludedIds: number[]) => {
+            const drawn = await getterPlay.getRandomDocWithTags({
                 wantedTags: (wantedTagNames?.length ?? 0) > 0 ? wantedTagIds : undefined,
                 excludedTags: blockedTagIds,
                 allowedModes,
                 excludedQuestionIds: excludedIds,
             });
+            // INTRUS n'est jamais servie sous sa forme native (7 entrées) hors
+            // de son quizz Coup par Coup dédié : ici (Points/BR), toujours
+            // déjà convertie en QCM — cf. FORCED_TYPE_ALLOWED_MODES.QCM.
+            if (drawn?.mode === "INTRUS") {
+                return resolveIntrusAsQcm(drawn, `${roomId}:${drawn.question_id}:intrusAsQcm`);
+            }
+            return drawn;
+        };
     }
 
     private async startPoints(step: any): Promise<void> {
@@ -579,9 +633,19 @@ export default class Thread {
         this.timer?.hostJudge(username, verdict);
     }
 
+    // --- Mode Duel (quizz "Face à Face" hébergé uniquement) -------------------
+    public duelHostJudge(username: string, verdict: DuelHostVerdict): void {
+        this.duel?.hostJudge(username, verdict);
+    }
+
     // --- Mode Timer (mode équipe) --------------------------------------------
     public timerClaimTurn(username: string): void {
         this.timer?.claimTurn(username);
+    }
+
+    // --- Mode Timer (quizz "4 à la suite" uniquement) -------------------------
+    public timerPickTheme(username: string, themeId: number): void {
+        this.timer?.pickTheme(username, themeId);
     }
 
     // --- Mode List (quizz "avec présentateur") --------------------------------

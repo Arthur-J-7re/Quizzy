@@ -1,7 +1,7 @@
-import Button from '@mui/material/Button';
 import "./CreateQuestionCss.css"
 import TagEditor from './TagEditor';
 import AnswerListEditor from './AnswerListEditor';
+import QuestionSendButtons from './QuestionSendButtons';
 import submitQuestion from './submitQuestion';
 import validateBase from './validateBase';
 
@@ -16,6 +16,8 @@ interface CreatefreeFormProps {
     answers: string[];
     addAnswer: (answer: string) => void;
     removeAnswer: (answer: string) => void;
+    themeIds: number[];
+    quizzListIds: number[];
     freeData: {creator: number; mode : string; title: string; level: number;tags: string[]; answers: string[] };
   }
 
@@ -30,6 +32,8 @@ export function CreateFreeForm({
     answers,
     addAnswer,
     removeAnswer,
+    themeIds,
+    quizzListIds,
     freeData,
   }: CreatefreeFormProps)  {
 
@@ -53,9 +57,9 @@ export function CreateFreeForm({
         return true;
     }
 
-    const sendFree = () => {
+    const sendFree = (publish: boolean) => {
         if (validateFree()) {
-            submitQuestion(question_id, freeData, endTask);
+            submitQuestion(question_id, freeData, endTask, { themeIds, quizzListIds, publish });
         }
     };
 
@@ -63,7 +67,7 @@ export function CreateFreeForm({
     <div className='formContainer'>
         <AnswerListEditor answers={answers} addAnswer={addAnswer} removeAnswer={removeAnswer} />
         <TagEditor tags={tags} addTag={addTag} removeTag={removeTag} />
-        <Button className='SendButton' onClick={()=>sendFree()}>{question_id === 0 ? "Finaliser la création de" : "Sauvegarder"} la question</Button>
+        <QuestionSendButtons question_id={question_id} onSend={sendFree} />
     </div>
     )
 }

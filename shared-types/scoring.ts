@@ -24,9 +24,17 @@ export interface PickBanScoringConfig extends BaseScoringConfig {
   dccPoints: { cash: number; carre: number; duo: number };
 }
 
+/**
+ * INTRUS n'apparaît QUE dans QCM (jamais ALL/CASH/DCC) : hors de son quizz
+ * Coup par Coup dédié, elle n'est tirable qu'après transformation en QCM 4
+ * choix (cf. threadHelper.resolveIntrusAsQcm) — jamais montrée sous sa forme
+ * native (7 entrées) dans un pool générique. FACE_A_FACE n'apparaît nulle
+ * part ici : réservée au blueprint QPUC (shared-types/emission.ts), jamais
+ * tirée dans un quizz/pool générique.
+ */
 export const FORCED_TYPE_ALLOWED_MODES: Record<ForcedQuestionType, Mode[]> = {
   ALL: [Mode.QCM, Mode.FREE, Mode.DCC, Mode.VF],
-  QCM: [Mode.QCM, Mode.DCC],
+  QCM: [Mode.QCM, Mode.DCC, Mode.INTRUS],
   CASH: [Mode.FREE, Mode.DCC],
   DCC: [Mode.DCC],
 };

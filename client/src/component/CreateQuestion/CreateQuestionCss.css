@@ -186,6 +186,14 @@ h3 {
     padding: 10px 14px;
 }
 
+/* Round Face à Face : chaque indice peut être une description assez longue (portrait, concept...). */
+.titreLong{
+    max-width: 650px;
+    font-family: inherit;
+    font-size: inherit;
+    resize: vertical;
+}
+
 /* Tags and Answers */
 .tag, .answer {
     display: inline-flex;
@@ -261,6 +269,20 @@ h3 {
 .SendButton, .VFButtonchecked{
     background-color: var(--secondary-color, #28e269) !important;
     color: #fff !important;
+}
+
+.questionSendButtons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+}
+
+/* "Créer et publier" : distinct du vert habituel de .SendButton pour ne pas
+   laisser croire que les deux boutons font la même chose. */
+.publishButton {
+    background-color: var(--primary-color, #5a54e8) !important;
 }
 
 .VFButton{

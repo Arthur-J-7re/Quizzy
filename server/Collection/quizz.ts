@@ -1,6 +1,6 @@
 import mongoose from "../db";
 import { Document } from "mongoose";
-import { QuizzMode, Quizz, ListQuizz, GridQuizz, PickAndBanQuizz, BigBucketQuizz, TimerQuizz} from "../Interface/Quizz";
+import { QuizzMode, Quizz, ListQuizz, GridQuizz, PickAndBanQuizz, BigBucketQuizz, TimerQuizz, FourInARowQuizz, CoupParCoupQuizz, FaceAFaceQuizz} from "../Interface/Quizz";
 import { ThemeSchema } from "./theme";
 
 const AutoIncrement = require('mongoose-sequence')(mongoose);
@@ -24,6 +24,9 @@ export type GridQuizzDocument = Document & GridQuizz;
 export type PickAndBanQuizzDocument = Document & PickAndBanQuizz;
 export type BigBucketQuizzDocument = Document & BigBucketQuizz;
 export type TimerQuizzDocument = Document & TimerQuizz;
+export type FourInARowQuizzDocument = Document & FourInARowQuizz;
+export type CoupParCoupQuizzDocument = Document & CoupParCoupQuizz;
+export type FaceAFaceQuizzDocument = Document & FaceAFaceQuizz;
 
 export const QuizzModel = mongoose.model("Quizz",QuizzSchema);
 
@@ -105,6 +108,60 @@ export const TimerQuizzModel = QuizzModel.discriminator<TimerQuizzDocument>(
             },
         },
         forcedType : ForcedTypeField,
+    })
+);
+
+/**
+ * Round "4 à la suite" (Questions pour un Champion) : pas de nav de création
+ * générale, réservé à l'éditeur de l'étape "Les Thèmes" du blueprint QPUC
+ * (cf. shared-types/emission.ts). Pas de `scoring` : le score est toujours le
+ * plus long streak d'affilée (cf. FourInARowTimerGame), jamais configurable.
+ */
+export const FourInARowQuizzModel = QuizzModel.discriminator<FourInARowQuizzDocument>(
+    "FOUR_IN_A_ROW",
+    new mongoose.Schema({
+        themes : {type :[ThemeSchema], default : []},
+        mysteryThemeId : {type : Number, required : true},
+        turnDurationMs : {type : Number, default : 90000},
+        hostModeEnabled : {type : Boolean, default : false},
+        forcedType : ForcedTypeField,
+    })
+);
+
+/**
+ * Round "Coup par Coup" (12 Coups de Midi) : rejoue ListGame tel quel, mais
+ * `questions` n'est censé contenir QUE des ids de questions INTRUS à
+ * exactement 7 entrées — vérifié en amont côté quizzManager (pas un
+ * validateur de schéma, cf. quizzManager.assertOnlyCoupParCoupCompatible),
+ * pas un nav de création générale (réservé au blueprint "12 Coups de Midi").
+ */
+export const CoupParCoupQuizzModel = QuizzModel.discriminator<CoupParCoupQuizzDocument>(
+    "COUP_PAR_COUP",
+    new mongoose.Schema({
+        questions : {type :[Number], default : []},
+        answerDurationMs : {type : Number, default : 20000},
+        scoring : {
+            correctPoints : {type : Number, default : 1},
+            wrongPoints : {type : Number, default : 0},
+        },
+    })
+);
+
+/**
+ * Round "Face à Face" (Questions pour un Champion) : rejoue ListGame/DuelGame
+ * tel quel, mais `questions` n'est censé contenir QUE des ids de questions
+ * FACE_A_FACE (cf. quizzManager.assertOnlyFaceAFaceCompatible) — pas de nav
+ * de création générale, réservé au blueprint QPUC.
+ */
+export const FaceAFaceQuizzModel = QuizzModel.discriminator<FaceAFaceQuizzDocument>(
+    "FACE_A_FACE_LIST", // pas "FACE_A_FACE" : collision de nom avec le discriminator Question (cf. Interface/Quizz.ts, QuizzMode.FACE_A_FACE)
+    new mongoose.Schema({
+        questions : {type :[Number], default : []},
+        answerDurationMs : {type : Number, default : 20000},
+        scoring : {
+            correctPoints : {type : Number, default : 1},
+            wrongPoints : {type : Number, default : 0},
+        },
     })
 );
 

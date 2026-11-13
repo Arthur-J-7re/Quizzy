@@ -437,7 +437,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                 ) : mode === "TIMER" && socket ? (
                     <TimerBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} />
                 ) : mode === "DUEL" && socket ? (
-                    <DuelBoard socket={socket} username={username} />
+                    <DuelBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} />
                 ) : mode === "POINTS" && socket ? (
                     <PointsBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} isReferee={isReferee} />
                 ) : mode === "BR" && socket ? (

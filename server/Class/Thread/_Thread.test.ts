@@ -41,18 +41,25 @@ vi.mock("../../function/questionManager", () => ({
     },
 }));
 
-vi.mock("../../function/quizzManager", () => ({
-    default: {
-        getListQuizz: async (id: number) => {
-            if (id === 404) return null;
-            if (id === 2) return { quizz_id: id, questions: [99], answerDurationMs: 20000 };
-            return { quizz_id: id, questions: [1], answerDurationMs: 20000 };
+vi.mock("../../function/quizzManager", () => {
+    const getListQuizz = async (id: number) => {
+        if (id === 404) return null;
+        if (id === 2) return { quizz_id: id, questions: [99], answerDurationMs: 20000 };
+        return { quizz_id: id, questions: [1], answerDurationMs: 20000 };
+    };
+    return {
+        default: {
+            getListQuizz,
+            // Thread.startList/startDuel passent désormais par ce dispatcher
+            // (LIST classique, ou un des discriminators réservés à un
+            // blueprint) — cf. quizzManager.getListFamilyQuizz.
+            getListFamilyQuizz: getListQuizz,
+            getGridQuizz: async () => null,
+            getPickAndBanQuizz: async () => null,
+            getTimerQuizz: async () => null,
         },
-        getGridQuizz: async () => null,
-        getPickAndBanQuizz: async () => null,
-        getTimerQuizz: async () => null,
-    },
-}));
+    };
+});
 
 vi.mock("../../function/tagManager", () => ({
     default: {

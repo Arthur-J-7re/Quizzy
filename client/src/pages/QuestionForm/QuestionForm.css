@@ -31,6 +31,20 @@
     margin-top: 16px;
 }
 
+.attachSelectRow {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.attachSelect {
+    min-width: 220px;
+    max-width: 100%;
+    flex: 1 1 240px;
+}
+
 .questionDeleteRow {
     display: flex;
     justify-content: center;

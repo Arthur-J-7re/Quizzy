@@ -21,8 +21,20 @@ export function formatGivenAnswer(question: Question, given: unknown): string {
     }
 
     if (question.mode === "DCC" && given && typeof given === "object") {
-        const value = (given as any).value;
-        return value !== undefined ? String(value) : JSON.stringify(given);
+        const { value, mode } = given as { value?: unknown; mode?: string };
+        if (value === undefined) return JSON.stringify(given);
+
+        if (mode === "DUO") {
+            const choice = question.duoChoices?.find((c) => c.id === value);
+            return choice?.value ?? String(value);
+        }
+
+        if (mode === "CARRE") {
+            const key = `ans${value}` as keyof typeof question.carre;
+            return question.carre?.[key] ?? String(value);
+        }
+
+        return String(value);
     }
 
     return String(given);

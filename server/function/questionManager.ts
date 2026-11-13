@@ -1,7 +1,7 @@
 import {QuizzModel} from '../Collection/quizz';
 import User from "../Collection/user";
 import Emission from "../Collection/emission";
-import {QuestionModel, QCMModel, FreeModel, DCCModel, VFModel }  from '../Collection/questions';
+import {QuestionModel, QCMModel, FreeModel, DCCModel, VFModel, IntrusModel, FaceAFaceModel }  from '../Collection/questions';
 import { QuestionMode } from '../Interface/Question';
 import { Socket } from 'socket.io';
 import quizzManager from './quizzManager';
@@ -221,6 +221,106 @@ const updateVFQuestion = async ( information : any) =>{
         }, questionObj.folder_id));
         return({success : true});
     } catch (error){
+        if (error instanceof Error) {
+            console.error(error.message);
+        } else {
+            console.error("Une erreur inconnue est survenue", error);
+        }
+        return({success : false});
+    }
+};
+
+const createIntrusQuestion = async (questionObj: any) => {
+    try {
+        const newQuest = await IntrusModel.create({
+            creator: Number(questionObj.creator),
+            tags: await tagManager.resolveTags(questionObj.tags ?? []),
+            title: questionObj.title,
+            level: questionObj.level,
+            status: "private",
+            mode: QuestionMode.INTRUS,
+            entries: questionObj.entries,
+            intrusIndex: questionObj.intrusIndex,
+            qcmTitle: questionObj.qcmTitle,
+        });
+        return({success : true, creator : newQuest.creator, question_id : newQuest.question_id});
+    } catch (error) {
+        if (error instanceof Error) {
+            console.error(error.message);
+        } else {
+            console.error("Une erreur inconnue est survenue", error);
+        }
+        return({success : false, creator : 0, question_id : 0});
+    }
+};
+
+const updateIntrusQuestion = async (information: any) => {
+    try {
+        let questionObj = information.data;
+        await IntrusModel.updateOne({ question_id: information.question_id }, buildQuestionUpdate({
+            tags: await tagManager.resolveTags(questionObj.tags ?? []),
+            title: questionObj.title,
+            level: questionObj.level,
+            status: await resolveStatusOnEdit(information.question_id),
+            mode: QuestionMode.INTRUS,
+            entries: questionObj.entries,
+            intrusIndex: questionObj.intrusIndex,
+            qcmTitle: questionObj.qcmTitle,
+        }, questionObj.folder_id));
+        // Un quizz Coup par Coup n'accepte que des questions Intrus à
+        // exactement 7 entrées (cf. quizzManager.createCoupParCoupQuizz) :
+        // une édition qui change ce nombre doit en sortir la question, sans
+        // quoi le quizz resterait silencieusement incohérent avec sa propre
+        // règle de création.
+        await quizzManager.cascadeIntrusEntryCountChange(Number(information.question_id), questionObj.entries ?? []);
+        return({success : true});
+    } catch (error) {
+        if (error instanceof Error) {
+            console.error(error.message);
+        } else {
+            console.error("Une erreur inconnue est survenue", error);
+        }
+        return({success : false});
+    }
+};
+
+const createFaceAFaceQuestion = async (questionObj: any) => {
+    try {
+        const newQuest = await FaceAFaceModel.create({
+            creator: Number(questionObj.creator),
+            tags: await tagManager.resolveTags(questionObj.tags ?? []),
+            title: questionObj.title,
+            level: questionObj.level,
+            status: "private",
+            mode: QuestionMode.FACE_A_FACE,
+            clues: questionObj.clues,
+            answers: questionObj.answers,
+        });
+        return({success : true, creator : newQuest.creator, question_id : newQuest.question_id});
+    } catch (error) {
+        if (error instanceof Error) {
+            console.error(error.message);
+        } else {
+            console.error("Une erreur inconnue est survenue", error);
+        }
+        return({success : false, creator : 0, question_id : 0});
+    }
+};
+
+const updateFaceAFaceQuestion = async (information: any) => {
+    try {
+        let questionObj = information.data;
+        await FaceAFaceModel.updateOne({ question_id: information.question_id }, buildQuestionUpdate({
+            tags: await tagManager.resolveTags(questionObj.tags ?? []),
+            title: questionObj.title,
+            level: questionObj.level,
+            status: await resolveStatusOnEdit(information.question_id),
+            mode: QuestionMode.FACE_A_FACE,
+            clues: questionObj.clues,
+            answers: questionObj.answers,
+        }, questionObj.folder_id));
+        return({success : true});
+    } catch (error) {
         if (error instanceof Error) {
             console.error(error.message);
         } else {
@@ -575,6 +675,8 @@ const getQuizzOfQuestion = async (id : number) => {
 export default {update, createQCMQuestion,updateQCMQuestion,
 createFreeQuestion, updateFreeQuestion, createDCCQuestion,
 updateDCCQuestion, createVFQuestion, updateVFQuestion,
+createIntrusQuestion, updateIntrusQuestion,
+createFaceAFaceQuestion, updateFaceAFaceQuestion,
 deleteQuestion, handleDeletedQuizz, addQuizzToQuestion,
 getQuestionByCreator, getQuestionById, getQuestionsByIds, getAvailableQuestions,
 getFilteredQuestions,

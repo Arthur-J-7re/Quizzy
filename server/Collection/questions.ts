@@ -74,3 +74,38 @@ export const VFModel = QuestionModel.discriminator<QuestionDocument>(
         truth: { type: Boolean, required: true },
     })
 );
+
+/**
+ * Round "Coup par Coup" (12 Coups de Midi) : `title` porte la formulation
+ * "point commun", `qcmTitle` la formulation inversée pour la transformation
+ * QCM (cf. threadHelper.resolveIntrusAsQcm). `entries.length` n'est PAS
+ * contraint ici : c'est le quizz "Coup par Coup" (cf. Collection/quizz.ts)
+ * qui exige exactement 7 entrées pour toute question qu'il référence, et une
+ * édition qui en change le nombre cascade hors de ce quizz (cf.
+ * quizzManager.cascadeIntrusEntryCountChange).
+ */
+export const IntrusModel = QuestionModel.discriminator<QuestionDocument>(
+    "INTRUS",
+    new mongoose.Schema({
+        entries: { type: [String], required: true },
+        intrusIndex: { type: Number, required: true },
+        qcmTitle: { type: String, required: true },
+    })
+);
+
+/**
+ * Round "Face à Face" (Questions pour un Champion) : 4 indices révélés un à
+ * la fois (le plus difficile en premier), réponse libre comme FREE une fois
+ * un indice affiché — réservée au blueprint QPUC (cf. FaceAFaceDuelGame).
+ */
+export const FaceAFaceModel = QuestionModel.discriminator<QuestionDocument>(
+    "FACE_A_FACE",
+    new mongoose.Schema({
+        clues: {
+            type: [String],
+            required: true,
+            validate: { validator: (arr: string[]) => arr.length === 4, message: "Il faut exactement 4 indices." },
+        },
+        answers: { type: [String], required: true },
+    })
+);

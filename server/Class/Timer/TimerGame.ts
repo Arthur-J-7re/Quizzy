@@ -49,7 +49,7 @@ export interface TimerConfig {
     forcedType?: ForcedQuestionType;
 }
 
-interface TimerPlayer {
+export interface TimerPlayer {
     name: string;
     themeId: number;
     themeTitle: string;
@@ -124,7 +124,7 @@ export default class TimerGame extends PhaseTimerEngine<TimerPhase, TimerRanking
             return;
         }
 
-        if (!this.assignThemes(playerNames)) {
+        if (!(await this.assignThemes(playerNames))) {
             return; // resolvePlayerThemes a déjà émis l'erreur qui explique le refus.
         }
         await this.preloadQuestions();
@@ -141,11 +141,20 @@ export default class TimerGame extends PhaseTimerEngine<TimerPhase, TimerRanking
             this.turnOrder = this.buildTeamTurnOrder();
             for (const t of this.config.teams) this.teamScoreDeltas.set(t.id, 0);
         } else {
-            this.turnOrder = shuffle([...playerNames]);
+            this.turnOrder = this.buildTurnOrder(playerNames);
         }
         this.currentTurnIndex = -1;
         this.broadcastState();
         this.nextTurn();
+    }
+
+    /**
+     * Ordre de passage (mode individuel, hors équipe). Mélangé par défaut ;
+     * point d'extension pour une variante où l'ordre a un sens (ex. ordre de
+     * qualification d'une étape précédente) — cf. FourInARowTimerGame.
+     */
+    protected buildTurnOrder(playerNames: string[]): string[] {
+        return shuffle([...playerNames]);
     }
 
     /**
@@ -163,8 +172,8 @@ export default class TimerGame extends PhaseTimerEngine<TimerPhase, TimerRanking
     }
 
     /** Résout un thème par joueur puis peuple `players`. Renvoie false si `resolvePlayerThemes` a refusé. */
-    private assignThemes(playerNames: string[]): boolean {
-        const resolved = this.resolvePlayerThemes(playerNames);
+    private async assignThemes(playerNames: string[]): Promise<boolean> {
+        const resolved = await this.resolvePlayerThemes(playerNames);
         if (!resolved) return false;
 
         this.players = resolved.map(({ name, theme }) => ({
@@ -185,11 +194,14 @@ export default class TimerGame extends PhaseTimerEngine<TimerPhase, TimerRanking
      *
      * Point d'extension : EmissionTimerGame le redéfinit pour attribuer à
      * chaque joueur encore en lice son thème personnel assigné en début
-     * d'émission, au lieu d'un tirage dans un vivier partagé.
+     * d'émission, au lieu d'un tirage dans un vivier partagé. FourInARowTimerGame
+     * le redéfinit en asynchrone : la promesse reste en attente pendant toute
+     * la phase de choix interactive ("themeChoice"), résolue une fois le
+     * dernier joueur choisi.
      */
     protected resolvePlayerThemes(
         playerNames: string[]
-    ): { name: string; theme: TimerThemeInput }[] | null {
+    ): { name: string; theme: TimerThemeInput }[] | null | Promise<{ name: string; theme: TimerThemeInput }[] | null> {
         const usableThemes = (this.config.themes ?? []).filter((t) => t.questions.length > 0);
         if (usableThemes.length < playerNames.length) {
             this.emitError(
@@ -271,6 +283,12 @@ export default class TimerGame extends PhaseTimerEngine<TimerPhase, TimerRanking
     }
 
     /** N'importe quel membre du duo attendu peut réclamer le tour de manche 1. */
+    /**
+     * Réservé à FourInARowTimerGame : no-op ici, seule cette variante a une
+     * phase "themeChoice" à résoudre par un choix de joueur.
+     */
+    public pickTheme(_username: string, _themeId: number): void {}
+
     public claimTurn(username: string): void {
         if (this.phase !== "awaitingDuoChoice") return;
         const index = this.currentTurnIndex;
@@ -402,8 +420,9 @@ export default class TimerGame extends PhaseTimerEngine<TimerPhase, TimerRanking
         this.currentTurnAnswered++;
         const scoring = this.config.scoring ?? DEFAULT_SCORING;
         let points = correct ? scoring.correctPoints : scoring.wrongPoints;
+        let streak = this.playerStreaks.get(player.name) ?? 0;
         if (correct) {
-            const streak = (this.playerStreaks.get(player.name) ?? 0) + 1;
+            streak += 1;
             this.playerStreaks.set(player.name, streak);
             if (streak % scoring.streakBonus.everyN === 0) {
                 points += scoring.streakBonus.bonusPoints;
@@ -417,6 +436,7 @@ export default class TimerGame extends PhaseTimerEngine<TimerPhase, TimerRanking
                 this.teamScoreDeltas.set(player.teamId, (this.teamScoreDeltas.get(player.teamId) ?? 0) + points);
             }
         } else {
+            streak = 0;
             this.playerStreaks.set(player.name, 0);
             // Remise en fin de file plutôt qu'écartée : le joueur reboucle
             // sur ses erreurs s'il a épuisé le reste avant la fin du temps.
@@ -429,12 +449,29 @@ export default class TimerGame extends PhaseTimerEngine<TimerPhase, TimerRanking
             pointsEarned: points,
             givenAnswer,
         });
+
+        // Point d'extension : FourInARowTimerGame arrête le tour dès que le
+        // joueur atteint le streak cible, sans attendre la fin du chrono.
+        const endNow = this.onAnswerScored(player, correct, streak);
         this.broadcastState();
 
-        this.sendNextQuestion();
+        if (endNow) {
+            this.endTurn();
+        } else {
+            this.sendNextQuestion();
+        }
     }
 
-    private endTurn(): void {
+    /**
+     * Appelé juste après qu'une réponse a été scorée (streak déjà à jour).
+     * No-op par défaut. Renvoyer `true` termine le tour immédiatement au lieu
+     * d'enchaîner sur la question suivante — cf. FourInARowTimerGame.
+     */
+    protected onAnswerScored(_player: TimerPlayer, _correct: boolean, _streak: number): boolean {
+        return false;
+    }
+
+    protected endTurn(): void {
         if (this.phase !== "turn") return;
         this.clearPhaseTimer();
         const player = this.currentPlayer();
@@ -475,7 +512,7 @@ export default class TimerGame extends PhaseTimerEngine<TimerPhase, TimerRanking
 
     // ------------------------------------------------------------- diffusion
 
-    private buildState(): TimerState {
+    protected buildState(): TimerState {
         const players: TimerPlayerState[] = this.players.map((p) => ({
             name: p.name,
             themeTitle: p.themeTitle,

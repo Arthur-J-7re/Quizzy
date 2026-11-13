@@ -1,4 +1,6 @@
-import {QuizzModel, ListQuizzModel, GridQuizzModel, PickAndBanQuizzModel, BigBucketQuizzModel, TimerQuizzModel} from "../Collection/quizz";
+import {QuizzModel, ListQuizzModel, GridQuizzModel, PickAndBanQuizzModel, BigBucketQuizzModel, TimerQuizzModel, FourInARowQuizzModel, CoupParCoupQuizzModel, FaceAFaceQuizzModel} from "../Collection/quizz";
+import { QuestionModel } from "../Collection/questions";
+
 import { QuizzMode } from "../Interface/Quizz";
 import questionManager from "./questionManager";
 import { Socket } from 'socket.io';
@@ -34,6 +36,12 @@ const createQuizz = async ( data : any) => {
             return createBigBucketQuizz(data);
         case "TIMER":
             return createTimerQuizz(data);
+        case "FOUR_IN_A_ROW":
+            return createFourInARowQuizz(data);
+        case "COUP_PAR_COUP":
+            return createCoupParCoupQuizz(data);
+        case "FACE_A_FACE_LIST":
+            return createFaceAFaceQuizz(data);
         default:
             // Mode inconnu : la route traduit ça en 400 plutôt qu'un undefined
             // qui remontait jusqu'au client.
@@ -305,6 +313,234 @@ const updateTimerQuizzObj = async (quizzObj : any) =>{
     }
 }
 
+/**
+ * Quizz "4 à la suite" (Questions pour un Champion) : réservé à l'éditeur de
+ * l'étape "Les Thèmes" du blueprint QPUC, jamais la nav de création générale.
+ */
+const createFourInARowQuizz = async (data : any) =>{
+    try {
+        const newQuizz = await FourInARowQuizzModel.create({
+            creator: Number(data.creator),
+            mode: QuizzMode.FOUR_IN_A_ROW,
+            tags: data.tags,
+            title: data.title,
+            private: data.private,
+            themes : data.themes,
+            mysteryThemeId : Number(data.mysteryThemeId),
+            turnDurationMs : data.turnDurationMs,
+            hostModeEnabled : Boolean(data.hostModeEnabled),
+            forcedType : data.forcedType
+        });
+        return ({success : true, quizz_id : newQuizz.quizz_id, creator:newQuizz.creator})
+
+    } catch (error) {
+        if (error instanceof Error) {
+            console.error(error.message);
+        } else {
+            console.error("Une erreur inconnue est survenue", error);
+        }
+        return ({success : false});
+    }
+}
+
+const updateFourInARowQuizzObj = async (quizzObj : any) =>{
+    try {
+        const quizzUPdated = await FourInARowQuizzModel.updateOne({ quizz_id: quizzObj.quizz_id},{$set : {
+            tags: quizzObj.tags,
+            title: quizzObj.title,
+            private: quizzObj.private,
+            themes : quizzObj.themes,
+            mysteryThemeId : Number(quizzObj.mysteryThemeId),
+            turnDurationMs : quizzObj.turnDurationMs,
+            hostModeEnabled : Boolean(quizzObj.hostModeEnabled),
+            forcedType : quizzObj.forcedType
+        }});
+        logger.debug(quizzUPdated);
+        return({success : true});
+    } catch (error) {
+        console.error("Erreur lors de l'update du quizz 4 à la suite", error);
+        return({success : false});
+    }
+}
+
+/**
+ * Vérifie que chaque id référence bien une question INTRUS à exactement 7
+ * entrées — pas un validateur de schéma (la référence vit dans un autre
+ * document), donc contrôlé ici avant tout create/update de quizz Coup par
+ * Coup. Renvoie un message d'erreur, ou `null` si tout est valide.
+ */
+const assertOnlyCoupParCoupCompatible = async (questionIds: number[]): Promise<string | null> => {
+    if (!questionIds || questionIds.length === 0) return null;
+    const found = await QuestionModel.find({ question_id: { $in: questionIds } }).select("question_id mode entries");
+    const byId = new Map(found.map((q: any) => [q.question_id, q]));
+    for (const id of questionIds) {
+        const q: any = byId.get(id);
+        if (!q || q.mode !== "INTRUS") return `La question ${id} n'est pas une question Intrus.`;
+        if ((q.entries ?? []).length !== 7) return `La question ${id} n'a pas exactement 7 entrées.`;
+    }
+    return null;
+};
+
+/**
+ * Même principe qu'`assertOnlyCoupParCoupCompatible` pour un quizz Face à
+ * Face : uniquement des questions FACE_A_FACE.
+ */
+const assertOnlyFaceAFaceCompatible = async (questionIds: number[]): Promise<string | null> => {
+    if (!questionIds || questionIds.length === 0) return null;
+    const found = await QuestionModel.find({ question_id: { $in: questionIds } }).select("question_id mode");
+    const byId = new Map(found.map((q: any) => [q.question_id, q]));
+    for (const id of questionIds) {
+        const q: any = byId.get(id);
+        if (!q || q.mode !== "FACE_A_FACE") return `La question ${id} n'est pas une question Face à Face.`;
+    }
+    return null;
+};
+
+const createCoupParCoupQuizz = async (data: any) => {
+    try {
+        const invalid = await assertOnlyCoupParCoupCompatible((data.questions ?? []).map(Number));
+        if (invalid) return { success: false, error: invalid };
+
+        const newQuizz = await CoupParCoupQuizzModel.create({
+            creator: Number(data.creator),
+            mode: QuizzMode.COUP_PAR_COUP,
+            tags: data.tags,
+            title: data.title,
+            private: data.private,
+            questions: data.questions,
+            answerDurationMs: data.answerDurationMs,
+            scoring: data.scoring,
+        });
+        await questionManager.addQuizzToQuestion(data.questions, newQuizz.quizz_id);
+        return ({success : true, quizz_id : newQuizz.quizz_id, creator:newQuizz.creator})
+    } catch (error) {
+        if (error instanceof Error) {
+            console.error(error.message);
+        } else {
+            console.error("Une erreur inconnue est survenue", error);
+        }
+        return ({success : false});
+    }
+};
+
+const updateCoupParCoupQuizzObj = async (quizzObj: any) => {
+    try {
+        const invalid = await assertOnlyCoupParCoupCompatible((quizzObj.questions ?? []).map(Number));
+        if (invalid) return { success: false, error: invalid };
+
+        await CoupParCoupQuizzModel.updateOne({ quizz_id: quizzObj.quizz_id }, { $set: {
+            tags: quizzObj.tags,
+            title: quizzObj.title,
+            private: quizzObj.private,
+            questions: quizzObj.questions,
+            answerDurationMs: quizzObj.answerDurationMs,
+            scoring: quizzObj.scoring,
+        }});
+        await questionManager.addQuizzToQuestion(quizzObj.questions, quizzObj.quizz_id);
+        return({success : true});
+    } catch (error) {
+        console.error("Erreur lors de l'update du quizz coup par coup", error);
+        return({success : false});
+    }
+};
+
+const createFaceAFaceQuizz = async (data: any) => {
+    try {
+        const invalid = await assertOnlyFaceAFaceCompatible((data.questions ?? []).map(Number));
+        if (invalid) return { success: false, error: invalid };
+
+        const newQuizz = await FaceAFaceQuizzModel.create({
+            creator: Number(data.creator),
+            mode: QuizzMode.FACE_A_FACE,
+            tags: data.tags,
+            title: data.title,
+            private: data.private,
+            questions: data.questions,
+            answerDurationMs: data.answerDurationMs,
+            scoring: data.scoring,
+        });
+        await questionManager.addQuizzToQuestion(data.questions, newQuizz.quizz_id);
+        return ({success : true, quizz_id : newQuizz.quizz_id, creator:newQuizz.creator})
+    } catch (error) {
+        if (error instanceof Error) {
+            console.error(error.message);
+        } else {
+            console.error("Une erreur inconnue est survenue", error);
+        }
+        return ({success : false});
+    }
+};
+
+const updateFaceAFaceQuizzObj = async (quizzObj: any) => {
+    try {
+        const invalid = await assertOnlyFaceAFaceCompatible((quizzObj.questions ?? []).map(Number));
+        if (invalid) return { success: false, error: invalid };
+
+        await FaceAFaceQuizzModel.updateOne({ quizz_id: quizzObj.quizz_id }, { $set: {
+            tags: quizzObj.tags,
+            title: quizzObj.title,
+            private: quizzObj.private,
+            questions: quizzObj.questions,
+            answerDurationMs: quizzObj.answerDurationMs,
+            scoring: quizzObj.scoring,
+        }});
+        await questionManager.addQuizzToQuestion(quizzObj.questions, quizzObj.quizz_id);
+        return({success : true});
+    } catch (error) {
+        console.error("Erreur lors de l'update du quizz face à face", error);
+        return({success : false});
+    }
+}
+
+/**
+ * Une édition de question INTRUS qui change son nombre d'entrées (donc plus
+ * 7) casse l'invariant d'un quizz Coup par Coup qui la référencerait : on la
+ * retire de tous, plutôt que de laisser le quizz silencieusement incohérent
+ * avec sa propre règle de création — cf. questionManager.updateIntrusQuestion.
+ */
+const cascadeIntrusEntryCountChange = async (question_id: number, entries: string[]) => {
+    if ((entries ?? []).length === 7) return { success: true };
+    try {
+        await CoupParCoupQuizzModel.updateMany(
+            { questions: question_id },
+            { $pull: { questions: question_id } }
+        );
+        return { success: true };
+    } catch (error) {
+        console.error("Erreur lors du retrait en cascade d'une question Intrus du quizz coup par coup", error);
+        return { success: false };
+    }
+}
+
+/**
+ * Rattache une question fraîchement créée à des quizz lists existantes (cf.
+ * création de question, action "créer et ajouter"). `ListQuizzModel` est un
+ * discriminator Mongoose scopé sur `mode: "LIST"` : un quizz_id d'un autre
+ * mode (Grid, PickAndBan...) ne matche jamais, donc ce filtre restreint déjà
+ * naturellement l'attache aux quizz "liste plate" sans vérification à part.
+ * Filtré par `creator` : un quizz_id qui n'appartient pas à l'appelant est
+ * simplement ignoré (`matchedCount === 0`) plutôt que de faire échouer tout
+ * le lot.
+ */
+const attachQuestionToLists = async (quizzIds: number[], question_id: number, creator: number) => {
+    return Promise.all(quizzIds.map(async (quizz_id) => {
+        try {
+            const result = await ListQuizzModel.updateOne(
+                { quizz_id, creator },
+                { $addToSet: { questions: question_id } }
+            );
+            if (result.matchedCount === 0) {
+                return { quizz_id, success: false };
+            }
+            await questionManager.addQuizzToQuestion([question_id], quizz_id);
+            return { quizz_id, success: true, publicationStatus: await getPublicationStatus(quizz_id) };
+        } catch (error) {
+            logger.error("erreur lors du rattachement de la question à la quizz list", error);
+            return { quizz_id, success: false };
+        }
+    }));
+};
+
 const updateQuizz = async (information : any) =>{
     logger.debug("on modifie le quizz");
     try {
@@ -315,6 +551,9 @@ const updateQuizz = async (information : any) =>{
             PICKANDBAN: updatePickAndBanQuizzObj,
             BIGBUCKET: updateBigBucketQuizzObj,
             TIMER: updateTimerQuizzObj,
+            FOUR_IN_A_ROW: updateFourInARowQuizzObj,
+            COUP_PAR_COUP: updateCoupParCoupQuizzObj,
+            FACE_A_FACE_LIST: updateFaceAFaceQuizzObj,
         };
         const update = updateByMode[information.mode];
         if (!update) {
@@ -389,6 +628,50 @@ const getTimerQuizz = async (id : number) => {
     return await TimerQuizzModel.findOne().where("quizz_id").equals(id);
 };
 
+/** Quizz "4 à la suite" complet (4 thèmes, id du thème mystère). */
+const getFourInARowQuizz = async (id : number) => {
+    return await FourInARowQuizzModel.findOne().where("quizz_id").equals(id);
+};
+
+/**
+ * Une étape TIMER référence soit un quizz Timer classique, soit un quizz
+ * "4 à la suite" (blueprint QPUC) — les 2 discriminators visés par
+ * `EMISSION_STEP_EDITOR_MODES`. On lit d'abord le `mode` réel via le modèle
+ * de base avant de requêter le bon discriminator (indispensable pour que les
+ * champs propres au discriminator, comme `themes`, soient bien hydratés).
+ */
+const getTimerOrFourInARowQuizz = async (id: number) => {
+    const base = await QuizzModel.findOne().where("quizz_id").equals(id).select("mode");
+    if (!base) return null;
+    return base.mode === QuizzMode.FOUR_IN_A_ROW ? getFourInARowQuizz(id) : getTimerQuizz(id);
+};
+
+/** Quizz "Coup par Coup" complet (questions Intrus, durée de réponse). */
+const getCoupParCoupQuizz = async (id: number) => {
+    return await CoupParCoupQuizzModel.findOne().where("quizz_id").equals(id);
+};
+
+/** Quizz "Face à Face" complet (questions Face à Face, durée de réponse). */
+const getFaceAFaceQuizz = async (id: number) => {
+    return await FaceAFaceQuizzModel.findOne().where("quizz_id").equals(id);
+};
+
+/**
+ * Une étape LIST ou DUEL (cf. Thread.startList/startDuel) référence un
+ * quizz LIST classique, ou l'un des 2 discriminators réservés à un
+ * blueprint : "Coup par Coup" (12 Coups de Midi) ou "Face à Face" (QPUC) —
+ * même principe que `getTimerOrFourInARowQuizz` ci-dessus. ListGame/DuelGame
+ * n'ont besoin d'aucun changement : les 3 discriminators partagent la même
+ * forme (`questions`, `answerDurationMs`, `scoring`).
+ */
+const getListFamilyQuizz = async (id: number) => {
+    const base = await QuizzModel.findOne().where("quizz_id").equals(id).select("mode");
+    if (!base) return null;
+    if (base.mode === QuizzMode.COUP_PAR_COUP) return getCoupParCoupQuizz(id);
+    if (base.mode === QuizzMode.FACE_A_FACE) return getFaceAFaceQuizz(id);
+    return getListQuizz(id);
+};
+
 /** Quizz GRID complet (thèmes, dimensions, questions neutres). */
 const getGridQuizz = async (id : number) => {
     return await GridQuizzModel.findOne().where("quizz_id").equals(id);
@@ -399,7 +682,9 @@ const getPickAndBanQuizz = async (id : number) => {
     return await PickAndBanQuizzModel.findOne().where("quizz_id").equals(id);
 };
 
-export default{createQuizz,updateQuizz,deleteQuizz,
+export default{createQuizz,updateQuizz,attachQuestionToLists,deleteQuizz,
 handleDeletedQuestion, getQuestionsOfQuizz,getPublicQuizz,
 getQuizzByCreator, getAvailableQuizz, getQuizzByIds, getCreatorOfQuizz, getListQuizz, getGridQuizz, getPickAndBanQuizz, getTimerQuizz,
+getFourInARowQuizz, getTimerOrFourInARowQuizz,
+getCoupParCoupQuizz, getFaceAFaceQuizz, getListFamilyQuizz, cascadeIntrusEntryCountChange,
 getPublicationStatus};

@@ -22,6 +22,33 @@ export interface Step {
   dissolveTeamsAfter?: boolean;
   /** Étape Grid/Timer "dynamique" : thème par joueur assigné dans le salon, pas de quizz en base. */
   dynamicThemeStep?: boolean;
+  /**
+   * Étape TIMER "4 à la suite" (round "Le 4 à la suite" du blueprint QPUC) :
+   * l'éditeur d'étape affiche la création/sélection d'un quizz `FOUR_IN_A_ROW`
+   * (4 thèmes exactement, 1 marqué mystère) à la place du picker de quizz
+   * Timer classique — cf. FourInARowTimerGame côté serveur.
+   */
+  fourInARowStep?: boolean;
+  /**
+   * Étape LIST "Coup par Coup" (blueprint "12 Coups de Midi") : l'éditeur
+   * d'étape ne propose que des quizz `COUP_PAR_COUP` (questions INTRUS à
+   * exactement 7 entrées) au lieu du picker de quizz LIST classique.
+   */
+  coupParCoupStep?: boolean;
+  /**
+   * Étape LIST ou DUEL "Face à Face" (blueprint QPUC) : l'éditeur d'étape ne
+   * propose que des quizz `FACE_A_FACE_LIST` au lieu du picker classique — ces
+   * questions ne sont jamais tirées ailleurs (cf. shared-types/scoring.ts,
+   * FORCED_TYPE_ALLOWED_MODES).
+   */
+  faceAFaceStep?: boolean;
+  /**
+   * Nombre minimum de questions que doit avoir un quizz LIST pour être
+   * sélectionnable sur cette étape (ex. "Les 9 points gagnants" du blueprint
+   * QPUC : assez de questions pour tenir sur 4 joueurs à plusieurs niveaux de
+   * difficulté). Purement un filtre côté éditeur d'étape, rien côté moteur.
+   */
+  minQuestionsRequired?: number;
   gridWidth?: number;
   gridHeight?: number;
   gridCellsPerTheme?: number;
@@ -119,63 +146,76 @@ export const EMISSION_BLUEPRINTS: EmissionBlueprint[] = [
   {
     id: "12-coups-de-midi",
     label: "12 Coups de Midi",
-    description: "Un duel en tête-à-tête, puis une question bonus solo pour le vainqueur.",
-    numberOfPlayers: 2,
+    description: "Format historique : Coup d'Envoi, Coup par Coup puis Coup Fatal, le duel qui désigne le Maître de Midi.",
+    numberOfPlayers: 4,
     options: { teams: false, playerThemeEnabled: false, hostModeEnabled: true },
     steps: [
       {
-        name: "Le duel",
+        name: "Le Coup d'Envoi",
+        mode: "LIST",
+        quizz: "",
+        inputCount: 4,
+        outputCount: 3,
+        resetPoint: false,
+        last: false,
+        played: false,
+      },
+      {
+        name: "Le Coup par Coup",
+        mode: "LIST",
+        quizz: "",
+        inputCount: 3,
+        outputCount: 2,
+        resetPoint: true,
+        last: false,
+        played: false,
+        coupParCoupStep: true,
+      },
+      {
+        name: "Le Coup Fatal",
         mode: "DUEL",
         quizz: "",
         inputCount: 2,
         outputCount: 1,
-        resetPoint: false,
-        last: false,
-        played: false,
-        duelTimePerPlayerMs: 60000,
-      },
-      {
-        name: "L'étoile mystérieuse",
-        mode: "TIMER",
-        quizz: "",
-        inputCount: 1,
-        outputCount: 1,
-        resetPoint: false,
+        resetPoint: true,
         last: true,
         played: false,
-        timerTurnDurationMs: 60000,
+        duelTimePerPlayerMs: 60000,
       },
     ],
   },
   {
     id: "questions-pour-un-champion",
     label: "Questions pour un Champion",
-    description: "Des candidats s'affrontent en qualifications, puis en demi-finale, avant un duel final.",
-    numberOfPlayers: 6,
-    options: { teams: false, playerThemeEnabled: false, hostModeEnabled: false },
+    description: "Les 9 points gagnants, puis le 4 à la suite, avant le face à face qui désigne le champion.",
+    numberOfPlayers: 4,
+    options: { teams: false, playerThemeEnabled: false, hostModeEnabled: true },
     steps: [
       {
-        name: "Qualifications",
-        mode: "LIST",
-        quizz: "",
-        inputCount: 6,
-        outputCount: 4,
-        resetPoint: false,
-        last: false,
-        played: false,
-      },
-      {
-        name: "Demi-finale",
+        name: "Les 9 points gagnants",
         mode: "LIST",
         quizz: "",
         inputCount: 4,
+        outputCount: 3,
+        resetPoint: false,
+        last: false,
+        played: false,
+        minQuestionsRequired: 30,
+      },
+      {
+        name: "Le 4 à la suite",
+        mode: "TIMER",
+        quizz: "",
+        inputCount: 3,
         outputCount: 2,
         resetPoint: true,
         last: false,
         played: false,
+        timerTurnDurationMs: 90000,
+        fourInARowStep: true,
       },
       {
-        name: "Finale",
+        name: "Le Face à Face",
         mode: "DUEL",
         quizz: "",
         inputCount: 2,
@@ -184,6 +224,8 @@ export const EMISSION_BLUEPRINTS: EmissionBlueprint[] = [
         last: true,
         played: false,
         duelTimePerPlayerMs: 60000,
+        faceAFaceStep: true,
+        minQuestionsRequired: 30,
       },
     ],
   },

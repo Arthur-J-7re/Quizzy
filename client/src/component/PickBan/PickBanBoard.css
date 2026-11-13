@@ -1,6 +1,6 @@
 .pbBoardContainer {
     padding: 20px;
-    max-width: 1100px;
+    max-width: 1300px;
     margin: 0 auto;
 }
 
@@ -324,39 +324,6 @@
     background: rgba(237, 37, 78, 0.12);
     border: 1px solid var(--danger-color);
     color: var(--danger-color);
-}
-
-.pbRanking {
-    margin-top: 28px;
-    background: var(--bg-white);
-    border-radius: var(--radius-lg);
-    padding: var(--spacing-lg);
-    box-shadow: var(--shadow-md);
-}
-
-.pbRanking ol {
-    list-style: none;
-    counter-reset: rank;
-}
-
-.pbRanking li {
-    counter-increment: rank;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 0;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-}
-
-.pbRanking li::before {
-    content: counter(rank) ".";
-    font-weight: 700;
-    color: var(--primary-color);
-    min-width: 24px;
-}
-
-.pbRanking li strong {
-    margin-left: auto;
 }
 
 @media (max-width: 768px) {

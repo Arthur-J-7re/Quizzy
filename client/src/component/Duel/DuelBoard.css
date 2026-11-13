@@ -99,6 +99,13 @@
     padding: 20px;
 }
 
+.duelClueSpectator {
+    text-align: center;
+    font-weight: 600;
+    color: var(--text-dark);
+    padding: 0 20px 20px;
+}
+
 .duelLastResult {
     margin-top: 12px;
     text-align: center;
@@ -112,32 +119,6 @@
 
 .duelLastResult.ko {
     color: var(--danger-color);
-}
-
-.duelRanking {
-    margin-top: 28px;
-    background: var(--bg-white);
-    border-radius: var(--radius-lg);
-    padding: var(--spacing-lg);
-    box-shadow: var(--shadow-md);
-}
-
-.duelRanking ol {
-    list-style: none;
-}
-
-.duelRanking li {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 0;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-    font-weight: 600;
-}
-
-.duelRanking li.winner {
-    color: var(--secondary-dark);
-    font-size: 1.1rem;
 }
 
 @media (max-width: 600px) {

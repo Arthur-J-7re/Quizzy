@@ -10,6 +10,7 @@ import {
     type ListState,
     type ShowView,
 } from "shared-types";
+import FinalRanking from "../FinalRanking/FinalRanking";
 import GameQuestionAnswer from "../GameQuestionAnswer/GameQuestionAnswer";
 import { formatGivenAnswer } from "./formatGivenAnswer";
 import RefereeOverrideButton, { isRefereeEligible } from "../Referee/RefereeOverrideButton";
@@ -203,19 +204,7 @@ export default function ListBoard({
                 </div>
             )}
 
-            {ranking && (
-                <div className="listRanking">
-                    <h2>Classement final</h2>
-                    <ol>
-                        {ranking.map((r) => (
-                            <li key={r.name}>
-                                {r.name}{r.name === username ? " (vous)" : ""}
-                                <strong>{r.score} pts</strong>
-                            </li>
-                        ))}
-                    </ol>
-                </div>
-            )}
+            {ranking && <FinalRanking ranking={ranking} currentUsername={username} />}
         </div>
     );
 }

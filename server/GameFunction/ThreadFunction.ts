@@ -130,12 +130,33 @@ export default function threadSocket (io : any, socket : Socket & {user_id : num
         room.timerClaimTurn(room_id, username);
     })
 
+    // Quizz "4 à la suite" uniquement : choix d'un thème par le joueur dont
+    // c'est le tour (vérifié côté FourInARowTimerGame.pickTheme).
+    socket.on(TIMER_ACTIONS.pickTheme, (data) => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        const themeId = Number(data?.theme_id);
+        if (!Number.isFinite(themeId)) return;
+        room.timerPickTheme(room_id, username, themeId);
+    })
+
     // --- Mode Duel (1v1, chrono individuel) -----------------------------------
     socket.on(DUEL_ACTIONS.answer, (data) => {
         const { room_id, username } = socket.data ?? {};
         if (!room_id || !username) return;
         // Passthrough générique : Thread.answer() délègue au moteur actif.
         room.gridAnswer(room_id, username, data?.answer);
+    })
+
+    // Réservé au présentateur (vérifié côté FaceAFaceDuelGame.hostJudge) :
+    // verdict manuel sur la réponse donnée à voix haute pour un quizz Duel
+    // "Face à Face" hébergé.
+    socket.on(DUEL_ACTIONS.hostJudge, (data) => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        const verdict = String(data?.verdict ?? "");
+        if (verdict !== "correct" && verdict !== "wrong") return;
+        room.duelHostJudge(room_id, username, verdict);
     })
 
     // --- Mode Points (barème dynamique par tag) -------------------------------

@@ -26,6 +26,14 @@ export default class EmissionStepRunner {
      */
     private pendingStepRanking: { name: string; score: number }[] | null = null;
 
+    /**
+     * Classement (noms, meilleur score en tête) de la dernière étape
+     * terminée, ajustements bonus/malus inclus — sert d'ordre de
+     * qualification à une étape suivante qui en a besoin (ex. FourInARowTimerGame,
+     * cf. Thread.startTimer). Vide avant la 1ère étape.
+     */
+    private lastRankingOrder: string[] = [];
+
     /** Ce que l'écran `/show` doit afficher (mode LIST hébergé uniquement, cf. setShowView). */
     private showView: ShowView = "live";
 
@@ -100,6 +108,16 @@ export default class EmissionStepRunner {
     }
 
     /**
+     * Joueurs encore en lice, dans l'ordre du classement de la dernière étape
+     * terminée (meilleur en tête) — vide avant la 1ère étape, ou si l'étape
+     * n'a jamais produit de classement (ex. TEAM_FORMATION).
+     */
+    public activePlayersInLastRankingOrder(): string[] {
+        const active = new Set(this.activeEmissionPlayerNames());
+        return this.lastRankingOrder.filter((name) => active.has(name));
+    }
+
+    /**
      * Appelée via `onFinished` par le moteur de jeu actif, quel qu'il soit,
      * une fois l'épreuve terminée avec le score gagné par chacun.
      *
@@ -144,6 +162,9 @@ export default class EmissionStepRunner {
     private finalizeStep(ranking: { name: string; score: number }[], adjustments: Record<string, number>): void {
         const finishedStep = this.currentStepData();
         const teamIds = new Set(this.room.getTeams().map((t) => t.id));
+        this.lastRankingOrder = [...ranking]
+            .sort((a, b) => (b.score + (adjustments[b.name] ?? 0)) - (a.score + (adjustments[a.name] ?? 0)))
+            .map((entry) => entry.name);
         for (const entry of ranking) {
             const delta = entry.score + (adjustments[entry.name] ?? 0);
             if (teamIds.has(entry.name)) {

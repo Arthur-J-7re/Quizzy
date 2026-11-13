@@ -1,6 +1,6 @@
 import { Question } from "./question";
 
-export type TimerPhase = "waiting" | "turn" | "turnEnd" | "finished" | "awaitingDuoChoice";
+export type TimerPhase = "waiting" | "turn" | "turnEnd" | "finished" | "awaitingDuoChoice" | "themeChoice";
 
 /** Un thème tel que défini à la création du quizz Timer. */
 export interface TimerTheme {
@@ -37,6 +37,15 @@ export interface TimerState {
    * membres qui peuvent réclamer ce tour (n'importe lequel des deux).
    */
   awaitingDuoMembers?: [string, string];
+  /**
+   * Variante "4 à la suite" (cf. FourInARowTimerGame) uniquement : en phase
+   * "themeChoice", qui doit choisir et parmi quels thèmes encore disponibles
+   * (le mystère a un titre caché tant qu'il n'a pas été pris).
+   */
+  themeChoice?: {
+    picker: string;
+    options: { theme_id: number; title: string | null }[];
+  };
 }
 
 export interface TimerAnswerResult {
@@ -80,6 +89,8 @@ export const TIMER_ACTIONS = {
   hostJudge: "timer:hostJudge",
   /** Mode équipe : réclame le tour de manche 1 pour son duo. */
   claimTurn: "timer:claimTurn",
+  /** Quizz "4 à la suite" uniquement : choix d'un thème en phase "themeChoice". */
+  pickTheme: "timer:pickTheme",
 } as const;
 
 /** Annonce de début de tour, diffusée à tout le salon. */
