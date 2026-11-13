@@ -287,6 +287,22 @@ const refereeOverride = (room_id : string, requester : string, target : string, 
     room.getThread().refereeOverride(requester, target, correct);
 }
 
+/** Quizz "9 points gagnants" : buzz d'un joueur (arbitré par NinePointsGame). */
+const ninePointsBuzz = (room_id : string, username : string) => {
+    const room = rooms.get(room_id);
+    if (!room) return;
+    room.touch();
+    room.getThread().ninePointsBuzz(username);
+}
+
+/** Réservé au présentateur (vérifié côté NinePointsGame.hostJudge) : verdict sur la réponse orale. */
+const ninePointsHostJudge = (room_id : string, username : string, verdict : "correct" | "wrong") => {
+    const room = rooms.get(room_id);
+    if (!room) return;
+    room.touch();
+    room.getThread().ninePointsHostJudge(username, verdict);
+}
+
 /** Réservé au présentateur : lance la question suivante (mode LIST hébergé). */
 const listHostAdvance = (room_id : string, username : string) => {
     const room = rooms.get(room_id);
@@ -439,5 +455,5 @@ export default {create, getInfo, connect,ping,start, autoConnect, disconnect, sh
     gridPick, gridAnswer: gameAnswer, timerHostJudge, timerClaimTurn, timerPickTheme, duelHostJudge,
     pbDraftPick, pbDraftGive, pbDraftBan, pbChoose,
     assignPlayerTheme, eliminatePlayer, confirmBonusMalus, resetScores,
-    listHostAdvance, pointsHostAdvance, brHostAdvance, refereeOverride, setShowView,
+    listHostAdvance, ninePointsBuzz, ninePointsHostJudge, pointsHostAdvance, brHostAdvance, refereeOverride, setShowView,
     /*getDccMode, setDccMode, getGameMode*/};

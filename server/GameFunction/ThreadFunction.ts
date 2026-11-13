@@ -3,6 +3,7 @@ import { Socket } from "socket.io";
 import { GRID_ACTIONS } from "../../shared-types/grid";
 import { PICKBAN_ACTIONS } from "../../shared-types/pickban";
 import { LIST_ACTIONS } from "../../shared-types/list";
+import { NINE_POINTS_ACTIONS } from "../../shared-types/ninePoints";
 import { TIMER_ACTIONS } from "../../shared-types/timer";
 import { DUEL_ACTIONS } from "../../shared-types/duel";
 import { POINTS_ACTIONS } from "../../shared-types/points";
@@ -93,6 +94,29 @@ export default function threadSocket (io : any, socket : Socket & {user_id : num
         const { room_id, username } = socket.data ?? {};
         if (!room_id || !username) return;
         room.listHostAdvance(room_id, username);
+    })
+
+    // --- Quizz "9 points gagnants" (buzzer) -----------------------------------
+    socket.on(NINE_POINTS_ACTIONS.buzz, () => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        room.ninePointsBuzz(room_id, username);
+    })
+
+    socket.on(NINE_POINTS_ACTIONS.answer, (data) => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        // Passthrough générique : Thread.answer() délègue au moteur actif.
+        room.gridAnswer(room_id, username, data?.answer);
+    })
+
+    // Réservé au présentateur (vérifié côté NinePointsGame.hostJudge).
+    socket.on(NINE_POINTS_ACTIONS.hostJudge, (data) => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        const verdict = String(data?.verdict ?? "");
+        if (verdict !== "correct" && verdict !== "wrong") return;
+        room.ninePointsHostJudge(room_id, username, verdict);
     })
 
     // Réservé au présentateur : choisit ce que l'écran `/show` affiche.

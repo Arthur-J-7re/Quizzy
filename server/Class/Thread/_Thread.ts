@@ -23,6 +23,8 @@ import { resolveIntrusAsQcm } from "../../GameFunction/threadHelper";
 import { io } from "../../index";
 import logger from "../../utils/logger";
 import EmissionStepRunner, { type FinishStepOpts } from "./EmissionStepRunner";
+import NinePointsGame from "../List/NinePointsGame";
+import type { NinePointsHostVerdict } from "../../../shared-types/ninePoints";
 
 /**
  * Chef d'orchestre d'une partie. L'émission fournie par le client est un objet
@@ -46,6 +48,7 @@ export default class Thread {
     private grid: GridGame | null = null;
     private pickBan: PickBanGame | null = null;
     private list: ListGame | null = null;
+    private ninePoints: NinePointsGame | null = null;
     private timer: TimerGame | null = null;
     private duel: DuelGame | null = null;
     private points: PointsGame | null = null;
@@ -164,6 +167,8 @@ export default class Thread {
         this.pickBan = null;
         this.list?.dispose();
         this.list = null;
+        this.ninePoints?.dispose();
+        this.ninePoints = null;
         this.timer?.dispose();
         this.timer = null;
         this.duel?.dispose();
@@ -181,6 +186,27 @@ export default class Thread {
                 message: "Quizz introuvable.",
             });
             this.started = false;
+            return;
+        }
+
+        // Quizz "9 points gagnants" (blueprint QPUC) : moteur buzzer dédié,
+        // classement transmis dans l'ordre de qualification (keepOrder) pour
+        // l'ordre de passage du "4 à la suite" qui suit.
+        if (quizz.mode === "NINE_POINTS") {
+            this.ninePoints = new NinePointsGame(
+                String(this.room.id),
+                io,
+                {
+                    questions: (quizz.questions ?? []).map(Number),
+                    qualifyCount: Number(step.outputCount) || 1,
+                    hosted: this.room.withPresentator,
+                    presentatorName: this.stepRunner.presentatorName(),
+                },
+                (ids: number[]) => questionManager.getQuestionsByIds(ids)
+            );
+            this.ninePoints.setSocketIdResolver((name) => this.players[name]?.socketId);
+            this.ninePoints.onFinished((ranking) => this.finishStep(ranking, { keepOrder: true }));
+            await this.ninePoints.start(this.stepRunner.playingPlayerNames());
             return;
         }
 
@@ -569,6 +595,7 @@ export default class Thread {
         this.grid?.sendStateTo(username);
         this.pickBan?.sendStateTo(username);
         this.list?.sendStateTo(username);
+        this.ninePoints?.sendStateTo(username);
         this.timer?.sendStateTo(username);
         this.duel?.sendStateTo(username);
         this.points?.sendStateTo(username);
@@ -580,6 +607,7 @@ export default class Thread {
     /** Renvoie l'état public courant à un spectateur `/show` (jamais de joueur inscrit). */
     public sendPublicStateTo(socketId: string): void {
         this.list?.sendPublicStateTo(socketId);
+        this.ninePoints?.sendPublicStateTo(socketId);
         this.grid?.sendPublicStateTo(socketId);
         this.pickBan?.sendPublicStateTo(socketId);
         this.timer?.sendPublicStateTo(socketId);
@@ -596,6 +624,7 @@ export default class Thread {
         this.grid?.answer(username, given);
         this.pickBan?.answer(username, given);
         this.list?.answer(username, given);
+        this.ninePoints?.answer(username, given);
         this.timer?.answer(username, given);
         this.duel?.answer(username, given);
         this.points?.answer(username, given);
@@ -646,6 +675,15 @@ export default class Thread {
     // --- Mode Timer (quizz "4 à la suite" uniquement) -------------------------
     public timerPickTheme(username: string, themeId: number): void {
         this.timer?.pickTheme(username, themeId);
+    }
+
+    // --- Quizz "9 points gagnants" --------------------------------------------
+    public ninePointsBuzz(username: string): void {
+        this.ninePoints?.buzz(username);
+    }
+
+    public ninePointsHostJudge(username: string, verdict: NinePointsHostVerdict): void {
+        this.ninePoints?.hostJudge(username, verdict);
     }
 
     // --- Mode List (quizz "avec présentateur") --------------------------------
