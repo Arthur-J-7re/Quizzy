@@ -36,6 +36,13 @@ export enum QuizzMode {
      * les 2 sont posés sur des modèles Mongoose différents (Question/Quizz).
      */
     FACE_A_FACE = "FACE_A_FACE_LIST",
+    /**
+     * Round "Les 9 points gagnants" (Questions pour un Champion) : moteur
+     * buzzer dédié (NinePointsGame), au moins 30 questions à réponse libre
+     * (FREE/DCC, cf. quizzManager.assertOnlyNinePointsCompatible). Pas de nav
+     * de création générale, réservé au blueprint QPUC.
+     */
+    NINE_POINTS = "NINE_POINTS",
 }
 
 export interface Quizz {
@@ -167,6 +174,11 @@ export interface CoupParCoupQuizz extends Quizz {
  * Round "Face à Face" (Questions pour un Champion) : rejoue ListGame/DuelGame
  * tel quel, restreint aux questions FACE_A_FACE — cf. QuizzMode.FACE_A_FACE.
  */
+/** Round "Les 9 points gagnants" : barème et délais fixes, codés dans NinePointsGame. */
+export interface NinePointsQuizz extends Quizz {
+    questions : number[],
+}
+
 export interface FaceAFaceQuizz extends Quizz {
     questions : number[],
     answerDurationMs : number,

@@ -1,4 +1,5 @@
-import {QuizzModel, ListQuizzModel, GridQuizzModel, PickAndBanQuizzModel, BigBucketQuizzModel, TimerQuizzModel, FourInARowQuizzModel, CoupParCoupQuizzModel, FaceAFaceQuizzModel} from "../Collection/quizz";
+import {QuizzModel, ListQuizzModel, GridQuizzModel, PickAndBanQuizzModel, BigBucketQuizzModel, TimerQuizzModel, FourInARowQuizzModel, CoupParCoupQuizzModel, FaceAFaceQuizzModel, NinePointsQuizzModel} from "../Collection/quizz";
+import { ninePointsCompatibilityError } from "../../shared-types/ninePoints";
 import { QuestionModel } from "../Collection/questions";
 
 import { QuizzMode } from "../Interface/Quizz";
@@ -42,6 +43,8 @@ const createQuizz = async ( data : any) => {
             return createCoupParCoupQuizz(data);
         case "FACE_A_FACE_LIST":
             return createFaceAFaceQuizz(data);
+        case "NINE_POINTS":
+            return createNinePointsQuizz(data);
         default:
             // Mode inconnu : la route traduit ça en 400 plutôt qu'un undefined
             // qui remontait jusqu'au client.
@@ -396,6 +399,57 @@ const assertOnlyFaceAFaceCompatible = async (questionIds: number[]): Promise<str
     return null;
 };
 
+/**
+ * Quizz "9 points gagnants" : au moins 30 questions FREE/DCC. Le mode d'une
+ * question est son discriminator Mongoose, figé après création : aucune
+ * édition ne peut la rendre incompatible, donc pas de cascade à prévoir
+ * (contrairement au nombre d'entrées Intrus, cf. cascadeIntrusEntryCountChange).
+ */
+const assertOnlyNinePointsCompatible = async (questionIds: number[]): Promise<string | null> => {
+    const found = await QuestionModel.find({ question_id: { $in: questionIds } }).select("question_id mode");
+    return ninePointsCompatibilityError(questionIds, new Map(found.map((q: any) => [q.question_id, q.mode])));
+};
+
+const createNinePointsQuizz = async (data: any) => {
+    try {
+        const invalid = await assertOnlyNinePointsCompatible((data.questions ?? []).map(Number));
+        if (invalid) return { success: false, error: invalid };
+
+        const newQuizz = await NinePointsQuizzModel.create({
+            creator: Number(data.creator),
+            mode: QuizzMode.NINE_POINTS,
+            tags: data.tags,
+            title: data.title,
+            private: data.private,
+            questions: data.questions,
+        });
+        await questionManager.addQuizzToQuestion(data.questions, newQuizz.quizz_id);
+        return ({success : true, quizz_id : newQuizz.quizz_id, creator:newQuizz.creator})
+    } catch (error) {
+        logger.error("Erreur lors de la création du quizz 9 points gagnants", error);
+        return ({success : false});
+    }
+};
+
+const updateNinePointsQuizzObj = async (quizzObj: any) => {
+    try {
+        const invalid = await assertOnlyNinePointsCompatible((quizzObj.questions ?? []).map(Number));
+        if (invalid) return { success: false, error: invalid };
+
+        await NinePointsQuizzModel.updateOne({ quizz_id: quizzObj.quizz_id }, { $set: {
+            tags: quizzObj.tags,
+            title: quizzObj.title,
+            private: quizzObj.private,
+            questions: quizzObj.questions,
+        }});
+        await questionManager.addQuizzToQuestion(quizzObj.questions, quizzObj.quizz_id);
+        return({success : true});
+    } catch (error) {
+        logger.error("Erreur lors de l'update du quizz 9 points gagnants", error);
+        return({success : false});
+    }
+};
+
 const createCoupParCoupQuizz = async (data: any) => {
     try {
         const invalid = await assertOnlyCoupParCoupCompatible((data.questions ?? []).map(Number));
@@ -554,6 +608,7 @@ const updateQuizz = async (information : any) =>{
             FOUR_IN_A_ROW: updateFourInARowQuizzObj,
             COUP_PAR_COUP: updateCoupParCoupQuizzObj,
             FACE_A_FACE_LIST: updateFaceAFaceQuizzObj,
+            NINE_POINTS: updateNinePointsQuizzObj,
         };
         const update = updateByMode[information.mode];
         if (!update) {
@@ -651,6 +706,11 @@ const getCoupParCoupQuizz = async (id: number) => {
     return await CoupParCoupQuizzModel.findOne().where("quizz_id").equals(id);
 };
 
+/** Quizz "9 points gagnants" complet (questions à réponse libre). */
+const getNinePointsQuizz = async (id: number) => {
+    return await NinePointsQuizzModel.findOne().where("quizz_id").equals(id);
+};
+
 /** Quizz "Face à Face" complet (questions Face à Face, durée de réponse). */
 const getFaceAFaceQuizz = async (id: number) => {
     return await FaceAFaceQuizzModel.findOne().where("quizz_id").equals(id);
@@ -669,6 +729,7 @@ const getListFamilyQuizz = async (id: number) => {
     if (!base) return null;
     if (base.mode === QuizzMode.COUP_PAR_COUP) return getCoupParCoupQuizz(id);
     if (base.mode === QuizzMode.FACE_A_FACE) return getFaceAFaceQuizz(id);
+    if (base.mode === QuizzMode.NINE_POINTS) return getNinePointsQuizz(id);
     return getListQuizz(id);
 };
 
@@ -686,5 +747,5 @@ export default{createQuizz,updateQuizz,attachQuestionToLists,deleteQuizz,
 handleDeletedQuestion, getQuestionsOfQuizz,getPublicQuizz,
 getQuizzByCreator, getAvailableQuizz, getQuizzByIds, getCreatorOfQuizz, getListQuizz, getGridQuizz, getPickAndBanQuizz, getTimerQuizz,
 getFourInARowQuizz, getTimerOrFourInARowQuizz,
-getCoupParCoupQuizz, getFaceAFaceQuizz, getListFamilyQuizz, cascadeIntrusEntryCountChange,
+getCoupParCoupQuizz, getFaceAFaceQuizz, getNinePointsQuizz, getListFamilyQuizz, cascadeIntrusEntryCountChange,
 getPublicationStatus};

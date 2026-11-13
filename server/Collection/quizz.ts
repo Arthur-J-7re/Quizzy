@@ -1,6 +1,6 @@
 import mongoose from "../db";
 import { Document } from "mongoose";
-import { QuizzMode, Quizz, ListQuizz, GridQuizz, PickAndBanQuizz, BigBucketQuizz, TimerQuizz, FourInARowQuizz, CoupParCoupQuizz, FaceAFaceQuizz} from "../Interface/Quizz";
+import { QuizzMode, Quizz, ListQuizz, GridQuizz, PickAndBanQuizz, BigBucketQuizz, TimerQuizz, FourInARowQuizz, CoupParCoupQuizz, FaceAFaceQuizz, NinePointsQuizz} from "../Interface/Quizz";
 import { ThemeSchema } from "./theme";
 
 const AutoIncrement = require('mongoose-sequence')(mongoose);
@@ -27,6 +27,7 @@ export type TimerQuizzDocument = Document & TimerQuizz;
 export type FourInARowQuizzDocument = Document & FourInARowQuizz;
 export type CoupParCoupQuizzDocument = Document & CoupParCoupQuizz;
 export type FaceAFaceQuizzDocument = Document & FaceAFaceQuizz;
+export type NinePointsQuizzDocument = Document & NinePointsQuizz;
 
 export const QuizzModel = mongoose.model("Quizz",QuizzSchema);
 
@@ -165,3 +166,15 @@ export const FaceAFaceQuizzModel = QuizzModel.discriminator<FaceAFaceQuizzDocume
     })
 );
 
+
+/**
+ * Round "Les 9 points gagnants" (Questions pour un Champion) : questions à
+ * réponse libre uniquement, au moins 30 (cf. quizzManager.assertOnlyNinePointsCompatible).
+ * Pas de nav de création générale, réservé au blueprint QPUC.
+ */
+export const NinePointsQuizzModel = QuizzModel.discriminator<NinePointsQuizzDocument>(
+    "NINE_POINTS",
+    new mongoose.Schema({
+        questions : {type :[Number], default : []},
+    })
+);

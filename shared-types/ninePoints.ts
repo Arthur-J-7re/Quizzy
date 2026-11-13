@@ -74,3 +74,19 @@ export const NINE_POINTS_ACTIONS = {
   /** Réservé au présentateur : verdict sur la réponse donnée à voix haute. */
   hostJudge: "ninePoints:hostJudge",
 } as const;
+
+/**
+ * Règle de création d'un quizz NINE_POINTS : au moins 30 questions, toutes à
+ * réponse libre (FREE, ou DCC jouée en Cash). `modeById` = mode de chaque
+ * question trouvée. Renvoie un message d'erreur, ou `null` si valide.
+ */
+export function ninePointsCompatibilityError(questionIds: number[], modeById: Map<number, string>): string | null {
+  if (questionIds.length < NINE_POINTS_MIN_QUESTIONS) {
+    return `Un quizz 9 points gagnants doit contenir au moins ${NINE_POINTS_MIN_QUESTIONS} questions.`;
+  }
+  for (const id of questionIds) {
+    const mode = modeById.get(id);
+    if (mode !== "FREE" && mode !== "DCC") return `La question ${id} n'est pas une question à réponse libre.`;
+  }
+  return null;
+}
