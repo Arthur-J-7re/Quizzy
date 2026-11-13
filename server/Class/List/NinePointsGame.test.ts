@@ -199,6 +199,25 @@ describe("NinePointsGame", () => {
         expect(lastState().lockedOut).toEqual(["A"]);
     });
 
+    it("l'état porte la question en cours sans la réponse (plateau monté en retard, reconnexion)", async () => {
+        await game.start(["A", "B", "C", "D"]);
+        emissions.length = 0;
+        game.sendStateTo("B");
+        const state = eventsOf("ninePoints:state")[0].payload;
+        expect(state.question.title).toBe("Question 1");
+        expect(state.question.answers).toBeUndefined();
+    });
+
+    it("mode présentateur : l'état n'a pas la question, renvoyée complète au présentateur", async () => {
+        game = make({ hosted: true, presentatorName: "host" });
+        await game.start(["A", "B", "C", "D"]);
+        expect(lastState().question).toBeUndefined();
+        emissions.length = 0;
+        game.sendStateTo("host");
+        const toHost = eventsOf("ninePoints:question").find((e) => e.target === "socket-host")!.payload;
+        expect(toHost.question.answers).toEqual(["ok"]);
+    });
+
     it("refuse de démarrer sans question exploitable (QCM filtré)", async () => {
         game = new NinePointsGame("room1", io, { questions: [99], qualifyCount: 1 }, async () => [
             { question_id: 99, mode: "QCM", title: "q", answer: 1 },

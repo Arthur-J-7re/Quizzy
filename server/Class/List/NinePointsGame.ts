@@ -65,6 +65,7 @@ export default class NinePointsGame extends PhaseTimerEngine<NinePointsPhase, Ni
     private lockedOut = new Set<string>();
     private lastWrong: { player: string; given: unknown } | null = null;
     private scoreCounter = 0;
+    private sanitizedQuestion: any = null;
 
     constructor(
         roomId: string,
@@ -133,16 +134,10 @@ export default class NinePointsGame extends PhaseTimerEngine<NinePointsPhase, Ni
         this.lockedOut.clear();
         this.lastWrong = null;
 
-        const question = this.currentQuestion();
-        const base = { index: this.currentIndex, total: this.questionIds.length, value: this.value };
-        const sanitized = sanitizeQuestionForBroadcast(question, { roomId: this.roomId, forcedType: FORCED_TYPE });
-        if (this.isHosted()) {
-            // Le présentateur lit la question à voix haute : les joueurs n'ont pas le texte.
-            this.io.to(this.roomId).emit(NINE_POINTS_EVENTS.question, base);
-            this.emitTo(this.config.presentatorName!, NINE_POINTS_EVENTS.question, { ...base, question });
-        } else {
-            this.io.to(this.roomId).emit(NINE_POINTS_EVENTS.question, { ...base, question: sanitized });
-        }
+        this.sanitizedQuestion = sanitizeQuestionForBroadcast(this.currentQuestion(), { roomId: this.roomId, forcedType: FORCED_TYPE });
+        // Le présentateur lit la question à voix haute : en mode hébergé, les
+        // joueurs n'ont pas le texte (cf. publicQuestion), seul lui le reçoit.
+        this.io.to(this.roomId).emit(NINE_POINTS_EVENTS.question, { ...this.questionBase(), question: this.publicQuestion() });
         this.openBuzzers();
     }
 
@@ -243,6 +238,28 @@ export default class NinePointsGame extends PhaseTimerEngine<NinePointsPhase, Ni
         this.finishWith(ranking);
     }
 
+    private questionBase() {
+        return { index: this.currentIndex, total: this.questionIds.length, value: this.value };
+    }
+
+    /** Question visible des joueurs : sans réponse, et absente en mode hébergé. */
+    private publicQuestion(): any {
+        return this.isHosted() ? undefined : this.sanitizedQuestion ?? undefined;
+    }
+
+    /**
+     * En mode hébergé, renvoie la question complète au présentateur avec
+     * chaque état : un plateau monté après l'événement `question` (bascule
+     * ListBoard → NinePointsBoard, reconnexion) la retrouve quand même.
+     */
+    private sendHostQuestion(): void {
+        if (!this.isHosted() || (this.phase !== "open" && this.phase !== "answering")) return;
+        this.emitTo(this.config.presentatorName!, NINE_POINTS_EVENTS.question, {
+            ...this.questionBase(),
+            question: this.currentQuestion(),
+        });
+    }
+
     private isHosted(): boolean {
         return Boolean(this.config.hosted && this.config.presentatorName);
     }
@@ -260,16 +277,20 @@ export default class NinePointsGame extends PhaseTimerEngine<NinePointsPhase, Ni
             lockedOut: [...this.lockedOut],
             lastWrong: this.lastWrong,
             remainingMs: this.remainingMs(),
+            // Rejouée dans l'état : le plateau peut se monter après l'événement `question`.
+            question: this.phase === "open" || this.phase === "answering" ? this.publicQuestion() : undefined,
         };
     }
 
     public broadcastState(): void {
         this.io.to(this.roomId).emit(NINE_POINTS_EVENTS.state, this.buildState());
+        this.sendHostQuestion();
     }
 
     /** Renvoie l'état courant à un seul joueur (reconnexion, arrivée tardive). */
     public sendStateTo(username: string): void {
         this.emitTo(username, NINE_POINTS_EVENTS.state, this.buildState());
+        if (username === this.config.presentatorName) this.sendHostQuestion();
     }
 
     /** Renvoie l'état courant à un spectateur `/show`. */

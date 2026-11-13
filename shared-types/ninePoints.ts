@@ -31,6 +31,8 @@ export interface NinePointsState {
   lockedOut: string[];
   lastWrong: { player: string; given: unknown } | null;
   remainingMs?: number;
+  /** Question en cours sans sa réponse (phases "open"/"answering"), absente en mode présentateur. */
+  question?: Question;
 }
 
 /** `question` absent pour les joueurs en mode présentateur : seul le présentateur reçoit le texte. */

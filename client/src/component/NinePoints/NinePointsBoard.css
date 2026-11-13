@@ -129,19 +129,22 @@
     margin: 24px 0;
 }
 
-.npQuestion {
+/* Card.css impose un h2 à 13px à toute l'app : classe plus spécifique ici. */
+.npContainer .npQuestion {
     text-align: center;
     color: var(--primary-deep);
-    margin: 0;
+    font-size: 1.5rem;
+    max-width: 100%;
 }
 
+/* !important : Card.css force radius, couleur et hauteur de tous les boutons en !important. */
 .npBuzzer {
-    width: min(220px, 60vw);
-    aspect-ratio: 1;
-    border-radius: 50%;
+    width: min(220px, 60vw) !important;
+    height: min(220px, 60vw) !important;
+    border-radius: 50% !important;
     border: none;
     background: var(--danger-color);
-    color: #fff;
+    color: #fff !important;
     font-size: 2rem;
     font-weight: 800;
     letter-spacing: 2px;
@@ -188,4 +191,9 @@
         grid-column: 1 / -1;
         order: 3;
     }
+}
+
+.npContainer .npReveal h3 {
+    font-size: 1.1rem;
+    margin-bottom: 6px !important;
 }

@@ -115,6 +115,9 @@ export default function NinePointsBoard({
     }
 
     const hasHand = state.phase === "answering" && state.buzzer === username;
+    // L'état rejoue la question (plateau monté après l'événement `question`) ;
+    // le présentateur, lui, la reçoit complète via l'événement dédié.
+    const question = state.question ?? active?.question;
 
     return (
         <div className="npContainer">
@@ -152,7 +155,7 @@ export default function NinePointsBoard({
             {isPresentator ? (
                 state.phase !== "finished" && (
                     <NinePointsHostView
-                        question={active?.question}
+                        question={question}
                         buzzer={state.buzzer}
                         canJudge={state.phase === "answering"}
                         onJudge={judge}
@@ -161,10 +164,10 @@ export default function NinePointsBoard({
             ) : (
                 state.phase !== "finished" && (
                     <div className="npPlayZone">
-                        {active?.question && <h2 className="npQuestion">{active.question.title}</h2>}
-                        {hasHand && !withPresentator && active?.question ? (
+                        {question && <h2 className="npQuestion">{question.title}</h2>}
+                        {hasHand && !withPresentator && question ? (
                             <GameQuestionAnswer
-                                question={active.question}
+                                question={question}
                                 socket={socket}
                                 room_id=""
                                 username={username}
@@ -191,8 +194,8 @@ export default function NinePointsBoard({
             {state.lastWrong && state.phase !== "reveal" && (
                 <p className="npLastWrong">
                     {state.lastWrong.player} s'est trompé
-                    {active?.question && state.lastWrong.given != null
-                        ? ` : « ${formatGivenAnswer(active.question, state.lastWrong.given)} »`
+                    {question && state.lastWrong.given != null
+                        ? ` : « ${formatGivenAnswer(question, state.lastWrong.given)} »`
                         : ""}
                 </p>
             )}
