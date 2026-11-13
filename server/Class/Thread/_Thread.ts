@@ -22,7 +22,7 @@ import getterPlay from "../../function/getterPlay";
 import { resolveIntrusAsQcm } from "../../GameFunction/threadHelper";
 import { io } from "../../index";
 import logger from "../../utils/logger";
-import EmissionStepRunner from "./EmissionStepRunner";
+import EmissionStepRunner, { type FinishStepOpts } from "./EmissionStepRunner";
 
 /**
  * Chef d'orchestre d'une partie. L'émission fournie par le client est un objet
@@ -142,9 +142,9 @@ export default class Thread {
     }
 
     /** Relayé au moteur actif, quel qu'il soit, via `onFinished` : nettoie le moteur puis délègue l'avancement de l'émission. */
-    private finishStep(ranking: { name: string; score: number }[]): void {
+    private finishStep(ranking: { name: string; score: number }[], opts?: FinishStepOpts): void {
         this.disposeGames();
-        this.stepRunner.finishStep(ranking);
+        this.stepRunner.finishStep(ranking, opts);
     }
 
     /**

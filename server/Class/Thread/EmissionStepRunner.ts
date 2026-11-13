@@ -14,6 +14,15 @@ import logger from "../../utils/logger";
  * nettoie plus le moteur actif elle-même (`disposeGames()`), c'est la
  * responsabilité de l'appelant — cf. `Thread.finishStep`.
  */
+/**
+ * `keepOrder` : le moteur fournit déjà le classement dans l'ordre voulu (ex.
+ * ordre de qualification de NinePointsGame) — ni `lastRankingOrder` ni
+ * l'élimination ne le retrient par score.
+ */
+export interface FinishStepOpts {
+    keepOrder?: boolean;
+}
+
 export default class EmissionStepRunner {
     public started = false;
     public currentStep = 0;
@@ -25,6 +34,7 @@ export default class EmissionStepRunner {
      * sans présentateur (application immédiate, jamais de mise en attente).
      */
     private pendingStepRanking: { name: string; score: number }[] | null = null;
+    private pendingStepOpts: FinishStepOpts = {};
 
     /**
      * Classement (noms, meilleur score en tête) de la dernière étape
@@ -126,15 +136,16 @@ export default class EmissionStepRunner {
      * en attente le temps qu'il valide (ou ajuste) un écran bonus/malus —
      * cf. `confirmBonusMalus`.
      */
-    public finishStep(ranking: { name: string; score: number }[]): void {
+    public finishStep(ranking: { name: string; score: number }[], opts: FinishStepOpts = {}): void {
         if (this.room.withPresentator) {
             this.pendingStepRanking = ranking;
+            this.pendingStepOpts = opts;
             this.io.to(String(this.room.id)).emit("emission:bonusMalus", { ranking });
             logger.debug(`[thread] étape ${this.currentStep} terminée, en attente du bonus/malus du présentateur`);
             return;
         }
 
-        this.finalizeStep(ranking, {});
+        this.finalizeStep(ranking, {}, opts);
     }
 
     /**
@@ -149,7 +160,8 @@ export default class EmissionStepRunner {
 
         const ranking = this.pendingStepRanking;
         this.pendingStepRanking = null;
-        this.finalizeStep(ranking, adjustments);
+        this.finalizeStep(ranking, adjustments, this.pendingStepOpts);
+        this.pendingStepOpts = {};
         return true;
     }
 
@@ -159,12 +171,17 @@ export default class EmissionStepRunner {
      * classement dont `name` est un id d'équipe plutôt qu'un joueur — on
      * crédite alors l'équipe plutôt qu'un joueur inexistant.
      */
-    private finalizeStep(ranking: { name: string; score: number }[], adjustments: Record<string, number>): void {
+    private finalizeStep(
+        ranking: { name: string; score: number }[],
+        adjustments: Record<string, number>,
+        opts: FinishStepOpts = {}
+    ): void {
         const finishedStep = this.currentStepData();
         const teamIds = new Set(this.room.getTeams().map((t) => t.id));
-        this.lastRankingOrder = [...ranking]
-            .sort((a, b) => (b.score + (adjustments[b.name] ?? 0)) - (a.score + (adjustments[a.name] ?? 0)))
-            .map((entry) => entry.name);
+        this.lastRankingOrder = (opts.keepOrder
+            ? [...ranking]
+            : [...ranking].sort((a, b) => (b.score + (adjustments[b.name] ?? 0)) - (a.score + (adjustments[a.name] ?? 0)))
+        ).map((entry) => entry.name);
         for (const entry of ranking) {
             const delta = entry.score + (adjustments[entry.name] ?? 0);
             if (teamIds.has(entry.name)) {
@@ -174,7 +191,7 @@ export default class EmissionStepRunner {
             }
         }
 
-        this.applyStepElimination(finishedStep, ranking, adjustments);
+        this.applyStepElimination(finishedStep, ranking, adjustments, opts);
 
         if (finishedStep?.dissolveTeamsAfter) {
             this.room.clearTeams();
@@ -226,14 +243,14 @@ export default class EmissionStepRunner {
     private applyStepElimination(
         finishedStep: any,
         ranking: { name: string; score: number }[],
-        adjustments: Record<string, number>
+        adjustments: Record<string, number>,
+        opts: FinishStepOpts = {}
     ): void {
         const outputCount = Number(finishedStep?.outputCount);
         if (!Number.isFinite(outputCount) || ranking.length === 0 || outputCount >= ranking.length) return;
 
-        const scored = ranking
-            .map((entry) => ({ name: entry.name, score: entry.score + (adjustments[entry.name] ?? 0) }))
-            .sort((a, b) => b.score - a.score);
+        const scored = ranking.map((entry) => ({ name: entry.name, score: entry.score + (adjustments[entry.name] ?? 0) }));
+        if (!opts.keepOrder) scored.sort((a, b) => b.score - a.score);
 
         const teams = this.room.getTeams();
         for (const entry of scored.slice(outputCount)) {

@@ -242,6 +242,45 @@ describe("Thread", () => {
         });
     });
 
+    describe("finishStep keepOrder (ordre de qualification)", () => {
+        const ranking = [
+            { name: "alice", score: 9 },
+            { name: "bob", score: 11 },
+            { name: "carol", score: 10 },
+            { name: "dave", score: 4 },
+        ];
+        const setup = async () => {
+            const players = {
+                alice: makePlayer("alice", "creator"),
+                bob: makePlayer("bob", "player"),
+                carol: makePlayer("carol", "player"),
+                dave: makePlayer("dave", "player"),
+            };
+            const room = makeRoom({
+                steps: [{ mode: "LIST", quizz: 1, outputCount: 3 }, { mode: "LIST", quizz: 1 }],
+                players,
+            });
+            const thread: any = room.getThread();
+            await thread.start("alice");
+            return { room, thread };
+        };
+
+        it("keepOrder conserve l'ordre fourni par le moteur", async () => {
+            const { room, thread } = await setup();
+            thread.finishStep(ranking, { keepOrder: true });
+            expect(thread.stepRunner.activePlayersInLastRankingOrder()).toEqual(["alice", "bob", "carol"]);
+            expect(room.isEliminated("dave")).toBe(true);
+            room.dispose();
+        });
+
+        it("sans keepOrder, l'ordre reste trié par score", async () => {
+            const { room, thread } = await setup();
+            thread.finishStep(ranking);
+            expect(thread.stepRunner.activePlayersInLastRankingOrder()).toEqual(["bob", "carol", "alice"]);
+            room.dispose();
+        });
+    });
+
     describe("TEAM_FORMATION", () => {
         it("apparie par extrémités du classement et enchaîne sans écran bonus/malus", async () => {
             // "mj" est un créateur/présentateur séparé, exclu de playingPlayerNames :
