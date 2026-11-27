@@ -46,6 +46,8 @@ vi.mock("../../function/quizzManager", () => {
         if (id === 404) return null;
         if (id === 2) return { quizz_id: id, questions: [99], answerDurationMs: 20000 };
         if (id === 9) return { quizz_id: id, mode: "NINE_POINTS", questions: [99] };
+        if (id === 15) return { quizz_id: id, mode: "JOKER", questions: [1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 99, 99, 99, 99, 99], choiceCount: 10 };
+        if (id === 14) return { quizz_id: id, mode: "JOKER", questions: [1, 2, 3, 1, 2, 3, 1, 2, 3, 99, 99, 99, 99, 99], choiceCount: 9 };
         return { quizz_id: id, questions: [1], answerDurationMs: 20000 };
     };
     return {
@@ -58,6 +60,8 @@ vi.mock("../../function/quizzManager", () => {
             getGridQuizz: async () => null,
             getPickAndBanQuizz: async () => null,
             getTimerQuizz: async () => null,
+            jokerQuizzPlayabilityError: async (quizz: any) =>
+                quizz.questions.length < 15 ? "Ce quizz Joker ne respecte plus la composition : trop peu de questions." : null,
         },
     };
 });
@@ -344,6 +348,60 @@ describe("Thread", () => {
             expect(players.bob.score).toBe(3);
             expect(room.isEliminated("alice")).toBe(true);
             expect(room.isEliminated("bob")).toBe(false);
+            room.dispose();
+        });
+    });
+
+    describe("quizz JOKER", () => {
+        it("lance JokerGame au lieu de ListGame", async () => {
+            vi.useFakeTimers();
+            const players = { alice: makePlayer("alice", "creator"), bob: makePlayer("bob", "player") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 15 }], players });
+            const thread: any = room.getThread();
+
+            await thread.start("alice");
+            const state = emissions.find((e) => e.event === "joker:state");
+            expect(state?.payload).toMatchObject({ phase: "joker", round: 1 });
+            expect(emissions.some((e) => e.event === "list:question")).toBe(false);
+            room.dispose();
+        });
+
+        it("refuse un quizz JOKER devenu invalide avec un message visible", async () => {
+            const players = { alice: makePlayer("alice", "creator"), bob: makePlayer("bob", "player") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 14 }], players });
+            const thread: any = room.getThread();
+
+            await thread.start("alice");
+            // Refus AVANT "Starting game" : le lobby reste affiché avec le message.
+            const error = emissions.find((e) => e.event === "emission:error");
+            expect(error?.payload.message).toMatch(/^Ce quizz Joker ne respecte plus la composition/);
+            expect(emissions.some((e) => e.event === "Starting game")).toBe(false);
+            expect(emissions.some((e) => e.event === "joker:state")).toBe(false);
+            room.dispose();
+        });
+    });
+
+    describe("double clic sur « Commencer la partie »", () => {
+        it("ne lance l'étape qu'une seule fois", async () => {
+            const players = { alice: makePlayer("alice", "creator"), bob: makePlayer("bob", "player") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            const thread: any = room.getThread();
+
+            await Promise.all([thread.start("alice"), thread.start("alice")]);
+            expect(emissions.filter((e) => e.event === "Starting game")).toHaveLength(1);
+            room.dispose();
+        });
+    });
+
+    describe("quizz JOKER — nombre de joueurs", () => {
+        it("refuse de lancer à un seul joueur, depuis le lobby", async () => {
+            const players = { alice: makePlayer("alice", "creator") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 15 }], players });
+            const thread: any = room.getThread();
+
+            await thread.start("alice");
+            expect(emissions.find((e) => e.event === "emission:error")?.payload.message).toBe("Il faut au moins 2 joueurs pour Joker en folie.");
+            expect(emissions.some((e) => e.event === "Starting game")).toBe(false);
             room.dispose();
         });
     });

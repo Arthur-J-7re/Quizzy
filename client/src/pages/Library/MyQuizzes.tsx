@@ -15,6 +15,7 @@ const MODIFY_ROUTE_BY_QUIZZ_MODE: Record<string, string> = {
     GRID: "/modify-a-grid-quizz",
     PICKANDBAN: "/modify-a-pickban-quizz",
     TIMER: "/modify-a-timer-quizz",
+    JOKER: "/modify-a-joker-quizz",
 };
 
 /** Page "Mes quizz" : reprend le bloc quizz de l'ancien /profil, sans le reste. */

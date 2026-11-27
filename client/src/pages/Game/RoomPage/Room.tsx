@@ -11,7 +11,8 @@ import ListBoard from "../../../component/List/ListBoard";
 import TimerBoard from "../../../component/Timer/TimerBoard";
 import DuelBoard from "../../../component/Duel/DuelBoard";
 import NinePointsBoard from "../../../component/NinePoints/NinePointsBoard";
-import { NINE_POINTS_EVENTS, type NinePointsQuestionPayload, type NinePointsState } from "shared-types";
+import JokerBoard from "../../../component/Joker/JokerBoard";
+import { JOKER_EVENTS, NINE_POINTS_EVENTS, type JokerState, type NinePointsQuestionPayload, type NinePointsState } from "shared-types";
 import PointsBoard from "../../../component/Points/PointsBoard";
 import BrBoard from "../../../component/BR/BrBoard";
 import "../../Emission/emission.css";
@@ -117,6 +118,27 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         return () => {
             socket.off(NINE_POINTS_EVENTS.state, onNinePoints);
             socket.off(NINE_POINTS_EVENTS.question, onQuestion);
+            socket.off("Starting game", onStart);
+        };
+    }, [socket]);
+
+    // Même principe pour « Joker en folie » (quizz JOKER, choisi côté serveur).
+    const [jokerActive, setJokerActive] = useState(false);
+    const jokerLast = useRef<{ state: JokerState | null }>({ state: null });
+    useEffect(() => {
+        if (!socket) return;
+        const onJoker = (state: JokerState) => {
+            jokerLast.current.state = state;
+            setJokerActive(true);
+        };
+        const onStart = () => {
+            jokerLast.current = { state: null };
+            setJokerActive(false);
+        };
+        socket.on(JOKER_EVENTS.state, onJoker);
+        socket.on("Starting game", onStart);
+        return () => {
+            socket.off(JOKER_EVENTS.state, onJoker);
             socket.off("Starting game", onStart);
         };
     }, [socket]);
@@ -289,7 +311,6 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                         })}
                     </div>
                 ))}
-                {lobbyError && <div className="emissionStartHint">{lobbyError}</div>}
             </>
         );
     }
@@ -434,6 +455,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                         {isCreator && (
                             <div className="roomStartRow">
                                 <Button className="roomStartButton" disabled={!canStart} onClick={()=>startGame()}>Commencer la partie</Button>
+                                {lobbyError && <div className="emissionStartHint">{lobbyError}</div>}
                                 {!canStart && (
                                     <div className="emissionStartHint">
                                         Il manque un thème pour : {missingTheme.join(", ")}
@@ -465,6 +487,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                         teams={teams}
                         isReferee={isReferee}
                     />
+                ) : mode === "LIST" && jokerActive && socket ? (
+                    <JokerBoard socket={socket} username={username} buffered={jokerLast} />
                 ) : mode === "LIST" && ninePointsActive && socket ? (
                     <NinePointsBoard
                         socket={socket}

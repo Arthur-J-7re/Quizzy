@@ -6,6 +6,7 @@ const MODES = [
     { path: "/create-a-grid-quizz", label: "Grid (mémoire)" },
     { path: "/create-a-pickban-quizz", label: "Pick & Ban" },
     { path: "/create-a-timer-quizz", label: "Timer" },
+    { path: "/create-a-joker-quizz", label: "Joker en folie" },
 ];
 
 /**

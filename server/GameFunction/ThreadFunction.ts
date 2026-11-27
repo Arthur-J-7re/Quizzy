@@ -4,6 +4,7 @@ import { GRID_ACTIONS } from "../../shared-types/grid";
 import { PICKBAN_ACTIONS } from "../../shared-types/pickban";
 import { LIST_ACTIONS } from "../../shared-types/list";
 import { NINE_POINTS_ACTIONS } from "../../shared-types/ninePoints";
+import { JOKER_ACTIONS, JOKER_KINDS, type JokerKind } from "../../shared-types/joker";
 import { TIMER_ACTIONS } from "../../shared-types/timer";
 import { DUEL_ACTIONS } from "../../shared-types/duel";
 import { POINTS_ACTIONS } from "../../shared-types/points";
@@ -118,6 +119,29 @@ export default function threadSocket (io : any, socket : Socket & {user_id : num
         const target = String(data?.target ?? "");
         if ((verdict !== "correct" && verdict !== "wrong") || !target) return;
         room.ninePointsHostJudge(room_id, username, verdict, target);
+    })
+
+    // --- Mode "Joker en folie" ------------------------------------------------
+    socket.on(JOKER_ACTIONS.useJoker, (data) => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        const joker = String(data?.joker ?? "") as JokerKind;
+        const target = typeof data?.target === "string" ? data.target : undefined;
+        if (!JOKER_KINDS.includes(joker)) return;
+        room.jokerUse(room_id, username, joker, target);
+    })
+
+    socket.on(JOKER_ACTIONS.answer, (data) => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        // Passthrough générique : Thread.answer() délègue au moteur actif.
+        room.gridAnswer(room_id, username, data?.answer);
+    })
+
+    socket.on(JOKER_ACTIONS.buzz, () => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        room.jokerBuzz(room_id, username);
     })
 
     // Réservé au présentateur : choisit ce que l'écran `/show` affiche.

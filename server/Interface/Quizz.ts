@@ -43,6 +43,12 @@ export enum QuizzMode {
      * de création générale, réservé au blueprint QPUC.
      */
     NINE_POINTS = "NINE_POINTS",
+    /**
+     * Mode "Joker en folie" (partie autonome) : moteur dédié (JokerGame),
+     * `questions` = questions à choix (`choiceCount` premières) puis réponses
+     * libres — cf. shared-types/joker.ts jokerCompatibilityError.
+     */
+    JOKER = "JOKER",
 }
 
 export interface Quizz {
@@ -174,6 +180,12 @@ export interface CoupParCoupQuizz extends Quizz {
  * Round "Face à Face" (Questions pour un Champion) : rejoue ListGame/DuelGame
  * tel quel, restreint aux questions FACE_A_FACE — cf. QuizzMode.FACE_A_FACE.
  */
+/** Mode "Joker en folie" : barème et délais fixes, codés dans JokerGame. */
+export interface JokerQuizz extends Quizz {
+    questions : number[],
+    choiceCount : number,
+}
+
 /** Round "Les 9 points gagnants" : barème et délais fixes, codés dans NinePointsGame. */
 export interface NinePointsQuizz extends Quizz {
     questions : number[],
