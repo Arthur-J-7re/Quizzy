@@ -115,3 +115,13 @@ export function planAutoFill(req: AutoFillRequest): AutoFillSlot[] {
     tier: req.profile === "NINE_POINTS" ? TIERS[(req.currentCount + i) % 3] : tierFor(req.level, i),
   }));
 }
+
+/** Tags de thème canoniques : trim, majuscules, dédoublonnés, 5 au maximum (même forme que les tags de question). */
+export function normalizeThemeTags(names: string[]): string[] {
+  const seen = new Set<string>();
+  for (const raw of names) {
+    const name = String(raw ?? "").trim().toUpperCase();
+    if (name) seen.add(name);
+  }
+  return [...seen].slice(0, 5);
+}
