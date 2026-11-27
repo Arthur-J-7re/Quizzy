@@ -3,6 +3,14 @@ import { Button, FormControl, InputLabel, MenuItem, Select, TextField } from "@m
 import { AuthContext } from "../../context/authentContext";
 import makeRequest from "../../tools/requestScheme";
 import { useQuestionPicker } from "../../tools/hooks/useQuestionPicker";
+import AutoFillPanel from "../AutoFill/AutoFillPanel";
+import type { AutoFillProfile } from "shared-types";
+
+const AUTO_FILL_PROFILE_BY_QUIZZ_MODE: Record<string, AutoFillProfile> = {
+    COUP_PAR_COUP: "COUP_PAR_COUP",
+    FACE_A_FACE_LIST: "FACE_A_FACE",
+    NINE_POINTS: "NINE_POINTS",
+};
 
 /**
  * Éditeur d'étape pour les 2 discriminators LIST réservés à un blueprint
@@ -55,6 +63,8 @@ export function ListFamilyStepEditor({
     const [creating, setCreating] = useState(false);
     const [title, setTitle] = useState("");
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
+    // Titres des questions sélectionnées (y compris tirées automatiquement, hors du vivier affiché).
+    const [titles, setTitles] = useState<Record<number, string>>({});
     const [error, setError] = useState("");
     const picker = useQuestionPicker();
 
@@ -70,6 +80,8 @@ export function ListFamilyStepEditor({
     const eligible = picker.results.filter((q) => acceptedModes.includes(q.mode) && (!extraFilter || extraFilter(q)));
 
     const toggle = (question_id: number) => {
+        const q = picker.results.find((r) => r.question_id === question_id);
+        if (q) setTitles((prev) => ({ ...prev, [question_id]: q.title }));
         setSelectedIds((prev) =>
             prev.includes(question_id) ? prev.filter((id) => id !== question_id) : [...prev, question_id]
         );
@@ -125,7 +137,24 @@ export function ListFamilyStepEditor({
                     fullWidth
                 />
                 {hint && <p className="filler">{hint}</p>}
-                <p className="filler">{selectedIds.length} question(s) sélectionnée(s).</p>
+                {AUTO_FILL_PROFILE_BY_QUIZZ_MODE[targetQuizzMode] && (
+                    <AutoFillPanel
+                        profile={AUTO_FILL_PROFILE_BY_QUIZZ_MODE[targetQuizzMode]}
+                        current={{ ids: selectedIds }}
+                        onFilled={(questions) => {
+                            setTitles((prev) => ({ ...prev, ...Object.fromEntries(questions.map((q) => [q.question_id, q.title])) }));
+                            setSelectedIds((prev) => [...prev, ...questions.map((q) => q.question_id)]);
+                        }}
+                    />
+                )}
+                <p className="filler">{selectedIds.length} question(s) sélectionnée(s), dans l'ordre :</p>
+                <ol className="stepFormSelectedList">
+                    {selectedIds.map((id) => (
+                        <li key={id} onClick={() => toggle(id)} style={{ cursor: "pointer" }} title="Retirer">
+                            {titles[id] ?? `Question ${id}`} ❌
+                        </li>
+                    ))}
+                </ol>
                 <div className="tagSpanDispencer">
                     {eligible.map((q) => (
                         <span

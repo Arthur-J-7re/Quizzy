@@ -5,6 +5,7 @@ import { JOKER_CHOICE_MODES, JOKER_FREE_MODES, jokerCompatibilityError } from "s
 import { Banner } from "../../component/Banner/Banner";
 import { QuizzModeNav } from "../../component/QuizzModeNav/QuizzModeNav";
 import QuestionPicker from "../../component/QuestionPicker/QuestionPicker";
+import AutoFillPanel from "../../component/AutoFill/AutoFillPanel";
 import { AuthContext } from "../../context/authentContext";
 import makeRequest from "../../tools/requestScheme";
 import Toast from "../../tools/toast/toast";
@@ -214,6 +215,14 @@ function JokerQuizzForm({ existingQuizz, isModifying }: { existingQuizz: Existin
                     au moins 15 questions ; une DCC est jouée en Carré dans la colonne à choix, en Cash dans la colonne libre.
                 </p>
 
+                <AutoFillPanel
+                    profile="JOKER"
+                    current={{ ids: questionIds, choice: choice.length, free: free.length }}
+                    onFilled={(questions) => {
+                        setChoice((prev) => [...prev, ...questions.filter((q) => q.column === "choice")]);
+                        setFree((prev) => [...prev, ...questions.filter((q) => q.column === "free")]);
+                    }}
+                />
                 <QuestionColumn
                     title="Questions à choix (manches 1 et 2)"
                     allowedModes={JOKER_CHOICE_MODES}

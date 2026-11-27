@@ -11,6 +11,7 @@ import { getForcedQuestionTypeOptions } from "../../tools/props/Props";
 import { useQuestionPicker } from "../../tools/hooks/useQuestionPicker";
 import { useEntityByIdResolver } from "../../tools/hooks/useEntityByIdResolver";
 import QuestionPicker from "../../component/QuestionPicker/QuestionPicker";
+import AutoFillPanel from "../../component/AutoFill/AutoFillPanel";
 import PublicationBlockedNotice from "../../component/PublicationStatus/PublicationBlockedNotice";
 import "../CommonCss.css";
 import "../../component/Card/Card.css";
@@ -348,6 +349,12 @@ function GridQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz: 
                         <p className="gridHint">
                             Elles remplissent les {neutralCells} case(s) sans thème, en gris sur la grille.
                         </p>
+                        <AutoFillPanel
+                            profile="GRID_NEUTRAL"
+                            current={{ ids: neutralQuestions }}
+                            defaultCount={neutralCells}
+                            onFilled={(questions) => setNeutralQuestions((prev) => [...prev, ...questions.map((q) => q.question_id)])}
+                        />
                         <QuestionPicker
                             results={questionPicker.results}
                             folders={questionPicker.folders}

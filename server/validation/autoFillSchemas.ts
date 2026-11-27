@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const tagList = z.array(z.string().trim().min(1).max(50)).max(20).default([]);
+const tagList = z.array(z.string().trim().min(1).max(50)).max(500).default([]);
 const idList = z.array(z.number().int()).max(2000).default([]);
 
 /** POST /question/auto-fill — les types autorisés sont déduits du profil côté serveur. */

@@ -9,6 +9,7 @@ import { getThemeFolderOptions } from "../../tools/props/Props";
 import { getQuestionModeLabel } from "../../tools/text/text";
 import { useQuestionPicker, useSelectedQuestionsCache } from "../../tools/hooks/useQuestionPicker";
 import QuestionPicker from "../QuestionPicker/QuestionPicker";
+import AutoFillPanel from "../AutoFill/AutoFillPanel";
 import makeRequest from "../../tools/requestScheme";
 import "../../pages/CommonCss.css";
 import "../../pages/ThemeCreation/theme.css";
@@ -107,6 +108,14 @@ export default function CreateThemeForm(
 
                 <section className="themeSection">
                     <h2>Questions disponibles</h2>
+                    <AutoFillPanel
+                        profile="THEME"
+                        current={{ ids: theme.questions }}
+                        onFilled={(questions) => {
+                            merge(questions);
+                            setTheme({ ...theme, questions: [...theme.questions, ...questions.map((q) => q.question_id)] });
+                        }}
+                    />
                     <QuestionPicker
                         results={picker.results}
                         folders={picker.folders}
