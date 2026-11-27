@@ -4,6 +4,8 @@ import { Button, FormControl, InputLabel, MenuItem, Select, Slider, Switch, Text
 import { Banner } from "../../component/Banner/Banner";
 import { QuizzModeNav } from "../../component/QuizzModeNav/QuizzModeNav";
 import PickBanImagePreview from "../../component/PickBan/PickBanImagePreview";
+import SelectedThemesArea from "../../component/AutoFill/SelectedThemesArea";
+import ThemeAutoFillPanel from "../../component/AutoFill/ThemeAutoFillPanel";
 import { AuthContext } from "../../context/authentContext";
 import makeRequest, { tryRequest } from "../../tools/requestScheme";
 import Toast from "../../tools/toast/toast";
@@ -112,15 +114,16 @@ function PickBanQuizzCreationForm({ existingQuizz, isModifying }: { existingQuiz
         load();
     }, []);
 
+    // Dans l'ordre de sélection (= ordre des cases de la draft).
     const selectedThemes = useMemo(
-        () => availableThemes.filter((t) => selectedThemeIds.includes(t.theme_id)),
+        () => selectedThemeIds.map((id) => availableThemes.find((t) => t.theme_id === id)).filter((t): t is ThemeSummary => Boolean(t)),
         [availableThemes, selectedThemeIds]
     );
+    // Un thème sélectionné quitte la liste des disponibles (il vit dans la zone du dessous).
     const visibleThemes = useMemo(() => {
         const q = themeSearch.trim().toLowerCase();
-        if (!q) return availableThemes;
-        return availableThemes.filter((t) => t.title.toLowerCase().includes(q));
-    }, [availableThemes, themeSearch]);
+        return availableThemes.filter((t) => !selectedThemeIds.includes(t.theme_id) && (!q || t.title.toLowerCase().includes(q)));
+    }, [availableThemes, themeSearch, selectedThemeIds]);
 
     const toggleTheme = useCallback((theme_id: number) => {
         setSelectedThemeIds((prev) =>
@@ -336,35 +339,50 @@ function PickBanQuizzCreationForm({ existingQuizz, isModifying }: { existingQuiz
                             <p className="filler">Aucun thème ne correspond.</p>
                         ) : (
                         <div className="pbThemeGrid">
-                            {visibleThemes.map((theme) => {
-                                const picked = selectedThemeIds.includes(theme.theme_id);
-                                return (
-                                    <div key={theme.theme_id} className={picked ? "pbThemeCard picked" : "pbThemeCard"}>
-                                        <button type="button" className="pbThemeCardBody" onClick={() => toggleTheme(theme.theme_id)}>
-                                            {imageByTheme[theme.theme_id] ? (
-                                                <img src={imageByTheme[theme.theme_id]} alt="" className="pbThemeImg" />
-                                            ) : (
-                                                <div className="pbThemeImgPlaceholder">{theme.title}</div>
-                                            )}
-                                            <span className="pbThemeTitle">{theme.title}</span>
-                                            <em>{theme.questions.length} question{theme.questions.length > 1 ? "s" : ""}</em>
-                                        </button>
-                                        {picked && (
-                                            <TextField
-                                                size="small"
-                                                placeholder="URL d'image (optionnel)"
-                                                value={imageByTheme[theme.theme_id] ?? ""}
-                                                onChange={(e) => setImage(theme.theme_id, e.target.value)}
-                                                fullWidth
-                                            />
-                                        )}
-                                    </div>
-                                );
-                            })}
+                            {visibleThemes.map((theme) => (
+                                <div key={theme.theme_id} className="pbThemeCard">
+                                    <button type="button" className="pbThemeCardBody" onClick={() => toggleTheme(theme.theme_id)}>
+                                        <span className="pbThemeTitle">{theme.title}</span>
+                                        <em>{theme.questions.length} question{theme.questions.length > 1 ? "s" : ""}</em>
+                                    </button>
+                                </div>
+                            ))}
                         </div>
                         )}
                         </>
                     )}
+                    <ThemeAutoFillPanel
+                        minQuestions={2}
+                        excludedIds={selectedThemeIds}
+                        onFilled={(themes) => {
+                            setAvailableThemes((prev) => [...prev, ...themes.filter((t) => !prev.some((p) => p.theme_id === t.theme_id))]);
+                            setSelectedThemeIds((prev) => [...prev, ...themes.map((t) => t.theme_id)]);
+                        }}
+                    />
+                </section>
+
+                <section className="pbSection">
+                    <h2>Thèmes sélectionnés ({selectedThemes.length})</h2>
+                    <SelectedThemesArea
+                        themes={selectedThemes}
+                        onChange={(next) => setSelectedThemeIds(next.map((t) => t.theme_id))}
+                        renderExtra={(theme) => (
+                            <div className="pbSelectedImage">
+                                {imageByTheme[theme.theme_id] ? (
+                                    <img src={imageByTheme[theme.theme_id]} alt="" className="pbThemeImg" />
+                                ) : (
+                                    <div className="pbThemeImgPlaceholder">{theme.title}</div>
+                                )}
+                                <TextField
+                                    size="small"
+                                    placeholder="URL d'image (optionnel)"
+                                    value={imageByTheme[theme.theme_id] ?? ""}
+                                    onChange={(e) => setImage(theme.theme_id, e.target.value)}
+                                    fullWidth
+                                />
+                            </div>
+                        )}
+                    />
                 </section>
 
                 {problems.length > 0 && (

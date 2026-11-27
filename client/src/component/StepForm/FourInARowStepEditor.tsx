@@ -7,11 +7,12 @@ import {
   Select,
   TextField,
   Radio,
-  RadioGroup,
   FormControlLabel,
 } from "@mui/material";
 import { AuthContext } from "../../context/authentContext";
 import makeRequest, { tryRequest } from "../../tools/requestScheme";
+import SelectedThemesArea from "../AutoFill/SelectedThemesArea";
+import ThemeAutoFillPanel from "../AutoFill/ThemeAutoFillPanel";
 
 interface ThemeSummary {
   theme_id: number;
@@ -51,8 +52,9 @@ export function FourInARowStepEditor({
   const [creating, setCreating] = useState(false);
   const [availableThemes, setAvailableThemes] = useState<ThemeSummary[]>([]);
   const [title, setTitle] = useState("");
-  const [slotThemeIds, setSlotThemeIds] = useState<(number | "")[]>(["", "", "", ""]);
-  const [mysterySlot, setMysterySlot] = useState(3);
+  // Thèmes dans l'ordre de passage ; le mystère est repéré par son id, il suit son thème quand on réordonne.
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [mysteryId, setMysteryId] = useState<number | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -64,20 +66,18 @@ export function FourInARowStepEditor({
     return () => { cancelled = true; };
   }, [creating]);
 
-  const usedElsewhere = (slotIndex: number) =>
-    new Set(slotThemeIds.filter((_, i) => i !== slotIndex).filter((id) => id !== ""));
+  const selectedThemes = selectedIds
+    .map((id) => availableThemes.find((t) => t.theme_id === id))
+    .filter((t): t is ThemeSummary => Boolean(t));
+  const visibleThemes = availableThemes.filter((t) => !selectedIds.includes(t.theme_id));
 
   const canCreate =
-    title.trim().length > 0 && slotThemeIds.every((id) => id !== "") &&
-    new Set(slotThemeIds).size === SLOT_COUNT;
+    title.trim().length > 0 && selectedIds.length === SLOT_COUNT && mysteryId !== null && selectedIds.includes(mysteryId);
 
   const createQuizz = async () => {
     setError("");
     if (!canCreate) return;
-    const themes = slotThemeIds.map((id) => {
-      const theme = availableThemes.find((t) => t.theme_id === id);
-      return { theme_id: theme!.theme_id, title: theme!.title, questions: theme!.questions };
-    });
+    const themes = selectedThemes.map((t) => ({ theme_id: t.theme_id, title: t.title, questions: t.questions }));
     try {
       const data = {
         mode: "FOUR_IN_A_ROW",
@@ -86,7 +86,7 @@ export function FourInARowStepEditor({
         private: true,
         tags: [],
         themes,
-        mysteryThemeId: themes[mysterySlot].theme_id,
+        mysteryThemeId: mysteryId,
         turnDurationMs: 90000,
         hostModeEnabled: false,
         forcedType: "ALL",
@@ -122,34 +122,42 @@ export function FourInARowStepEditor({
         <p className="filler">
           Choisissez 4 thèmes puis marquez lequel est le thème mystère (masqué aux joueurs tant qu'il n'est pas choisi).
         </p>
-        <RadioGroup
-          value={mysterySlot}
-          onChange={(e) => setMysterySlot(Number(e.target.value))}
-        >
-          {Array.from({ length: SLOT_COUNT }, (_, slotIndex) => (
-            <div className="stepFormCountsRow" key={slotIndex}>
-              <FormControl fullWidth>
-                <InputLabel>Thème {slotIndex + 1}</InputLabel>
-                <Select
-                  value={slotThemeIds[slotIndex]}
-                  label={`Thème ${slotIndex + 1}`}
-                  onChange={(e) => {
-                    const next = [...slotThemeIds];
-                    next[slotIndex] = e.target.value as number;
-                    setSlotThemeIds(next);
-                  }}
-                >
-                  {availableThemes
-                    .filter((t) => !usedElsewhere(slotIndex).has(t.theme_id))
-                    .map((t) => (
-                      <MenuItem key={t.theme_id} value={t.theme_id}>{t.title}</MenuItem>
-                    ))}
-                </Select>
-              </FormControl>
-              <FormControlLabel value={slotIndex} control={<Radio />} label="Mystère" />
-            </div>
-          ))}
-        </RadioGroup>
+        {selectedIds.length < SLOT_COUNT && (
+          <div className="tagSpanDispencer">
+            {visibleThemes.map((t) => (
+              <span
+                key={t.theme_id}
+                className="tag"
+                style={{ cursor: "pointer" }}
+                onClick={() => setSelectedIds((prev) => (prev.length < SLOT_COUNT ? [...prev, t.theme_id] : prev))}
+              >
+                {t.title}
+              </span>
+            ))}
+          </div>
+        )}
+        {selectedIds.length < SLOT_COUNT && (
+          <ThemeAutoFillPanel
+            key={selectedIds.length}
+            minQuestions={1}
+            defaultCount={SLOT_COUNT - selectedIds.length}
+            excludedIds={selectedIds}
+            onFilled={(themes) => {
+              setAvailableThemes((prev) => [...prev, ...themes.filter((t) => !prev.some((p) => p.theme_id === t.theme_id))]);
+              setSelectedIds((prev) => [...prev, ...themes.map((t) => t.theme_id)].slice(0, SLOT_COUNT));
+            }}
+          />
+        )}
+        <SelectedThemesArea
+          themes={selectedThemes}
+          onChange={(next) => setSelectedIds(next.map((t) => t.theme_id))}
+          renderExtra={(theme) => (
+            <FormControlLabel
+              control={<Radio checked={mysteryId === theme.theme_id} onChange={() => setMysteryId(theme.theme_id)} />}
+              label="Thème mystère"
+            />
+          )}
+        />
         {error && <p className="filler">{error}</p>}
         <div className="stepFormDeleteRow">
           <Button className="Button" onClick={() => setCreating(false)}>Annuler</Button>
