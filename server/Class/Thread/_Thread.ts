@@ -25,6 +25,8 @@ import logger from "../../utils/logger";
 import EmissionStepRunner, { type FinishStepOpts } from "./EmissionStepRunner";
 import NinePointsGame from "../List/NinePointsGame";
 import type { NinePointsHostVerdict } from "../../../shared-types/ninePoints";
+import JokerGame from "../List/JokerGame";
+import type { JokerKind } from "../../../shared-types/joker";
 
 /**
  * Chef d'orchestre d'une partie. L'émission fournie par le client est un objet
@@ -49,6 +51,7 @@ export default class Thread {
     private pickBan: PickBanGame | null = null;
     private list: ListGame | null = null;
     private ninePoints: NinePointsGame | null = null;
+    private joker: JokerGame | null = null;
     private timer: TimerGame | null = null;
     private duel: DuelGame | null = null;
     private points: PointsGame | null = null;
@@ -169,6 +172,8 @@ export default class Thread {
         this.list = null;
         this.ninePoints?.dispose();
         this.ninePoints = null;
+        this.joker?.dispose();
+        this.joker = null;
         this.timer?.dispose();
         this.timer = null;
         this.duel?.dispose();
@@ -186,6 +191,28 @@ export default class Thread {
                 message: "Quizz introuvable.",
             });
             this.started = false;
+            return;
+        }
+
+        // Quizz "Joker en folie" (partie autonome) : moteur dédié. Un quizz
+        // devenu invalide (question supprimée) est refusé avec un message
+        // visible plutôt qu'une partie qui se bloque.
+        if (quizz.mode === "JOKER") {
+            const playabilityError = await quizzManager.jokerQuizzPlayabilityError(quizz);
+            if (playabilityError) {
+                io.to(String(this.room.id)).emit("list:error", { message: playabilityError });
+                this.started = false;
+                return;
+            }
+            this.joker = new JokerGame(
+                String(this.room.id),
+                io,
+                { questions: (quizz.questions ?? []).map(Number), choiceCount: Number(quizz.choiceCount) },
+                (ids: number[]) => questionManager.getQuestionsByIds(ids)
+            );
+            this.joker.setSocketIdResolver((name) => this.players[name]?.socketId);
+            this.joker.onFinished((ranking) => this.finishStep(ranking));
+            await this.joker.start(this.stepRunner.playingPlayerNames());
             return;
         }
 
@@ -596,6 +623,7 @@ export default class Thread {
         this.pickBan?.sendStateTo(username);
         this.list?.sendStateTo(username);
         this.ninePoints?.sendStateTo(username);
+        this.joker?.sendStateTo(username);
         this.timer?.sendStateTo(username);
         this.duel?.sendStateTo(username);
         this.points?.sendStateTo(username);
@@ -608,6 +636,7 @@ export default class Thread {
     public sendPublicStateTo(socketId: string): void {
         this.list?.sendPublicStateTo(socketId);
         this.ninePoints?.sendPublicStateTo(socketId);
+        this.joker?.sendPublicStateTo(socketId);
         this.grid?.sendPublicStateTo(socketId);
         this.pickBan?.sendPublicStateTo(socketId);
         this.timer?.sendPublicStateTo(socketId);
@@ -625,6 +654,7 @@ export default class Thread {
         this.pickBan?.answer(username, given);
         this.list?.answer(username, given);
         this.ninePoints?.answer(username, given);
+        this.joker?.answer(username, given);
         this.timer?.answer(username, given);
         this.duel?.answer(username, given);
         this.points?.answer(username, given);
@@ -703,6 +733,15 @@ export default class Thread {
 
     public ninePointsHostJudge(username: string, verdict: NinePointsHostVerdict, target: string): void {
         this.ninePoints?.hostJudge(username, verdict, target);
+    }
+
+    // --- Mode "Joker en folie" ---------------------------------------------------
+    public jokerUse(username: string, joker: JokerKind, target?: string): void {
+        this.joker?.useJoker(username, joker, target);
+    }
+
+    public jokerBuzz(username: string): void {
+        this.joker?.buzz(username);
     }
 
     // --- Mode List (quizz "avec présentateur") --------------------------------

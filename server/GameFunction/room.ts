@@ -319,6 +319,22 @@ const ninePointsHostJudge = (room_id : string, username : string, verdict : "cor
     room.getThread().ninePointsHostJudge(username, verdict, target);
 }
 
+/** Mode "Joker en folie" : joker choisi pendant la phase joker (validé par JokerGame). */
+const jokerUse = (room_id : string, username : string, joker : "block" | "steal" | "x2", target? : string) => {
+    const room = rooms.get(room_id);
+    if (!room) return;
+    room.touch();
+    room.getThread().jokerUse(username, joker, target);
+}
+
+/** Mode "Joker en folie" : buzz en manche 3 (arbitré par JokerGame). */
+const jokerBuzz = (room_id : string, username : string) => {
+    const room = rooms.get(room_id);
+    if (!room) return;
+    room.touch();
+    room.getThread().jokerBuzz(username);
+}
+
 /** Réservé au présentateur : lance la question suivante (mode LIST hébergé). */
 const listHostAdvance = (room_id : string, username : string) => {
     const room = rooms.get(room_id);
@@ -471,5 +487,5 @@ export default {create, getInfo, connect,ping,start, autoConnect, disconnect, sh
     gridPick, gridAnswer: gameAnswer, timerHostJudge, timerClaimTurn, timerPickTheme, duelHostJudge, duelChoose, duelBuzz,
     pbDraftPick, pbDraftGive, pbDraftBan, pbChoose,
     assignPlayerTheme, eliminatePlayer, confirmBonusMalus, resetScores,
-    listHostAdvance, ninePointsBuzz, ninePointsHostJudge, pointsHostAdvance, brHostAdvance, refereeOverride, setShowView,
+    listHostAdvance, ninePointsBuzz, ninePointsHostJudge, jokerUse, jokerBuzz, pointsHostAdvance, brHostAdvance, refereeOverride, setShowView,
     /*getDccMode, setDccMode, getGameMode*/};
