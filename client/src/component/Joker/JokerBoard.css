@@ -1,0 +1,41 @@
+/* Plateau « Joker en folie » : reprend la base de NinePointsBoard.css (np*). */
+.npContainer .jkTag {
+    font-size: 2rem;
+    margin: 0.25rem 0 1rem;
+    text-transform: uppercase;
+}
+
+.npContainer .jkScale {
+    font-size: 0.9rem;
+    opacity: 0.8;
+}
+
+.npContainer .jkJokers,
+.npContainer .jkTargets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+    align-items: center;
+}
+
+.npContainer .jkHand {
+    display: flex;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+}
+
+.npContainer .jkHand .empty {
+    opacity: 0.35;
+}
+
+.npContainer .jkResults {
+    list-style: none;
+    padding: 0;
+    text-align: left;
+}
+
+.npContainer .jkDetail {
+    font-size: 0.85rem;
+    opacity: 0.8;
+}
