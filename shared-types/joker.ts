@@ -135,3 +135,9 @@ export function jokerCompatibilityError(questionIds: number[], modeById: Map<num
   }
   return null;
 }
+
+/** `choiceCount` après suppression de `deletedId` : décrémenté si la question était dans la colonne à choix. */
+export function nextChoiceCount(questionIds: number[], choiceCount: number, deletedId: number): number {
+  const index = questionIds.indexOf(deletedId);
+  return index >= 0 && index < choiceCount ? choiceCount - 1 : choiceCount;
+}

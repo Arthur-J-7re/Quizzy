@@ -1,4 +1,5 @@
-import {QuizzModel, ListQuizzModel, GridQuizzModel, PickAndBanQuizzModel, BigBucketQuizzModel, TimerQuizzModel, FourInARowQuizzModel, CoupParCoupQuizzModel, FaceAFaceQuizzModel, NinePointsQuizzModel} from "../Collection/quizz";
+import {QuizzModel, ListQuizzModel, GridQuizzModel, PickAndBanQuizzModel, BigBucketQuizzModel, TimerQuizzModel, FourInARowQuizzModel, CoupParCoupQuizzModel, FaceAFaceQuizzModel, NinePointsQuizzModel, JokerQuizzModel} from "../Collection/quizz";
+import { jokerCompatibilityError, nextChoiceCount } from "../../shared-types/joker";
 import { ninePointsCompatibilityError } from "../../shared-types/ninePoints";
 import { QuestionModel } from "../Collection/questions";
 
@@ -45,6 +46,8 @@ const createQuizz = async ( data : any) => {
             return createFaceAFaceQuizz(data);
         case "NINE_POINTS":
             return createNinePointsQuizz(data);
+        case "JOKER":
+            return createJokerQuizz(data);
         default:
             // Mode inconnu : la route traduit ça en 400 plutôt qu'un undefined
             // qui remontait jusqu'au client.
@@ -457,6 +460,68 @@ const updateNinePointsQuizzObj = async (quizzObj: any) => {
     }
 };
 
+/**
+ * Quizz "Joker en folie" : 2/3 de questions à choix puis 1/3 de réponses
+ * libres, au moins 15. Comme pour le 9 points, le mode d'une question est figé
+ * après création : pas de cascade sur un changement de type.
+ */
+const assertOnlyJokerCompatible = async (questionIds: number[], choiceCount: number): Promise<string | null> => {
+    const found = await QuestionModel.find({ question_id: { $in: questionIds } }).select("question_id mode");
+    return jokerCompatibilityError(questionIds, new Map(found.map((q: any) => [q.question_id, q.mode])), choiceCount);
+};
+
+/** Au lancement : un quizz devenu invalide (question supprimée) est refusé avec un message clair. */
+const jokerQuizzPlayabilityError = async (quizz: { questions?: number[]; choiceCount?: number }): Promise<string | null> => {
+    const error = await assertOnlyJokerCompatible((quizz.questions ?? []).map(Number), Number(quizz.choiceCount ?? 0));
+    return error ? `Ce quizz Joker ne respecte plus la composition : ${error}` : null;
+};
+
+const createJokerQuizz = async (data: any) => {
+    try {
+        const questions = (data.questions ?? []).map(Number);
+        const choiceCount = Number(data.choiceCount ?? 0);
+        const invalid = await assertOnlyJokerCompatible(questions, choiceCount);
+        if (invalid) return { success: false, error: invalid };
+
+        const newQuizz = await JokerQuizzModel.create({
+            creator: Number(data.creator),
+            mode: QuizzMode.JOKER,
+            tags: data.tags,
+            title: data.title,
+            private: data.private,
+            questions,
+            choiceCount,
+        });
+        await questionManager.addQuizzToQuestion(questions, newQuizz.quizz_id);
+        return ({success : true, quizz_id : newQuizz.quizz_id, creator:newQuizz.creator})
+    } catch (error) {
+        logger.error("Erreur lors de la création du quizz Joker en folie", error);
+        return ({success : false});
+    }
+};
+
+const updateJokerQuizzObj = async (quizzObj: any) => {
+    try {
+        const questions = (quizzObj.questions ?? []).map(Number);
+        const choiceCount = Number(quizzObj.choiceCount ?? 0);
+        const invalid = await assertOnlyJokerCompatible(questions, choiceCount);
+        if (invalid) return { success: false, error: invalid };
+
+        await JokerQuizzModel.updateOne({ quizz_id: quizzObj.quizz_id }, { $set: {
+            tags: quizzObj.tags,
+            title: quizzObj.title,
+            private: quizzObj.private,
+            questions,
+            choiceCount,
+        }});
+        await questionManager.addQuizzToQuestion(questions, quizzObj.quizz_id);
+        return({success : true});
+    } catch (error) {
+        logger.error("Erreur lors de l'update du quizz Joker en folie", error);
+        return({success : false});
+    }
+};
+
 const createCoupParCoupQuizz = async (data: any) => {
     try {
         const invalid = await assertOnlyCoupParCoupCompatible((data.questions ?? []).map(Number));
@@ -616,6 +681,7 @@ const updateQuizz = async (information : any) =>{
             COUP_PAR_COUP: updateCoupParCoupQuizzObj,
             FACE_A_FACE_LIST: updateFaceAFaceQuizzObj,
             NINE_POINTS: updateNinePointsQuizzObj,
+            JOKER: updateJokerQuizzObj,
         };
         const update = updateByMode[information.mode];
         if (!update) {
@@ -668,6 +734,16 @@ const handleDeletedQuestion = async (quizzIds: number[], question_id: number) =>
                 { quizz_id: quizz_id },
                 { $pull: { questions: question_id } }
             );
+            // Quizz Joker : discriminator distinct (le $pull ci-dessus ne le
+            // vise pas) et `choiceCount` à recalculer si la question supprimée
+            // était dans la colonne à choix.
+            const joker = await JokerQuizzModel.findOne({ quizz_id });
+            if (joker) {
+                await JokerQuizzModel.updateOne({ quizz_id }, {
+                    $set: { choiceCount: nextChoiceCount(joker.questions.map(Number), Number(joker.choiceCount), question_id) },
+                    $pull: { questions: question_id },
+                });
+            }
         }));
         return { success: true };
     } catch (error) {
@@ -718,6 +794,11 @@ const getNinePointsQuizz = async (id: number) => {
     return await NinePointsQuizzModel.findOne().where("quizz_id").equals(id);
 };
 
+/** Quizz "Joker en folie" complet (questions, choiceCount). */
+const getJokerQuizz = async (id: number) => {
+    return await JokerQuizzModel.findOne().where("quizz_id").equals(id);
+};
+
 /** Quizz "Face à Face" complet (questions Face à Face, durée de réponse). */
 const getFaceAFaceQuizz = async (id: number) => {
     return await FaceAFaceQuizzModel.findOne().where("quizz_id").equals(id);
@@ -737,6 +818,7 @@ const getListFamilyQuizz = async (id: number) => {
     if (base.mode === QuizzMode.COUP_PAR_COUP) return getCoupParCoupQuizz(id);
     if (base.mode === QuizzMode.FACE_A_FACE) return getFaceAFaceQuizz(id);
     if (base.mode === QuizzMode.NINE_POINTS) return getNinePointsQuizz(id);
+    if (base.mode === QuizzMode.JOKER) return getJokerQuizz(id);
     return getListQuizz(id);
 };
 
@@ -754,5 +836,5 @@ export default{createQuizz,updateQuizz,attachQuestionToLists,deleteQuizz,
 handleDeletedQuestion, getQuestionsOfQuizz,getPublicQuizz,
 getQuizzByCreator, getAvailableQuizz, getQuizzByIds, getCreatorOfQuizz, getListQuizz, getGridQuizz, getPickAndBanQuizz, getTimerQuizz,
 getFourInARowQuizz, getTimerOrFourInARowQuizz,
-getCoupParCoupQuizz, getFaceAFaceQuizz, getNinePointsQuizz, getListFamilyQuizz, cascadeIntrusEntryCountChange,
+getCoupParCoupQuizz, getFaceAFaceQuizz, getNinePointsQuizz, getJokerQuizz, jokerQuizzPlayabilityError, getListFamilyQuizz, cascadeIntrusEntryCountChange,
 getPublicationStatus};

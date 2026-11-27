@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { jokerCompatibilityError } from "../../shared-types/joker";
+import { jokerCompatibilityError, nextChoiceCount } from "../../shared-types/joker";
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 /** n questions : les `choice` premières en QCM, le reste en FREE. */
@@ -41,5 +41,16 @@ describe("jokerCompatibilityError", () => {
         m.set(4, "INTRUS");
         m.set(13, "DCC");
         expect(jokerCompatibilityError(ids(15), m, 10)).toBeNull();
+    });
+});
+
+describe("nextChoiceCount", () => {
+    it("décrémente quand la question supprimée est dans la colonne à choix", () => {
+        expect(nextChoiceCount([1, 2, 3, 4], 2, 1)).toBe(1);
+    });
+
+    it("ne change rien pour une question libre ou absente", () => {
+        expect(nextChoiceCount([1, 2, 3, 4], 2, 4)).toBe(2);
+        expect(nextChoiceCount([1, 2, 3, 4], 2, 9)).toBe(2);
     });
 });

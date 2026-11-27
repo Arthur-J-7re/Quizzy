@@ -1,6 +1,6 @@
 import mongoose from "../db";
 import { Document } from "mongoose";
-import { QuizzMode, Quizz, ListQuizz, GridQuizz, PickAndBanQuizz, BigBucketQuizz, TimerQuizz, FourInARowQuizz, CoupParCoupQuizz, FaceAFaceQuizz, NinePointsQuizz} from "../Interface/Quizz";
+import { QuizzMode, Quizz, ListQuizz, GridQuizz, PickAndBanQuizz, BigBucketQuizz, TimerQuizz, FourInARowQuizz, CoupParCoupQuizz, FaceAFaceQuizz, NinePointsQuizz, JokerQuizz} from "../Interface/Quizz";
 import { ThemeSchema } from "./theme";
 
 const AutoIncrement = require('mongoose-sequence')(mongoose);
@@ -28,6 +28,7 @@ export type FourInARowQuizzDocument = Document & FourInARowQuizz;
 export type CoupParCoupQuizzDocument = Document & CoupParCoupQuizz;
 export type FaceAFaceQuizzDocument = Document & FaceAFaceQuizz;
 export type NinePointsQuizzDocument = Document & NinePointsQuizz;
+export type JokerQuizzDocument = Document & JokerQuizz;
 
 export const QuizzModel = mongoose.model("Quizz",QuizzSchema);
 
@@ -176,5 +177,17 @@ export const NinePointsQuizzModel = QuizzModel.discriminator<NinePointsQuizzDocu
     "NINE_POINTS",
     new mongoose.Schema({
         questions : {type :[Number], default : []},
+    })
+);
+
+/**
+ * Mode "Joker en folie" : questions à choix d'abord (`choiceCount`), puis
+ * réponses libres — composition vérifiée par quizzManager.assertOnlyJokerCompatible.
+ */
+export const JokerQuizzModel = QuizzModel.discriminator<JokerQuizzDocument>(
+    "JOKER",
+    new mongoose.Schema({
+        questions : {type :[Number], default : []},
+        choiceCount : {type : Number, default : 0},
     })
 );
