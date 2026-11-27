@@ -26,10 +26,20 @@ function formatExpectedAnswer(question: any): string {
     }
 }
 
-function formatGivenAnswer(given: unknown): string | null {
+function formatGivenAnswer(question: any, given: unknown): string | null {
     if (given === undefined || given === null || given === "") return null;
     if (typeof given === "string" || typeof given === "number") return String(given);
-    if (typeof given === "object" && "value" in (given as any)) return String((given as any).value);
+    if (typeof given === "object" && "value" in (given as any)) {
+        const { value, mode } = given as { value?: unknown; mode?: string };
+        if (mode === "DUO") {
+            const choice = question?.duoChoices?.find((c: any) => c.id === value);
+            return choice?.value ?? String(value);
+        }
+        if (mode === "CARRE") {
+            return question?.carre?.[`ans${value}`] ?? String(value);
+        }
+        return String(value);
+    }
     return JSON.stringify(given);
 }
 
@@ -54,7 +64,7 @@ export default function TimerHostView({
         return <div className="timerHostWaiting">En attente de la prochaine question…</div>;
     }
 
-    const given = formatGivenAnswer(givenAnswer);
+    const given = formatGivenAnswer(question, givenAnswer);
 
     return (
         <div className="timerHostView">

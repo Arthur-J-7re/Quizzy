@@ -227,12 +227,44 @@ const timerHostJudge = (room_id : string, username : string, verdict : "correct"
     room.getThread().timerHostJudge(username, verdict);
 }
 
+/** Quizz "Face à Face" hébergé uniquement : verdict manuel sur la réponse donnée à voix haute. */
+const duelHostJudge = (room_id : string, username : string, verdict : "correct" | "wrong") => {
+    const room = rooms.get(room_id);
+    if (!room) return;
+    room.touch();
+    room.getThread().duelHostJudge(username, verdict);
+}
+
+/** Quizz "Face à Face" : prendre ou laisser la main sur le thème affiché. */
+const duelChoose = (room_id : string, username : string, start : boolean) => {
+    const room = rooms.get(room_id);
+    if (!room) return;
+    room.touch();
+    room.getThread().duelChoose(username, start);
+}
+
+/** Quizz "Face à Face" hébergé : le joueur qui a la main buzze. */
+const duelBuzz = (room_id : string, username : string) => {
+    const room = rooms.get(room_id);
+    if (!room) return;
+    room.touch();
+    room.getThread().duelBuzz(username);
+}
+
 /** Mode équipe : n'importe quel membre du duo attendu réclame le tour de manche 1. */
 const timerClaimTurn = (room_id : string, username : string) => {
     const room = rooms.get(room_id);
     if (!room) return;
     room.touch();
     room.getThread().timerClaimTurn(username);
+}
+
+/** Quizz "4 à la suite" uniquement : choix d'un thème par le joueur dont c'est le tour. */
+const timerPickTheme = (room_id : string, username : string, theme_id : number) => {
+    const room = rooms.get(room_id);
+    if (!room) return;
+    room.touch();
+    room.getThread().timerPickTheme(username, theme_id);
 }
 
 const pbDraftPick = (room_id : string, username : string, theme_id : number) => {
@@ -269,6 +301,22 @@ const refereeOverride = (room_id : string, requester : string, target : string, 
     if (!room) return;
     room.touch();
     room.getThread().refereeOverride(requester, target, correct);
+}
+
+/** Quizz "9 points gagnants" : buzz d'un joueur (arbitré par NinePointsGame). */
+const ninePointsBuzz = (room_id : string, username : string) => {
+    const room = rooms.get(room_id);
+    if (!room) return;
+    room.touch();
+    room.getThread().ninePointsBuzz(username);
+}
+
+/** Réservé au présentateur (vérifié côté NinePointsGame.hostJudge) : verdict sur la réponse orale. */
+const ninePointsHostJudge = (room_id : string, username : string, verdict : "correct" | "wrong", target : string) => {
+    const room = rooms.get(room_id);
+    if (!room) return;
+    room.touch();
+    room.getThread().ninePointsHostJudge(username, verdict, target);
 }
 
 /** Réservé au présentateur : lance la question suivante (mode LIST hébergé). */
@@ -420,8 +468,8 @@ const setDccMode = async (room_id :string, username:string, mode: string) => {
 
 
 export default {create, getInfo, connect,ping,start, autoConnect, disconnect, showJoin,
-    gridPick, gridAnswer: gameAnswer, timerHostJudge, timerClaimTurn,
+    gridPick, gridAnswer: gameAnswer, timerHostJudge, timerClaimTurn, timerPickTheme, duelHostJudge, duelChoose, duelBuzz,
     pbDraftPick, pbDraftGive, pbDraftBan, pbChoose,
     assignPlayerTheme, eliminatePlayer, confirmBonusMalus, resetScores,
-    listHostAdvance, pointsHostAdvance, brHostAdvance, refereeOverride, setShowView,
+    listHostAdvance, ninePointsBuzz, ninePointsHostJudge, pointsHostAdvance, brHostAdvance, refereeOverride, setShowView,
     /*getDccMode, setDccMode, getGameMode*/};

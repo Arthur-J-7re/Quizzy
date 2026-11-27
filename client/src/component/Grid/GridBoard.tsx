@@ -8,6 +8,7 @@ import {
     type GridRanking,
     type GridState,
 } from "shared-types";
+import FinalRanking from "../FinalRanking/FinalRanking";
 import GameQuestionAnswer from "../GameQuestionAnswer/GameQuestionAnswer";
 import RefereeOverrideButton, { isRefereeEligible } from "../Referee/RefereeOverrideButton";
 import "./GridBoard.css";
@@ -270,20 +271,7 @@ export default function GridBoard({
                 </div>
             )}
 
-            {ranking && (
-                <div className="gridRanking">
-                    <h2>Classement final</h2>
-                    <ol>
-                        {ranking.map((r) => (
-                            <li key={r.name}>
-                                <span className="gridDot" style={{ backgroundColor: r.color }} />
-                                {r.name}
-                                <strong>{r.score} pts</strong>
-                            </li>
-                        ))}
-                    </ol>
-                </div>
-            )}
+            {ranking && <FinalRanking ranking={ranking} currentUsername={username} />}
         </div>
     );
 }

@@ -3,6 +3,7 @@ import { Socket } from "socket.io";
 import { GRID_ACTIONS } from "../../shared-types/grid";
 import { PICKBAN_ACTIONS } from "../../shared-types/pickban";
 import { LIST_ACTIONS } from "../../shared-types/list";
+import { NINE_POINTS_ACTIONS } from "../../shared-types/ninePoints";
 import { TIMER_ACTIONS } from "../../shared-types/timer";
 import { DUEL_ACTIONS } from "../../shared-types/duel";
 import { POINTS_ACTIONS } from "../../shared-types/points";
@@ -95,6 +96,30 @@ export default function threadSocket (io : any, socket : Socket & {user_id : num
         room.listHostAdvance(room_id, username);
     })
 
+    // --- Quizz "9 points gagnants" (buzzer) -----------------------------------
+    socket.on(NINE_POINTS_ACTIONS.buzz, () => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        room.ninePointsBuzz(room_id, username);
+    })
+
+    socket.on(NINE_POINTS_ACTIONS.answer, (data) => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        // Passthrough générique : Thread.answer() délègue au moteur actif.
+        room.gridAnswer(room_id, username, data?.answer);
+    })
+
+    // Réservé au présentateur (vérifié côté NinePointsGame.hostJudge).
+    socket.on(NINE_POINTS_ACTIONS.hostJudge, (data) => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        const verdict = String(data?.verdict ?? "");
+        const target = String(data?.target ?? "");
+        if ((verdict !== "correct" && verdict !== "wrong") || !target) return;
+        room.ninePointsHostJudge(room_id, username, verdict, target);
+    })
+
     // Réservé au présentateur : choisit ce que l'écran `/show` affiche.
     socket.on(SHOW_ACTIONS.setView, (data) => {
         const { room_id, username } = socket.data ?? {};
@@ -130,12 +155,46 @@ export default function threadSocket (io : any, socket : Socket & {user_id : num
         room.timerClaimTurn(room_id, username);
     })
 
+    // Quizz "4 à la suite" uniquement : choix d'un thème par le joueur dont
+    // c'est le tour (vérifié côté FourInARowTimerGame.pickTheme).
+    socket.on(TIMER_ACTIONS.pickTheme, (data) => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        const themeId = Number(data?.theme_id);
+        if (!Number.isFinite(themeId)) return;
+        room.timerPickTheme(room_id, username, themeId);
+    })
+
     // --- Mode Duel (1v1, chrono individuel) -----------------------------------
     socket.on(DUEL_ACTIONS.answer, (data) => {
         const { room_id, username } = socket.data ?? {};
         if (!room_id || !username) return;
         // Passthrough générique : Thread.answer() délègue au moteur actif.
         room.gridAnswer(room_id, username, data?.answer);
+    })
+
+    // Réservé au présentateur (vérifié côté FaceAFaceDuelGame.hostJudge) :
+    // verdict manuel sur la réponse donnée à voix haute pour un quizz Duel
+    // "Face à Face" hébergé.
+    socket.on(DUEL_ACTIONS.hostJudge, (data) => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        const verdict = String(data?.verdict ?? "");
+        if (verdict !== "correct" && verdict !== "wrong") return;
+        room.duelHostJudge(room_id, username, verdict);
+    })
+
+    // Quizz "Face à Face" : vérifié côté FaceAFaceDuelGame (seul le joueur concerné est écouté).
+    socket.on(DUEL_ACTIONS.choose, (data) => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        room.duelChoose(room_id, username, data?.start === true);
+    })
+
+    socket.on(DUEL_ACTIONS.buzz, () => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        room.duelBuzz(room_id, username);
     })
 
     // --- Mode Points (barème dynamique par tag) -------------------------------

@@ -1,0 +1,151 @@
+.finalRanking {
+    margin-top: 28px;
+    background: var(--bg-white);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-lg);
+    box-shadow: var(--shadow-md);
+}
+
+.finalRankingTitle {
+    margin-bottom: var(--spacing-md);
+}
+
+/* Podium du trio de tête */
+
+.finalRankingPodium {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    align-items: end;
+    gap: 12px;
+    margin-bottom: var(--spacing-md);
+}
+
+.finalRankingPodiumStep {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: var(--spacing-sm) 10px;
+    border-radius: var(--radius-md);
+    background: var(--bg-light);
+    border-top: 4px solid transparent;
+}
+
+.finalRankingPodiumStep1 {
+    border-top-color: #e8b923;
+    padding-top: var(--spacing-md);
+    order: 2;
+}
+
+.finalRankingPodiumStep2 {
+    border-top-color: #abb4c4;
+    order: 1;
+}
+
+.finalRankingPodiumStep3 {
+    border-top-color: #c97c3d;
+    order: 3;
+}
+
+.finalRankingPodiumStepYou {
+    background: rgba(90, 84, 232, 0.08);
+    box-shadow: inset 0 0 0 2px var(--primary-color);
+}
+
+.finalRankingPodiumMedal {
+    font-size: 1.75rem;
+    line-height: 1;
+}
+
+.finalRankingPodiumStep1 .finalRankingPodiumMedal {
+    font-size: 2.25rem;
+}
+
+.finalRankingPodiumName {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--text-dark);
+    word-break: break-word;
+}
+
+.finalRankingPodiumScore {
+    font-weight: 600;
+    color: var(--text-medium);
+    white-space: nowrap;
+}
+
+/* Liste du reste du classement */
+
+.finalRankingList {
+    list-style: none;
+}
+
+.finalRankingRow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 8px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    border-radius: var(--radius-sm);
+}
+
+.finalRankingRow:last-child {
+    border-bottom: none;
+}
+
+.finalRankingRowYou {
+    background: rgba(90, 84, 232, 0.08);
+    box-shadow: inset 3px 0 0 var(--primary-color);
+}
+
+.finalRankingRank {
+    font-weight: 700;
+    color: var(--text-light);
+    min-width: 22px;
+}
+
+.finalRankingName {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.finalRankingScore {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.finalRankingYouPill {
+    background: var(--primary-color);
+    color: white;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: var(--radius-xl);
+    white-space: nowrap;
+}
+
+.finalRankingDot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+@media (max-width: 560px) {
+    .finalRankingPodium {
+        grid-template-columns: 1fr;
+    }
+
+    .finalRankingPodiumStep1,
+    .finalRankingPodiumStep2,
+    .finalRankingPodiumStep3 {
+        order: initial;
+        padding-top: var(--spacing-sm);
+    }
+}

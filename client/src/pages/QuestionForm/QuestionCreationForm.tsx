@@ -5,6 +5,9 @@ import { CreateQCMForm } from '../../component/CreateQuestion/CreateQcmForm';
 import { CreateFreeForm } from '../../component/CreateQuestion/CreateFreeForm';
 import { CreateDCCForm } from '../../component/CreateQuestion/CreateDccForm';
 import {CreateVfForm} from '../../component/CreateQuestion/CreateVfForm'
+import { CreateIntrusForm } from '../../component/CreateQuestion/CreateIntrusForm';
+import { CreateFaceAFaceForm } from '../../component/CreateQuestion/CreateFaceAFaceForm';
+import AttachToLibrarySelect from '../../component/CreateQuestion/AttachToLibrarySelect';
 import { Banner } from '../../component/Banner/Banner';
 import { useContext } from "react";
 import { useNavigate, useLocation, useParams } from 'react-router-dom';
@@ -50,9 +53,18 @@ export function QuestionCreationForm () {
     // question démarre toujours "private" et ne devient publique qu'après
     // validation admin — cf. le bloc "Demander la publication" plus bas.
     const [status, setStatus] = useState<string>(_question?.status ?? "private");
+    // Rattachement à des thèmes/quizz lists existants au moment de la création
+    // (cf. AttachToLibrarySelect) : n'a de sens qu'à la création, jamais
+    // réhydraté depuis `_question`.
+    const [themeIds, setThemeIds] = useState<number[]>([]);
+    const [quizzListIds, setQuizzListIds] = useState<number[]>([]);
     const [carre, setCarre] = useState(_question?.carre || _question?.choices || {ans1 : "", ans2 : "", ans3: "", ans4: ""});
     const [answers, setAnswers] = useState<string[]>(_question?.cash ||_question?.answers || []);
     const [truth, setTruth] = useState(_question?.truth);
+    const [entries, setEntries] = useState<string[]>(_question?.entries || ["", "", "", "", "", "", ""]);
+    const [intrusIndex, setIntrusIndex] = useState<number>(_question?.intrusIndex ?? 0);
+    const [qcmTitle, setQcmTitle] = useState(_question?.qcmTitle || "");
+    const [clues, setClues] = useState<string[]>(_question?.clues || ["", "", "", ""]);
     const auth = useContext(AuthContext);
     const user_id = auth?.user?.id || 0;
 
@@ -69,12 +81,18 @@ export function QuestionCreationForm () {
         setCarre(_question.carre || _question.choices || { ans1: "", ans2: "", ans3: "", ans4: "" });
         setAnswers(_question.cash || _question.answers || []);
         setTruth(_question.truth);
+        setEntries(_question.entries || ["", "", "", "", "", "", ""]);
+        setIntrusIndex(_question.intrusIndex ?? 0);
+        setQcmTitle(_question.qcmTitle || "");
+        setClues(_question.clues || ["", "", "", ""]);
     }, [_question]);
 
     const [freeData, setFreeData] = useState({creator : user_id,mode : "FREE",title: title,level:level, tags: tags, answers: answers});
     const [dccData, setDccData] = useState({creator : user_id,mode : "DCC",title: title,level:level, tags: tags, carre: carre, duo: _question?.duo ||2, answer: _question?.answer ||1, cash: answers});
     const [qcmData, setQcmData] = useState({creator : user_id,mode : "QCM",title: title,level:level, tags: tags, choices: carre, answer: _question?.answer || 1});
     const [vfData, setVfData] = useState({creator : user_id,mode : "VF",title: title, level:level,tags: tags, truth: truth});
+    const [intrusData, setIntrusData] = useState({creator : user_id,mode : "INTRUS",title: title,level:level, tags: tags, entries: entries, intrusIndex: intrusIndex, qcmTitle: qcmTitle});
+    const [faceAFaceData, setFaceAFaceData] = useState({creator : user_id,mode : "FACE_A_FACE",title: title,level:level, tags: tags, clues: clues, answers: answers});
 
     const [messageInfo, setMessageInfo] = useState("");
     const [showMessage, setShowMessage] = useState(false);
@@ -89,7 +107,13 @@ export function QuestionCreationForm () {
     };
 
     const removeAnswer = (answerToRemove : string) => {
-        setAnswers(answers.filter(answer => answer !== answerToRemove));  
+        setAnswers(answers.filter(answer => answer !== answerToRemove));
+    };
+    const setEntry = (index: number, value: string) => {
+        setEntries(prev => { const next = [...prev]; next[index] = value; return next; });
+    };
+    const setClue = (index: number, value: string) => {
+        setClues(prev => { const next = [...prev]; next[index] = value; return next; });
     };
     const addTag = (tag : string) => {
         if (!tags.includes(tag) && tags.length < 5) {
@@ -149,8 +173,25 @@ export function QuestionCreationForm () {
             level:level,
             tags: tags,
         }));
+        setIntrusData(prev => ({
+            ...prev,
+            title: title,
+            level:level,
+            tags: tags,
+            entries: entries,
+            intrusIndex: intrusIndex,
+            qcmTitle: qcmTitle,
+        }));
+        setFaceAFaceData(prev => ({
+            ...prev,
+            title: title,
+            level:level,
+            tags: tags,
+            clues: clues,
+            answers: answers,
+        }));
 
-    }, [title, tags, carre, answers, mode, level]);
+    }, [title, tags, carre, answers, mode, level, entries, intrusIndex, qcmTitle, clues]);
 
     useEffect(() =>{
         if (dccData.duo==dccData.answer){
@@ -186,6 +227,14 @@ export function QuestionCreationForm () {
             ...prev,
             creator: user_id
         }));
+        setIntrusData(prev => ({
+            ...prev,
+            creator: user_id
+        }));
+        setFaceAFaceData(prev => ({
+            ...prev,
+            creator: user_id
+        }));
     }, [user_id])
 
     useEffect(() => {
@@ -215,6 +264,7 @@ export function QuestionCreationForm () {
                 setMessageInfo={setMessageInfo} setShowMessage={setShowMessage}
                 tags={tags} addTag={addTag} removeTag={removeTag}
                 carre={carre} setCarre={setCarre}
+                themeIds={themeIds} quizzListIds={quizzListIds}
                 qcmData={qcmData} setQcmData={setQcmData} />;
             case "FREE":
                 return <CreateFreeForm
@@ -223,6 +273,7 @@ export function QuestionCreationForm () {
                 setMessageInfo={setMessageInfo} setShowMessage={setShowMessage}
                 tags={tags} addTag={addTag} removeTag={removeTag}
                 answers={answers} addAnswer={addAnswer} removeAnswer={removeAnswer}
+                themeIds={themeIds} quizzListIds={quizzListIds}
                 freeData={freeData} />;
             case "DCC":
                 return <CreateDCCForm
@@ -233,6 +284,7 @@ export function QuestionCreationForm () {
                 answers={answers} addAnswer={addAnswer} removeAnswer={removeAnswer}
                 carre={carre} setCarre={setCarre}
                 duoContain={duoContain} manageDuo={manageDuo}
+                themeIds={themeIds} quizzListIds={quizzListIds}
                 dccData={dccData} setDccData={setDccData} />;
             case "VF":
                 return <CreateVfForm
@@ -241,7 +293,29 @@ export function QuestionCreationForm () {
                 setMessageInfo={setMessageInfo} setShowMessage={setShowMessage}
                 tags={tags} addTag={addTag} removeTag={removeTag}
                 truth={truth} setTruth={setTruth}
+                themeIds={themeIds} quizzListIds={quizzListIds}
                 vfData={vfData} />;
+            case "INTRUS":
+                return <CreateIntrusForm
+                question_id={questionId}
+                endTask={endTask}
+                setMessageInfo={setMessageInfo} setShowMessage={setShowMessage}
+                tags={tags} addTag={addTag} removeTag={removeTag}
+                entries={entries} setEntry={setEntry}
+                intrusIndex={intrusIndex} setIntrusIndex={setIntrusIndex}
+                qcmTitle={qcmTitle} setQcmTitle={setQcmTitle}
+                themeIds={themeIds} quizzListIds={quizzListIds}
+                intrusData={intrusData} />;
+            case "FACE_A_FACE":
+                return <CreateFaceAFaceForm
+                question_id={questionId}
+                endTask={endTask}
+                setMessageInfo={setMessageInfo} setShowMessage={setShowMessage}
+                tags={tags} addTag={addTag} removeTag={removeTag}
+                answers={answers} addAnswer={addAnswer} removeAnswer={removeAnswer}
+                clues={clues} setClue={setClue}
+                themeIds={themeIds} quizzListIds={quizzListIds}
+                faceAFaceData={faceAFaceData} />;
             default:
                 return <CreateQCMForm
                 question_id={questionId}
@@ -249,6 +323,7 @@ export function QuestionCreationForm () {
                 setMessageInfo={setMessageInfo} setShowMessage={setShowMessage}
                 tags={tags} addTag={addTag} removeTag={removeTag}
                 carre={carre} setCarre={setCarre}
+                themeIds={themeIds} quizzListIds={quizzListIds}
                 qcmData={qcmData} setQcmData={setQcmData} />;
           }
     };
@@ -296,14 +371,28 @@ export function QuestionCreationForm () {
                     Duo/Carré/Cash
                     </Button>
                     <Button
-                    className = {(mode == "VF")?"last notOutlined selectedMode":"last notOutlined notSelectedMode"}
+                    className = {(mode == "VF")?"notOutlined selectedMode":"notOutlined notSelectedMode"}
                     onClick={() => setMode("VF")}>
                     Vrai ou Faux
+                    </Button>
+
+                    <Button
+                    className = {(mode == "INTRUS")?"notOutlined selectedMode":"notOutlined notSelectedMode"}
+                    onClick={() => setMode("INTRUS")}>
+                    Intrus
+                    </Button>
+
+                    <Button
+                    className = {(mode == "FACE_A_FACE")?"last notOutlined selectedMode":"last notOutlined notSelectedMode"}
+                    onClick={() => setMode("FACE_A_FACE")}>
+                    Face à Face
                     </Button>
                     </div>
                 </div>}
                 <div className='title'>
-                    <label className='questionCreation-label'>Intitulé de la question</label>
+                    <label className='questionCreation-label'>
+                        {mode === "FACE_A_FACE" ? "Nom interne (jamais montré aux joueurs — ils ne voient que les 4 indices)" : "Intitulé de la question"}
+                    </label>
                     <input
                         type='text'
                         id="title"
@@ -369,6 +458,14 @@ export function QuestionCreationForm () {
                     </Select>
 
                 </div>
+                {!_question && (
+                    <AttachToLibrarySelect
+                        themeIds={themeIds}
+                        setThemeIds={setThemeIds}
+                        quizzListIds={quizzListIds}
+                        setQuizzListIds={setQuizzListIds}
+                    />
+                )}
                 </section>
                 {renderContent()}
                 {_question ? <div className='questionDeleteRow'>

@@ -99,6 +99,13 @@
     padding: 20px;
 }
 
+.duelClueSpectator {
+    text-align: center;
+    font-weight: 600;
+    color: var(--text-dark);
+    padding: 0 20px 20px;
+}
+
 .duelLastResult {
     margin-top: 12px;
     text-align: center;
@@ -114,34 +121,64 @@
     color: var(--danger-color);
 }
 
-.duelRanking {
-    margin-top: 28px;
-    background: var(--bg-white);
-    border-radius: var(--radius-lg);
-    padding: var(--spacing-lg);
-    box-shadow: var(--shadow-md);
-}
-
-.duelRanking ol {
-    list-style: none;
-}
-
-.duelRanking li {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 0;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-    font-weight: 600;
-}
-
-.duelRanking li.winner {
-    color: var(--secondary-dark);
-    font-size: 1.1rem;
-}
-
 @media (max-width: 600px) {
     .duelClocks {
         flex-direction: column;
     }
+}
+
+/* --- Face à face (FaceAFaceBoard) --- */
+/* Card.css impose un h2 à 13px : sélecteur plus spécifique. */
+.duelBoardContainer .fafTheme {
+    margin: 0;
+    font-size: 1.8rem;
+    color: var(--primary-deep);
+    text-align: center;
+}
+
+.fafGauge {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+}
+
+.fafTier {
+    position: relative;
+    flex: 1;
+    height: 40px;
+    border-radius: var(--radius-md);
+    background: var(--bg-white);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    border: 2px solid transparent;
+}
+
+.fafTier.current {
+    border-color: var(--secondary-color);
+}
+
+.fafTierFill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: rgba(237, 37, 78, 0.35);
+}
+
+.fafTierLabel {
+    position: relative;
+    display: flex;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: var(--text-dark, inherit);
+}
+
+.fafClues {
+    margin: 0;
+    padding-left: 1.4em;
+    font-size: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-self: stretch;
 }

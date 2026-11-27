@@ -108,6 +108,12 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
   // à la création : appliquer un blueprint sur une émission déjà construite
   // écraserait silencieusement le travail en cours.
   const [blueprintId, setBlueprintId] = useState("");
+  // Les étapes venues d'un blueprint restent modifiables (quizz, réglages,
+  // compteurs), mais leur nom et leur mode identifient l'épreuve : ils ne se
+  // changent pas. On ne verrouille que les N premières étapes actuelles (N =
+  // celles posées par le blueprint) : une étape ajoutée ensuite via "Ajouter
+  // une étape" reste, elle, librement éditable.
+  const [blueprintLockedCount, setBlueprintLockedCount] = useState(0);
   const applyBlueprint = (id: string) => {
     setBlueprintId(id);
     const blueprint = EMISSION_BLUEPRINTS.find((b) => b.id === id);
@@ -118,6 +124,7 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
     setPlayerThemeEnabled(blueprint.options.playerThemeEnabled);
     setHostModeEnabled(blueprint.options.hostModeEnabled);
     setSteps(recalcStepCounts(blueprint.steps, blueprint.numberOfPlayers));
+    setBlueprintLockedCount(blueprint.steps.length);
   };
 
   // Des équipes existent à l'entrée d'une étape si une étape TEAM_FORMATION a
@@ -310,7 +317,7 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
             {blueprintId && (
               <p className="emissionHint">
                 {EMISSION_BLUEPRINTS.find((b) => b.id === blueprintId)?.description}
-                {" "}Les étapes ci-dessous restent modifiables comme d'habitude — il ne reste qu'à choisir un quizz par épreuve.
+                {" "}Le nom et le mode de chaque épreuve du modèle sont fixés — il reste à choisir un quizz (et ses réglages) pour chacune.
               </p>
             )}
           </section>
@@ -390,12 +397,15 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
                 hostModeEnabled={hostModeEnabled}
                 playerThemeEnabled={playerThemeEnabled}
                 teamsActive={teamsActiveByStep[index]}
+                locked={index < blueprintLockedCount}
                 number={index}
                 setStep={setStep}
+                onQuizzCreated={(newQuizz) => setQuizzList((prev) => [...prev, newQuizz])}
                 onDelete={(i: number) => {
                   if (steps.length > 1) {
                       const updatedSteps = steps.filter((_, idx) => idx !== i);
                       setSteps(recalcStepCounts(updatedSteps, numberOfPlayers));
+                      setBlueprintLockedCount((c) => (i < c ? c - 1 : c));
                   } else {
                       setMessageInfo("Il doit y avoir au moins une étape.");
                       setShowMessage(true);

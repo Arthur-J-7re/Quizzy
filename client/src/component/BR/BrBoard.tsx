@@ -8,6 +8,7 @@ import {
     type BrRanking,
     type BrState,
 } from "shared-types";
+import FinalRanking from "../FinalRanking/FinalRanking";
 import GameQuestionAnswer from "../GameQuestionAnswer/GameQuestionAnswer";
 import { formatGivenAnswer } from "../List/formatGivenAnswer";
 import RefereeOverrideButton, { isRefereeEligible } from "../Referee/RefereeOverrideButton";
@@ -210,17 +211,12 @@ export default function BrBoard({
             )}
 
             {ranking && (
-                <div className="brRanking">
-                    <h2>Classement final</h2>
-                    <ol>
-                        {ranking.map((r) => (
-                            <li key={r.name}>
-                                {r.name}{r.name === username ? " (vous)" : ""}
-                                {r.rank === 1 && <strong className="brWinner">Survivant 🏆</strong>}
-                            </li>
-                        ))}
-                    </ol>
-                </div>
+                <FinalRanking
+                    ranking={ranking}
+                    currentUsername={username}
+                    renderScore={() => ""}
+                    renderBadge={(r) => (r.rank === 1 ? <strong className="brWinner">Survivant 🏆</strong> : null)}
+                />
             )}
         </div>
     );

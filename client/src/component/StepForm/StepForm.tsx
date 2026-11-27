@@ -1,5 +1,7 @@
 import { InputLabel, TextField, Select, FormControl, MenuItem, Button, Slider, Switch } from "@mui/material";
 import { getForcedQuestionTypeOptions } from "../../tools/props/Props";
+import { FourInARowStepEditor } from "./FourInARowStepEditor";
+import { ListFamilyStepEditor } from "./ListFamilyStepEditor";
 import "./StepForm.css";
 
 interface Step {
@@ -15,6 +17,11 @@ interface Step {
   duelTimePerPlayerMs?: number;
   dissolveTeamsAfter?: boolean;
   dynamicThemeStep?: boolean;
+  fourInARowStep?: boolean;
+  coupParCoupStep?: boolean;
+  faceAFaceStep?: boolean;
+  ninePointsStep?: boolean;
+  minQuestionsRequired?: number;
   gridWidth?: number;
   gridHeight?: number;
   gridCellsPerTheme?: number;
@@ -55,9 +62,11 @@ export function StepForm({
   hostModeEnabled = false,
   playerThemeEnabled = false,
   teamsActive = false,
+  locked = false,
   setStep,
   number,
   onDelete,
+  onQuizzCreated,
   isFirst
 }: {
   step: Step;
@@ -66,17 +75,35 @@ export function StepForm({
   playerThemeEnabled?: boolean;
   /** Des équipes existent déjà à l'entrée de cette étape (TEAM_FORMATION jouée avant, pas encore dissoute). */
   teamsActive?: boolean;
+  /** Étape issue d'un blueprint : son nom et son mode identifient l'épreuve, ils ne se changent pas. */
+  locked?: boolean;
   setStep: any;
   number: number;
   onDelete: any;
+  /** Prévient le parent qu'un quizz vient d'être créé depuis cette étape (cf. FourInARowStepEditor), pour l'ajouter à la liste sans la recharger. */
+  onQuizzCreated?: (quizz: any) => void;
   isFirst: boolean;
 }) {
   // Le sélecteur de quizz ne propose que les quizz compatibles avec le mode
   // choisi pour cette étape : un quizz LIST n'a pas de sens pour une étape Grid.
-  // Un quizz Timer "avec présentateur" n'est jouable que dans une émission qui
-  // a elle aussi l'option, sans quoi personne ne serait là pour juger.
+  // Certaines étapes de blueprint exigent en plus un discriminator dédié
+  // (Coup par Coup, Face à Face) au lieu du LIST classique qu'utiliserait
+  // sinon leur mode — cf. shared-types/emission.ts. Un quizz Timer "avec
+  // présentateur" n'est jouable que dans une émission qui a elle aussi
+  // l'option, sans quoi personne ne serait là pour juger. Une étape peut
+  // aussi exiger un pool de questions minimum (ex. "Les 9 points gagnants" du
+  // blueprint QPUC) : purement un filtre ici, rien à valider côté moteur.
+  const requiredQuizzMode = step.ninePointsStep
+    ? "NINE_POINTS"
+    : step.coupParCoupStep
+    ? "COUP_PAR_COUP"
+    : step.faceAFaceStep
+    ? "FACE_A_FACE_LIST"
+    : QUIZZ_MODE_FOR_STEP[step.mode] ?? step.mode;
   const compatibleQuizz = quizz?.filter((q) =>
-    q.mode === (QUIZZ_MODE_FOR_STEP[step.mode] ?? step.mode) && (!q.hostModeEnabled || hostModeEnabled)
+    q.mode === requiredQuizzMode
+    && (!q.hostModeEnabled || hostModeEnabled)
+    && (!step.minQuestionsRequired || (q.questions?.length ?? 0) >= step.minQuestionsRequired)
   ) ?? [];
 
   const canBeDynamic = playerThemeEnabled && DYNAMIC_CAPABLE_MODES.has(step.mode);
@@ -89,6 +116,7 @@ export function StepForm({
           <TextField
             label="nom de l'étape"
             value={step.name}
+            disabled={locked}
             onChange={(e) => setStep(number, "name", e.target.value)}
           />
         </FormControl>
@@ -98,6 +126,7 @@ export function StepForm({
           <Select
             value={step.mode}
             label="Mode de l'épreuve"
+            disabled={locked}
             onChange={(e) => {
               setStep(number, "mode", e.target.value);
               // Le quizz sélectionné précédemment n'a plus de raison d'être valide.
@@ -110,6 +139,11 @@ export function StepForm({
           </Select>
         </FormControl>
       </div>
+      {locked && (
+        <p className="filler">
+          Nom et mode fixés par le modèle choisi — modifiable seulement le quizz (et ses réglages) de cette épreuve.
+        </p>
+      )}
 
       {MODES_WITHOUT_QUIZZ.has(step.mode) ? (
         <p className="filler">
@@ -227,6 +261,50 @@ export function StepForm({
                 />
               </div>
             )
+          ) : step.fourInARowStep ? (
+            <FourInARowStepEditor
+              step={step}
+              quizzList={quizz}
+              setStep={setStep}
+              number={number}
+              onQuizzCreated={onQuizzCreated}
+            />
+          ) : step.ninePointsStep ? (
+            <ListFamilyStepEditor
+              step={step}
+              quizzList={quizz}
+              setStep={setStep}
+              number={number}
+              onQuizzCreated={onQuizzCreated}
+              targetQuizzMode="NINE_POINTS"
+              questionMode={["FREE", "DCC"]}
+              label="9 points gagnants"
+              hint="Au moins 30 questions à réponse libre. Sélectionnez-les dans l'ordre facile → moyenne → difficile : elles valent 1, 2 puis 3 points en boucle."
+            />
+          ) : step.coupParCoupStep ? (
+            <ListFamilyStepEditor
+              step={step}
+              quizzList={quizz}
+              setStep={setStep}
+              number={number}
+              onQuizzCreated={onQuizzCreated}
+              targetQuizzMode="COUP_PAR_COUP"
+              questionMode="INTRUS"
+              extraFilter={(q) => (q.entries?.length ?? 0) === 7}
+              extraFilterHint="à exactement 7 entrées"
+              label="Coup par Coup"
+            />
+          ) : step.faceAFaceStep ? (
+            <ListFamilyStepEditor
+              step={step}
+              quizzList={quizz}
+              setStep={setStep}
+              number={number}
+              onQuizzCreated={onQuizzCreated}
+              targetQuizzMode="FACE_A_FACE_LIST"
+              questionMode="FACE_A_FACE"
+              label="Face à Face"
+            />
           ) : (
             <FormControl fullWidth>
               <InputLabel>Choisir un quizz</InputLabel>
@@ -241,9 +319,15 @@ export function StepForm({
                   </MenuItem>
                 ))}
               </Select>
-              {step.mode && compatibleQuizz.length === 0 && (
-                <p className="filler">Aucun quizz de ce mode disponible.</p>
-              )}
+              {step.mode && compatibleQuizz.length === 0 ? (
+                <p className="filler">
+                  {step.minQuestionsRequired
+                    ? `Aucun quizz de ce mode avec au moins ${step.minQuestionsRequired} questions.`
+                    : "Aucun quizz de ce mode disponible."}
+                </p>
+              ) : step.minQuestionsRequired ? (
+                <p className="filler">Cette épreuve exige un quizz d'au moins {step.minQuestionsRequired} questions.</p>
+              ) : null}
             </FormControl>
           )}
         </>

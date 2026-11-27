@@ -12,6 +12,7 @@ import {
     type TimerTurnResult,
     type TimerTurnStartPayload,
 } from "shared-types";
+import FinalRanking from "../FinalRanking/FinalRanking";
 import GameQuestionAnswer from "../GameQuestionAnswer/GameQuestionAnswer";
 import TimerHostView from "./TimerHostView";
 import "./TimerBoard.css";
@@ -139,6 +140,13 @@ export default function TimerBoard({
     const myTurn = state.currentPlayer === username;
     const awaitingDuoChoice = state.phase === "awaitingDuoChoice";
     const canClaimTurn = awaitingDuoChoice && (state.awaitingDuoMembers?.includes(username) ?? false);
+    // Quizz "4 à la suite" uniquement : phase de choix de thème avant les tours.
+    const isThemeChoice = state.phase === "themeChoice" && Boolean(state.themeChoice);
+    const isMyThemeChoice = isThemeChoice && state.themeChoice?.picker === username;
+
+    const pickTheme = (theme_id: number) => {
+        socket.emit(TIMER_ACTIONS.pickTheme, { theme_id });
+    };
 
     return (
         <div className="timerBoardContainer">
@@ -146,7 +154,9 @@ export default function TimerBoard({
                 <div className="timerPhase">
                     {state.phase === "finished"
                         ? "Partie terminée"
-                        : awaitingDuoChoice
+                        : isThemeChoice
+                            ? (isMyThemeChoice ? "À vous de choisir votre thème !" : `${state.themeChoice?.picker} choisit son thème…`)
+                            : awaitingDuoChoice
                             ? (canClaimTurn ? "À votre duo : qui commence ?" : "Un duo choisit qui commence…")
                             : myTurn
                                 ? "À vous de jouer !"
@@ -183,6 +193,29 @@ export default function TimerBoard({
                         ) : (
                             <p className="timerWaiting">
                                 {state.awaitingDuoMembers?.join(" ou ")} décide qui commence pour son duo…
+                            </p>
+                        )
+                    )}
+                    {isThemeChoice && (
+                        isMyThemeChoice ? (
+                            <div className="timerDuoChoice">
+                                <p>Choisissez votre thème parmi les {state.themeChoice?.options.length} restants :</p>
+                                <div className="timerThemeChoiceOptions">
+                                    {state.themeChoice?.options.map((opt) => (
+                                        <button
+                                            key={opt.theme_id}
+                                            type="button"
+                                            className="timerClaimButton"
+                                            onClick={() => pickTheme(opt.theme_id)}
+                                        >
+                                            {opt.title ?? "Thème mystère"}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        ) : (
+                            <p className="timerWaiting">
+                                {state.themeChoice?.picker} choisit son thème parmi {state.themeChoice?.options.length} restants…
                             </p>
                         )
                     )}
@@ -239,19 +272,7 @@ export default function TimerBoard({
                 </div>
             )}
 
-            {ranking && (
-                <div className="timerRanking">
-                    <h2>Classement final</h2>
-                    <ol>
-                        {ranking.map((r) => (
-                            <li key={r.name}>
-                                {r.name}{r.name === username ? " (vous)" : ""}
-                                <strong>{r.score} pts</strong>
-                            </li>
-                        ))}
-                    </ol>
-                </div>
-            )}
+            {ranking && <FinalRanking ranking={ranking} currentUsername={username} />}
         </div>
     );
 }

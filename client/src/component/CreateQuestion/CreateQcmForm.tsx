@@ -1,7 +1,7 @@
-import { Button } from '@mui/material';
 import "./CreateQuestionCss.css"
 import TagEditor from './TagEditor';
 import QcmChoiceGrid from './QcmChoiceGrid';
+import QuestionSendButtons from './QuestionSendButtons';
 import submitQuestion from './submitQuestion';
 import validateBase from './validateBase';
 
@@ -15,6 +15,8 @@ interface CreateQCMFormProps {
     removeTag: (tag: string) => void;
     carre: { ans1: string; ans2: string; ans3: string; ans4: string };
     setCarre: React.Dispatch<React.SetStateAction<{ ans1: string; ans2: string; ans3: string; ans4: string }>>;
+    themeIds: number[];
+    quizzListIds: number[];
     qcmData: {creator: number;mode : string;title: string;level: number; tags: string[]; choices: { ans1: string; ans2: string; ans3: string; ans4: string }; answer: number };
     setQcmData: React.Dispatch<React.SetStateAction<CreateQCMFormProps["qcmData"]>>;
 }
@@ -30,6 +32,8 @@ export function CreateQCMForm({
     removeTag,
     carre,
     setCarre,
+    themeIds,
+    quizzListIds,
     qcmData,
     setQcmData,
   }: CreateQCMFormProps) {
@@ -51,9 +55,9 @@ export function CreateQCMForm({
         return true;
     };
 
-    const sendQcm = () => {
+    const sendQcm = (publish: boolean) => {
         if (validateQcm()) {
-            submitQuestion(question_id, qcmData, endTask);
+            submitQuestion(question_id, qcmData, endTask, { themeIds, quizzListIds, publish });
         }
     };
 
@@ -69,7 +73,7 @@ export function CreateQCMForm({
                 />
             </div>
             <TagEditor tags={tags} addTag={addTag} removeTag={removeTag} />
-            <Button className='SendButton' onClick={()=>sendQcm()}>{question_id === 0 ? "Finaliser la création de" : "Sauvegarder"} la question</Button>
+            <QuestionSendButtons question_id={question_id} onSend={sendQcm} />
         </div>
     )
 }

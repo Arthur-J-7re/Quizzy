@@ -76,9 +76,9 @@ routes.post(
   token.verifyToken,
   asyncHandler(async (req, res) => {
     const data = { ...req.body, creator: getIdFromReq(req) };
-    const retour = await quizzManager.createQuizz(data);
+    const retour: any = await quizzManager.createQuizz(data);
     if (!retour?.success || !retour.quizz_id) {
-      throw new HttpError(400, "La création du quizz a échoué.");
+      throw new HttpError(400, retour?.error ?? "La création du quizz a échoué.");
     }
     // Seul le mode LIST envoie une questionList : les autres modes (GRID,
     // PICKANDBAN...) plantaient ici sur .map(undefined), rattrapé en silence

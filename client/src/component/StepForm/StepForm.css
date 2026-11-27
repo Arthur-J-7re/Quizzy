@@ -36,6 +36,14 @@
     gap: 12px;
 }
 
+/* Contenu qui doit s'empiler verticalement (titre, recherche, liste, actions) —
+   contrairement à .stepFormDynamicFields (grille de réglages côte à côte). */
+.stepFormEditorStack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
 .stepFormDynamicToggleRow {
     display: flex;
     align-items: center;

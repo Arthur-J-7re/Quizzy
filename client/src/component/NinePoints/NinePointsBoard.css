@@ -1,0 +1,199 @@
+.npContainer {
+    padding: 20px;
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+.npWaiting {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--text-medium);
+    font-size: 1.1rem;
+}
+
+.npHeader {
+    margin-bottom: 20px;
+}
+
+.npPhase {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--primary-deep);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.npValue,
+.npCountdown {
+    border-radius: var(--radius-xl);
+    padding: 4px 14px;
+    font-size: 1rem;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+}
+
+.npValue {
+    background: var(--warning-color);
+}
+
+.npCountdown {
+    background: var(--primary-color);
+}
+
+.npError {
+    background: var(--danger-color);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    margin-bottom: 16px;
+}
+
+.npScores {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 24px;
+    display: grid;
+    gap: 8px;
+}
+
+.npScore {
+    display: grid;
+    grid-template-columns: minmax(80px, 1fr) 2fr auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--bg-white);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    border: 2px solid transparent;
+}
+
+.npScore.hasHand {
+    border-color: var(--primary-color);
+}
+
+.npScore.lockedOut {
+    opacity: 0.55;
+}
+
+.npScore.qualified {
+    border-color: var(--secondary-color);
+}
+
+.npName {
+    font-weight: 600;
+    color: var(--text-dark);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.npGauge {
+    height: 10px;
+    background: var(--bg-light);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+}
+
+.npGauge > span {
+    display: block;
+    height: 100%;
+    background: var(--primary-color);
+    transition: width 0.3s ease;
+}
+
+.npScore.qualified .npGauge > span {
+    background: var(--secondary-color);
+}
+
+.npPoints {
+    font-variant-numeric: tabular-nums;
+    color: var(--text-medium);
+}
+
+.npBadge {
+    background: var(--secondary-color);
+    color: var(--primary-deep);
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: var(--radius-xl);
+}
+
+.npPlayZone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    margin: 24px 0;
+}
+
+/* Card.css impose un h2 à 13px à toute l'app : classe plus spécifique ici. */
+.npContainer .npQuestion {
+    text-align: center;
+    color: var(--primary-deep);
+    font-size: 1.5rem;
+    max-width: 100%;
+}
+
+/* !important : Card.css force radius, couleur et hauteur de tous les boutons en !important. */
+.npBuzzer {
+    width: min(220px, 60vw) !important;
+    height: min(220px, 60vw) !important;
+    border-radius: 50% !important;
+    border: none;
+    background: var(--danger-color);
+    color: #fff !important;
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    box-shadow: var(--shadow-lg);
+    cursor: pointer;
+    transition: transform 0.08s ease;
+}
+
+.npBuzzer:active:not(:disabled) {
+    transform: scale(0.95);
+}
+
+.npBuzzer:disabled {
+    background: var(--text-light);
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.npInfo {
+    color: var(--text-medium);
+    font-size: 1.1rem;
+    margin: 0;
+}
+
+.npLastWrong {
+    text-align: center;
+    color: var(--danger-color);
+}
+
+.npReveal {
+    background: var(--bg-white);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    padding: 16px 20px;
+    text-align: center;
+}
+
+@media (max-width: 600px) {
+    .npScore {
+        grid-template-columns: 1fr auto;
+    }
+
+    .npGauge {
+        grid-column: 1 / -1;
+        order: 3;
+    }
+}
+
+.npContainer .npReveal h3 {
+    font-size: 1.1rem;
+    margin-bottom: 6px !important;
+}

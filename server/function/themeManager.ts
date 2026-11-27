@@ -72,6 +72,33 @@ const update = async (data : any) =>{
     }
 }
 
+/**
+ * Rattache une question fraîchement créée à des thèmes existants (cf.
+ * création de question, action "créer et ajouter"). Filtré par `creator` :
+ * un theme_id qui n'appartient pas à l'appelant est simplement ignoré
+ * (`matchedCount === 0`) plutôt que de faire échouer tout le lot.
+ * `publicationStatus` renvoyé pour feedback immédiat côté client (cf.
+ * ROADMAP.md, Phase 3 : la cascade est calculée à la lecture, rien à
+ * "déclencher" à part relire l'état juste après l'attache).
+ */
+const attachQuestion = async (themeIds: number[], question_id: number, creator: number) => {
+    return Promise.all(themeIds.map(async (theme_id) => {
+        try {
+            const result = await ThemeModel.updateOne(
+                { theme_id, creator },
+                { $addToSet: { questions: question_id } }
+            );
+            if (result.matchedCount === 0) {
+                return { theme_id, success: false };
+            }
+            return { theme_id, success: true, publicationStatus: await getPublicationStatus(theme_id) };
+        } catch (error) {
+            logger.error("erreur lors du rattachement de la question au thème", error);
+            return { theme_id, success: false };
+        }
+    }));
+};
+
 const deleteTheme = async (theme_id : number) =>{
     try {
         await ThemeModel.deleteOne({theme_id: theme_id});
@@ -93,6 +120,7 @@ const getThemeById = async (theme_id : number) =>{
 export default{
     create,
     update,
+    attachQuestion,
     deleteTheme,
     getThemeById,
     getThemesByIds,

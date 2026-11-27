@@ -5,27 +5,22 @@ export function verify (name : string, question : any, answer : any){
     logger.debug("ça verifie la réponse de : ", name);
 
     switch (question.mode){
-        case "QCM" : 
+        case "QCM" :
             return (answer === question.answer)
-        case "FREE" : 
-            let success = false;
-            let normalizedUserAnswer = normalizeText(String(answer));
-    
-            question.answers.forEach((answer: string) => {
-                const normalizedExpectedAnswer = normalizeText(answer);
-    
-                if (normalizedUserAnswer === normalizedExpectedAnswer) {
-                    success = true;
-                }
-            });
-    
-            return success;
+        case "FREE" :
+            return verifyFreeText(answer, question.answers);
 
-        case "VF" : 
+        case "VF" :
             return ((answer === "vrai" && question.truth) || (answer === "faux" && (!question.truth)))
-            
-        case "DCC" :  
+
+        case "DCC" :
             return verifyDcc(name,question, answer);
+        // Réponse libre comme FREE (cf. shared-types/question.ts, IFaceAFaceQuestion).
+        case "FACE_A_FACE" :
+            return verifyFreeText(answer, question.answers);
+        // Le joueur pointe l'entrée qu'il pense fausse parmi les 7 (index dans `entries`).
+        case "INTRUS" :
+            return (Number(answer) === question.intrusIndex)
         default:
             return false;
     }
@@ -57,6 +52,12 @@ export function verifyDcc (name : string, question: any,answer : any){
     } else {
         return false
     }
+}
+
+/** Comparaison texte normalisée (accents/espaces/casse ignorés) — partagée entre FREE et FACE_A_FACE. */
+function verifyFreeText(answer: unknown, candidates: string[]): boolean {
+    const normalizedUserAnswer = normalizeText(String(answer));
+    return candidates.some((candidate) => normalizeText(candidate) === normalizedUserAnswer);
 }
 
 export function filterQuestionsByForcedType(questions: any[], forcedType: ForcedQuestionType | undefined): any[] {
@@ -97,19 +98,68 @@ function seededRandom(seed: string): () => number {
     };
 }
 
+/** Permutation déterministe de [1..n] à partir du seed — partagée par `shuffledChoiceOrder`/`shuffledEntryOrder`. */
+function shuffledRange(seed: string, n: number): number[] {
+    const rand = seededRandom(seed);
+    const order = Array.from({ length: n }, (_, i) => i + 1);
+    for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+    }
+    return order;
+}
+
 /**
  * Ordre d'affichage des 4 propositions d'une question QCM, mélangé de façon
  * déterministe à partir du seed (room + question) : même ordre pour tous les
  * joueurs d'une room, stable en cas de ré-émission (reconnexion, requeue).
  */
 export function shuffledChoiceOrder(seed: string): number[] {
+    return shuffledRange(seed, 4);
+}
+
+/** Même principe que `shuffledChoiceOrder`, généralisé aux 7 (ou N) entrées d'une question INTRUS jouée nativement. */
+export function shuffledEntryOrder(seed: string, entryCount: number): number[] {
+    return shuffledRange(seed, entryCount);
+}
+
+/**
+ * Transforme une question INTRUS en question QCM 4 choix (l'intrus + 3
+ * distracteurs corrects tirés au hasard parmi les autres entrées) : c'est
+ * l'unique façon dont une question INTRUS peut être tirée hors de son quizz
+ * Coup par Coup dédié (cf. FORCED_TYPE_ALLOWED_MODES.QCM) — jamais sous sa
+ * forme native (7 entrées), toujours déjà convertie en QCM indiscernable
+ * d'une vraie question QCM pour verify()/sanitizeQuestionForBroadcast.
+ */
+export function resolveIntrusAsQcm(question: any, seed: string): any {
+    // Champs propres au mode natif retirés explicitement : le résultat ne
+    // doit garder aucune trace de la forme Intrus (7 entrées, titre "point
+    // commun") une fois converti en QCM.
+    const { entries: rawEntries, intrusIndex: rawIntrusIndex, qcmTitle, title: _nativeTitle, ...rest } = question;
+    const entries: string[] = rawEntries ?? [];
+    const intrusIndex: number = rawIntrusIndex;
+    const correctIndices = entries.map((_, i) => i).filter((i) => i !== intrusIndex);
+
     const rand = seededRandom(seed);
-    const order = [1, 2, 3, 4];
-    for (let i = order.length - 1; i > 0; i--) {
+    for (let i = correctIndices.length - 1; i > 0; i--) {
         const j = Math.floor(rand() * (i + 1));
-        [order[i], order[j]] = [order[j], order[i]];
+        [correctIndices[i], correctIndices[j]] = [correctIndices[j], correctIndices[i]];
     }
-    return order;
+    // 4 index dans `entries` : l'intrus + 3 distracteurs corrects, puis mélangés ensemble.
+    const pool = [intrusIndex, ...correctIndices.slice(0, 3)];
+    for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+
+    const choices: Record<string, string> = {};
+    let answer = 1;
+    pool.forEach((entryIndex, slot) => {
+        choices[`ans${slot + 1}`] = entries[entryIndex];
+        if (entryIndex === intrusIndex) answer = slot + 1;
+    });
+
+    return { ...rest, mode: "QCM", title: qcmTitle, choices, answer };
 }
 
 /**

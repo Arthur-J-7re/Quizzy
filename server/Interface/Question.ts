@@ -9,5 +9,7 @@ export {
     type IFreeQuestion as FreeQuestion,
     type IDCCQuestion as DCCQuestion,
     type IVFQuestion as VFQuestion,
+    type IIntrusQuestion as IntrusQuestion,
+    type IFaceAFaceQuestion as FaceAFaceQuestion,
     type Question as AnyQuestion,
 } from "../../shared-types/question";

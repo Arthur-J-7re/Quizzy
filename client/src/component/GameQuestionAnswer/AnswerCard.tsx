@@ -43,6 +43,11 @@ export default function AnswerCard({
                             className="freeAnswerInput"
                             value={selected as string}
                             onChange={(e) => setSelected(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter" && canAnswer && selected !== "") {
+                                    onSubmit(selected);
+                                }
+                            }}
                         />
                     </div>
                 ) : (

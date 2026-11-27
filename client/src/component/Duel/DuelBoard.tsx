@@ -4,11 +4,14 @@ import {
     DUEL_ACTIONS,
     DUEL_EVENTS,
     type DuelAnswerResult,
+    type DuelHostQuestionPayload,
     type DuelQuestionPayload,
     type DuelRanking,
     type DuelState,
 } from "shared-types";
+import FinalRanking from "../FinalRanking/FinalRanking";
 import GameQuestionAnswer from "../GameQuestionAnswer/GameQuestionAnswer";
+import FaceAFaceBoard from "./FaceAFaceBoard";
 import "./DuelBoard.css";
 
 const formatMs = (ms: number) => {
@@ -24,16 +27,24 @@ const formatMs = (ms: number) => {
  * tick (~250ms pendant qu'un chrono tourne) : contrairement à Timer/List/
  * Pick & Ban, le client n'a pas besoin d'interpoler localement entre deux
  * synchronisations, `remainingMs` est affiché tel quel.
+ *
+ * Variante "Face à Face" (FaceAFaceDuelGame, `state.faceAFace` présent) :
+ * déléguée à FaceAFaceBoard, qui partage les écouteurs posés ici.
  */
 export default function DuelBoard({
     socket,
     username,
+    isPresentator = false,
+    withPresentator = false,
 }: {
     socket: Socket;
     username: string;
+    isPresentator?: boolean;
+    withPresentator?: boolean;
 }) {
     const [state, setState] = useState<DuelState | null>(null);
     const [activeQuestion, setActiveQuestion] = useState<DuelQuestionPayload | null>(null);
+    const [hostQuestion, setHostQuestion] = useState<DuelHostQuestionPayload | null>(null);
     const [lastResult, setLastResult] = useState<DuelAnswerResult | null>(null);
     const [ranking, setRanking] = useState<DuelRanking[] | null>(null);
     const [error, setError] = useState("");
@@ -43,14 +54,20 @@ export default function DuelBoard({
         const onQuestion = (payload: DuelQuestionPayload) => {
             setActiveQuestion(payload);
             setLastResult(null);
+            setHostQuestion(null);
+        };
+        const onHostQuestion = (payload: DuelHostQuestionPayload) => {
+            setHostQuestion(payload);
         };
         const onResult = (result: DuelAnswerResult) => {
             setLastResult(result);
             setActiveQuestion(null);
+            setHostQuestion(null);
         };
         const onFinished = ({ ranking: r }: { ranking: DuelRanking[] }) => {
             setRanking(r);
             setActiveQuestion(null);
+            setHostQuestion(null);
         };
         const onError = ({ message }: { message: string }) => {
             setError(message);
@@ -59,6 +76,7 @@ export default function DuelBoard({
 
         socket.on(DUEL_EVENTS.state, onState);
         socket.on(DUEL_EVENTS.question, onQuestion);
+        socket.on(DUEL_EVENTS.hostQuestion, onHostQuestion);
         socket.on(DUEL_EVENTS.result, onResult);
         socket.on(DUEL_EVENTS.finished, onFinished);
         socket.on(DUEL_EVENTS.error, onError);
@@ -66,6 +84,7 @@ export default function DuelBoard({
         return () => {
             socket.off(DUEL_EVENTS.state, onState);
             socket.off(DUEL_EVENTS.question, onQuestion);
+            socket.off(DUEL_EVENTS.hostQuestion, onHostQuestion);
             socket.off(DUEL_EVENTS.result, onResult);
             socket.off(DUEL_EVENTS.finished, onFinished);
             socket.off(DUEL_EVENTS.error, onError);
@@ -74,6 +93,22 @@ export default function DuelBoard({
 
     if (!state) {
         return <div className="duelBoardWaiting">En attente du lancement de la partie…</div>;
+    }
+
+    if (state.faceAFace) {
+        return (
+            <FaceAFaceBoard
+                socket={socket}
+                username={username}
+                state={state}
+                hostQuestion={hostQuestion}
+                lastResult={lastResult}
+                ranking={ranking}
+                error={error}
+                isPresentator={isPresentator}
+                withPresentator={withPresentator}
+            />
+        );
     }
 
     const myTurn = state.activePlayer === username;
@@ -142,17 +177,13 @@ export default function DuelBoard({
             </div>
 
             {ranking && (
-                <div className="duelRanking">
-                    <h2>Résultat du duel</h2>
-                    <ol>
-                        {ranking.map((r) => (
-                            <li key={r.name} className={r.score > 0 ? "winner" : ""}>
-                                {r.name}{r.name === username ? " (vous)" : ""}
-                                {r.score > 0 ? " 🏆" : ""}
-                            </li>
-                        ))}
-                    </ol>
-                </div>
+                <FinalRanking
+                    ranking={ranking}
+                    title="Résultat du duel"
+                    currentUsername={username}
+                    renderScore={() => ""}
+                    renderBadge={(r) => (r.score > 0 ? "🏆" : null)}
+                />
             )}
         </div>
     );

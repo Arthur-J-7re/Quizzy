@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import RoomLink from "../../../tools/RoomLink";
 import { useSocket } from "../../../context/socketContext";
@@ -10,10 +10,13 @@ import PickBanBoard from "../../../component/PickBan/PickBanBoard";
 import ListBoard from "../../../component/List/ListBoard";
 import TimerBoard from "../../../component/Timer/TimerBoard";
 import DuelBoard from "../../../component/Duel/DuelBoard";
+import NinePointsBoard from "../../../component/NinePoints/NinePointsBoard";
+import { NINE_POINTS_EVENTS, type NinePointsQuestionPayload, type NinePointsState } from "shared-types";
 import PointsBoard from "../../../component/Points/PointsBoard";
 import BrBoard from "../../../component/BR/BrBoard";
 import "../../Emission/emission.css";
 import "./Room.css";
+import { finalRankingLabel } from "../../../tools/finalRankingLabel";
 
 interface PlayerInfo {
     name: string;
@@ -87,6 +90,36 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     // d'équipe ("team-1") : sans résolution, les récaps affichaient cet id
     // brut au lieu du nom lisible ("Duo 1").
     const displayName = (name: string) => teams.find((t) => t.id === name)?.name ?? name;
+
+    // Une étape LIST peut tourner sur le moteur « 9 points gagnants » (quizz
+    // NINE_POINTS, choisi côté serveur) : son premier état suffit à basculer
+    // de plateau ; tout nouveau lancement d'étape repart sur ListBoard. Le
+    // plateau se monte APRÈS ce premier état (et la 1re question) : on les
+    // garde ici pour les lui transmettre, sinon la question 1 est perdue.
+    const [ninePointsActive, setNinePointsActive] = useState(false);
+    const ninePointsLast = useRef<{ state: NinePointsState | null; question: NinePointsQuestionPayload | null }>({ state: null, question: null });
+    useEffect(() => {
+        if (!socket) return;
+        const onNinePoints = (state: NinePointsState) => {
+            ninePointsLast.current.state = state;
+            setNinePointsActive(true);
+        };
+        const onQuestion = (payload: NinePointsQuestionPayload) => {
+            ninePointsLast.current.question = payload;
+        };
+        const onStart = () => {
+            ninePointsLast.current = { state: null, question: null };
+            setNinePointsActive(false);
+        };
+        socket.on(NINE_POINTS_EVENTS.state, onNinePoints);
+        socket.on(NINE_POINTS_EVENTS.question, onQuestion);
+        socket.on("Starting game", onStart);
+        return () => {
+            socket.off(NINE_POINTS_EVENTS.state, onNinePoints);
+            socket.off(NINE_POINTS_EVENTS.question, onQuestion);
+            socket.off("Starting game", onStart);
+        };
+    }, [socket]);
 
     useEffect(() => {
         if (socket){
@@ -341,7 +374,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                 <h2>Émission terminée !</h2>
                 <ol>
                     {emissionFinished.ranking.map((r:any) => (
-                        <li key={r.name}>#{r.rank} {displayName(r.name)} — {r.score} pts au total</li>
+                        <li key={r.name}>#{r.rank} {displayName(r.name)} — {finalRankingLabel(r, emissionFinished.ranking)}</li>
                     ))}
                 </ol>
             </div>
@@ -432,12 +465,20 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                         teams={teams}
                         isReferee={isReferee}
                     />
+                ) : mode === "LIST" && ninePointsActive && socket ? (
+                    <NinePointsBoard
+                        socket={socket}
+                        username={username}
+                        isPresentator={isPresentator}
+                        withPresentator={room.withPresentator}
+                        buffered={ninePointsLast}
+                    />
                 ) : mode === "LIST" && socket ? (
                     <ListBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} isReferee={isReferee} />
                 ) : mode === "TIMER" && socket ? (
                     <TimerBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} />
                 ) : mode === "DUEL" && socket ? (
-                    <DuelBoard socket={socket} username={username} />
+                    <DuelBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} />
                 ) : mode === "POINTS" && socket ? (
                     <PointsBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} isReferee={isReferee} />
                 ) : mode === "BR" && socket ? (

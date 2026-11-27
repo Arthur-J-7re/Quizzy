@@ -1,6 +1,8 @@
 import { Router } from "express";
 import questionManager from "../function/questionManager";
 import userManager from "../function/userManager";
+import themeManager from "../function/themeManager";
+import quizzManager from "../function/quizzManager";
 import token from "../utils/jwt";
 import getIdFromReq from "../utils/getIdFromReq";
 import asyncHandler from "../utils/asyncHandler";
@@ -82,17 +84,23 @@ routes.get(
   })
 );
 
+const toIdArray = (raw: unknown): number[] =>
+  Array.isArray(raw) ? raw.map(Number).filter((id) => Number.isFinite(id)) : [];
+
 routes.post(
   "/create",
   token.verifyToken,
   asyncHandler(async (req, res) => {
-    const data = { ...req.body, creator: getIdFromReq(req) };
+    const userId = getIdFromReq(req);
+    const data = { ...req.body, creator: userId };
 
     const create = {
       QCM: questionManager.createQCMQuestion,
       FREE: questionManager.createFreeQuestion,
       VF: questionManager.createVFQuestion,
       DCC: questionManager.createDCCQuestion,
+      INTRUS: questionManager.createIntrusQuestion,
+      FACE_A_FACE: questionManager.createFaceAFaceQuestion,
     }[data.mode as string];
 
     if (!create) {
@@ -103,8 +111,24 @@ routes.post(
     if (!retour?.success) {
       throw new HttpError(400, "La création de la question a échoué.");
     }
-    await userManager.addQuestionToUser(Number(retour.creator), Number(retour.question_id));
-    res.status(201).json(retour);
+    const question_id = Number(retour.question_id);
+    await userManager.addQuestionToUser(Number(retour.creator), question_id);
+
+    // Rattachement à des thèmes/quizz lists existants + demande de
+    // publication immédiate ("créer et publier") : réservé à la création,
+    // et uniquement exécuté une fois la question effectivement créée avec
+    // succès (cf. demande produit : "ça s'ajoute que si la question a été
+    // créée avec succès").
+    const attachedThemes = await themeManager.attachQuestion(toIdArray(req.body.themeIds), question_id, userId);
+    const attachedQuizzLists = await quizzManager.attachQuestionToLists(toIdArray(req.body.quizzListIds), question_id, userId);
+
+    let publicationRequested = false;
+    if (req.body.publish) {
+      const pubRetour = await questionManager.requestPublication(question_id);
+      publicationRequested = !!pubRetour.success;
+    }
+
+    res.status(201).json({ ...retour, attachedThemes, attachedQuizzLists, publicationRequested });
   })
 );
 
@@ -121,6 +145,8 @@ routes.put(
       FREE: questionManager.updateFreeQuestion,
       VF: questionManager.updateVFQuestion,
       DCC: questionManager.updateDCCQuestion,
+      INTRUS: questionManager.updateIntrusQuestion,
+      FACE_A_FACE: questionManager.updateFaceAFaceQuestion,
     }[data?.mode as string];
 
     if (!update) {

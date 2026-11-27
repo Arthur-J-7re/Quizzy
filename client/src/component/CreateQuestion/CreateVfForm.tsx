@@ -1,6 +1,7 @@
 import { Button } from '@mui/material';
 import "./CreateQuestionCss.css"
 import TagEditor from './TagEditor';
+import QuestionSendButtons from './QuestionSendButtons';
 import submitQuestion from './submitQuestion';
 import validateBase from './validateBase';
 
@@ -14,6 +15,8 @@ interface CreateVfFormProps {
     removeTag: (tag: string) => void;
     truth: boolean,
     setTruth: (bool : boolean)=>void;
+    themeIds: number[];
+    quizzListIds: number[];
     vfData: { creator: number;mode : string;title: string; level: number;tags: string[]; truth: boolean };
   }
 
@@ -28,14 +31,16 @@ export function CreateVfForm({
     removeTag,
     truth,
     setTruth,
+    themeIds,
+    quizzListIds,
     vfData,
   }: CreateVfFormProps) {
 
     const validateVf = () => validateBase(vfData.title, tags, setMessageInfo, setShowMessage);
 
-    const sendVF = () => {
+    const sendVF = (publish: boolean) => {
         if (validateVf()) {
-            submitQuestion(question_id, vfData, endTask);
+            submitQuestion(question_id, vfData, endTask, { themeIds, quizzListIds, publish });
         }
     };
 
@@ -46,7 +51,7 @@ export function CreateVfForm({
                 <Button onClick={()=>setTruth(false)} className={truth ? "VFButton" : "VFButtonchecked"}>Faux</Button>
             </div>
             <TagEditor tags={tags} addTag={addTag} removeTag={removeTag} />
-            <Button className='SendButton' onClick={()=>sendVF()}>{question_id === 0 ? "Finaliser la création de" : "Sauvegarder"} la question</Button>
+            <QuestionSendButtons question_id={question_id} onSend={sendVF} />
         </div>
     )
 }

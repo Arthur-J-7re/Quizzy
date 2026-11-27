@@ -8,6 +8,41 @@ export enum QuizzMode {
     PICKANDBAN = "PICKANDBAN",
     BIGBUCKET = "BIGBUCKET",
     TIMER = "TIMER",
+    /**
+     * Round "4 à la suite" (Questions pour un Champion) : 4 thèmes exactement,
+     * dont 1 marqué mystère — cf. FourInARowTimerGame. Pas de nav de création
+     * générale : ce mode n'est proposé que depuis l'éditeur de l'étape "Les
+     * Thèmes" du blueprint QPUC (cf. shared-types/emission.ts).
+     */
+    FOUR_IN_A_ROW = "FOUR_IN_A_ROW",
+    /**
+     * Round "Coup par Coup" (12 Coups de Midi) : uniquement des questions
+     * INTRUS à exactement 7 entrées, vérifié à la création/l'édition (cf.
+     * quizzManager.assertOnlyCoupParCoupCompatible) et recascadé si une
+     * édition de question en change le nombre d'entrées (cf.
+     * quizzManager.cascadeIntrusEntryCountChange).
+     */
+    COUP_PAR_COUP = "COUP_PAR_COUP",
+    /**
+     * Round "Face à Face" (Questions pour un Champion) : rejoue le moteur
+     * LIST/DUEL, mais réservé aux questions FACE_A_FACE — pas de nav de
+     * création générale, cf. FOUR_IN_A_ROW ci-dessus pour le même principe.
+     *
+     * Valeur "FACE_A_FACE_LIST" (pas "FACE_A_FACE" tout court) : un
+     * discriminator Mongoose enregistre son nom dans un registre global à la
+     * connexion, pas scopé au modèle de base — un même nom "FACE_A_FACE" déjà
+     * pris par le discriminator Question (shared-types/question.ts, Mode)
+     * ferait planter celui-ci au démarrage (`OverwriteModelError`), même si
+     * les 2 sont posés sur des modèles Mongoose différents (Question/Quizz).
+     */
+    FACE_A_FACE = "FACE_A_FACE_LIST",
+    /**
+     * Round "Les 9 points gagnants" (Questions pour un Champion) : moteur
+     * buzzer dédié (NinePointsGame), au moins 30 questions à réponse libre
+     * (FREE/DCC, cf. quizzManager.assertOnlyNinePointsCompatible). Pas de nav
+     * de création générale, réservé au blueprint QPUC.
+     */
+    NINE_POINTS = "NINE_POINTS",
 }
 
 export interface Quizz {
@@ -104,4 +139,48 @@ export interface TimerQuizz extends Quizz {
     hostModeEnabled : boolean,
     scoring?: TimerScoringConfig,
     forcedType?: ForcedQuestionType,
+}
+
+/**
+ * Round "4 à la suite" (Questions pour un Champion) : exactement 4 thèmes,
+ * choisis à tour de rôle par les joueurs (ordre de qualification de l'étape
+ * précédente) avant d'être joués dans ce même ordre — cf. FourInARowTimerGame.
+ * Pas de `scoring` : le score du tour est toujours le plus long streak de
+ * bonnes réponses d'affilée (0 à 4), jamais un cumul configurable.
+ */
+export interface FourInARowQuizz extends Quizz {
+    /** Exactement 4 thèmes. */
+    themes : Theme[],
+    /** `theme_id` (parmi `themes`) du thème mystère, masqué à l'écran de choix. */
+    mysteryThemeId : number,
+    /** Temps laissé à chaque joueur pour son tour (ms). */
+    turnDurationMs : number,
+    hostModeEnabled : boolean,
+    forcedType?: ForcedQuestionType,
+}
+
+/**
+ * Round "Coup par Coup" (12 Coups de Midi) : rejoue ListGame tel quel (donc
+ * la même forme que ListQuizz), restreint aux questions INTRUS à exactement
+ * 7 entrées — cf. QuizzMode.COUP_PAR_COUP.
+ */
+export interface CoupParCoupQuizz extends Quizz {
+    questions : number[],
+    answerDurationMs : number,
+    scoring?: BaseScoringConfig,
+}
+
+/**
+ * Round "Face à Face" (Questions pour un Champion) : rejoue ListGame/DuelGame
+ * tel quel, restreint aux questions FACE_A_FACE — cf. QuizzMode.FACE_A_FACE.
+ */
+/** Round "Les 9 points gagnants" : barème et délais fixes, codés dans NinePointsGame. */
+export interface NinePointsQuizz extends Quizz {
+    questions : number[],
+}
+
+export interface FaceAFaceQuizz extends Quizz {
+    questions : number[],
+    answerDurationMs : number,
+    scoring?: BaseScoringConfig,
 }

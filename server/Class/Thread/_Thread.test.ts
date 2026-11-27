@@ -41,18 +41,26 @@ vi.mock("../../function/questionManager", () => ({
     },
 }));
 
-vi.mock("../../function/quizzManager", () => ({
-    default: {
-        getListQuizz: async (id: number) => {
-            if (id === 404) return null;
-            if (id === 2) return { quizz_id: id, questions: [99], answerDurationMs: 20000 };
-            return { quizz_id: id, questions: [1], answerDurationMs: 20000 };
+vi.mock("../../function/quizzManager", () => {
+    const getListQuizz = async (id: number) => {
+        if (id === 404) return null;
+        if (id === 2) return { quizz_id: id, questions: [99], answerDurationMs: 20000 };
+        if (id === 9) return { quizz_id: id, mode: "NINE_POINTS", questions: [99] };
+        return { quizz_id: id, questions: [1], answerDurationMs: 20000 };
+    };
+    return {
+        default: {
+            getListQuizz,
+            // Thread.startList/startDuel passent désormais par ce dispatcher
+            // (LIST classique, ou un des discriminators réservés à un
+            // blueprint) — cf. quizzManager.getListFamilyQuizz.
+            getListFamilyQuizz: getListQuizz,
+            getGridQuizz: async () => null,
+            getPickAndBanQuizz: async () => null,
+            getTimerQuizz: async () => null,
         },
-        getGridQuizz: async () => null,
-        getPickAndBanQuizz: async () => null,
-        getTimerQuizz: async () => null,
-    },
-}));
+    };
+});
 
 vi.mock("../../function/tagManager", () => ({
     default: {
@@ -231,6 +239,111 @@ describe("Thread", () => {
             expect(room.isEliminated("alice")).toBe(false);
             expect(room.isEliminated("bob")).toBe(true);
             expect(room.isEliminated("carol")).toBe(true);
+            room.dispose();
+        });
+    });
+
+    describe("finishStep keepOrder (ordre de qualification)", () => {
+        const ranking = [
+            { name: "alice", score: 9 },
+            { name: "bob", score: 11 },
+            { name: "carol", score: 10 },
+            { name: "dave", score: 4 },
+        ];
+        const setup = async () => {
+            const players = {
+                alice: makePlayer("alice", "creator"),
+                bob: makePlayer("bob", "player"),
+                carol: makePlayer("carol", "player"),
+                dave: makePlayer("dave", "player"),
+            };
+            const room = makeRoom({
+                steps: [{ mode: "LIST", quizz: 1, outputCount: 3 }, { mode: "LIST", quizz: 1 }],
+                players,
+            });
+            const thread: any = room.getThread();
+            await thread.start("alice");
+            return { room, thread };
+        };
+
+        it("keepOrder conserve l'ordre fourni par le moteur", async () => {
+            const { room, thread } = await setup();
+            thread.finishStep(ranking, { keepOrder: true });
+            expect(thread.stepRunner.activePlayersInLastRankingOrder()).toEqual(["alice", "bob", "carol"]);
+            expect(room.isEliminated("dave")).toBe(true);
+            room.dispose();
+        });
+
+        it("sans keepOrder, l'ordre reste trié par score", async () => {
+            const { room, thread } = await setup();
+            thread.finishStep(ranking);
+            expect(thread.stepRunner.activePlayersInLastRankingOrder()).toEqual(["bob", "carol", "alice"]);
+            room.dispose();
+        });
+    });
+
+    describe("joueurs éliminés", () => {
+        it("ne jouent plus les étapes suivantes, ni le duel sans équipes", () => {
+            const players = {
+                alice: makePlayer("alice", "creator"),
+                bob: makePlayer("bob", "player"),
+                carol: makePlayer("carol", "player"),
+            };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            const thread: any = room.getThread();
+            room.eliminatePlayer("alice");
+
+            expect(thread.stepRunner.playingPlayerNames()).toEqual(["bob", "carol"]);
+            expect(thread.stepRunner.resolveDuelParticipants()).toEqual(["bob", "carol"]);
+            room.dispose();
+        });
+
+        it("sont classés après les joueurs en lice, du plus tardif au plus précoce, sans points", () => {
+            const players = {
+                host: makePlayer("host", "creator"),
+                p1: makePlayer("p1", "player", 4),
+                p2: makePlayer("p2", "player", 0),
+                p3: makePlayer("p3", "player", 1),
+                p4: makePlayer("p4", "player", 0),
+            };
+            const room = makeRoom({
+                steps: [{ name: "9 pts", mode: "LIST", quizz: 1 }, { name: "4 à la suite", mode: "LIST", quizz: 1 }, { name: "Face à face", mode: "LIST", quizz: 1 }],
+                players,
+                withPresentator: true,
+            });
+            const thread: any = room.getThread();
+            room.eliminatePlayer("p4", 0);
+            room.eliminatePlayer("p3", 1);
+            room.eliminatePlayer("p2", 2);
+
+            expect(thread.stepRunner.buildFinalRanking()).toEqual([
+                { rank: 1, name: "p1", score: 4 },
+                { rank: 2, name: "p2", score: 0, eliminatedAt: "Face à face" },
+                { rank: 3, name: "p3", score: 0, eliminatedAt: "4 à la suite" },
+                { rank: 4, name: "p4", score: 0, eliminatedAt: "9 pts" },
+            ]);
+            room.dispose();
+        });
+    });
+
+    describe("quizz NINE_POINTS", () => {
+        it("lance NinePointsGame au lieu de ListGame et transmet le classement dans l'ordre", async () => {
+            vi.useFakeTimers();
+            const players = { alice: makePlayer("alice", "creator"), bob: makePlayer("bob", "player") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 9, outputCount: 1 }], players });
+            const thread: any = room.getThread();
+
+            await thread.start("alice");
+            expect(emissions.some((e) => e.event === "ninePoints:question")).toBe(true);
+            expect(emissions.some((e) => e.event === "list:question")).toBe(false);
+
+            thread.ninePointsBuzz("bob");
+            thread.answer("bob", "paris"); // 2 joueurs en lice : vaut 3
+            await vi.advanceTimersByTimeAsync(4000 + 10);
+
+            expect(players.bob.score).toBe(3);
+            expect(room.isEliminated("alice")).toBe(true);
+            expect(room.isEliminated("bob")).toBe(false);
             room.dispose();
         });
     });
