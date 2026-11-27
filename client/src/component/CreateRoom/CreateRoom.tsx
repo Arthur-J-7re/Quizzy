@@ -12,7 +12,7 @@ import "./createRoom.css"
 
 
 
-const Mode = ['Points', 'BR', 'Grid', 'PickBan', 'Personalise']
+const Mode = ['Points', 'BR', 'Grid', 'PickBan', 'Joker', 'Personalise']
 
 export default function CreateRoom () {
     const [name, setName] = useState("");
@@ -139,6 +139,19 @@ export default function CreateRoom () {
                     quizz: quizzIdForModePoints,
                     // Le serveur reconnaît le mode par cette clé (cf. Thread.start).
                     mode: "GRID"
+                }]
+            }
+        } else if (mode === "Joker"){
+            return {
+                title: "randomJoker",
+                creator: null,
+                id : null,
+                numberOfStep: 1,
+                steps: [{
+                    title: "Joker en folie",
+                    // Étape LIST : le serveur choisit JokerGame au vu du mode du quizz (cf. Thread.startList).
+                    mode: "LIST",
+                    quizz: quizzIdForModePoints,
                 }]
             }
         } else if (mode === "PickBan"){
@@ -286,6 +299,32 @@ export default function CreateRoom () {
                         {gridQuizz.length === 0 && (
                             <p className="filler">
                                 Aucun quizz Grid disponible. <a href="/create-a-grid-quizz">Créez-en un</a>.
+                            </p>
+                        )}
+                    </FormControl>
+                )
+            }
+            case "Joker": {
+                const jokerQuizz: { quizz_id: number; title: string }[] = availableQuizz?.filter((q: { mode?: string }) => q.mode === "JOKER") ?? [];
+                return (
+                    <FormControl fullWidth>
+                        <InputLabel id="select-joker-quizz-label">Choisissez un quizz Joker en folie</InputLabel>
+                        <Select
+                            labelId="select-joker-quizz-label"
+                            id="select-joker-quizz"
+                            value={quizzIdForModePoints}
+                            label="Choisissez un quizz Joker en folie"
+                            onChange={(e) => setQuizzIdForModePoints(e.target.value)}
+                        >
+                            {jokerQuizz.map((quizz) => (
+                            <MenuItem key={quizz.quizz_id} value={quizz.quizz_id}>
+                                {quizz.title}
+                            </MenuItem>
+                            ))}
+                        </Select>
+                        {jokerQuizz.length === 0 && (
+                            <p className="filler">
+                                Aucun quizz Joker en folie disponible. <a href="/create-a-joker-quizz">Créez-en un</a>.
                             </p>
                         )}
                     </FormControl>

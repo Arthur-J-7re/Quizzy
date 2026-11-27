@@ -16,6 +16,7 @@ import { QuizzCreation } from './pages/QuizzForm/QuizzCreation.tsx';
 import { GridQuizzCreation } from './pages/QuizzForm/GridQuizzCreation.tsx';
 import { PickBanQuizzCreation } from './pages/QuizzForm/PickBanQuizzCreation.tsx';
 import { TimerQuizzCreation } from './pages/QuizzForm/TimerQuizzCreation.tsx';
+import { JokerQuizzCreation } from './pages/QuizzForm/JokerQuizzCreation.tsx';
 import { ThemeCreation } from './pages/ThemeCreation/ThemeCreation.tsx';
 import PlayRoutes from './PlayRoutes.tsx'
 import { EmissionCreation } from './pages/Emission/Emission.tsx';
@@ -55,6 +56,9 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/create-a-timer-quizz" element={<TimerQuizzCreation/>}/>
         <Route path="/modify-a-timer-quizz" element={<TimerQuizzCreation/>}/>
         <Route path="/modify-a-timer-quizz/:quizz_id" element={<TimerQuizzCreation/>}/>
+        <Route path="/create-a-joker-quizz" element={<JokerQuizzCreation/>}/>
+        <Route path="/modify-a-joker-quizz" element={<JokerQuizzCreation/>}/>
+        <Route path="/modify-a-joker-quizz/:quizz_id" element={<JokerQuizzCreation/>}/>
         <Route path="/create-a-theme" element={<ThemeCreation/>}/>
         <Route path="/modify-a-theme" element={<ThemeCreation/>}/>
         <Route path="/modify-a-theme/:theme_id" element={<ThemeCreation/>}/>
