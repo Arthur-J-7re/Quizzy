@@ -194,7 +194,8 @@ export default class NinePointsGame extends PhaseTimerEngine<NinePointsPhase, Ni
 
     private right(username: string): void {
         const player = this.players.find((p) => p.name === username)!;
-        player.score += this.value;
+        // Plafonné à 9 : une question à 2 ou 3 pts prise à 7 ou 8 ne donne pas 10/9.
+        player.score = Math.min(NINE_POINTS_TARGET, player.score + this.value);
         player.reachedAt = ++this.scoreCounter;
         if (player.score >= NINE_POINTS_TARGET) {
             player.qualifiedRank = this.qualifiedCount() + 1;

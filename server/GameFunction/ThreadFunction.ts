@@ -184,6 +184,19 @@ export default function threadSocket (io : any, socket : Socket & {user_id : num
         room.duelHostJudge(room_id, username, verdict);
     })
 
+    // Quizz "Face à Face" : vérifié côté FaceAFaceDuelGame (seul le joueur concerné est écouté).
+    socket.on(DUEL_ACTIONS.choose, (data) => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        room.duelChoose(room_id, username, data?.start === true);
+    })
+
+    socket.on(DUEL_ACTIONS.buzz, () => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        room.duelBuzz(room_id, username);
+    })
+
     // --- Mode Points (barème dynamique par tag) -------------------------------
     socket.on(POINTS_ACTIONS.answer, (data) => {
         const { room_id, username } = socket.data ?? {};

@@ -16,6 +16,7 @@ import PointsBoard from "../../../component/Points/PointsBoard";
 import BrBoard from "../../../component/BR/BrBoard";
 import "../../Emission/emission.css";
 import "./Room.css";
+import { finalRankingLabel } from "../../../tools/finalRankingLabel";
 
 interface PlayerInfo {
     name: string;
@@ -373,7 +374,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                 <h2>Émission terminée !</h2>
                 <ol>
                     {emissionFinished.ranking.map((r:any) => (
-                        <li key={r.name}>#{r.rank} {displayName(r.name)} — {r.score} pts au total</li>
+                        <li key={r.name}>#{r.rank} {displayName(r.name)} — {finalRankingLabel(r, emissionFinished.ranking)}</li>
                     ))}
                 </ol>
             </div>
@@ -470,8 +471,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                         username={username}
                         isPresentator={isPresentator}
                         withPresentator={room.withPresentator}
-                        initialState={ninePointsLast.current.state}
-                        initialQuestion={ninePointsLast.current.question}
+                        buffered={ninePointsLast}
                     />
                 ) : mode === "LIST" && socket ? (
                     <ListBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} isReferee={isReferee} />

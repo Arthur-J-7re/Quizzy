@@ -33,11 +33,11 @@ export default class Room implements RoomInterface {
     private playerThemes: Record<number, Record<string, Theme>> = {};
 
     /**
-     * Joueurs éliminés au fil des épreuves. Aucune épreuve n'appelle encore
-     * `eliminatePlayer` (les modes à élimination ne sont pas implémentés) :
-     * ce sera aux futurs moteurs de jeu à le faire quand un joueur perd.
+     * Joueurs éliminés au fil des épreuves (outputCount d'une étape, ou
+     * présentateur) → index de l'étape qui les a éliminés, pour le
+     * classement final. Ordre d'insertion = ordre d'élimination.
      */
-    private eliminatedPlayers = new Set<string>();
+    private eliminatedPlayers = new Map<string, number>();
 
     /**
      * Équipes formées dynamiquement en cours d'émission (étape
@@ -117,8 +117,13 @@ export default class Room implements RoomInterface {
     }
 
     /** Marque un joueur éliminé : son thème rejoint le pool des cases neutres des futures épreuves Grid. */
-    public eliminatePlayer(username: string): void {
-        this.eliminatedPlayers.add(username);
+    public eliminatePlayer(username: string, stepIndex = -1): void {
+        if (!this.eliminatedPlayers.has(username)) this.eliminatedPlayers.set(username, stepIndex);
+    }
+
+    /** [joueur, index de l'étape qui l'a éliminé (-1 si inconnue)], dans l'ordre d'élimination. */
+    public getEliminations(): [string, number][] {
+        return [...this.eliminatedPlayers];
     }
 
     public isEliminated(username: string): boolean {

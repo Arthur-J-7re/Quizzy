@@ -17,8 +17,33 @@ export interface DuelState {
   activePlayer: string | null;
   questionIndex: number;
   questionsTotal: number;
-  /** Variante "Face à Face" (FaceAFaceDuelGame) uniquement : combien des 4 indices sont révélés. */
-  cluesRevealed?: number;
+  /** Variante "Face à Face" uniquement : jauge, main et scores (les `remainingMs` ne servent pas). */
+  faceAFace?: FaceAFaceState;
+}
+
+/**
+ * "choice" : `chooser` voit le thème et décide s'il prend la main ou la laisse.
+ * "clues" : la jauge tourne (4 paliers, un indice chacun), seul `hand` peut buzzer.
+ * "buzzed" : jauge en pause, le présentateur juge la réponse donnée à voix haute.
+ */
+export type FaceAFaceStage = "choice" | "clues" | "buzzed";
+
+export interface FaceAFaceState {
+  stage: FaceAFaceStage;
+  chooser: string;
+  theme: string;
+  hand: string | null;
+  elapsedMs: number;
+  tierDurationMs: number;
+  /** Palier courant (0 à 3) = indice affiché ; vaut `tierPoints[tier]` points. */
+  tier: number;
+  tierPoints: number[];
+  /** Indices révélés — vide en mode hébergé (seul le présentateur les reçoit). */
+  clues: string[];
+  scores: Record<string, number>;
+  target: number;
+  /** Sans présentateur : temps (ms) pour taper sa réponse après le buzz. */
+  answerMs?: number;
 }
 
 /**
@@ -49,6 +74,8 @@ export interface DuelAnswerResult {
   nextActivePlayer: string;
   /** Variante "Face à Face" uniquement : points gagnés (0 si essais épuisés) d'après le nombre d'indices utilisés. */
   points?: number;
+  /** Variante "Face à Face" uniquement : réponse attendue, montrée quand la question se termine. */
+  answer?: string;
 }
 
 /**
@@ -61,6 +88,8 @@ export interface DuelHostQuestionPayload {
   clueIndex: number;
   cluesTotal: number;
   activePlayer: string;
+  /** Réponse(s) attendue(s), pour que le présentateur puisse juger. */
+  answers?: string[];
 }
 
 export type DuelHostVerdict = "correct" | "wrong";
@@ -87,4 +116,8 @@ export const DUEL_ACTIONS = {
   answer: "duel:answer",
   /** Variante "Face à Face" hébergée uniquement : verdict manuel du présentateur. */
   hostJudge: "duel:hostJudge",
+  /** Variante "Face à Face" uniquement : le joueur qui voit le thème prend la main (`start: true`) ou la laisse. */
+  choose: "duel:choose",
+  /** Variante "Face à Face" hébergée uniquement : le joueur qui a la main buzze, la jauge s'arrête. */
+  buzz: "duel:buzz",
 } as const;

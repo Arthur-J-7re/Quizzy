@@ -7,6 +7,7 @@ import PickBanBoard from "../../component/PickBan/PickBanBoard";
 import TimerBoard from "../../component/Timer/TimerBoard";
 import ShowListBoard from "../../component/Show/ShowListBoard";
 import "./ShowPage.css";
+import { finalRankingLabel } from "../../tools/finalRankingLabel";
 
 /**
  * Nom de spectateur : ne correspond jamais à un joueur ni une équipe
@@ -104,7 +105,7 @@ export default function ShowPage() {
                 <h1>Émission terminée !</h1>
                 <ol>
                     {emissionFinished.ranking.map((r: any) => (
-                        <li key={r.name}>#{r.rank} {r.name} — {r.score} pts au total</li>
+                        <li key={r.name}>#{r.rank} {r.name} — {finalRankingLabel(r, emissionFinished.ranking)}</li>
                     ))}
                 </ol>
             </div>

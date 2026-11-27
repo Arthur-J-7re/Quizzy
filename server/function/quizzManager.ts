@@ -334,6 +334,13 @@ const createFourInARowQuizz = async (data : any) =>{
             hostModeEnabled : Boolean(data.hostModeEnabled),
             forcedType : data.forcedType
         });
+        // Le plugin d'auto-incrément de ThemeSchema renumérote chaque copie embarquée :
+        // mysteryThemeId (id de bibliothèque) ne correspond plus, on le recale par position.
+        const mysteryIndex = (data.themes ?? []).findIndex((t: any) => Number(t.theme_id) === Number(data.mysteryThemeId));
+        const embeddedMysteryId = (newQuizz as any).themes?.[mysteryIndex]?.theme_id;
+        if (mysteryIndex >= 0 && embeddedMysteryId !== undefined && embeddedMysteryId !== newQuizz.mysteryThemeId) {
+            await FourInARowQuizzModel.updateOne({ quizz_id: newQuizz.quizz_id }, { $set: { mysteryThemeId: embeddedMysteryId } });
+        }
         return ({success : true, quizz_id : newQuizz.quizz_id, creator:newQuizz.creator})
 
     } catch (error) {

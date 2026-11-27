@@ -68,8 +68,10 @@ export default class EmissionStepRunner {
         // plutôt que de jouer. L'arbitre, lui, continue à jouer normalement
         // (sinon aucune différence avec le présentateur) — il peut même
         // corriger son propre verdict, cf. overrideAnswer de chaque moteur.
+        // Un joueur éliminé (outputCount d'une étape passée, ou présentateur) ne joue plus.
         return Object.values(this.players)
             .filter((p) => p.role === "player" || (p.role === "creator" && !this.room.withPresentator))
+            .filter((p) => !this.room.isEliminated(p.name))
             .map((p) => p.name);
     }
 
@@ -100,21 +102,11 @@ export default class EmissionStepRunner {
     public allDynamicStepsFilled(): boolean {
         const steps = this.room?.emission?.steps;
         if (!Array.isArray(steps)) return true;
-        const activeNames = this.activeEmissionPlayerNames();
+        const activeNames = this.playingPlayerNames();
         return steps.every((s: any, index: number) => {
             if (!this.isDynamicThemeStep(s)) return true;
             return activeNames.every((name) => Boolean(this.room.getPlayerTheme(index, name)));
         });
-    }
-
-    /**
-     * Participants réels d'une épreuve à thème d'émission : un joueur éliminé
-     * ne joue plus, donc ne doit ni bloquer le lancement (gate ci-dessus) ni
-     * être compté dans la grille — c'est son thème qui doit au contraire
-     * nourrir le pool neutre (cf. Thread.startGrid).
-     */
-    public activeEmissionPlayerNames(): string[] {
-        return this.playingPlayerNames().filter((name) => !this.room.isEliminated(name));
     }
 
     /**
@@ -123,7 +115,7 @@ export default class EmissionStepRunner {
      * n'a jamais produit de classement (ex. TEAM_FORMATION).
      */
     public activePlayersInLastRankingOrder(): string[] {
-        const active = new Set(this.activeEmissionPlayerNames());
+        const active = new Set(this.playingPlayerNames());
         return this.lastRankingOrder.filter((name) => active.has(name));
     }
 
@@ -224,11 +216,7 @@ export default class EmissionStepRunner {
             // volontairement accepté comme fin de partie), il faut donc
             // rajouter le score de l'équipe courante de chacun pour que le
             // classement final reflète ce qu'ils ont réellement gagné.
-            const finalRanking = Object.values(this.players)
-                .filter((p) => p.role === "player" || (p.role === "creator" && !this.room.withPresentator))
-                .map((p) => ({ name: p.name, score: p.score + (this.room.teamOf(p.name)?.score ?? 0) }))
-                .sort((a, b) => b.score - a.score)
-                .map((p, i) => ({ rank: i + 1, name: p.name, score: p.score }));
+            const finalRanking = this.buildFinalRanking();
             this.io.to(roomId).emit("emission:finished", { ranking: finalRanking });
             logger.debug(`[thread] émission terminée`);
         }
@@ -240,6 +228,29 @@ export default class EmissionStepRunner {
      * `ranking` est keyed par id d'équipe (comme le crédit de score juste
      * au-dessus) : une entrée = un duo, jamais un seul de ses 2 membres.
      */
+    /**
+     * Joueurs encore en lice d'abord (score décroissant), puis les éliminés du
+     * plus tardif au plus précoce — à étape égale, dans l'ordre d'élimination,
+     * qui suit le classement de l'étape. Un éliminé n'a pas de points affichés :
+     * seule compte l'étape où il est sorti (`eliminatedAt`).
+     */
+    public buildFinalRanking(): { rank: number; name: string; score: number; eliminatedAt?: string }[] {
+        const steps = this.room?.emission?.steps ?? [];
+        const players = Object.values(this.players)
+            .filter((p) => p.role === "player" || (p.role === "creator" && !this.room.withPresentator));
+        const alive = players
+            .filter((p) => !this.room.isEliminated(p.name))
+            .map((p) => ({ name: p.name, score: p.score + (this.room.teamOf(p.name)?.score ?? 0) }))
+            .sort((a, b) => b.score - a.score);
+        const names = new Set(players.map((p) => p.name));
+        // sort stable sur l'ordre d'élimination : à étape égale, le mieux classé de l'étape reste devant.
+        const out = this.room.getEliminations()
+            .filter(([name]) => names.has(name))
+            .sort((a, b) => b[1] - a[1])
+            .map(([name, step]) => ({ name, score: 0, eliminatedAt: steps[step]?.name || (step >= 0 ? `Étape ${step + 1}` : "") }));
+        return [...alive, ...out].map((p, i) => ({ rank: i + 1, ...p }));
+    }
+
     private applyStepElimination(
         finishedStep: any,
         ranking: { name: string; score: number }[],
@@ -256,9 +267,9 @@ export default class EmissionStepRunner {
         for (const entry of scored.slice(outputCount)) {
             const team = teams.find((t) => t.id === entry.name);
             if (team) {
-                team.members.forEach((m) => this.room.eliminatePlayer(m));
+                team.members.forEach((m) => this.room.eliminatePlayer(m, this.currentStep));
             } else {
-                this.room.eliminatePlayer(entry.name);
+                this.room.eliminatePlayer(entry.name, this.currentStep);
             }
         }
         logger.debug(`[thread] élimination auto : ${ranking.length - outputCount} sorti(s) après l'étape (outputCount=${outputCount})`);
@@ -346,7 +357,8 @@ export default class EmissionStepRunner {
     public eliminatePlayer(requester: string, target: string): boolean {
         if (this.players[requester]?.role !== "creator") return false;
         if (!this.players[target]) return false;
-        this.room.eliminatePlayer(target);
+        // Dans le salon entre deux étapes, currentStep pointe déjà sur la suivante : l'élimination clôt la précédente.
+        this.room.eliminatePlayer(target, this.started ? this.currentStep : this.currentStep - 1);
         this.broadcastRoomInfo();
         return true;
     }

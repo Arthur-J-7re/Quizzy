@@ -27,19 +27,21 @@ export default function NinePointsBoard({
     username,
     isPresentator = false,
     withPresentator = false,
-    initialState = null,
-    initialQuestion = null,
+    buffered,
 }: {
     socket: Socket;
     username: string;
     isPresentator?: boolean;
     withPresentator?: boolean;
-    /** Derniers état/question reçus avant le montage du plateau (cf. Room.tsx). */
-    initialState?: NinePointsState | null;
-    initialQuestion?: NinePointsQuestionPayload | null;
+    /**
+     * Derniers état/question reçus par Room.tsx avant le montage du plateau.
+     * Une ref, pas une copie : un événement peut tomber entre le 1er rendu et
+     * l'abonnement ci-dessous, on la relit donc une fois abonné.
+     */
+    buffered?: { current: { state: NinePointsState | null; question: NinePointsQuestionPayload | null } };
 }) {
-    const [state, setState] = useState<NinePointsState | null>(initialState);
-    const [active, setActive] = useState<NinePointsQuestionPayload | null>(initialQuestion);
+    const [state, setState] = useState<NinePointsState | null>(buffered?.current.state ?? null);
+    const [active, setActive] = useState<NinePointsQuestionPayload | null>(buffered?.current.question ?? null);
     const [reveal, setReveal] = useState<NinePointsRevealPayload | null>(null);
     const [ranking, setRanking] = useState<NinePointsRanking[] | null>(null);
     const [error, setError] = useState("");
@@ -84,6 +86,9 @@ export default function NinePointsBoard({
         socket.on(NINE_POINTS_EVENTS.reveal, onReveal);
         socket.on(NINE_POINTS_EVENTS.finished, onFinished);
         socket.on(NINE_POINTS_EVENTS.error, onError);
+        const late = buffered?.current;
+        if (late?.state) setState((cur) => cur ?? late.state);
+        if (late?.question) setActive((cur) => cur ?? late.question);
         return () => {
             socket.off(NINE_POINTS_EVENTS.state, onState);
             socket.off(NINE_POINTS_EVENTS.question, onQuestion);
@@ -92,7 +97,7 @@ export default function NinePointsBoard({
             socket.off(NINE_POINTS_EVENTS.error, onError);
             if (countdownTimer.current) clearInterval(countdownTimer.current);
         };
-    }, [socket]);
+    }, [socket, buffered]);
 
     const me = state?.players.find((p) => p.name === username);
     const canBuzz = Boolean(

@@ -1,45 +1,65 @@
 import type { Server } from "socket.io";
 import DuelGame, { type DuelConfig, type QuestionLoader } from "./DuelGame";
-import { DUEL_EVENTS, type DuelHostVerdict, type DuelRanking, type DuelState } from "../../../shared-types/duel";
+import {
+    DUEL_EVENTS,
+    type DuelHostVerdict,
+    type DuelRanking,
+    type DuelState,
+    type FaceAFaceStage,
+} from "../../../shared-types/duel";
 import { verify } from "../../GameFunction/threadHelper";
 import logger from "../../utils/logger";
 
 export interface FaceAFaceDuelConfig extends DuelConfig {
-    /** Le créateur du salon est présentateur : lui seul voit le texte des indices, il les lit à voix haute. */
+    /** Le créateur du salon est présentateur : lui seul voit le texte des indices, il les lit à voix haute et juge. */
     hosted?: boolean;
     presentatorName?: string;
-    /** Durée de chaque fenêtre d'indice (ms) avant de révéler le suivant. */
+    /** Durée d'un palier de la jauge (ms) : 4 paliers par question. */
     clueDurationMs?: number;
 }
 
-/** Indice 1 (le plus difficile, révélé en premier) rapporte le plus de points. */
-const CLUE_POINTS = [4, 3, 2, 1];
-const DEFAULT_CLUE_DURATION_MS = 12000;
+/** Points du palier courant : indice 1 (le plus difficile) = 4 pts, … indice 4 = 1 pt. */
+const TIER_POINTS = [4, 3, 2, 1];
+const DEFAULT_TIER_MS = 5000;
+const TARGET_SCORE = 13;
+const TICK_MS = 250;
+/** Sans présentateur : temps pour taper sa réponse après le buzz. */
+const ANSWER_MS = 3000;
 
 /**
- * Variante Duel du round "Face à Face" (Questions pour un Champion, grande
- * finale) : au lieu d'une question classique à essai unique, 4 indices sont
- * révélés un par un (le plus difficile en premier) toutes les 12 secondes
- * tant qu'aucune bonne réponse n'arrive — le joueur actif garde la main sur
- * TOUS les indices de cette question (contrairement à la vraie grande finale
- * qui fait passer la main à l'adversaire à chaque indice : simplification
- * assumée, cf. discussion produit).
+ * Round "Face à Face" (Questions pour un Champion, grande finale).
  *
- * Score = plus l'indice utilisé est précoce, plus il rapporte (4/3/2/1) ;
- * les 4 indices épuisés sans bonne réponse rapportent 0. Une bonne réponse
- * passe la main à l'adversaire pour la question suivante (comme le Duel
- * classique) ; les indices épuisés la laissent au même joueur.
+ * Pour chaque question :
+ *  1. "choice" : le joueur qui choisit (alternance à chaque question, le mieux
+ *     classé de l'étape précédente commence) voit le thème et prend la main
+ *     ou la laisse à l'adversaire.
+ *  2. "clues" : une jauge de 4 paliers × 5 s tourne, un nouvel indice à chaque
+ *     palier (4, 3, 2 puis 1 pt). Seul le joueur qui a la main peut répondre.
+ *     Mauvaise réponse : la main passe à l'autre, la jauge reprend sans
+ *     changer de palier. À chaque passage de palier k (5 s, 10 s, 15 s), la
+ *     main change aussi si elle a changé moins de k fois jusque-là.
+ *     Pour répondre, le joueur qui a la main buzze : la jauge s'arrête ; sans
+ *     présentateur il a 3 s pour taper sa réponse (délai dépassé = erreur).
+ *  3. Bonne réponse : points du palier, question suivante. Jauge vide : 0 pt.
  *
- * Mode hébergé : mêmes fenêtres de 12s, mais le texte de l'indice ne va qu'au
- * présentateur (`DUEL_EVENTS.hostQuestion`) — il le lit à son rythme, et
- * juge lui-même la réponse donnée à voix haute via `hostJudge` (comme les
- * autres moteurs hébergés), la vérification automatique étant alors ignorée.
+ * Le premier à 13 points gagne ; questions épuisées : meilleur score, et à
+ * égalité le dernier à avoir marqué.
+ *
+ * Mode hébergé : les indices ne vont qu'au présentateur ; le joueur qui a la
+ * main buzze ("buzzed", jauge en pause), répond à voix haute, le présentateur
+ * juge (`hostJudge`). Les `remainingMs` du Duel classique ne servent pas ici.
  */
 export default class FaceAFaceDuelGame extends DuelGame {
-    private cluesRevealed = 1;
-    private clueTimer?: NodeJS.Timeout;
-    /** Score réel de la manche : cumul des points gagnés question après question — jamais le simple flag victoire/défaite du Duel classique. */
-    private readonly totalPoints = new Map<string, number>();
+    private stage: FaceAFaceStage = "choice";
+    private chooserIndex: 0 | 1 = 0;
+    private hand: 0 | 1 | null = null;
+    private handChanges = 0;
+    private elapsedMs = 0;
+    private gaugeTimer?: NodeJS.Timeout;
+    private answerTimer?: NodeJS.Timeout;
+    private lastGaugeAt = 0;
+    private readonly scores = new Map<string, number>();
+    private lastScorer: 0 | 1 | null = null;
 
     constructor(
         roomId: string,
@@ -50,174 +70,230 @@ export default class FaceAFaceDuelGame extends DuelGame {
         super(roomId, io, faceAFaceConfig, loadQuestions);
     }
 
-    protected override presentQuestion(question: any): void {
-        this.cluesRevealed = 1;
-        this.broadcastClue(question);
-        this.startTick();
-        this.armClueTimer(question);
+    private get tierMs(): number {
+        return this.faceAFaceConfig.clueDurationMs ?? DEFAULT_TIER_MS;
     }
 
-    private armClueTimer(question: any): void {
-        this.clearClueTimer();
-        this.clueTimer = setTimeout(
-            () => this.advanceClue(question),
-            this.faceAFaceConfig.clueDurationMs ?? DEFAULT_CLUE_DURATION_MS
-        );
+    private get tier(): number {
+        return Math.min(TIER_POINTS.length - 1, Math.floor(this.elapsedMs / this.tierMs));
     }
 
-    private clearClueTimer(): void {
-        if (this.clueTimer) {
-            clearTimeout(this.clueTimer);
-            this.clueTimer = undefined;
+    private other(index: 0 | 1): 0 | 1 {
+        return index === 0 ? 1 : 0;
+    }
+
+    private indexOf(username: string): 0 | 1 | -1 {
+        if (this.players[0].name === username) return 0;
+        if (this.players[1].name === username) return 1;
+        return -1;
+    }
+
+    // ------------------------------------------------------------- question
+
+    /** Appelé par DuelGame.nextQuestion : nouvelle question = écran de choix du thème. */
+    protected override presentQuestion(): void {
+        if (this.currentIndex > 0) this.chooserIndex = this.other(this.chooserIndex);
+        this.stage = "choice";
+        this.hand = null;
+        this.handChanges = 0;
+        this.elapsedMs = 0;
+        this.broadcastState();
+    }
+
+    /** Le joueur qui voit le thème prend la main (`start`) ou la laisse à l'adversaire. */
+    public choose(username: string, start: boolean): void {
+        if (this.phase !== "question" || this.stage !== "choice") return;
+        if (this.players[this.chooserIndex].name !== username) return;
+
+        this.hand = start ? this.chooserIndex : this.other(this.chooserIndex);
+        this.activeIndex = this.hand;
+        this.stage = "clues";
+        this.sendHostClue();
+        this.broadcastState();
+        this.startGauge();
+    }
+
+    private startGauge(): void {
+        this.stopGauge();
+        this.lastGaugeAt = Date.now();
+        this.gaugeTimer = setInterval(() => this.gaugeTick(), TICK_MS);
+    }
+
+    private stopGauge(): void {
+        if (this.gaugeTimer) {
+            clearInterval(this.gaugeTimer);
+            this.gaugeTimer = undefined;
         }
     }
 
-    /** Temps écoulé sans bonne réponse sur l'indice courant (ou mauvaise réponse) : révèle le suivant, ou clôt la question s'il n'y en a plus. */
-    private advanceClue(question: any): void {
-        if (this.getPhase() !== "question") return;
+    private gaugeTick(): void {
+        const now = Date.now();
+        const before = this.tier;
+        this.elapsedMs += now - this.lastGaugeAt;
+        this.lastGaugeAt = now;
 
-        if (this.cluesRevealed >= CLUE_POINTS.length) {
-            this.clearClueTimer();
-            this.emitAnswerResult(this.players[this.activeIndex].name, false, undefined, {
-                points: 0,
-                cluesRevealed: this.cluesRevealed,
-            });
-            this.advanceToNextQuestion(false);
+        if (this.elapsedMs >= this.tierMs * TIER_POINTS.length) {
+            this.endQuestion(null);
             return;
         }
-
-        this.cluesRevealed += 1;
-        this.broadcastClue(question);
-        this.armClueTimer(question);
-    }
-
-    private broadcastClue(question: any): void {
-        const activePlayer = this.players[this.activeIndex].name;
-        const clueIndex = this.cluesRevealed - 1;
-        const cluesTotal = CLUE_POINTS.length;
-        const common = {
-            questionIndex: this.currentIndex,
-            questionsTotal: this.questionIds.length,
-            activePlayer,
-            clueIndex,
-            cluesTotal,
-        };
-
-        if (this.faceAFaceConfig.hosted) {
-            // Le texte de l'indice ne va qu'au présentateur : les joueurs ne
-            // voient que sa position (1/4, 2/4...), pas son contenu.
-            this.io.to(this.roomId).emit(DUEL_EVENTS.question, common);
-            if (this.faceAFaceConfig.presentatorName) {
-                this.emitTo(this.faceAFaceConfig.presentatorName, DUEL_EVENTS.hostQuestion, {
-                    clue: question.clues[clueIndex],
-                    clueIndex,
-                    cluesTotal,
-                    activePlayer,
-                });
-            }
-        } else {
-            this.io.to(this.roomId).emit(DUEL_EVENTS.question, { ...common, clue: question.clues[clueIndex] });
+        if (this.tier !== before) {
+            // Palier k franchi : la main change si elle a changé moins de k fois.
+            if (this.handChanges < this.tier) this.switchHand();
+            this.sendHostClue();
         }
         this.broadcastState();
     }
 
-    protected override resolveAnswerAttempt(username: string, given: unknown): void {
-        if (this.faceAFaceConfig.hosted) {
-            // Le joueur répond à voix haute : ce qu'il tape ici n'est
-            // qu'indicatif pour le présentateur, seul hostJudge tranche.
-            if (this.faceAFaceConfig.presentatorName) {
-                const question = this.currentQuestion();
-                this.emitTo(this.faceAFaceConfig.presentatorName, DUEL_EVENTS.hostQuestion, {
-                    clue: question?.clues?.[this.cluesRevealed - 1],
-                    clueIndex: this.cluesRevealed - 1,
-                    cluesTotal: CLUE_POINTS.length,
-                    activePlayer: username,
-                    givenAnswer: given,
-                });
-            }
-            return;
-        }
+    private switchHand(): void {
+        this.hand = this.other(this.hand ?? this.chooserIndex);
+        this.activeIndex = this.hand;
+        this.handChanges += 1;
+    }
 
-        const question = this.currentQuestion();
+    // -------------------------------------------------------------- réponse
+
+    /** Mode non hébergé : réponse tapée par le joueur qui a buzzé. */
+    public override answer(username: string, given: unknown): void {
+        if (this.faceAFaceConfig.hosted) return;
+        if (this.phase !== "question" || this.stage !== "buzzed") return;
+        if (this.hand === null || this.players[this.hand].name !== username) return;
+
         let correct = false;
         try {
-            correct = Boolean(verify(username, question, given));
+            correct = Boolean(verify(username, this.currentQuestion(), given));
         } catch (error) {
-            logger.error(`[duel ${this.roomId}] vérification de réponse impossible`, error);
+            logger.error(`[faceAFace ${this.roomId}] vérification de réponse impossible`, error);
         }
-
-        this.settleAttempt(username, correct, given, question);
+        this.settle(correct, given);
     }
 
-    /**
-     * Verdict manuel du présentateur (quizz hébergé) sur la réponse donnée à
-     * voix haute par le joueur actif.
-     */
+    /** Le joueur qui a la main buzze : la jauge s'arrête le temps du verdict (hébergé) ou de la réponse tapée. */
+    public buzz(username: string): void {
+        if (this.phase !== "question" || this.stage !== "clues") return;
+        if (this.hand === null || this.players[this.hand].name !== username) return;
+
+        this.stopGauge();
+        this.stage = "buzzed";
+        if (!this.faceAFaceConfig.hosted) {
+            this.answerTimer = setTimeout(() => this.settle(false, undefined), ANSWER_MS);
+        }
+        this.broadcastState();
+    }
+
+    private stopAnswerTimer(): void {
+        if (this.answerTimer) {
+            clearTimeout(this.answerTimer);
+            this.answerTimer = undefined;
+        }
+    }
+
+    /** Verdict du présentateur — accepté aussi sans buzz préalable (réponse donnée à voix haute). */
     public override hostJudge(presentatorUsername: string, verdict: DuelHostVerdict): void {
         if (!this.faceAFaceConfig.hosted || this.faceAFaceConfig.presentatorName !== presentatorUsername) return;
-        if (this.getPhase() !== "question") return;
-
-        this.settleAttempt(this.players[this.activeIndex].name, verdict === "correct", undefined, this.currentQuestion());
+        if (this.phase !== "question" || (this.stage !== "clues" && this.stage !== "buzzed")) return;
+        this.settle(verdict === "correct", undefined);
     }
 
-    /** Bonne réponse : score selon l'indice courant, la main passe à l'adversaire. Mauvaise réponse : révèle l'indice suivant tout de suite. */
-    private settleAttempt(username: string, correct: boolean, given: unknown, question: any): void {
-        if (!correct) {
-            this.advanceClue(question);
+    private settle(correct: boolean, given: unknown): void {
+        this.stopAnswerTimer();
+        if (correct) {
+            this.endQuestion(this.hand, given);
             return;
         }
-
-        this.clearClueTimer();
-        const points = CLUE_POINTS[this.cluesRevealed - 1] ?? 0;
-        this.totalPoints.set(username, (this.totalPoints.get(username) ?? 0) + points);
-        this.emitAnswerResult(username, true, given, { points, cluesRevealed: this.cluesRevealed });
-        this.advanceToNextQuestion(true);
+        const player = this.players[this.hand!].name;
+        this.switchHand();
+        this.emitAnswerResult(player, false, given, { points: 0, nextActivePlayer: this.players[this.hand!].name });
+        this.stage = "clues";
+        this.sendHostClue();
+        this.broadcastState();
+        if (!this.gaugeTimer) this.startGauge();
     }
 
-    /**
-     * Classement par score réel (cumul des points gagnés), jamais le simple
-     * flag victoire/défaite du Duel classique — `winnerIndex` ne sert plus
-     * qu'à départager un score à égalité (temps restant, ou forfait sur
-     * temps écoulé), sans jamais écraser le score réel de chacun.
-     */
+    /** `winner` null : jauge vide, personne ne marque. */
+    private endQuestion(winner: 0 | 1 | null, given?: unknown): void {
+        this.stopGauge();
+        const answer = this.currentQuestion()?.answers?.[0];
+        const points = winner === null ? 0 : TIER_POINTS[this.tier];
+        const player = winner === null ? this.players[this.hand ?? this.chooserIndex].name : this.players[winner].name;
+
+        if (winner !== null) {
+            this.scores.set(player, (this.scores.get(player) ?? 0) + points);
+            this.lastScorer = winner;
+        }
+        this.emitAnswerResult(player, winner !== null, given, { points, answer, nextActivePlayer: this.players[this.other(this.chooserIndex)].name });
+
+        if (winner !== null && (this.scores.get(player) ?? 0) >= TARGET_SCORE) {
+            this.finish(winner);
+            return;
+        }
+        this.nextQuestion();
+    }
+
+    // ----------------------------------------------------------------- fin
+
+    /** Questions épuisées : meilleur score, à égalité le dernier à avoir marqué. */
+    protected override finishByTime(): void {
+        const [a, b] = this.players.map((p) => this.scores.get(p.name) ?? 0);
+        if (a !== b) this.finish(a > b ? 0 : 1);
+        else this.finish(this.lastScorer);
+    }
+
     protected override buildRanking(winnerIndex: 0 | 1 | null): DuelRanking[] {
-        const scored = this.players.map((p, index) => ({
-            index: index as 0 | 1,
-            name: p.name,
-            score: this.totalPoints.get(p.name) ?? 0,
-        }));
-        scored.sort((a, b) => {
-            if (b.score !== a.score) return b.score - a.score;
-            if (winnerIndex !== null) return a.index === winnerIndex ? -1 : 1;
-            return 0;
-        });
+        const scored = this.players.map((p, index) => ({ index, name: p.name, score: this.scores.get(p.name) ?? 0 }));
+        scored.sort((a, b) => b.score - a.score || (winnerIndex === null ? 0 : a.index === winnerIndex ? -1 : 1));
         return scored.map(({ name, score }, i) => ({ rank: i + 1, name, score }));
     }
 
     public override dispose(): void {
-        this.clearClueTimer();
+        this.stopGauge();
+        this.stopAnswerTimer();
         super.dispose();
     }
 
+    // ------------------------------------------------------------ diffusion
+
     protected override buildState(): DuelState {
         const base = super.buildState();
-        base.cluesRevealed = this.phase === "question" ? this.cluesRevealed : undefined;
+        const question = this.currentQuestion();
+        const inQuestion = this.phase === "question" && this.stage !== "choice";
+        base.activePlayer = this.phase === "question" && this.hand !== null ? this.players[this.hand].name : null;
+        base.faceAFace = {
+            stage: this.stage,
+            chooser: this.players[this.chooserIndex].name,
+            // Thème = 1er tag (questionManager.getQuestionsByIds renvoie déjà les noms).
+            theme: question?.tags?.[0] ?? "Sans thème",
+            hand: base.activePlayer,
+            elapsedMs: this.elapsedMs,
+            tierDurationMs: this.tierMs,
+            tier: this.tier,
+            tierPoints: TIER_POINTS,
+            clues: inQuestion && !this.faceAFaceConfig.hosted ? (question?.clues ?? []).slice(0, this.tier + 1) : [],
+            scores: Object.fromEntries(this.players.map((p) => [p.name, this.scores.get(p.name) ?? 0])),
+            target: TARGET_SCORE,
+            answerMs: this.faceAFaceConfig.hosted ? undefined : ANSWER_MS,
+        };
         return base;
     }
 
-    /** Le présentateur qui se reconnecte en pleine question doit récupérer l'indice courant. */
+    /** Hébergé : indice courant + réponse attendue au seul présentateur. */
+    private sendHostClue(): void {
+        const presentator = this.faceAFaceConfig.presentatorName;
+        if (!this.faceAFaceConfig.hosted || !presentator || this.hand === null) return;
+        const question = this.currentQuestion();
+        this.emitTo(presentator, DUEL_EVENTS.hostQuestion, {
+            clue: question?.clues?.[this.tier],
+            clueIndex: this.tier,
+            cluesTotal: TIER_POINTS.length,
+            activePlayer: this.players[this.hand].name,
+            answers: question?.answers ?? [],
+        });
+    }
+
+    /** Reconnexion du présentateur en pleine question : il récupère l'indice courant. */
     public override sendStateTo(username: string): void {
         super.sendStateTo(username);
-        if (this.faceAFaceConfig.hosted && this.faceAFaceConfig.presentatorName === username && this.getPhase() === "question") {
-            const question = this.currentQuestion();
-            if (question) {
-                this.emitTo(username, DUEL_EVENTS.hostQuestion, {
-                    clue: question.clues[this.cluesRevealed - 1],
-                    clueIndex: this.cluesRevealed - 1,
-                    cluesTotal: CLUE_POINTS.length,
-                    activePlayer: this.players[this.activeIndex].name,
-                });
-            }
+        if (username === this.faceAFaceConfig.presentatorName && this.phase === "question" && this.stage !== "choice") {
+            this.sendHostClue();
         }
     }
 }

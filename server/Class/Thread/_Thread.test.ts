@@ -282,6 +282,50 @@ describe("Thread", () => {
         });
     });
 
+    describe("joueurs éliminés", () => {
+        it("ne jouent plus les étapes suivantes, ni le duel sans équipes", () => {
+            const players = {
+                alice: makePlayer("alice", "creator"),
+                bob: makePlayer("bob", "player"),
+                carol: makePlayer("carol", "player"),
+            };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            const thread: any = room.getThread();
+            room.eliminatePlayer("alice");
+
+            expect(thread.stepRunner.playingPlayerNames()).toEqual(["bob", "carol"]);
+            expect(thread.stepRunner.resolveDuelParticipants()).toEqual(["bob", "carol"]);
+            room.dispose();
+        });
+
+        it("sont classés après les joueurs en lice, du plus tardif au plus précoce, sans points", () => {
+            const players = {
+                host: makePlayer("host", "creator"),
+                p1: makePlayer("p1", "player", 4),
+                p2: makePlayer("p2", "player", 0),
+                p3: makePlayer("p3", "player", 1),
+                p4: makePlayer("p4", "player", 0),
+            };
+            const room = makeRoom({
+                steps: [{ name: "9 pts", mode: "LIST", quizz: 1 }, { name: "4 à la suite", mode: "LIST", quizz: 1 }, { name: "Face à face", mode: "LIST", quizz: 1 }],
+                players,
+                withPresentator: true,
+            });
+            const thread: any = room.getThread();
+            room.eliminatePlayer("p4", 0);
+            room.eliminatePlayer("p3", 1);
+            room.eliminatePlayer("p2", 2);
+
+            expect(thread.stepRunner.buildFinalRanking()).toEqual([
+                { rank: 1, name: "p1", score: 4 },
+                { rank: 2, name: "p2", score: 0, eliminatedAt: "Face à face" },
+                { rank: 3, name: "p3", score: 0, eliminatedAt: "4 à la suite" },
+                { rank: 4, name: "p4", score: 0, eliminatedAt: "9 pts" },
+            ]);
+            room.dispose();
+        });
+    });
+
     describe("quizz NINE_POINTS", () => {
         it("lance NinePointsGame au lieu de ListGame et transmet le classement dans l'ordre", async () => {
             vi.useFakeTimers();

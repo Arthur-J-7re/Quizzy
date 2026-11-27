@@ -5,15 +5,13 @@ import {
     DUEL_EVENTS,
     type DuelAnswerResult,
     type DuelHostQuestionPayload,
-    type DuelHostVerdict,
     type DuelQuestionPayload,
     type DuelRanking,
     type DuelState,
 } from "shared-types";
 import FinalRanking from "../FinalRanking/FinalRanking";
 import GameQuestionAnswer from "../GameQuestionAnswer/GameQuestionAnswer";
-import AnswerCard from "../GameQuestionAnswer/AnswerCard";
-import DuelHostView from "./DuelHostView";
+import FaceAFaceBoard from "./FaceAFaceBoard";
 import "./DuelBoard.css";
 
 const formatMs = (ms: number) => {
@@ -30,11 +28,8 @@ const formatMs = (ms: number) => {
  * Pick & Ban, le client n'a pas besoin d'interpoler localement entre deux
  * synchronisations, `remainingMs` est affiché tel quel.
  *
- * Variante "Face à Face" (FaceAFaceDuelGame) : `activeQuestion.question` est
- * alors absent, remplacé par `clue`/`clueIndex`/`cluesTotal` (indice révélé
- * un par un). `isPresentator`/`withPresentator` : mêmes conventions que
- * TimerBoard — en mode hébergé, seul le présentateur voit le texte de
- * l'indice (cf. DuelHostView) et juge lui-même la réponse.
+ * Variante "Face à Face" (FaceAFaceDuelGame, `state.faceAFace` présent) :
+ * déléguée à FaceAFaceBoard, qui partage les écouteurs posés ici.
  */
 export default function DuelBoard({
     socket,
@@ -96,16 +91,27 @@ export default function DuelBoard({
         };
     }, [socket]);
 
-    const judge = (verdict: DuelHostVerdict) => {
-        socket.emit(DUEL_ACTIONS.hostJudge, { verdict });
-    };
-
     if (!state) {
         return <div className="duelBoardWaiting">En attente du lancement de la partie…</div>;
     }
 
+    if (state.faceAFace) {
+        return (
+            <FaceAFaceBoard
+                socket={socket}
+                username={username}
+                state={state}
+                hostQuestion={hostQuestion}
+                lastResult={lastResult}
+                ranking={ranking}
+                error={error}
+                isPresentator={isPresentator}
+                withPresentator={withPresentator}
+            />
+        );
+    }
+
     const myTurn = state.activePlayer === username;
-    const isFaceAFace = state.cluesRevealed !== undefined || activeQuestion?.clueIndex !== undefined;
 
     return (
         <div className="duelBoardContainer">
@@ -147,70 +153,25 @@ export default function DuelBoard({
             </div>
 
             <div className="duelQuestionZone">
-                {isFaceAFace ? (
-                    <>
-                        {state.phase === "question" && activeQuestion && (
-                            <p className="duelProgress">Indice {(activeQuestion.clueIndex ?? 0) + 1} / {activeQuestion.cluesTotal ?? 4}</p>
-                        )}
-                        {isPresentator ? (
-                            <DuelHostView
-                                player={state.activePlayer ?? ""}
-                                clue={hostQuestion?.clue}
-                                clueIndex={hostQuestion?.clueIndex}
-                                cluesTotal={hostQuestion?.cluesTotal}
-                                onJudge={judge}
-                            />
-                        ) : myTurn && activeQuestion?.clue !== undefined ? (
-                            <>
-                                <AnswerCard
-                                    key={`${state.questionIndex}-${activeQuestion.clueIndex}`}
-                                    title={activeQuestion.clue}
-                                    freeText
-                                    canAnswer={true}
-                                    onSubmit={(value) => socket.emit(DUEL_ACTIONS.answer, { answer: value })}
-                                />
-                                {withPresentator && (
-                                    <p className="duelWaiting">Répondez à voix haute, le présentateur valide.</p>
-                                )}
-                            </>
-                        ) : (
-                            state.phase === "question" && (
-                                <>
-                                    <p className="duelWaiting">
-                                        {state.activePlayer} répond{withPresentator ? " — écoutez le présentateur" : "…"}
-                                    </p>
-                                    {!withPresentator && activeQuestion?.clue !== undefined && (
-                                        <p className="duelClueSpectator">{activeQuestion.clue}</p>
-                                    )}
-                                </>
-                            )
-                        )}
-                    </>
-                ) : (
-                    <>
-                        {myTurn && activeQuestion?.question && (
-                            <GameQuestionAnswer
-                                question={activeQuestion.question}
-                                socket={socket}
-                                room_id=""
-                                username={username}
-                                canAnswer={true}
-                                answerEvent={DUEL_ACTIONS.answer}
-                            />
-                        )}
-                        {!myTurn && state.phase === "question" && (
-                            <p className="duelWaiting">{state.activePlayer} répond…</p>
-                        )}
-                    </>
+                {myTurn && activeQuestion?.question && (
+                    <GameQuestionAnswer
+                        question={activeQuestion.question}
+                        socket={socket}
+                        room_id=""
+                        username={username}
+                        canAnswer={true}
+                        answerEvent={DUEL_ACTIONS.answer}
+                    />
+                )}
+                {!myTurn && state.phase === "question" && (
+                    <p className="duelWaiting">{state.activePlayer} répond…</p>
                 )}
                 {lastResult && (
                     <div className={`duelLastResult ${lastResult.correct ? "ok" : "ko"}`}>
                         {lastResult.player}{lastResult.player === username ? " (vous)" : ""}{" "}
                         {lastResult.correct
-                            ? `a la bonne réponse${lastResult.points ? ` (+${lastResult.points} pts)` : ""} : la main passe à l'adversaire`
-                            : isFaceAFace
-                                ? "n'a pas trouvé après les 4 indices : garde la main"
-                                : "se trompe : garde la main"}
+                            ? "a la bonne réponse : la main passe à l'adversaire"
+                            : "se trompe : garde la main"}
                     </div>
                 )}
             </div>

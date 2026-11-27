@@ -269,7 +269,7 @@ export default class Thread {
                 hasReferee: this.room.withRef,
                 refereeName: this.stepRunner.refereeName(),
             };
-            playerNames = this.stepRunner.activeEmissionPlayerNames();
+            playerNames = this.stepRunner.playingPlayerNames();
             const activeThemes = this.room
                 .getActivePlayerThemes(this.currentStep)
                 .filter(({ username }) => playerNames.includes(username))
@@ -381,7 +381,7 @@ export default class Thread {
         // obligatoire non plus), chaque joueur encore en lice joue avec le
         // thème personnel assigné dans le salon pour CETTE étape.
         if (this.stepRunner.isDynamicThemeStep(step)) {
-            playerNames = this.stepRunner.activeEmissionPlayerNames();
+            playerNames = this.stepRunner.playingPlayerNames();
             const activeThemes = this.room
                 .getActivePlayerThemes(this.currentStep)
                 .filter(({ username }) => playerNames.includes(username))
@@ -472,7 +472,7 @@ export default class Thread {
             return;
         }
 
-        const participants = this.stepRunner.resolveDuelParticipants();
+        const participants = this.faceAFaceParticipants(quizz) ?? this.stepRunner.resolveDuelParticipants();
         if (!participants) {
             io.to(String(this.room.id)).emit("duel:error", {
                 message: "Impossible de déterminer les 2 participants du duel.",
@@ -490,7 +490,7 @@ export default class Thread {
         if (quizz.mode === "FACE_A_FACE_LIST") {
             const faceAFaceConfig: FaceAFaceDuelConfig = {
                 questions: (quizz.questions ?? []).map(Number),
-                timePerPlayerMs: step.duelTimePerPlayerMs ?? 60000,
+                timePerPlayerMs: 0,
                 hosted: this.room.withPresentator,
                 presentatorName: this.stepRunner.presentatorName(),
             };
@@ -665,6 +665,25 @@ export default class Thread {
     // --- Mode Duel (quizz "Face à Face" hébergé uniquement) -------------------
     public duelHostJudge(username: string, verdict: DuelHostVerdict): void {
         this.duel?.hostJudge(username, verdict);
+    }
+
+    // --- Mode Duel (quizz "Face à Face" uniquement) ----------------------------
+    public duelChoose(username: string, start: boolean): void {
+        if (this.duel instanceof FaceAFaceDuelGame) this.duel.choose(username, start);
+    }
+
+    public duelBuzz(username: string): void {
+        if (this.duel instanceof FaceAFaceDuelGame) this.duel.buzz(username);
+    }
+
+    /**
+     * Face à Face sans équipes : les 2 finalistes dans l'ordre du classement de
+     * l'étape précédente — le mieux classé voit le 1er thème. `null` : ordre par défaut.
+     */
+    private faceAFaceParticipants(quizz: any): [string, string] | null {
+        if (quizz.mode !== "FACE_A_FACE_LIST" || this.room.getTeams().length > 0) return null;
+        const ordered = this.stepRunner.activePlayersInLastRankingOrder();
+        return ordered.length === 2 ? [ordered[0], ordered[1]] : null;
     }
 
     // --- Mode Timer (mode équipe) --------------------------------------------

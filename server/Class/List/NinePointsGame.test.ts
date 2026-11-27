@@ -154,11 +154,11 @@ describe("NinePointsGame", () => {
     it("fin à qualifyCount qualifiés, classement dans l'ordre de qualification", async () => {
         await game.start(["A", "B", "C", "D"]);
         for (let i = 0; i < 5; i++) scores("A"); // 9
-        for (let i = 0; i < 5; i++) scores("B"); // 10
+        for (let i = 0; i < 5; i++) scores("B"); // 10, plafonné à 9
         for (let i = 0; i < 3; i++) scores("C"); // 9
         const finished = eventsOf("ninePoints:finished")[0].payload;
         expect(finished.ranking.map((r: any) => r.name)).toEqual(["A", "B", "C", "D"]);
-        expect(finished.ranking.map((r: any) => r.score)).toEqual([9, 10, 9, 0]);
+        expect(finished.ranking.map((r: any) => r.score)).toEqual([9, 9, 9, 0]);
         expect(lastState().phase).toBe("finished");
     });
 
