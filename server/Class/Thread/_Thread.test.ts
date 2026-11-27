@@ -381,6 +381,18 @@ describe("Thread", () => {
         });
     });
 
+    describe("double clic sur « Commencer la partie »", () => {
+        it("ne lance l'étape qu'une seule fois", async () => {
+            const players = { alice: makePlayer("alice", "creator"), bob: makePlayer("bob", "player") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            const thread: any = room.getThread();
+
+            await Promise.all([thread.start("alice"), thread.start("alice")]);
+            expect(emissions.filter((e) => e.event === "Starting game")).toHaveLength(1);
+            room.dispose();
+        });
+    });
+
     describe("quizz JOKER — nombre de joueurs", () => {
         it("refuse de lancer à un seul joueur, depuis le lobby", async () => {
             const players = { alice: makePlayer("alice", "creator") };

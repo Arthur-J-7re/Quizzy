@@ -115,13 +115,16 @@ export default class Thread {
 
         // Refus vérifiable avant le lancement : envoyé au lobby (emission:error),
         // sinon le client a déjà basculé sur l'écran de jeu et ne l'affiche pas.
+        // `started` posé AVANT l'attente : un double clic sur « Commencer »
+        // passerait sinon le garde du début et lancerait deux moteurs.
+        this.started = true;
         const preflightError = await this.preflightError(step);
         if (preflightError) {
+            this.started = false;
             io.to(String(this.room.id)).emit("emission:error", { message: preflightError });
             return;
         }
 
-        this.started = true;
         io.to(String(this.room.id)).emit("Starting game");
 
         switch (step.mode) {
