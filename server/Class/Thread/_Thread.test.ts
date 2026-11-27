@@ -372,9 +372,24 @@ describe("Thread", () => {
             const thread: any = room.getThread();
 
             await thread.start("alice");
-            const error = emissions.find((e) => e.event === "list:error");
+            // Refus AVANT "Starting game" : le lobby reste affiché avec le message.
+            const error = emissions.find((e) => e.event === "emission:error");
             expect(error?.payload.message).toMatch(/^Ce quizz Joker ne respecte plus la composition/);
+            expect(emissions.some((e) => e.event === "Starting game")).toBe(false);
             expect(emissions.some((e) => e.event === "joker:state")).toBe(false);
+            room.dispose();
+        });
+    });
+
+    describe("quizz JOKER — nombre de joueurs", () => {
+        it("refuse de lancer à un seul joueur, depuis le lobby", async () => {
+            const players = { alice: makePlayer("alice", "creator") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 15 }], players });
+            const thread: any = room.getThread();
+
+            await thread.start("alice");
+            expect(emissions.find((e) => e.event === "emission:error")?.payload.message).toBe("Il faut au moins 2 joueurs pour Joker en folie.");
+            expect(emissions.some((e) => e.event === "Starting game")).toBe(false);
             room.dispose();
         });
     });

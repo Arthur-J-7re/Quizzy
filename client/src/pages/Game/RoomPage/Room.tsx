@@ -311,7 +311,6 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                         })}
                     </div>
                 ))}
-                {lobbyError && <div className="emissionStartHint">{lobbyError}</div>}
             </>
         );
     }
@@ -456,6 +455,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                         {isCreator && (
                             <div className="roomStartRow">
                                 <Button className="roomStartButton" disabled={!canStart} onClick={()=>startGame()}>Commencer la partie</Button>
+                                {lobbyError && <div className="emissionStartHint">{lobbyError}</div>}
                                 {!canStart && (
                                     <div className="emissionStartHint">
                                         Il manque un thème pour : {missingTheme.join(", ")}

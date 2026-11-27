@@ -113,6 +113,14 @@ export default class Thread {
             this.stepRunner.broadcastRoomInfo();
         }
 
+        // Refus vérifiable avant le lancement : envoyé au lobby (emission:error),
+        // sinon le client a déjà basculé sur l'écran de jeu et ne l'affiche pas.
+        const preflightError = await this.preflightError(step);
+        if (preflightError) {
+            io.to(String(this.room.id)).emit("emission:error", { message: preflightError });
+            return;
+        }
+
         this.started = true;
         io.to(String(this.room.id)).emit("Starting game");
 
@@ -194,16 +202,9 @@ export default class Thread {
             return;
         }
 
-        // Quizz "Joker en folie" (partie autonome) : moteur dédié. Un quizz
-        // devenu invalide (question supprimée) est refusé avec un message
-        // visible plutôt qu'une partie qui se bloque.
+        // Quizz "Joker en folie" (partie autonome) : moteur dédié (composition
+        // et nombre de joueurs déjà vérifiés par preflightError).
         if (quizz.mode === "JOKER") {
-            const playabilityError = await quizzManager.jokerQuizzPlayabilityError(quizz);
-            if (playabilityError) {
-                io.to(String(this.room.id)).emit("list:error", { message: playabilityError });
-                this.started = false;
-                return;
-            }
             this.joker = new JokerGame(
                 String(this.room.id),
                 io,
@@ -615,6 +616,20 @@ export default class Thread {
         this.br.setSocketIdResolver((name) => this.players[name]?.socketId);
         this.br.onFinished((ranking) => this.finishStep(ranking));
         await this.br.start(this.stepRunner.playingPlayerNames());
+    }
+
+    /**
+     * Erreur bloquante détectable avant "Starting game" : quizz Joker devenu
+     * invalide (question supprimée) ou moins de 2 joueurs.
+     */
+    private async preflightError(step: any): Promise<string | null> {
+        if (step.mode !== "LIST") return null;
+        const quizz: any = await quizzManager.getListFamilyQuizz(Number(step.quizz));
+        if (quizz?.mode !== "JOKER") return null;
+        const playabilityError = await quizzManager.jokerQuizzPlayabilityError(quizz);
+        if (playabilityError) return playabilityError;
+        if (this.stepRunner.playingPlayerNames().length < 2) return "Il faut au moins 2 joueurs pour Joker en folie.";
+        return null;
     }
 
     /** Renvoie l'état courant à un joueur qui (re)rejoint la partie. */
