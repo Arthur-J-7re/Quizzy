@@ -9,6 +9,8 @@ import Toast from "../../tools/toast/toast";
 import { getForcedQuestionTypeOptions } from "../../tools/props/Props";
 import { useEntityByIdResolver } from "../../tools/hooks/useEntityByIdResolver";
 import PublicationBlockedNotice from "../../component/PublicationStatus/PublicationBlockedNotice";
+import SelectedThemesArea from "../../component/AutoFill/SelectedThemesArea";
+import ThemeAutoFillPanel from "../../component/AutoFill/ThemeAutoFillPanel";
 import "../CommonCss.css";
 import "./TimerQuizzForm.css";
 
@@ -101,15 +103,15 @@ function TimerQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz:
         load();
     }, []);
 
+    // Dans l'ordre de sélection ; un thème sélectionné quitte la liste des disponibles.
     const selectedThemes = useMemo(
-        () => availableThemes.filter((t) => selectedThemeIds.includes(t.theme_id)),
+        () => selectedThemeIds.map((id) => availableThemes.find((t) => t.theme_id === id)).filter((t): t is ThemeSummary => Boolean(t)),
         [availableThemes, selectedThemeIds]
     );
     const visibleThemes = useMemo(() => {
         const q = themeSearch.trim().toLowerCase();
-        if (!q) return availableThemes;
-        return availableThemes.filter((t) => t.title.toLowerCase().includes(q));
-    }, [availableThemes, themeSearch]);
+        return availableThemes.filter((t) => !selectedThemeIds.includes(t.theme_id) && (!q || t.title.toLowerCase().includes(q)));
+    }, [availableThemes, themeSearch, selectedThemeIds]);
 
     const toggleTheme = (theme_id: number) => {
         setSelectedThemeIds((prev) =>
@@ -275,24 +277,34 @@ function TimerQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz:
                                 <p className="filler">Aucun thème ne correspond.</p>
                             ) : (
                                 <div className="timerThemeList">
-                                    {visibleThemes.map((theme) => {
-                                        const picked = selectedThemeIds.includes(theme.theme_id);
-                                        return (
-                                            <button
-                                                key={theme.theme_id}
-                                                type="button"
-                                                className={picked ? "timerThemeChip picked" : "timerThemeChip"}
-                                                onClick={() => toggleTheme(theme.theme_id)}
-                                            >
-                                                {theme.title}
-                                                <em>{theme.questions.length} q.</em>
-                                            </button>
-                                        );
-                                    })}
+                                    {visibleThemes.map((theme) => (
+                                        <button
+                                            key={theme.theme_id}
+                                            type="button"
+                                            className="timerThemeChip"
+                                            onClick={() => toggleTheme(theme.theme_id)}
+                                        >
+                                            {theme.title}
+                                            <em>{theme.questions.length} q.</em>
+                                        </button>
+                                    ))}
                                 </div>
                             )}
                         </>
                     )}
+                    <ThemeAutoFillPanel
+                        minQuestions={1}
+                        excludedIds={selectedThemeIds}
+                        onFilled={(themes) => {
+                            setAvailableThemes((prev) => [...prev, ...themes.filter((t) => !prev.some((p) => p.theme_id === t.theme_id))]);
+                            setSelectedThemeIds((prev) => [...prev, ...themes.map((t) => t.theme_id)]);
+                        }}
+                    />
+                </section>
+
+                <section className="timerSection">
+                    <h2>Thèmes sélectionnés ({selectedThemes.length})</h2>
+                    <SelectedThemesArea themes={selectedThemes} onChange={(next) => setSelectedThemeIds(next.map((t) => t.theme_id))} />
                 </section>
 
                 {problems.length > 0 && (

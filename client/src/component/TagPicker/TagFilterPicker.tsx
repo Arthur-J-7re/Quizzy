@@ -16,10 +16,16 @@ type TagMode = "choose" | "block";
  */
 export default function TagFilterPicker({
     onChange,
+    endpoint = "/tag",
+    defaultAllChecked = true,
 }: {
     onChange: (next: { requiredTagNames: string[]; excludedTagNames: string[] }) => void;
+    /** "/theme-tag" pour filtrer des thèmes (tags de thème, séparés de ceux des questions). */
+    endpoint?: string;
+    /** false : rien de coché au départ, donc aucun filtre (remplissage automatique). */
+    defaultAllChecked?: boolean;
 }) {
-    const [allTags, setAllTags] = useState<{ tag_id: number; name: string; questionCount: number }[]>([]);
+    const [allTags, setAllTags] = useState<{ name: string; questionCount?: number; themeCount?: number }[]>([]);
     const [collapsed, setCollapsed] = useState(true);
     const [mode, setMode] = useState<TagMode>("choose");
     const [wanted, setWanted] = useState<Set<string>>(new Set());
@@ -28,14 +34,14 @@ export default function TagFilterPicker({
     useEffect(() => {
         const fun = async () => {
             // Déjà trié du plus utilisé au moins utilisé côté serveur (tagManager.getAllTags).
-            const tags = await tryRequest<{ tag_id: number; name: string; questionCount: number }[]>("/tag", "GET", {}, []) ?? [];
+            const tags = await tryRequest<{ name: string; questionCount?: number; themeCount?: number }[]>(endpoint, "GET", {}, []) ?? [];
             setAllTags(tags);
             // Tous cochés par défaut en mode "Choisir" : aucune restriction tant
             // que l'utilisateur ne décoche rien lui-même.
-            setWanted(new Set(tags.map((t) => t.name)));
+            if (defaultAllChecked) setWanted(new Set(tags.map((t) => t.name)));
         };
         fun();
-    }, []);
+    }, [endpoint, defaultAllChecked]);
 
     useEffect(() => {
         onChange({
@@ -83,13 +89,13 @@ export default function TagFilterPicker({
                     ) : (
                         <div className="tagFilterList">
                             {allTags.map((tag) => (
-                                <label key={tag.tag_id} className="tagFilterCheckbox">
+                                <label key={tag.name} className="tagFilterCheckbox">
                                     <input
                                         type="checkbox"
                                         checked={activeSet.has(tag.name)}
                                         onChange={() => toggleTag(tag.name)}
                                     />
-                                    {tag.name} ({tag.questionCount})
+                                    {tag.name} ({tag.questionCount ?? tag.themeCount ?? 0})
                                 </label>
                             ))}
                         </div>

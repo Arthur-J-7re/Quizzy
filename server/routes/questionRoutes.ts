@@ -8,6 +8,8 @@ import getIdFromReq from "../utils/getIdFromReq";
 import asyncHandler from "../utils/asyncHandler";
 import assertOwner from "../utils/assertOwner";
 import { HttpError } from "../utils/errorHandler";
+import { autoFillSchema } from "../validation/autoFillSchemas";
+import { autoFillQuestions } from "../function/questionAutoFill";
 
 const routes = Router();
 
@@ -86,6 +88,16 @@ routes.get(
 
 const toIdArray = (raw: unknown): number[] =>
   Array.isArray(raw) ? raw.map(Number).filter((id) => Number.isFinite(id)) : [];
+
+// Remplissage automatique d'un éditeur : visibilité de création (approuvées
+// ou du créateur connecté), types déduits du profil — cf. questionAutoFill.
+routes.post(
+  "/auto-fill",
+  token.verifyToken,
+  asyncHandler(async (req, res) => {
+    res.json(await autoFillQuestions(autoFillSchema.parse(req.body ?? {}), getIdFromReq(req)));
+  })
+);
 
 routes.post(
   "/create",

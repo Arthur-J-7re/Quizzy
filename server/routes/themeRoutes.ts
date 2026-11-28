@@ -7,6 +7,8 @@ import asyncHandler from "../utils/asyncHandler";
 import assertOwner from "../utils/assertOwner";
 import { HttpError } from "../utils/errorHandler";
 import { isThemeEffectivelyPublic } from "../function/publicationStatus";
+import { themeAutoFillSchema } from "../validation/autoFillSchemas";
+import { autoFillThemes } from "../function/themeAutoFill";
 
 const routes = Router();
 
@@ -53,6 +55,15 @@ routes.get(
     const theme_id = Number(req.params.id);
     await ownsTheme(userId, theme_id);
     res.json(await themeManager.getPublicationStatus(theme_id));
+  })
+);
+
+// Remplissage automatique des éditeurs par thèmes : thèmes du créateur + publics.
+routes.post(
+  "/auto-fill",
+  token.verifyToken,
+  asyncHandler(async (req, res) => {
+    res.json(await autoFillThemes(themeAutoFillSchema.parse(req.body ?? {}), getIdFromReq(req)));
   })
 );
 

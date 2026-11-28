@@ -34,7 +34,8 @@ export type RandomDrawOptions = {
  * fois la même question pendant une partie.
  */
 const getRandomDocWithTags = async (options: RandomDrawOptions) => {
-    const match: Record<string, unknown> = {};
+    // En partie, jamais de question privée : elle peut être une ébauche.
+    const match: Record<string, unknown> = { status: "approved" };
 
     const tagsMatch: Record<string, unknown> = {};
     if (options.wantedTags !== undefined) {
@@ -63,7 +64,7 @@ const getRandomDocWithTags = async (options: RandomDrawOptions) => {
 }
 
 async function getRandomQuestion(filters: QuestionFilters, size :number = 1) {
-    const match: any = {};
+    const match: any = { status: "approved" };
 
     if (filters.requiredTags && filters.requiredTags.length > 0) {
         match.tags = match.tags || {};

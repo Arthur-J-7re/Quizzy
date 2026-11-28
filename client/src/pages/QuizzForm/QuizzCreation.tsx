@@ -13,6 +13,7 @@ import { getForcedQuestionTypeOptions } from "../../tools/props/Props";
 import { getQuestionModeLabel } from "../../tools/text/text";
 import { useQuestionPicker } from "../../tools/hooks/useQuestionPicker";
 import QuestionPicker from "../../component/QuestionPicker/QuestionPicker";
+import AutoFillPanel from "../../component/AutoFill/AutoFillPanel";
 import PublicationBlockedNotice from "../../component/PublicationStatus/PublicationBlockedNotice";
 
 
@@ -329,6 +330,12 @@ export function QuizzCreation () {
 
             <section className="quizzSection">
                 <h2>Questions disponibles</h2>
+                <AutoFillPanel
+                    profile="LIST"
+                    forcedType={forcedType}
+                    current={{ ids: selectedQuestions.map((q) => q.question_id) }}
+                    onFilled={(questions) => setSelectedQuestions((prev) => [...prev, ...questions])}
+                />
                 <QuestionPicker
                     results={picker.results}
                     folders={picker.folders}

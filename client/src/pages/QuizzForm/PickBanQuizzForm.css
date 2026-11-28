@@ -176,3 +176,17 @@
     gap: 16px;
     justify-content: flex-end;
 }
+
+/* Zone « Thèmes sélectionnés » : miniature + champ d'URL côte à côte. */
+.pbSelectedImage {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.pbSelectedImage .pbThemeImg,
+.pbSelectedImage .pbThemeImgPlaceholder {
+    width: 96px;
+    height: 64px;
+    flex-shrink: 0;
+}

@@ -11,6 +11,9 @@ import { getForcedQuestionTypeOptions } from "../../tools/props/Props";
 import { useQuestionPicker } from "../../tools/hooks/useQuestionPicker";
 import { useEntityByIdResolver } from "../../tools/hooks/useEntityByIdResolver";
 import QuestionPicker from "../../component/QuestionPicker/QuestionPicker";
+import AutoFillPanel from "../../component/AutoFill/AutoFillPanel";
+import SelectedThemesArea from "../../component/AutoFill/SelectedThemesArea";
+import ThemeAutoFillPanel from "../../component/AutoFill/ThemeAutoFillPanel";
 import PublicationBlockedNotice from "../../component/PublicationStatus/PublicationBlockedNotice";
 import "../CommonCss.css";
 import "../../component/Card/Card.css";
@@ -113,14 +116,15 @@ function GridQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz: 
         [availableThemes, cellsPerTheme]
     );
     const hiddenBySize = availableThemes.length - eligibleThemes.length;
+    // Un thème sélectionné quitte la liste des disponibles (il vit dans la zone du dessous).
     const visibleThemes = useMemo(() => {
         const q = themeSearch.trim().toLowerCase();
-        if (!q) return eligibleThemes;
-        return eligibleThemes.filter((t) => t.title.toLowerCase().includes(q));
-    }, [eligibleThemes, themeSearch]);
+        return eligibleThemes.filter((t) => !selectedThemeIds.includes(t.theme_id) && (!q || t.title.toLowerCase().includes(q)));
+    }, [eligibleThemes, themeSearch, selectedThemeIds]);
 
+    // Dans l'ordre de sélection (= couleur de chaque thème sur la grille).
     const selectedThemes = useMemo(
-        () => availableThemes.filter((t) => selectedThemeIds.includes(t.theme_id)),
+        () => selectedThemeIds.map((id) => availableThemes.find((t) => t.theme_id === id)).filter((t): t is ThemeSummary => Boolean(t)),
         [availableThemes, selectedThemeIds]
     );
     const themedCells = selectedThemes.length * cellsPerTheme;
@@ -316,30 +320,40 @@ function GridQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz: 
                                 <p className="filler">Aucun thème ne correspond.</p>
                             ) : (
                                 <div className="gridThemeList">
-                                    {visibleThemes.map((theme) => {
-                                        const rank = selectedThemeIds.indexOf(theme.theme_id);
-                                        const picked = rank >= 0;
-                                        return (
-                                            <button
-                                                key={theme.theme_id}
-                                                type="button"
-                                                className={picked ? "gridThemeChip picked" : "gridThemeChip"}
-                                                style={picked ? { borderColor: GRID_COLORS[rank % GRID_COLORS.length] } : undefined}
-                                                onClick={() => toggleTheme(theme.theme_id)}
-                                            >
-                                                {picked && (
-                                                    <span className="gridThemeDot"
-                                                        style={{ backgroundColor: GRID_COLORS[rank % GRID_COLORS.length] }} />
-                                                )}
-                                                {theme.title}
-                                                <em>{theme.questions.length} q.</em>
-                                            </button>
-                                        );
-                                    })}
+                                    {visibleThemes.map((theme) => (
+                                        <button
+                                            key={theme.theme_id}
+                                            type="button"
+                                            className="gridThemeChip"
+                                            onClick={() => toggleTheme(theme.theme_id)}
+                                        >
+                                            {theme.title}
+                                            <em>{theme.questions.length} q.</em>
+                                        </button>
+                                    ))}
                                 </div>
                             )}
                         </>
                     )}
+                    <ThemeAutoFillPanel
+                        minQuestions={cellsPerTheme}
+                        excludedIds={selectedThemeIds}
+                        onFilled={(themes) => {
+                            setAvailableThemes((prev) => [...prev, ...themes.filter((t) => !prev.some((p) => p.theme_id === t.theme_id))]);
+                            setSelectedThemeIds((prev) => [...prev, ...themes.map((t) => t.theme_id)]);
+                        }}
+                    />
+                </section>
+
+                <section className="gridSection">
+                    <h2>Thèmes sélectionnés ({selectedThemes.length})</h2>
+                    <SelectedThemesArea
+                        themes={selectedThemes}
+                        onChange={(next) => setSelectedThemeIds(next.map((t) => t.theme_id))}
+                        renderExtra={(_, rank) => (
+                            <span className="gridThemeDot" style={{ backgroundColor: GRID_COLORS[rank % GRID_COLORS.length] }} />
+                        )}
+                    />
                 </section>
 
                 {neutralCells > 0 && (
@@ -348,6 +362,12 @@ function GridQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz: 
                         <p className="gridHint">
                             Elles remplissent les {neutralCells} case(s) sans thème, en gris sur la grille.
                         </p>
+                        <AutoFillPanel
+                            profile="GRID_NEUTRAL"
+                            current={{ ids: neutralQuestions }}
+                            defaultCount={neutralCells}
+                            onFilled={(questions) => setNeutralQuestions((prev) => [...prev, ...questions.map((q) => q.question_id)])}
+                        />
                         <QuestionPicker
                             results={questionPicker.results}
                             folders={questionPicker.folders}

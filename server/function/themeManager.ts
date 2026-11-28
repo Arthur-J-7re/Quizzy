@@ -1,5 +1,6 @@
 import { ThemeModel } from "../Collection/theme";
 import logger from "../utils/logger";
+import themeTagManager from "./themeTagManager";
 import { isThemeEffectivelyPublic, getThemeBlockingCount } from "./publicationStatus";
 import { createEntityQueryHelpers } from "./entityQueryHelpers";
 
@@ -46,7 +47,7 @@ const create = async (data : any) =>{
             creator: data.creator,
             private: data.private,
             questions: data.questions || [],
-            tags: data.tags || [],
+            tags: await themeTagManager.canonicalize(data.tags || []),
             folder: data.folder || undefined,
         });
         return ({success : true, theme:newTheme})
@@ -63,7 +64,7 @@ const update = async (data : any) =>{
             title: data.title,
             private: data.private,
             questions: data.questions || [],
-            tags: data.tags || [],
+            tags: await themeTagManager.canonicalize(data.tags || []),
             folder: data.folder || undefined,
         });
         return ({success : true})
