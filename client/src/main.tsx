@@ -1,6 +1,9 @@
 //import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import './pages/CommonCss.css'
+import { ThemeProvider, CssBaseline } from '@mui/material'
+import { quizzyTheme } from './theme'
 import { AuthProvider } from './context/authentContext.tsx'
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { QuestionCreationForm } from './pages/QuestionForm/QuestionCreationForm.tsx'
@@ -31,6 +34,8 @@ import { AdminUsers } from './pages/Admin/AdminUsers.tsx';
 createRoot(document.getElementById('root')!).render(
 
   <ErrorBoundary>
+  <ThemeProvider theme={quizzyTheme}>
+  <CssBaseline enableColorScheme />
   <AuthProvider>
     <Router>
       <Routes>
@@ -75,6 +80,7 @@ createRoot(document.getElementById('root')!).render(
       </Routes>
     </Router>
   </AuthProvider>
+  </ThemeProvider>
   </ErrorBoundary>
   ,
 )

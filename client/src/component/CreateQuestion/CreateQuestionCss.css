@@ -2,7 +2,9 @@ html, body {
     overflow-x: hidden;
 }
 
-input {
+/* Champs natifs seulement : les champs internes de MUI (TextField, Switch,
+   Checkbox) ont leur propre style, que ces règles cassaient. */
+input:not(.MuiInputBase-input):not(.PrivateSwitchBase-input) {
     background: var(--bg-white, #fff);
     border: 2px solid #e0e0e0;
     border-radius: var(--radius-md, 12px);
@@ -15,13 +17,13 @@ input {
     transition: border-color 0.2s ease;
 }
 
-input:focus {
+input:not(.MuiInputBase-input):not(.PrivateSwitchBase-input):focus {
     outline: none;
     border-color: var(--primary-color, #5a54e8);
 }
 
 /* Checkbox Styling */
-input[type="checkbox"] {
+input[type="checkbox"]:not(.PrivateSwitchBase-input) {
     appearance: none;
     width: 20px;
     height: 20px;
@@ -33,7 +35,7 @@ input[type="checkbox"] {
     position: relative;
 }
 
-input[type="checkbox"]:checked {
+input[type="checkbox"]:not(.PrivateSwitchBase-input):checked {
     border: 2px solid var(--secondary-color, #28e269);
     background-color: var(--secondary-color, #28e269);
 }
@@ -267,7 +269,7 @@ h3 {
 }
 
 .SendButton, .VFButtonchecked{
-    background-color: var(--secondary-color, #28e269) !important;
+    background-color: var(--primary) !important;
     color: #fff !important;
 }
 
@@ -293,18 +295,3 @@ h3 {
 .coloredAnswer{
     border-radius: 150px !important;
 }
-
-.isPrivate .MuiSwitch-switchBase.Mui-checked{
-    color: var(--danger-color, #ed254e) !important;
-}
-  .isPrivate .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track {
-    background-color: var(--danger-color, #ed254e) !important;
-  }
-
-  /* ❌ Quand il est désactivé */
-  .isPrivate .MuiSwitch-switchBase:not(.Mui-checked) {
-    color: var(--secondary-color, #28e269) !important;
-  }
-  .isPrivate .MuiSwitch-track {
-    background-color: var(--secondary-color, #28e269) !important;
-  }

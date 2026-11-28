@@ -115,10 +115,10 @@
 
 .buttonSendAnswer {
     align-self: center;
-    border-radius: var(--radius-xl, 25px) !important;
+    border-radius: var(--radius) !important;
     white-space: nowrap;
-    color: var(--primary-dark, #4038c9) !important;
-    background-color: var(--secondary-color, #28e269) !important;
+    color: var(--primary-foreground) !important;
+    background-color: var(--primary) !important;
     text-transform: none !important;
     font-size: 1rem !important;
     font-weight: 600 !important;

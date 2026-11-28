@@ -65,15 +65,15 @@
 }
 
 .connexionButton {
-    background: var(--accent-soft) !important;
-    color: var(--primary-color) !important;
+    background: var(--primary) !important;
+    color: var(--primary-foreground) !important;
     padding: 12px 30px !important;
-    border-radius: 25px !important;
+    border-radius: var(--radius) !important;
     font-weight: 600 !important;
     text-transform: none !important;
     font-size: clamp(14px, 1.2vw, 18px) !important;
-    font-family: 'Open Sans', sans-serif !important;
-    box-shadow: 0 4px 15px rgba(40, 226, 105, 0.3) !important;
+    font-family: inherit !important;
+    box-shadow: var(--shadow-sm) !important;
     transition: all 0.3s ease !important;
     white-space: nowrap;
     height: auto !important;
@@ -81,9 +81,9 @@
 }
 
 .connexionButton:hover {
-    background: var(--secondary-hover) !important;
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(40, 226, 105, 0.4) !important;
+    background: var(--primary-hover) !important;
+    
+    box-shadow: var(--shadow-sm) !important;
 }
 
 /* Responsive */

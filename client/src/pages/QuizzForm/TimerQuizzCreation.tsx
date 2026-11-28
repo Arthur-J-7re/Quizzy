@@ -315,9 +315,9 @@ function TimerQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz:
                 {error && <div className="login-error">{error}</div>}
 
                 <div className="timerActions">
-                    <Button className="Button" onClick={() => navigate(-1)}>Annuler</Button>
+                    <Button className="Button outline" onClick={() => navigate(-1)}>Annuler</Button>
                     {isModifying && (
-                        <Button className="Button" onClick={deleteQuizzHandler}>Supprimer le quizz</Button>
+                        <Button className="Button destructive" onClick={deleteQuizzHandler}>Supprimer le quizz</Button>
                     )}
                     <Button className="Button" disabled={problems.length > 0} onClick={sendData}>
                         {isModifying ? "Sauvegarder le quizz" : "Créer le quizz"}

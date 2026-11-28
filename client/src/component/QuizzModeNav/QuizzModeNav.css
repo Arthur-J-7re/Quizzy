@@ -21,9 +21,9 @@
     font-size: 0.95rem;
     font-weight: 600;
     font-family: inherit;
-    color: var(--primary-color, #5a54e8);
-    background-color: var(--accent-soft, #54e889);
-    transition: background-color 0.2s ease;
+    color: var(--muted-foreground);
+    background-color: var(--muted);
+    transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .quizzModeButton.first {
@@ -36,7 +36,12 @@
     border-bottom-right-radius: 10px;
 }
 
-.quizzModeButton.selectedMode,
 .quizzModeButton.notSelectedMode:hover {
-    background-color: var(--secondary-hover, #43bc6e);
+    color: var(--foreground);
+}
+
+.quizzModeButton.selectedMode {
+    background-color: var(--background);
+    color: var(--foreground);
+    box-shadow: inset 0 0 0 1px var(--border), var(--shadow-sm);
 }

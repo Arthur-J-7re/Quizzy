@@ -469,7 +469,7 @@ export function QuestionCreationForm () {
                 </section>
                 {renderContent()}
                 {_question ? <div className='questionDeleteRow'>
-                    <Button className="Button" onClick={() => deleteQuestion()}> supprimer la question</Button>
+                    <Button className="Button destructive" onClick={() => deleteQuestion()}> supprimer la question</Button>
                 </div> : ""}
                 <div className={goodNews ? 'GreenText' : 'RedText'}>{
                     showMessage &&

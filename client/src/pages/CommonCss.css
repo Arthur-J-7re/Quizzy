@@ -3,53 +3,113 @@
    ============================ */
 
 :root {
-    /* Palette Quizzy : bleu indigo + vert, telle qu'utilisée dans le reste des
-       feuilles de style (Login, QuizzForm, Card, CreateQuestion...). */
+    /* Palette façon shadcn/ui : neutres « zinc », indigo comme couleur
+       d'action, vert réservé au succès (bonne réponse, qualifié…). Les
+       anciens noms (--primary-color, --secondary-color…) restent : tout le
+       CSS existant les lit. Les jetons shadcn (--background, --primary…)
+       servent aux nouvelles règles et au thème MUI (main.tsx). */
+    --background: #ffffff;
+    --foreground: #09090b;
+    --muted: #f4f4f5;
+    --muted-foreground: #71717a;
+    --border: #e4e4e7;
+    --input: #e4e4e7;
+    --ring: #a5b4fc;
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --primary-foreground: #ffffff;
+    --secondary: #f4f4f5;
+    --secondary-hover: #e4e4e7;
+    --secondary-foreground: #18181b;
+    --destructive: #dc2626;
+    --destructive-foreground: #ffffff;
+    --success: #16a34a;
+    --success-foreground: #ffffff;
+    --radius: 8px;
 
-    /* Bleu */
-    --primary-color: #5a54e8;
-    --primary-dark: #4038c9;
-    --primary-light: #99b3ff;
-    --primary-deep: #0f1943;
+    /* Anciens noms, réalignés */
+    --primary-color: var(--primary);
+    --primary-dark: var(--primary-hover);
+    --primary-light: #c7d2fe;
+    --primary-deep: #1e1b4b;
 
-    /* Vert */
-    --secondary-color: #28e269;
-    --secondary-dark: #1DD75E;
-    --secondary-hover: #43bc6e;
-    --accent-color: #4BE782;
-    --accent-soft: #54e889;
+    --secondary-color: var(--success);
+    --secondary-dark: #15803d;
+    --accent-color: #22c55e;
+    --accent-soft: #dcfce7;
 
-    /* Sémantique */
-    --danger-color: #ed254e;
-    --warning-color: #FBA40E;
+    --danger-color: var(--destructive);
+    --warning-color: #d97706;
 
-    /* Couleurs de fond */
-    --bg-gradient: linear-gradient(135deg, #5a54e8 0%, #28e269 100%);
-    --bg-light: #f5f8ff;
-    --bg-white: #ffffff;
+    --bg-gradient: linear-gradient(180deg, #fafafa 0%, #f4f4f5 100%);
+    --bg-light: #fafafa;
+    --bg-white: var(--background);
 
-    /* Couleurs de texte */
-    --text-dark: #333333;
-    --text-medium: #666666;
-    --text-light: #999999;
-    
-    /* Ombres */
-    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.1);
-    --shadow-md: 0 4px 15px rgba(0, 0, 0, 0.15);
-    --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.2);
-    
-    /* Bordures */
-    --radius-sm: 8px;
-    --radius-md: 12px;
-    --radius-lg: 20px;
-    --radius-xl: 25px;
-    
-    /* Espacements */
+    --text-dark: var(--foreground);
+    --text-medium: #52525b;
+    --text-light: var(--muted-foreground);
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+    --shadow-lg: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 10px;
+
     --spacing-xs: 8px;
     --spacing-sm: 12px;
     --spacing-md: 20px;
     --spacing-lg: 30px;
     --spacing-xl: 40px;
+}
+
+/* Boutons façon shadcn, pour les <Button className="Button …"> MUI :
+   plein (par défaut), contour, discret, destructif. */
+.MuiButton-root.Button {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    padding: 8px 16px;
+    font-weight: 500;
+    text-transform: none;
+    box-shadow: var(--shadow-sm);
+}
+.MuiButton-root.Button:hover {
+    background: var(--primary-hover);
+}
+.MuiButton-root.Button.outline {
+    background: var(--background);
+    color: var(--foreground);
+    border-color: var(--border);
+}
+.MuiButton-root.Button.outline:hover {
+    background: var(--muted);
+}
+.MuiButton-root.Button.ghost {
+    background: transparent;
+    color: var(--foreground);
+    box-shadow: none;
+}
+.MuiButton-root.Button.ghost:hover {
+    background: var(--muted);
+}
+.MuiButton-root.Button.destructive {
+    background: var(--destructive);
+    color: var(--destructive-foreground);
+}
+.MuiButton-root.Button.destructive:hover {
+    background: #b91c1c;
+}
+.MuiButton-root.Button.Mui-disabled {
+    opacity: 0.5;
+    color: inherit;
+}
+.MuiButton-root.Button:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
 }
 
 /* Reset et styles de base */
@@ -60,9 +120,8 @@
 }
 
 body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-        'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-        sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto',
+        'Helvetica Neue', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     background: var(--bg-light);
@@ -101,7 +160,7 @@ h3 {
 }
 
 p {
-    color: black;
+    color: var(--foreground);
     line-height: 1.6;
 }
 

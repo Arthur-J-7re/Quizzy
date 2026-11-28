@@ -403,7 +403,7 @@ export function QuizzCreation () {
             </section>
 
             <div className="quizzActions">
-                {!creating && <Button className="Button" onClick={() => deleteQuizz()}>Supprimer le quizz</Button>}
+                {!creating && <Button className="Button destructive" onClick={() => deleteQuizz()}>Supprimer le quizz</Button>}
                 <Button className="Button" onClick={() => sendData()}>{creating ? "Créer le quizz" : "Sauvegarder le quizz"}</Button>
             </div>
         </div>

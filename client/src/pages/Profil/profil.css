@@ -58,10 +58,10 @@
 }
 
 .update{
-    border-radius: 15px !important;
+    border-radius: var(--radius) !important;
     white-space: nowrap;
-    color: #5a54e8 !important;
-    background-color: #28e269 !important;
+    color: var(--primary-foreground) !important;
+    background-color: var(--primary) !important;
     text-transform: none !important;
     height: fit-content !important;
     width: calc(fit-content - 10px)!important;

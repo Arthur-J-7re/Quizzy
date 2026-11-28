@@ -51,9 +51,9 @@
 }
 
 .loginTab.active {
-    background: var(--secondary-color);
-    color: #fff;
-    box-shadow: 0 4px 12px rgba(40, 226, 105, 0.35);
+    background: var(--background);
+    color: var(--foreground);
+    box-shadow: var(--shadow-sm);
 }
 
 .loginTab:focus-visible {
@@ -113,9 +113,9 @@
 .loginSubmitButton {
     height: 45px !important;
     width: 140px !important;
-    background: var(--secondary-color) !important;
+    background: var(--primary) !important;
     color: #fff !important;
-    border-radius: var(--radius-xl, 25px) !important;
+    border-radius: var(--radius) !important;
     text-transform: none !important;
     font-size: 16px !important;
     font-family: 'Open Sans', sans-serif !important;

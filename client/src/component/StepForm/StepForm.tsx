@@ -397,7 +397,7 @@ export function StepForm({
       )}
 
       <div className="stepFormDeleteRow">
-        <Button className="Button" onClick={() => onDelete(number)}>Supprimer cette étape</Button>
+        <Button className="Button destructive" onClick={() => onDelete(number)}>Supprimer cette étape</Button>
       </div>
     </div>
   );

@@ -175,7 +175,7 @@ export function QuestionBacklog() {
                 <div className="adminBacklogList">
                     <CardArea title="" cards={questionCards} emptyText="Aucune question en attente" link="" draggable={false} setUsedCard={() => {}} />
                     {questions.length < total && (
-                        <Button className="Button" disabled={loading} onClick={() => fetchBacklog(questions.length)}>
+                        <Button className="Button outline" disabled={loading} onClick={() => fetchBacklog(questions.length)}>
                             {loading ? "Chargement…" : "Charger plus"}
                         </Button>
                     )}
@@ -273,7 +273,7 @@ export function QuestionBacklog() {
 
                         <div className="adminBacklogActions">
                             <Button className="Button" onClick={() => approve()}>Approuver</Button>
-                            <Button className="Button" onClick={() => setRejecting((v) => !v)}>Refuser</Button>
+                            <Button className="Button outline" onClick={() => setRejecting((v) => !v)}>Refuser</Button>
                         </div>
                         {rejecting && (
                             <div className="adminBacklogRejectRow">
@@ -295,7 +295,7 @@ export function QuestionBacklog() {
                                     value={reason}
                                     onChange={(e) => setReason(e.target.value)}
                                 />
-                                <Button className="Button" onClick={() => reject()}>Confirmer le refus</Button>
+                                <Button className="Button destructive" onClick={() => reject()}>Confirmer le refus</Button>
                             </div>
                         )}
                     </div>

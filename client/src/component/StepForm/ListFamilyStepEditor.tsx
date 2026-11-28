@@ -174,7 +174,7 @@ export function ListFamilyStepEditor({
                 )}
                 {error && <p className="filler">{error}</p>}
                 <div className="stepFormDeleteRow">
-                    <Button className="Button" onClick={() => setCreating(false)}>Annuler</Button>
+                    <Button className="Button outline" onClick={() => setCreating(false)}>Annuler</Button>
                     <Button className="Button" disabled={!canCreate} onClick={createQuizz}>
                         Créer ce quizz « {label} »
                     </Button>
@@ -199,7 +199,7 @@ export function ListFamilyStepEditor({
                 <p className="filler">Aucun quizz « {label} » disponible pour l'instant.</p>
             )}
             <div className="stepFormDeleteRow">
-                <Button className="Button" onClick={() => setCreating(true)}>
+                <Button className="Button outline" onClick={() => setCreating(true)}>
                     Créer un nouveau quizz « {label} »
                 </Button>
             </div>

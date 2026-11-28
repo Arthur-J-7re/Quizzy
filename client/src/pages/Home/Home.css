@@ -109,19 +109,19 @@
   padding: 12px 24px !important;
   font-size: 1rem !important;
   font-weight: 600 !important;
-  border-radius: 10px !important;
+  border-radius: var(--radius) !important;
   text-transform: none !important;
   transition: all 0.3s ease !important;
 }
 
 .primary-button {
-  background: var(--accent-soft) !important;
-  color: var(--primary-color) !important;
+  background: var(--primary) !important;
+    color: var(--primary-foreground) !important;
 }
 
 .primary-button:hover {
-  transform: scale(1.05);
-  box-shadow: 0 5px 20px rgba(40, 226, 105, 0.4) !important;
+  background: var(--primary-hover) !important;
+  
 }
 
 .secondary-button {
