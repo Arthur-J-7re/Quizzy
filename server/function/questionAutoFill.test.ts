@@ -91,6 +91,15 @@ describe("runAutoFill", () => {
         expect(res.questions.map((x: any) => x.level)).toEqual([2, 5, 9]);
     });
 
+    it("9 points : un niveau épuisé coupe la suite au lieu de décaler l'alternance", async () => {
+        // Aucune question « moyen » : facile, [moyen manquant], difficile… → on s'arrête après facile.
+        const pool = [q(1, { mode: "FREE", level: 2 }), q(2, { mode: "FREE", level: 9 }), q(3, { mode: "FREE", level: 1 })];
+        const { sample } = fakeSampler(pool);
+        const res = await runAutoFill(req({ profile: "NINE_POINTS", count: 30, currentCount: 24 }), 7, deps(sample));
+        expect(res.questions.map((x: any) => x.level)).toEqual([2]);
+        expect(res.missing).toBe(5);
+    });
+
     it("Joker : chaque question porte sa colonne", async () => {
         const pool = [...[1, 2].map((id) => q(id)), q(3, { mode: "FREE" })];
         const { sample } = fakeSampler(pool);

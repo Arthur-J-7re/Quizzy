@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, TextField } from "@mui/material";
 import type { ThemeAutoFillResponse } from "shared-types";
 import TagFilterPicker from "../TagPicker/TagFilterPicker";
@@ -22,6 +22,10 @@ export default function ThemeAutoFillPanel({
     onFilled: (themes: ThemeAutoFillResponse["themes"]) => void;
 }) {
     const [count, setCount] = useState(defaultCount ?? 4);
+    const [edited, setEdited] = useState(false);
+    useEffect(() => {
+        if (!edited && defaultCount !== undefined) setCount(defaultCount);
+    }, [defaultCount, edited]);
     const [tags, setTags] = useState<{ requiredTagNames: string[]; excludedTagNames: string[] }>({ requiredTagNames: [], excludedTagNames: [] });
     const [message, setMessage] = useState("");
     const [loading, setLoading] = useState(false);
@@ -55,7 +59,10 @@ export default function ThemeAutoFillPanel({
                     type="number"
                     size="small"
                     value={count}
-                    onChange={(e) => setCount(Math.max(1, Number(e.target.value)))}
+                    onChange={(e) => {
+                        setEdited(true);
+                        setCount(Math.max(1, Number(e.target.value)));
+                    }}
                 />
                 <Button className="Button" disabled={loading} onClick={fill}>Remplir automatiquement</Button>
             </div>

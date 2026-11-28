@@ -74,9 +74,16 @@ export async function runAutoFill(req: AutoFillRequest, userId: number, deps: Au
     };
 
     await drawGroups(slots.map((_, i) => i), (s) => s.tier);
-    if (req.level === "mixed") {
+    if (req.level === "mixed" && req.profile !== "NINE_POINTS") {
         // Tranche épuisée : complétée par n'importe quel niveau.
         await drawGroups(slots.map((_, i) => i).filter((i) => !filled[i]), () => null);
+    }
+
+    // 9 points : la position donne la valeur (1, 2, 3 en boucle). Un niveau
+    // épuisé décalerait toute la suite : on s'arrête au premier créneau vide.
+    if (req.profile === "NINE_POINTS") {
+        const firstEmpty = filled.findIndex((doc) => !doc);
+        if (firstEmpty >= 0) filled.fill(null, firstEmpty);
     }
 
     const ordered = slots.map((slot, i) => (filled[i] ? { doc: filled[i], column: slot.column } : null)).filter(Boolean) as { doc: any; column?: "choice" | "free" }[];

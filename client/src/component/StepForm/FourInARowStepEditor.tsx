@@ -138,7 +138,6 @@ export function FourInARowStepEditor({
         )}
         {selectedIds.length < SLOT_COUNT && (
           <ThemeAutoFillPanel
-            key={selectedIds.length}
             minQuestions={1}
             defaultCount={SLOT_COUNT - selectedIds.length}
             excludedIds={selectedIds}

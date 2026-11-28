@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, FormControl, InputLabel, MenuItem, Select, TextField } from "@mui/material";
 import { AUTO_FILL_MIN, type AutoFillLevel, type AutoFillProfile, type AutoFillResponse, type ForcedQuestionType } from "shared-types";
 import TagFilterPicker from "../TagPicker/TagFilterPicker";
@@ -31,7 +31,14 @@ export default function AutoFillPanel({
     defaultCount?: number;
     onFilled: (questions: AutoFillResponse["questions"]) => void;
 }) {
-    const [count, setCount] = useState(Math.max(defaultCount ?? AUTO_FILL_MIN[profile] ?? 10, current.ids.length));
+    const suggested = Math.max(defaultCount ?? AUTO_FILL_MIN[profile] ?? 10, current.ids.length);
+    const [count, setCount] = useState(suggested);
+    // Tant que le créateur n'a pas tapé de nombre, il suit la valeur suggérée
+    // (ex. Grid : nombre de cases génériques, qui change avec les thèmes choisis).
+    const [edited, setEdited] = useState(false);
+    useEffect(() => {
+        if (!edited) setCount(suggested);
+    }, [suggested, edited]);
     const [level, setLevel] = useState<AutoFillLevel>("all");
     const [tags, setTags] = useState<{ requiredTagNames: string[]; excludedTagNames: string[] }>({ requiredTagNames: [], excludedTagNames: [] });
     const [message, setMessage] = useState("");
@@ -72,7 +79,10 @@ export default function AutoFillPanel({
                     type="number"
                     size="small"
                     value={count}
-                    onChange={(e) => setCount(Math.max(1, Number(e.target.value)))}
+                    onChange={(e) => {
+                        setEdited(true);
+                        setCount(Math.max(1, Number(e.target.value)));
+                    }}
                 />
                 {profile === "NINE_POINTS" ? (
                     <p className="autoFillHint">Niveaux imposés : facile → moyen → difficile.</p>
