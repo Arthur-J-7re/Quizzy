@@ -39,3 +39,10 @@
     font-size: 0.85rem;
     opacity: 0.8;
 }
+
+.npContainer .jkLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: 4px;
+}

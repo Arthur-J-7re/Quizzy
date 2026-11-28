@@ -1,3 +1,4 @@
+import CloseRounded from "@mui/icons-material/CloseRounded";
 /** Liste de réponses (ajout au Enter) partagée par CreateFreeForm et la section Cash de CreateDccForm. */
 export default function AnswerListEditor({
     answers,
@@ -15,7 +16,7 @@ export default function AnswerListEditor({
             <div className="tagSpanDispencer">
                 {answers.map((answer) => (
                     <span key={answer} onClick={() => removeAnswer(answer)} className="answer">
-                        {answer} ❌
+                        {answer} <CloseRounded fontSize="inherit" style={{ verticalAlign: "-2px" }} />
                     </span>
                 ))}
             </div>

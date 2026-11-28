@@ -7,7 +7,7 @@ import { createTheme } from "@mui/material/styles";
  */
 export const quizzyTheme = createTheme({
     palette: {
-        primary: { main: "#58c078", dark: "#15803d", contrastText: "#052e16" },
+        primary: { main: "#22c55e", dark: "#15803d", contrastText: "#052e16" },
         secondary: { main: "#18181b", contrastText: "#ffffff" },
         error: { main: "#dc2626" },
         success: { main: "#16a34a", contrastText: "#ffffff" },

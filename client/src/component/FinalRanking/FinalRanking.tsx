@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import "./FinalRanking.css";
 
+import EmojiEventsRounded from "@mui/icons-material/EmojiEventsRounded";
 export interface FinalRankingEntry {
     rank: number;
     name: string;
@@ -8,7 +9,8 @@ export interface FinalRankingEntry {
     color?: string;
 }
 
-const MEDALS = ["🥇", "🥈", "🥉"];
+/** Or, argent, bronze. */
+const MEDAL_COLORS = ["#eab308", "#94a3b8", "#b45309"];
 
 /**
  * Classement final partagé par tous les modes de jeu (Points/List/BR/Timer/
@@ -67,7 +69,7 @@ export default function FinalRanking({
                                     currentUsername && entry.name === currentUsername ? " finalRankingPodiumStepYou" : ""
                                 }`}
                             >
-                                <span className="finalRankingPodiumMedal">{MEDALS[entry.rank - 1]}</span>
+                                <span className="finalRankingPodiumMedal"><EmojiEventsRounded fontSize="inherit" style={{ color: MEDAL_COLORS[entry.rank - 1] }} /></span>
                                 <span className="finalRankingPodiumName">
                                     {entry.color && (
                                         <span className="finalRankingDot" style={{ backgroundColor: entry.color }} />

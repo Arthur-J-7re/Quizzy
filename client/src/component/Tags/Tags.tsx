@@ -1,3 +1,4 @@
+import CloseRounded from "@mui/icons-material/CloseRounded";
 export default function GetTags(
     {
         entity,
@@ -32,7 +33,7 @@ export default function GetTags(
             <div className="quizzTagList">
                 {tags.map((tag : string) => (
                     <span key={tag} onClick={() => removeTag(tag)} className="quizzTagChip">
-                        {tag} ❌
+                        {tag} <CloseRounded fontSize="inherit" style={{ verticalAlign: "-2px" }} />
                     </span>
                 ))}
             </div>

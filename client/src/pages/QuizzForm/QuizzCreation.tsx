@@ -17,6 +17,7 @@ import AutoFillPanel from "../../component/AutoFill/AutoFillPanel";
 import PublicationBlockedNotice from "../../component/PublicationStatus/PublicationBlockedNotice";
 
 
+import CloseRounded from "@mui/icons-material/CloseRounded";
 export function QuizzCreation () {
     const navigate = useNavigate();
     const location = useLocation();
@@ -380,7 +381,7 @@ export function QuizzCreation () {
                 <div className='quizzTagList'>
                     {tags?.map(tag => (
                     <span key={tag} onClick={() => removeTag(tag)} className="quizzTagChip">
-                        {tag} ❌
+                        {tag} <CloseRounded fontSize="inherit" style={{ verticalAlign: "-2px" }} />
                     </span>
                     ))}
                 </div>

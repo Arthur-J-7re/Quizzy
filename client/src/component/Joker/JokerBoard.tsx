@@ -13,6 +13,8 @@ import {
     type Question,
 } from "shared-types";
 import FinalRanking from "../FinalRanking/FinalRanking";
+import ShieldOutlined from "@mui/icons-material/ShieldOutlined";
+import BackHandOutlined from "@mui/icons-material/BackHandOutlined";
 import GameQuestionAnswer from "../GameQuestionAnswer/GameQuestionAnswer";
 import { expectedAnswer } from "../NinePoints/expectedAnswer";
 import "../NinePoints/NinePointsBoard.css";
@@ -24,7 +26,19 @@ const ROUND_SCALES = {
     2: "1er +3 · 2e +2 · 3e +1 · erreur −1",
     3: "Bonne réponse +4 · erreur −1",
 } as const;
-const JOKER_LABELS: Record<JokerKind, string> = { block: "🛡 Block", steal: "🦊 Steal", x2: "×2" };
+const JOKER_NAMES: Record<JokerKind, string> = { block: "Block", steal: "Steal", x2: "×2" };
+
+/** Nom du joker précédé de son icône (bouclier, main qui prend ; ×2 se suffit). */
+function JokerLabel({ kind }: { kind: JokerKind }) {
+    const icon =
+        kind === "block" ? <ShieldOutlined fontSize="inherit" /> : kind === "steal" ? <BackHandOutlined fontSize="inherit" /> : null;
+    return (
+        <span className="jkLabel">
+            {icon}
+            {JOKER_NAMES[kind]}
+        </span>
+    );
+}
 
 /** Réponse attendue lisible : proposition du QCM / Carré (manches 1-2) ou réponse libre (manche 3). */
 function revealAnswer(question: Question, round: number): string {
@@ -39,7 +53,7 @@ function resultLine(r: JokerPlayerResult): string {
     if (r.afterX2 !== r.raw) parts.push(`×2 → ${r.afterX2}`);
     if (r.stoleFrom) parts.push(`vole ${r.stolen > 0 ? "+" : ""}${r.stolen} à ${r.stoleFrom}`);
     if (r.stolenBy) parts.push(`volé par ${r.stolenBy}`);
-    if (r.cancelled) parts.push(`${JOKER_LABELS[r.cancelled]} annulé (rendu)`);
+    if (r.cancelled) parts.push(`${JOKER_NAMES[r.cancelled]} annulé (rendu)`);
     return parts.join(" · ");
 }
 
@@ -125,12 +139,12 @@ export default function JokerBoard({
             {me &&
                 (state.myPlay ? (
                     <p className="npInfo">
-                        Joker joué : {JOKER_LABELS[state.myPlay.joker]}
+                        Joker joué : <JokerLabel kind={state.myPlay.joker} />
                         {state.myPlay.target ? ` sur ${state.myPlay.target}` : ""}
                     </p>
                 ) : pending ? (
                     <div className="jkTargets">
-                        <p className="npInfo">{JOKER_LABELS[pending]} : choisissez une cible</p>
+                        <p className="npInfo"><JokerLabel kind={pending} /> : choisissez une cible</p>
                         {others.map((p) => (
                             <Button key={p.name} variant="outlined" onClick={() => playJoker(pending, p.name)}>{p.name}</Button>
                         ))}
@@ -145,7 +159,7 @@ export default function JokerBoard({
                                 disabled={!canPlayJoker(k)}
                                 onClick={() => (k === "x2" ? playJoker(k) : setPending(k))}
                             >
-                                {JOKER_LABELS[k]} ({me.hand[k]})
+                                <JokerLabel kind={k} /> ({me.hand[k]})
                             </Button>
                         ))}
                         {state.stealTaken && <p className="npInfo">Un steal a déjà été pris sur cette question.</p>}
@@ -214,7 +228,7 @@ export default function JokerBoard({
                         <span className="npPoints">{p.score} pts</span>
                         <span className="jkHand">
                             {JOKER_KINDS.map((k) => (
-                                <span key={k} className={p.hand[k] > 0 ? "" : "empty"}>{JOKER_LABELS[k]} {p.hand[k]}</span>
+                                <span key={k} className={p.hand[k] > 0 ? "" : "empty"}><JokerLabel kind={k} /> {p.hand[k]}</span>
                             ))}
                         </span>
                         {p.blocked && <span className="npBadge">bloqué</span>}

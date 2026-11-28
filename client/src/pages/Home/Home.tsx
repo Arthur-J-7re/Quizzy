@@ -6,6 +6,9 @@ import { AuthContext } from "../../context/authentContext";
 import "../CommonCss.css";
 import "./Home.css";
 
+import EditOutlined from "@mui/icons-material/EditOutlined";
+import SportsEsportsOutlined from "@mui/icons-material/SportsEsportsOutlined";
+import LockOutlined from "@mui/icons-material/LockOutlined";
 export function Home() {
   const auth = useContext(AuthContext);
   const navigate = useNavigate();
@@ -25,7 +28,7 @@ export function Home() {
       <div className="cards-container">
         {/* Bloc Créer */}
         <div className="feature-card create-card">
-          <div className="card-icon">✏️</div>
+          <div className="card-icon"><EditOutlined fontSize="inherit" /></div>
           <h2 className="card-title">Créer</h2>
           <p className="card-description">
             Donnez vie à vos idées en créant des questions et des quizz personnalisés
@@ -50,7 +53,7 @@ export function Home() {
 
         {/* Bloc Jouer */}
         <div className="feature-card play-card">
-          <div className="card-icon">🎮</div>
+          <div className="card-icon"><SportsEsportsOutlined fontSize="inherit" /></div>
           <h2 className="card-title">Jouer</h2>
           <p className="card-description">
             Testez vos connaissances et défiez-vous avec nos quizz
@@ -70,7 +73,7 @@ export function Home() {
         {/* Bloc Connexion (si non connecté) */}
         {!isConnected && (
           <div className="feature-card login-card">
-            <div className="card-icon">🔐</div>
+            <div className="card-icon"><LockOutlined fontSize="inherit" /></div>
             <h2 className="card-title">Se connecter</h2>
             <p className="card-description">
               Connectez-vous pour accéder à toutes les fonctionnalités et sauvegarder vos créations

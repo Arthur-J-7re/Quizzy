@@ -14,6 +14,7 @@ import GameQuestionAnswer from "../GameQuestionAnswer/GameQuestionAnswer";
 import FaceAFaceBoard from "./FaceAFaceBoard";
 import "./DuelBoard.css";
 
+import EmojiEventsRounded from "@mui/icons-material/EmojiEventsRounded";
 const formatMs = (ms: number) => {
     const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
     const minutes = Math.floor(totalSeconds / 60);
@@ -182,7 +183,7 @@ export default function DuelBoard({
                     title="Résultat du duel"
                     currentUsername={username}
                     renderScore={() => ""}
-                    renderBadge={(r) => (r.score > 0 ? "🏆" : null)}
+                    renderBadge={(r) => (r.score > 0 ? <EmojiEventsRounded fontSize="small" style={{ color: "#eab308" }} /> : null)}
                 />
             )}
         </div>

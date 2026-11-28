@@ -6,6 +6,8 @@ import { AuthContext } from "../../context/authentContext";
 import makeRequest from "../../tools/requestScheme";
 import "./ProfilMenu.css";
 
+import PersonOutlineRounded from "@mui/icons-material/PersonOutlineRounded";
+import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
 const ProfileMenu = () => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
@@ -39,9 +41,10 @@ const ProfileMenu = () => {
         className="profilButton"
         onClick={handleClick}
         variant="outlined"
-        endIcon={<span className={`arrow ${open ? 'open' : ''}`}>▼</span>}
+        startIcon={<PersonOutlineRounded />}
+        endIcon={<ExpandMoreRounded className={`arrow ${open ? 'open' : ''}`} />}
       >
-        👤 Profil
+        Profil
       </Button>
 
       {/* Menu déroulant */}

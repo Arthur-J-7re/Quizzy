@@ -1,3 +1,4 @@
+import CloseRounded from "@mui/icons-material/CloseRounded";
 /** Éditeur de tags (max 5) partagé par les 4 formulaires de création de question. */
 export default function TagEditor({
     tags,
@@ -13,7 +14,7 @@ export default function TagEditor({
             <div className="tagSpanDispencer">
                 {tags.map((tag) => (
                     <span key={tag} onClick={() => removeTag(tag)} className="tag">
-                        {tag} ❌
+                        {tag} <CloseRounded fontSize="inherit" style={{ verticalAlign: "-2px" }} />
                     </span>
                 ))}
             </div>

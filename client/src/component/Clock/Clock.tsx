@@ -1,7 +1,8 @@
 import Countdown from 'react-countdown';
 import { useMemo } from 'react';
 
-const Completionist = () => <span>⏰ Fini !</span>;
+import TimerOffOutlined from "@mui/icons-material/TimerOffOutlined";
+const Completionist = () => <span><TimerOffOutlined fontSize="inherit" style={{ verticalAlign: "-2px" }} /> Fini !</span>;
 
 const radius = 45;
 const stroke = 8;
@@ -73,7 +74,7 @@ export function Clock({ timer }: { timer: number }) {
 
     return (
         <Countdown
-            date={targetDate} // 👈 Date figée
+            date={targetDate} // date figée
             renderer={renderer}
         />
     );

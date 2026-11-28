@@ -5,6 +5,12 @@ import { useContext } from "react";
 import { AuthContext } from "../../context/authentContext";
 import "./CreateMenu.css";
 
+import AddRounded from "@mui/icons-material/AddRounded";
+import HelpOutlineRounded from "@mui/icons-material/HelpOutlineRounded";
+import QuizOutlined from "@mui/icons-material/QuizOutlined";
+import LocalOfferOutlined from "@mui/icons-material/LocalOfferOutlined";
+import LiveTvOutlined from "@mui/icons-material/LiveTvOutlined";
+import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
 const CreateMenu = () => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
@@ -30,9 +36,10 @@ const CreateMenu = () => {
         className="createMenuButton"
         onClick={handleClick}
         variant="outlined"
-        endIcon={<span className={`arrow ${open ? 'open' : ''}`}>▼</span>}
+        startIcon={<AddRounded />}
+        endIcon={<ExpandMoreRounded className={`arrow ${open ? 'open' : ''}`} />}
       >
-        ✨ Créer
+        Créer
       </Button>
 
       <Menu 
@@ -66,28 +73,28 @@ const CreateMenu = () => {
           className="createMenuItem" 
           onClick={() => handleNavigate("/create-a-question")}
         >
-          <span className="menuItemIcon">❓</span>
+          <span className="menuItemIcon"><HelpOutlineRounded fontSize="small" /></span>
           <span className="menuItemText">Créer une Question</span>
         </MenuItem>
         <MenuItem
           className="createMenuItem"
           onClick={() => handleNavigate("/create-a-quizz")}
         >
-          <span className="menuItemIcon">📝</span>
+          <span className="menuItemIcon"><QuizOutlined fontSize="small" /></span>
           <span className="menuItemText">Créer un Quizz</span>
         </MenuItem>
         <MenuItem
           className="createMenuItem" 
           onClick={() => handleNavigate("/create-a-theme")}
         >
-          <span className="menuItemIcon">🏷️</span>
+          <span className="menuItemIcon"><LocalOfferOutlined fontSize="small" /></span>
           <span className="menuItemText">Créer un Thème</span>
         </MenuItem>
         <MenuItem
           className="createMenuItem"
           onClick={() => handleNavigate("/create-an-emission")}
         >
-          <span className="menuItemIcon">📺</span>
+          <span className="menuItemIcon"><LiveTvOutlined fontSize="small" /></span>
           <span className="menuItemText">Créer une Émission</span>
         </MenuItem>
       </Menu>
