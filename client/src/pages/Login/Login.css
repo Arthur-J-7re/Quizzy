@@ -114,7 +114,7 @@
     height: 45px !important;
     width: 140px !important;
     background: var(--primary) !important;
-    color: #fff !important;
+    color: var(--primary-foreground) !important;
     border-radius: var(--radius) !important;
     text-transform: none !important;
     font-size: 16px !important;

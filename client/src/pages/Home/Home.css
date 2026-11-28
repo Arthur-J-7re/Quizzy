@@ -125,13 +125,12 @@
 }
 
 .secondary-button {
-  background: var(--primary-color) !important;
-  color: #fff !important;
+  background: var(--primary) !important;
+  color: var(--primary-foreground) !important;
 }
 
 .secondary-button:hover {
-  transform: scale(1.05);
-  box-shadow: 0 5px 20px rgba(90, 84, 232, 0.4) !important;
+  background: var(--primary-hover) !important;
 }
 
 .accent-button {

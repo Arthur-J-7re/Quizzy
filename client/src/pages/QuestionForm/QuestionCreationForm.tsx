@@ -16,6 +16,16 @@ import Toast from '../../tools/toast/toast';
 import "../CommonCss.css";
 import "./QuestionForm.css"
 import makeRequest from '../../tools/requestScheme';
+import { ModeTabs } from '../../component/QuizzModeNav/QuizzModeNav';
+
+const QUESTION_MODES = [
+    { key: "QCM", label: "QCM" },
+    { key: "FREE", label: "Réponse libre" },
+    { key: "DCC", label: "Duo / Carré / Cash" },
+    { key: "VF", label: "Vrai ou faux" },
+    { key: "INTRUS", label: "Intrus" },
+    { key: "FACE_A_FACE", label: "Face à face" },
+];
 
 const QUESTION_STATUS_LABELS: Record<string, string> = {
     private: "Privée",
@@ -349,46 +359,15 @@ export function QuestionCreationForm () {
             <div className="questionCreationPage">
             <div className="questionCreationContent">
                 <h1>{_question ? "Modifier la question" : "Créer une question"}</h1>
+                {!_question && (
+                    <ModeTabs
+                        label="Format de la question"
+                        items={QUESTION_MODES}
+                        selected={mode}
+                        onSelect={(next) => setMode(next)}
+                    />
+                )}
                 <section className="questionSection">
-                {_question ?  "" : <div className="modeSelector">
-                    <h3>Créer une question avec un format</h3>
-                    <div className="modeSelectorButtons">
-                    <Button
-                    className = {(mode == "QCM")?"first notOutlined selectedMode":"first notOutlined notSelectedMode"}
-                    onClick={() => setMode("QCM")}>
-                    QCM
-                    </Button>
-
-                    <Button
-                    className = {(mode == "FREE")?"notOutlined selectedMode":"notOutlined notSelectedMode"}
-                    onClick={() => setMode("FREE")}>
-                    réponse libre
-                    </Button>
-
-                    <Button
-                    className = {(mode == "DCC")?"notOutlined selectedMode":"notOutlined notSelectedMode"}
-                    onClick={() => setMode("DCC")}>
-                    Duo/Carré/Cash
-                    </Button>
-                    <Button
-                    className = {(mode == "VF")?"notOutlined selectedMode":"notOutlined notSelectedMode"}
-                    onClick={() => setMode("VF")}>
-                    Vrai ou Faux
-                    </Button>
-
-                    <Button
-                    className = {(mode == "INTRUS")?"notOutlined selectedMode":"notOutlined notSelectedMode"}
-                    onClick={() => setMode("INTRUS")}>
-                    Intrus
-                    </Button>
-
-                    <Button
-                    className = {(mode == "FACE_A_FACE")?"last notOutlined selectedMode":"last notOutlined notSelectedMode"}
-                    onClick={() => setMode("FACE_A_FACE")}>
-                    Face à Face
-                    </Button>
-                    </div>
-                </div>}
                 <div className='title'>
                     <label className='questionCreation-label'>
                         {mode === "FACE_A_FACE" ? "Nom interne (jamais montré aux joueurs — ils ne voient que les 4 indices)" : "Intitulé de la question"}

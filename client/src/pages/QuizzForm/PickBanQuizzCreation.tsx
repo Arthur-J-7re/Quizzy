@@ -210,9 +210,9 @@ function PickBanQuizzCreationForm({ existingQuizz, isModifying }: { existingQuiz
     return (
         <div className="pickBanQuizzPage">
             <Banner />
-            {!isModifying && <QuizzModeNav />}
             <div className="pickBanQuizzContent">
                 <h1>{isModifying ? "Modifier le quizz « Pick & Ban »" : "Créer un quizz « Pick & Ban »"}</h1>
+                {!isModifying && <QuizzModeNav />}
                 <p className="pbIntro">
                     La draft se joue par manches : tout le monde prend un thème pour soi
                     (dans l'ordre de passage), puis tout le monde en bannit un (si activé),

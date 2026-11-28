@@ -3,21 +3,25 @@
    ============================ */
 
 :root {
-    /* Palette façon shadcn/ui : neutres « zinc », indigo comme couleur
-       d'action, vert réservé au succès (bonne réponse, qualifié…). Les
-       anciens noms (--primary-color, --secondary-color…) restent : tout le
-       CSS existant les lit. Les jetons shadcn (--background, --primary…)
-       servent aux nouvelles règles et au thème MUI (main.tsx). */
+    /* Palette façon shadcn/ui autour du vert du logo (#58C078) : boutons
+       vert logo à texte vert très foncé, texte vert foncé sur fond blanc,
+       indigo du logo (#5850E0) en couleur d'appoint. Fond vert pâle à pois.
+       Les anciens noms (--primary-color, --secondary-color…) restent : tout
+       le CSS existant les lit. Mêmes valeurs dans le thème MUI (theme.ts). */
     --background: #ffffff;
     --foreground: #09090b;
     --muted: #f4f4f5;
     --muted-foreground: #71717a;
     --border: #e4e4e7;
     --input: #e4e4e7;
-    --ring: #a5b4fc;
-    --primary: #4f46e5;
-    --primary-hover: #4338ca;
-    --primary-foreground: #ffffff;
+    --ring: #86efac;
+    --primary: #58c078;
+    --primary-hover: #4ab06a;
+    --primary-foreground: #052e16;
+    --primary-ink: #15803d;
+    --accent: #5850e0;
+    --page-bg: #e8f7ec;
+    --page-dots: #b9e6c6;
     --secondary: #f4f4f5;
     --secondary-hover: #e4e4e7;
     --secondary-foreground: #18181b;
@@ -28,10 +32,12 @@
     --radius: 8px;
 
     /* Anciens noms, réalignés */
-    --primary-color: var(--primary);
-    --primary-dark: var(--primary-hover);
-    --primary-light: #c7d2fe;
-    --primary-deep: #1e1b4b;
+    /* Ancien « primaire » : surtout utilisé comme couleur de texte (titres de
+       section, liens) → vert foncé, lisible sur blanc. */
+    --primary-color: var(--primary-ink);
+    --primary-dark: #166534;
+    --primary-light: #bbf7d0;
+    --primary-deep: #052e16;
 
     --secondary-color: var(--success);
     --secondary-dark: #15803d;
@@ -41,8 +47,8 @@
     --danger-color: var(--destructive);
     --warning-color: #d97706;
 
-    --bg-gradient: linear-gradient(180deg, #fafafa 0%, #f4f4f5 100%);
-    --bg-light: #fafafa;
+    --bg-gradient: radial-gradient(var(--page-dots) 1.5px, transparent 1.5px) 0 0 / 22px 22px, var(--page-bg);
+    --bg-light: transparent;
     --bg-white: var(--background);
 
     --text-dark: var(--foreground);
@@ -124,7 +130,7 @@ body {
         'Helvetica Neue', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    background: var(--bg-light);
+    background: var(--bg-gradient) fixed;
     color: var(--text-dark);
     line-height: 1.6;
 }

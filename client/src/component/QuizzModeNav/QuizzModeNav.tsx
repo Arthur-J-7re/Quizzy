@@ -1,45 +1,55 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import "./QuizzModeNav.css";
 
+/**
+ * Onglets de format, communs à la création de quizz et de question : même
+ * composant, même place (juste sous le titre de la page), même style.
+ */
+export function ModeTabs<K extends string>({
+    label,
+    items,
+    selected,
+    onSelect,
+}: {
+    label: string;
+    items: { key: K; label: string }[];
+    selected: K;
+    onSelect: (key: K) => void;
+}) {
+    return (
+        <div className="quizzModeSelector" role="tablist" aria-label={label}>
+            <span className="quizzModeLabel">{label}</span>
+            <div className="quizzModeRail">
+                {items.map((item) => (
+                    <button
+                        key={item.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={item.key === selected}
+                        className={["modeTab", item.key === selected ? "modeTabActive" : ""].join(" ")}
+                        onClick={() => onSelect(item.key)}
+                    >
+                        {item.label}
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}
+
 const MODES = [
-    { path: "/create-a-quizz", label: "Liste" },
-    { path: "/create-a-grid-quizz", label: "Grid (mémoire)" },
-    { path: "/create-a-pickban-quizz", label: "Pick & Ban" },
-    { path: "/create-a-timer-quizz", label: "Timer" },
-    { path: "/create-a-joker-quizz", label: "Joker en folie" },
+    { key: "/create-a-quizz", label: "Liste" },
+    { key: "/create-a-grid-quizz", label: "Grid (mémoire)" },
+    { key: "/create-a-pickban-quizz", label: "Pick & Ban" },
+    { key: "/create-a-timer-quizz", label: "Timer" },
+    { key: "/create-a-joker-quizz", label: "Joker en folie" },
 ];
 
-/**
- * Même pattern visuel que le sélecteur de mode de QuestionCreationForm, mais
- * chaque bouton navigue vers une page différente au lieu de changer un state
- * local : les 3 formulaires de quizz sont trop différents (grille, draft,
- * liste simple) pour tenir dans un seul composant sans un enchevêtrement de
- * champs conditionnels.
- */
+/** Chaque format de quizz a sa page : un onglet navigue vers elle. */
 export function QuizzModeNav() {
     const navigate = useNavigate();
     const location = useLocation();
-
-    return (
-        <div className="quizzModeSelector">
-            <h3>Créer un quizz au format</h3>
-            {MODES.map((m, i) => (
-                <button
-                    key={m.path}
-                    type="button"
-                    className={[
-                        "quizzModeButton",
-                        i === 0 ? "first" : "",
-                        i === MODES.length - 1 ? "last" : "",
-                        location.pathname === m.path ? "selectedMode" : "notSelectedMode",
-                    ].filter(Boolean).join(" ")}
-                    onClick={() => navigate(m.path)}
-                >
-                    {m.label}
-                </button>
-            ))}
-        </div>
-    );
+    return <ModeTabs label="Format du quizz" items={MODES} selected={location.pathname} onSelect={(path) => navigate(path)} />;
 }
 
 export default QuizzModeNav;

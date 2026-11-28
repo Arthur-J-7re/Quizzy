@@ -172,9 +172,9 @@ function TimerQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz:
     return (
         <div className="timerQuizzPage">
             <Banner />
-            {!isModifying && <QuizzModeNav />}
             <div className="timerQuizzContent">
                 <h1>{isModifying ? "Modifier le quizz « Timer »" : "Créer un quizz « Timer »"}</h1>
+                {!isModifying && <QuizzModeNav />}
                 <p className="timerIntro">
                     Chacun son tour : chaque joueur a un temps limité (par défaut 100s) pour
                     répondre au maximum de questions de son thème. Une mauvaise réponse ne fait

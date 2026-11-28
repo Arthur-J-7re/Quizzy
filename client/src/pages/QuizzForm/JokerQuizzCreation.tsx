@@ -192,9 +192,9 @@ function JokerQuizzForm({ existingQuizz, isModifying }: { existingQuizz: Existin
     return (
         <div className="timerQuizzPage">
             <Banner />
-            {!isModifying && <QuizzModeNav />}
             <div className="timerQuizzContent">
                 <h1>{isModifying ? "Modifier le quizz « Joker en folie »" : "Créer un quizz « Joker en folie »"}</h1>
+                {!isModifying && <QuizzModeNav />}
                 <p className="timerIntro">
                     Trois manches : QCM, QCM rapidité, puis buzzer en réponse libre. Avant chaque question,
                     les joueurs voient le thème et peuvent jouer un joker (block, steal, ×2).

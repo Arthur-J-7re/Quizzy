@@ -231,9 +231,9 @@ function GridQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz: 
     return (
         <div className="gridQuizzPage">
             <Banner />
-            {!isModifying && <QuizzModeNav />}
             <div className="gridQuizzContent">
                 <h1>{isModifying ? "Modifier le quizz « Grid »" : "Créer un quizz « Grid »"}</h1>
+                {!isModifying && <QuizzModeNav />}
                 <p className="gridIntro">
                     Chaque joueur reçoit un thème et une couleur. Les couleurs sont affichées
                     quelques secondes au début, puis masquées : à chacun de retenir où sont ses

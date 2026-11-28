@@ -1,47 +1,55 @@
+/* Onglets façon shadcn (Tabs) : rail gris, onglet actif blanc. Placés juste
+   sous le titre de la page, alignés à gauche comme lui. */
 .quizzModeSelector {
     display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 4px 0 24px;
+}
+
+.quizzModeLabel {
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+}
+
+.quizzModeRail {
+    display: inline-flex;
     flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 0;
-    margin: 24px 0;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius);
+    background: var(--muted);
+    border: 1px solid var(--border);
 }
 
-.quizzModeSelector h3 {
-    width: 100%;
-    text-align: center;
-    margin-bottom: 12px;
-    color: var(--primary-deep, #0f1943);
-}
-
-.quizzModeButton {
+.modeTab {
     border: none;
     cursor: pointer;
-    padding: 10px 22px;
-    font-size: 0.95rem;
-    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: calc(var(--radius) - 2px);
+    font-size: 0.9rem;
+    font-weight: 500;
     font-family: inherit;
     color: var(--muted-foreground);
-    background-color: var(--muted);
-    transition: background-color 0.2s ease, color 0.2s ease;
+    background: transparent;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.quizzModeButton.first {
-    border-top-left-radius: 10px;
-    border-bottom-left-radius: 10px;
-}
-
-.quizzModeButton.last {
-    border-top-right-radius: 10px;
-    border-bottom-right-radius: 10px;
-}
-
-.quizzModeButton.notSelectedMode:hover {
+.modeTab:not(.modeTabActive):hover {
     color: var(--foreground);
 }
 
-.quizzModeButton.selectedMode {
-    background-color: var(--background);
+.modeTab.modeTabActive {
+    background: var(--background);
     color: var(--foreground);
-    box-shadow: inset 0 0 0 1px var(--border), var(--shadow-sm);
+    box-shadow: var(--shadow-sm);
+}
+
+.modeTab:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
 }

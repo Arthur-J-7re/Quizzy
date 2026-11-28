@@ -1,20 +1,20 @@
 import { createTheme } from "@mui/material/styles";
 
 /**
- * Thème MUI façon shadcn/ui : neutres « zinc », indigo comme couleur d'action,
+ * Thème MUI façon shadcn/ui : neutres « zinc », vert du logo comme couleur d'action,
  * rayon 8 px, pas d'élévation, boutons sans majuscules. Mêmes valeurs que les
  * jetons CSS de pages/CommonCss.css (--primary, --border…).
  */
 export const quizzyTheme = createTheme({
     palette: {
-        primary: { main: "#4f46e5", dark: "#4338ca", contrastText: "#ffffff" },
+        primary: { main: "#58c078", dark: "#15803d", contrastText: "#052e16" },
         secondary: { main: "#18181b", contrastText: "#ffffff" },
         error: { main: "#dc2626" },
         success: { main: "#16a34a", contrastText: "#ffffff" },
         warning: { main: "#d97706" },
         text: { primary: "#09090b", secondary: "#71717a" },
         divider: "#e4e4e7",
-        background: { default: "#fafafa", paper: "#ffffff" },
+        background: { default: "#e8f7ec", paper: "#ffffff" },
     },
     shape: { borderRadius: 8 },
     typography: {

@@ -263,9 +263,9 @@ export function QuizzCreation () {
     (auth && auth.user) ?
     <div className="quizzCreationPage">
         <Banner></Banner>
-        {creating && <QuizzModeNav />}
         <div className="quizzCreationContent">
             <h1>{creating ? "Créer un quizz « Liste »" : "Modifier le quizz"}</h1>
+            {creating && <QuizzModeNav />}
             <p className="quizzCreationIntro">
                 Choisissez librement des questions et l'ordre dans lequel elles seront posées.
             </p>
