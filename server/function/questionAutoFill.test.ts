@@ -100,6 +100,15 @@ describe("runAutoFill", () => {
         expect(res.missing).toBe(5);
     });
 
+    it("tag voulu inconnu : précisé dans la réponse", async () => {
+        const { sample } = fakeSampler([q(1)]);
+        const res = await runAutoFill(req({ count: 1, wantedTags: ["histoire", "inexistant"] }), 7, {
+            ...deps(sample),
+            tagIds: async (names: string[]) => (names.length === 1 && names[0] === "histoire" ? [100] : names.length === 1 ? [] : [100]),
+        });
+        expect(res.unknownTags).toEqual(["inexistant"]);
+    });
+
     it("Joker : chaque question porte sa colonne", async () => {
         const pool = [...[1, 2].map((id) => q(id)), q(3, { mode: "FREE" })];
         const { sample } = fakeSampler(pool);

@@ -34,7 +34,12 @@ const levelFilter = (tier: LevelTier): Record<string, unknown> => {
  */
 export async function runAutoFill(req: AutoFillRequest, userId: number, deps: AutoFillDeps): Promise<AutoFillResponse> {
     const slots = planAutoFill(req);
-    const [wanted, excluded] = await Promise.all([deps.tagIds(req.wantedTags), deps.tagIds(req.excludedTags)]);
+    const [wanted, excluded, wantedOneByOne] = await Promise.all([
+        deps.tagIds(req.wantedTags),
+        deps.tagIds(req.excludedTags),
+        Promise.all(req.wantedTags.map((name) => deps.tagIds([name]))),
+    ]);
+    const unknownTags = req.wantedTags.filter((_, i) => wantedOneByOne[i].length === 0);
     const taken = new Set<number>(req.excludedIds);
 
     const baseMatch = (slot: AutoFillSlot, tier: LevelTier | null): Record<string, unknown> => {
@@ -95,7 +100,7 @@ export async function runAutoFill(req: AutoFillRequest, userId: number, deps: Au
             return doc ? { ...(doc.toObject?.() ?? doc), ...(o.column ? { column: o.column } : {}) } : null;
         })
         .filter(Boolean);
-    return { questions, missing: slots.length - questions.length };
+    return { questions, missing: slots.length - questions.length, ...(unknownTags.length > 0 ? { unknownTags } : {}) };
 }
 
 /** Branchement réel : `$sample` Mongo, tags canoniques, noms de tags joints aux questions. */

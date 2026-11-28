@@ -61,7 +61,8 @@ export default function AutoFillPanel({
                 currentFree: current.free,
             });
             onFilled(res.questions ?? []);
-            if (res.missing > 0) setMessage(`${res.missing} question(s) manquante(s) avec ces critères.`);
+            const unknown = res.unknownTags?.length ? ` Tag inconnu : ${res.unknownTags.join(", ")}.` : "";
+            if (res.missing > 0) setMessage(`${res.missing} question(s) manquante(s) avec ces critères.${unknown}`);
             else if ((res.questions ?? []).length === 0) setMessage("La sélection atteint déjà ce nombre.");
         } catch (error) {
             setMessage(error instanceof Error ? error.message : "Le remplissage automatique a échoué.");

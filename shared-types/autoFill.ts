@@ -39,6 +39,8 @@ export interface AutoFillSlot {
 export interface AutoFillResponse {
   questions: (Question & { column?: "choice" | "free" })[];
   missing: number;
+  /** Tags voulus qui n'existent pas (aucune question ne peut les porter). */
+  unknownTags?: string[];
 }
 
 export interface ThemeAutoFillRequest {

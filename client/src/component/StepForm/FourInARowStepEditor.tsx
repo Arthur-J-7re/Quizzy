@@ -71,8 +71,10 @@ export function FourInARowStepEditor({
     .filter((t): t is ThemeSummary => Boolean(t));
   const visibleThemes = availableThemes.filter((t) => !selectedIds.includes(t.theme_id));
 
-  const canCreate =
-    title.trim().length > 0 && selectedIds.length === SLOT_COUNT && mysteryId !== null && selectedIds.includes(mysteryId);
+  // Par défaut, le 4e thème est le mystère (tant que le créateur n'en coche pas un autre).
+  const effectiveMysteryId = mysteryId !== null && selectedIds.includes(mysteryId) ? mysteryId : selectedIds[SLOT_COUNT - 1] ?? null;
+
+  const canCreate = title.trim().length > 0 && selectedIds.length === SLOT_COUNT && effectiveMysteryId !== null;
 
   const createQuizz = async () => {
     setError("");
@@ -86,7 +88,7 @@ export function FourInARowStepEditor({
         private: true,
         tags: [],
         themes,
-        mysteryThemeId: mysteryId,
+        mysteryThemeId: effectiveMysteryId,
         turnDurationMs: 90000,
         hostModeEnabled: false,
         forcedType: "ALL",
@@ -152,7 +154,7 @@ export function FourInARowStepEditor({
           onChange={(next) => setSelectedIds(next.map((t) => t.theme_id))}
           renderExtra={(theme) => (
             <FormControlLabel
-              control={<Radio checked={mysteryId === theme.theme_id} onChange={() => setMysteryId(theme.theme_id)} />}
+              control={<Radio checked={effectiveMysteryId === theme.theme_id} onChange={() => setMysteryId(theme.theme_id)} />}
               label="Thème mystère"
             />
           )}
