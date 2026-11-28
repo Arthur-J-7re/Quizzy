@@ -84,7 +84,7 @@ export default function AutoFillPanel({
                         </Select>
                     </FormControl>
                 )}
-                <Button variant="contained" disabled={loading} onClick={fill}>Remplir automatiquement</Button>
+                <Button className="Button" disabled={loading} onClick={fill}>Remplir automatiquement</Button>
             </div>
             <TagFilterPicker defaultAllChecked={false} onChange={setTags} />
             {message && <p className="autoFillMessage">{message}</p>}

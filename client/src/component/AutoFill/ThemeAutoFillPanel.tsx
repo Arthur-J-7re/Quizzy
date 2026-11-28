@@ -57,7 +57,7 @@ export default function ThemeAutoFillPanel({
                     value={count}
                     onChange={(e) => setCount(Math.max(1, Number(e.target.value)))}
                 />
-                <Button variant="contained" disabled={loading} onClick={fill}>Remplir automatiquement</Button>
+                <Button className="Button" disabled={loading} onClick={fill}>Remplir automatiquement</Button>
             </div>
             <TagFilterPicker endpoint="/theme-tag" defaultAllChecked={false} onChange={setTags} />
             {message && <p className="autoFillMessage">{message}</p>}
