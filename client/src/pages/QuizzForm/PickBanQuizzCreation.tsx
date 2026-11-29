@@ -14,6 +14,7 @@ import { useEntityByIdResolver } from "../../tools/hooks/useEntityByIdResolver";
 import PublicationBlockedNotice from "../../component/PublicationStatus/PublicationBlockedNotice";
 import "../CommonCss.css";
 import "./PickBanQuizzForm.css";
+import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
 
 interface ThemeSummary {
     theme_id: number;
@@ -400,7 +401,10 @@ function PickBanQuizzCreationForm({ existingQuizz, isModifying }: { existingQuiz
                 <div className="pbActions">
                     <Button className="Button outline" onClick={() => navigate(-1)}>Annuler</Button>
                     {isModifying && (
-                        <Button className="Button destructive" onClick={deleteQuizzHandler}>Supprimer le quizz</Button>
+                        <>
+                            <DuplicateButton source={existingQuizz} idKey="quizz_id" createRoute="/create-a-pickban-quizz" />
+                            <Button className="Button destructive" onClick={deleteQuizzHandler}>Supprimer le quizz</Button>
+                        </>
                     )}
                     <Button className="Button" disabled={blocking.length > 0} onClick={sendData}>
                         {isModifying ? "Sauvegarder le quizz" : "Créer le quizz"}

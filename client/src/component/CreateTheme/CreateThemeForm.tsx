@@ -14,6 +14,7 @@ import makeRequest from "../../tools/requestScheme";
 import "../../pages/CommonCss.css";
 import "../../pages/ThemeCreation/theme.css";
 import "../../pages/QuizzForm/QuizzForm.css";
+import DuplicateButton from "../DuplicateButton/DuplicateButton";
 
 
 export default function CreateThemeForm(
@@ -157,7 +158,10 @@ export default function CreateThemeForm(
 
                 <div className="themeActions">
                     {deleteTheme != null && (
-                        <Button className="Button destructive" onClick={()=>deleteTheme()}>Supprimer le thème</Button>
+                        <>
+                            <DuplicateButton source={theme} idKey="theme_id" createRoute="/create-a-theme" />
+                            <Button className="Button destructive" onClick={()=>deleteTheme()}>Supprimer le thème</Button>
+                        </>
                     )}
                     <Button className="Button" onClick={()=>saveData(theme)}>{isModifying ? "Sauvegarder" : "Créer"} le thème</Button>
                 </div>

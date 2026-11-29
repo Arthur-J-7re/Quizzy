@@ -14,6 +14,7 @@ import { useQuestionPicker } from "../../tools/hooks/useQuestionPicker";
 import PublicationBlockedNotice from "../../component/PublicationStatus/PublicationBlockedNotice";
 import "../CommonCss.css";
 import "./TimerQuizzForm.css";
+import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
 
 interface QuestionSummary {
     question_id: number;
@@ -247,6 +248,7 @@ function JokerQuizzForm({ existingQuizz, isModifying }: { existingQuizz: Existin
 
                 <div className="timerActions">
                     <Button className="Button outline" onClick={() => navigate(-1)}>Annuler</Button>
+                    {isModifying && <DuplicateButton source={existingQuizz} idKey="quizz_id" createRoute="/create-a-joker-quizz" />}
                     {isModifying && <Button className="Button destructive" onClick={deleteQuizzHandler}>Supprimer le quizz</Button>}
                     <Button className="Button" disabled={problems.length > 0} onClick={sendData}>
                         {isModifying ? "Sauvegarder le quizz" : "Créer le quizz"}

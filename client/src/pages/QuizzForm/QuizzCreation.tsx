@@ -18,6 +18,8 @@ import PublicationBlockedNotice from "../../component/PublicationStatus/Publicat
 
 
 import CloseRounded from "@mui/icons-material/CloseRounded";
+import { DUPLICATE_STATE_KEY } from "shared-types";
+import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
 export function QuizzCreation () {
     const navigate = useNavigate();
     const location = useLocation();
@@ -32,7 +34,8 @@ export function QuizzCreation () {
     const [quizz, setQuizz] = useState(
         (location.state?.quizz && isModifying)
             ? location.state.quizz
-            : { title: "", Private: false, questions: [], tags: [] }
+            // Création : copie éventuelle (bouton « Dupliquer »), sinon formulaire vide.
+            : (location.state?.[DUPLICATE_STATE_KEY] ?? { title: "", Private: false, questions: [], tags: [] })
     );
     const [creating, setCreating] = useState(!isModifying);
     const [loadingQuizz, setLoadingQuizz] = useState(false);
@@ -123,7 +126,8 @@ export function QuizzCreation () {
         setForcedType(quizz?.forcedType || "ALL");
         setCorrectPoints(quizz?.scoring?.correctPoints ?? 1);
         setWrongPoints(quizz?.scoring?.wrongPoints ?? 0);
-        setCreating(quizz?.title ? false : true);
+        // Création tant que le quizz n'a pas d'identifiant (une copie a un titre mais pas d'id).
+        setCreating(!quizz?.quizz_id);
     }, [quizz]);
 
     // Résolution ponctuelle des questions déjà sélectionnées (édition), une
@@ -404,6 +408,7 @@ export function QuizzCreation () {
             </section>
 
             <div className="quizzActions">
+                {!creating && <DuplicateButton source={quizz} idKey="quizz_id" createRoute="/create-a-quizz" />}
                 {!creating && <Button className="Button destructive" onClick={() => deleteQuizz()}>Supprimer le quizz</Button>}
                 <Button className="Button" onClick={() => sendData()}>{creating ? "Créer le quizz" : "Sauvegarder le quizz"}</Button>
             </div>

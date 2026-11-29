@@ -5,7 +5,8 @@ import './pages/CommonCss.css'
 import { ThemeProvider, CssBaseline } from '@mui/material'
 import { quizzyTheme } from './theme'
 import { AuthProvider } from './context/authentContext.tsx'
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
+import type { ReactNode } from "react";
 import { QuestionCreationForm } from './pages/QuestionForm/QuestionCreationForm.tsx'
 import {Home} from './pages/Home/Home'
 import {Login} from './pages/Login/Login.tsx'
@@ -31,6 +32,17 @@ import { Dashboard } from './pages/Admin/Dashboard.tsx';
 import { AdminUsers } from './pages/Admin/AdminUsers.tsx';
 
 
+/**
+ * Les routes « créer » et « modifier » affichent le même composant : sans
+ * clé, React gardait l'instance (et l'état du formulaire) en passant de l'une
+ * à l'autre — la page de création restait pré-remplie avec l'objet modifié.
+ * Une page = une instance neuve à chaque changement d'adresse.
+ */
+function KeyedRoutes({ children }: { children: ReactNode }) {
+  const location = useLocation();
+  return <Routes key={location.pathname}>{children}</Routes>;
+}
+
 createRoot(document.getElementById('root')!).render(
 
   <ErrorBoundary>
@@ -38,7 +50,7 @@ createRoot(document.getElementById('root')!).render(
   <CssBaseline enableColorScheme />
   <AuthProvider>
     <Router>
-      <Routes>
+      <KeyedRoutes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/profil" element={<Profil />} />
@@ -77,7 +89,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/admin/dashboard" element={<Dashboard/>}/>
         <Route path="/admin/users" element={<AdminUsers/>}/>
         <Route path="/play/*" element={<PlayRoutes/>}/>
-      </Routes>
+      </KeyedRoutes>
     </Router>
   </AuthProvider>
   </ThemeProvider>

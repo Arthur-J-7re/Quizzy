@@ -13,6 +13,7 @@ import "../CommonCss.css";
 import "./emission.css";
 import {Step} from "../../tools/type/Step"
 import { EMISSION_BLUEPRINTS, recalcStepCounts } from "shared-types";
+import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
 
 const DEFAULT_STEP: Step = {
   name: "",
@@ -451,7 +452,10 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
 
         <div className="emissionActions">
           {Boolean(emission?.emission_id) && (
-            <Button className="Button destructive" onClick={deleteEmission}>Supprimer l'émission</Button>
+            <>
+              <DuplicateButton source={emission} idKey="emission_id" createRoute="/create-an-emission" />
+              <Button className="Button destructive" onClick={deleteEmission}>Supprimer l'émission</Button>
+            </>
           )}
           <Button className="Button" onClick={sendData}>
             {isModifying ? "Sauvegarder l'émission" : "Créer l'émission"}

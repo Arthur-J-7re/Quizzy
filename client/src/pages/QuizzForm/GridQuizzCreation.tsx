@@ -18,6 +18,7 @@ import PublicationBlockedNotice from "../../component/PublicationStatus/Publicat
 import "../CommonCss.css";
 import "../../component/Card/Card.css";
 import "./GridQuizzForm.css";
+import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
 
 interface ThemeSummary {
     theme_id: number;
@@ -439,7 +440,10 @@ function GridQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz: 
                 <div className="gridActions">
                     <Button className="Button outline" onClick={() => navigate(-1)}>Annuler</Button>
                     {isModifying && (
-                        <Button className="Button destructive" onClick={deleteQuizzHandler}>Supprimer le quizz</Button>
+                        <>
+                            <DuplicateButton source={existingQuizz} idKey="quizz_id" createRoute="/create-a-grid-quizz" />
+                            <Button className="Button destructive" onClick={deleteQuizzHandler}>Supprimer le quizz</Button>
+                        </>
                     )}
                     <Button className="Button" disabled={blocking.length > 0} onClick={sendData}>
                         {isModifying ? "Sauvegarder le quizz" : "Créer le quizz"}

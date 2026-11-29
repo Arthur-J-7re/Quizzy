@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from "react";
 import makeRequest from "../../tools/requestScheme";
 import CreateThemeForm from "../../component/CreateTheme/CreateThemeForm"
 import { Banner } from "../../component/Banner/Banner";
+import { DUPLICATE_STATE_KEY } from "shared-types";
 
 export function ThemeCreation () {
     const navigate = useNavigate();
@@ -41,16 +42,18 @@ export function ThemeCreation () {
         navigate("/create-a-theme");
     }, [existingTheme, isModifying, themeIdParam, themeNotFound, navigate])
 
+    // Création : copie éventuelle (bouton « Dupliquer »), sans identifiant.
+    const base = existingTheme ?? (!isModifying ? location.state?.[DUPLICATE_STATE_KEY] : null);
     const [theme, setTheme] = useState(
         {
         theme_id: existingTheme ? existingTheme.theme_id : "",
-        title:existingTheme ? existingTheme.title : "",
-        private: existingTheme ? existingTheme.private : false,
-        imgOrString: existingTheme ? existingTheme.imgOrString : false,
-        img :existingTheme ? existingTheme.img : "",
-        questions :existingTheme ? existingTheme.questions : [],
-        tags: existingTheme ? existingTheme.tags : [],
-        folder: existingTheme ? existingTheme.folder : undefined,
+        title: base ? base.title : "",
+        private: base ? base.private : false,
+        imgOrString: base ? base.imgOrString : false,
+        img: base ? base.img : "",
+        questions: base ? base.questions : [],
+        tags: base ? base.tags : [],
+        folder: base ? base.folder : undefined,
     })
 
     // Le useState ci-dessus ne capture `existingTheme` qu'au premier rendu :

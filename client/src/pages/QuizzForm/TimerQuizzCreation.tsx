@@ -13,6 +13,7 @@ import SelectedThemesArea from "../../component/AutoFill/SelectedThemesArea";
 import ThemeAutoFillPanel from "../../component/AutoFill/ThemeAutoFillPanel";
 import "../CommonCss.css";
 import "./TimerQuizzForm.css";
+import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
 
 interface ThemeSummary {
     theme_id: number;
@@ -322,7 +323,10 @@ function TimerQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz:
                 <div className="timerActions">
                     <Button className="Button outline" onClick={() => navigate(-1)}>Annuler</Button>
                     {isModifying && (
-                        <Button className="Button destructive" onClick={deleteQuizzHandler}>Supprimer le quizz</Button>
+                        <>
+                            <DuplicateButton source={existingQuizz} idKey="quizz_id" createRoute="/create-a-timer-quizz" />
+                            <Button className="Button destructive" onClick={deleteQuizzHandler}>Supprimer le quizz</Button>
+                        </>
                     )}
                     <Button className="Button" disabled={problems.length > 0} onClick={sendData}>
                         {isModifying ? "Sauvegarder le quizz" : "Créer le quizz"}
