@@ -1,7 +1,7 @@
 import mongoose from "../db";
 import { Document } from "mongoose";
 import { QuizzMode, Quizz, ListQuizz, GridQuizz, PickAndBanQuizz, BigBucketQuizz, TimerQuizz, FourInARowQuizz, CoupParCoupQuizz, FaceAFaceQuizz, NinePointsQuizz, JokerQuizz} from "../Interface/Quizz";
-import { ThemeSchema } from "./theme";
+import { EmbeddedThemeSchema } from "./theme";
 
 const AutoIncrement = require('mongoose-sequence')(mongoose);
 const QuizzSchema = new mongoose.Schema({
@@ -50,7 +50,7 @@ export const ListQuizzModel = QuizzModel.discriminator<ListQuizzDocument>(
 export const GridQuizzModel = QuizzModel.discriminator<GridQuizzDocument>(
     "GRID",
     new mongoose.Schema({
-        themes : {type :[ThemeSchema], default : []},
+        themes : {type :[EmbeddedThemeSchema], default : []},
         width : {type : Number, default : 4},
         height : {type : Number, default : 4},
         cellsPerTheme : {type : Number, default : 3},
@@ -68,7 +68,7 @@ export const GridQuizzModel = QuizzModel.discriminator<GridQuizzDocument>(
 export const PickAndBanQuizzModel = QuizzModel.discriminator<PickAndBanQuizzDocument>(
     "PICKANDBAN",
     new mongoose.Schema({
-        themes : {type :[ThemeSchema], default : []},
+        themes : {type :[EmbeddedThemeSchema], default : []},
         columns : {type : Number, default : 6},
         draftTurnDurationMs : {type : Number, default : 20000},
         answerDurationMs : {type : Number, default : 20000},
@@ -89,7 +89,7 @@ export const PickAndBanQuizzModel = QuizzModel.discriminator<PickAndBanQuizzDocu
 export const BigBucketQuizzModel = QuizzModel.discriminator<BigBucketQuizzDocument>(
     "BIGBUCKET",
     new mongoose.Schema({
-        themes : {type :[ThemeSchema], default : []},
+        themes : {type :[EmbeddedThemeSchema], default : []},
         width : {type : Number, default : 0},
         height : {type : Number, default : 0},
     })
@@ -98,7 +98,7 @@ export const BigBucketQuizzModel = QuizzModel.discriminator<BigBucketQuizzDocume
 export const TimerQuizzModel = QuizzModel.discriminator<TimerQuizzDocument>(
     "TIMER",
     new mongoose.Schema({
-        themes : {type :[ThemeSchema], default : []},
+        themes : {type :[EmbeddedThemeSchema], default : []},
         turnDurationMs : {type : Number, default : 100000},
         hostModeEnabled : {type : Boolean, default : false},
         scoring : {
@@ -122,7 +122,7 @@ export const TimerQuizzModel = QuizzModel.discriminator<TimerQuizzDocument>(
 export const FourInARowQuizzModel = QuizzModel.discriminator<FourInARowQuizzDocument>(
     "FOUR_IN_A_ROW",
     new mongoose.Schema({
-        themes : {type :[ThemeSchema], default : []},
+        themes : {type :[EmbeddedThemeSchema], default : []},
         mysteryThemeId : {type : Number, required : true},
         turnDurationMs : {type : Number, default : 90000},
         hostModeEnabled : {type : Boolean, default : false},
