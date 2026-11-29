@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { DUPLICATE_STATE_KEY } from "shared-types";
 import makeRequest from "../requestScheme";
 
 /**
@@ -28,8 +29,10 @@ export function useEntityByIdResolver<T = any>({
     const params = useParams();
     const idParam = params[idParamName];
 
+    // En création, `state.duplicate` (bouton « Dupliquer ») pré-remplit le
+    // formulaire : sans identifiant, il est enregistré comme un nouvel objet.
     const [entity, setEntity] = useState<T | null>(
-        (isModifying && (location.state as any)?.[entityKey]) || null
+        (isModifying ? (location.state as any)?.[entityKey] : (location.state as any)?.[DUPLICATE_STATE_KEY]) || null
     );
     const [loading, setLoading] = useState(false);
     const [notFound, setNotFound] = useState(false);

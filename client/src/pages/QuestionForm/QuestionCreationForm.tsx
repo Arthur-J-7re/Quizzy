@@ -18,6 +18,8 @@ import "./QuestionForm.css"
 import makeRequest from '../../tools/requestScheme';
 import { ModeTabs } from '../../component/QuizzModeNav/QuizzModeNav';
 import { levelColor } from 'shared-types';
+import { DUPLICATE_STATE_KEY } from "shared-types";
+import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
 
 const LEVEL_LABELS = { green: "Facile", orange: "Moyen", red: "Difficile" } as const;
 
@@ -67,28 +69,31 @@ export function QuestionCreationForm () {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [questionIdParam]);
 
+    // Point de départ des champs : la question modifiée, ou la copie apportée
+    // par « Dupliquer » (sans identifiant : elle sera créée, pas mise à jour).
+    const seed = _question ?? (location.state?.[DUPLICATE_STATE_KEY] as any);
     const questionId = _question?.question_id ||0;
-    const [mode , setMode] = useState(_question?.mode ||"QCM");
-    const [title, setTitle] = useState(_question?.title || "");
-    const [level,setLevel] = useState(_question?.level || 1);
+    const [mode , setMode] = useState(seed?.mode ||"QCM");
+    const [title, setTitle] = useState(seed?.title || "");
+    const [level,setLevel] = useState(seed?.level || 1);
     const [goodNews, setGoodNews] = useState(false);
-    const [tags, setTags] = useState<string[]>(_question?.tags || []);
+    const [tags, setTags] = useState<string[]>(seed?.tags || []);
     // Statut de modération (cf. ROADMAP.md, Phase 2) : jamais choisi ici, une
     // question démarre toujours "private" et ne devient publique qu'après
     // validation admin — cf. le bloc "Demander la publication" plus bas.
-    const [status, setStatus] = useState<string>(_question?.status ?? "private");
+    const [status, setStatus] = useState<string>(seed?.status ?? "private");
     // Rattachement à des thèmes/quizz lists existants au moment de la création
     // (cf. AttachToLibrarySelect) : n'a de sens qu'à la création, jamais
     // réhydraté depuis `_question`.
     const [themeIds, setThemeIds] = useState<number[]>([]);
     const [quizzListIds, setQuizzListIds] = useState<number[]>([]);
-    const [carre, setCarre] = useState(_question?.carre || _question?.choices || {ans1 : "", ans2 : "", ans3: "", ans4: ""});
-    const [answers, setAnswers] = useState<string[]>(_question?.cash ||_question?.answers || []);
-    const [truth, setTruth] = useState(_question?.truth);
-    const [entries, setEntries] = useState<string[]>(_question?.entries || ["", "", "", "", "", "", ""]);
-    const [intrusIndex, setIntrusIndex] = useState<number>(_question?.intrusIndex ?? 0);
-    const [qcmTitle, setQcmTitle] = useState(_question?.qcmTitle || "");
-    const [clues, setClues] = useState<string[]>(_question?.clues || ["", "", "", ""]);
+    const [carre, setCarre] = useState(seed?.carre || seed?.choices || {ans1 : "", ans2 : "", ans3: "", ans4: ""});
+    const [answers, setAnswers] = useState<string[]>(seed?.cash ||seed?.answers || []);
+    const [truth, setTruth] = useState(seed?.truth);
+    const [entries, setEntries] = useState<string[]>(seed?.entries || ["", "", "", "", "", "", ""]);
+    const [intrusIndex, setIntrusIndex] = useState<number>(seed?.intrusIndex ?? 0);
+    const [qcmTitle, setQcmTitle] = useState(seed?.qcmTitle || "");
+    const [clues, setClues] = useState<string[]>(seed?.clues || ["", "", "", ""]);
     const auth = useContext(AuthContext);
     const user_id = auth?.user?.id || 0;
 
@@ -112,8 +117,8 @@ export function QuestionCreationForm () {
     }, [_question]);
 
     const [freeData, setFreeData] = useState({creator : user_id,mode : "FREE",title: title,level:level, tags: tags, answers: answers});
-    const [dccData, setDccData] = useState({creator : user_id,mode : "DCC",title: title,level:level, tags: tags, carre: carre, duo: _question?.duo ||2, answer: _question?.answer ||1, cash: answers});
-    const [qcmData, setQcmData] = useState({creator : user_id,mode : "QCM",title: title,level:level, tags: tags, choices: carre, answer: _question?.answer || 1});
+    const [dccData, setDccData] = useState({creator : user_id,mode : "DCC",title: title,level:level, tags: tags, carre: carre, duo: seed?.duo ||2, answer: seed?.answer ||1, cash: answers});
+    const [qcmData, setQcmData] = useState({creator : user_id,mode : "QCM",title: title,level:level, tags: tags, choices: carre, answer: seed?.answer || 1});
     const [vfData, setVfData] = useState({creator : user_id,mode : "VF",title: title, level:level,tags: tags, truth: truth});
     const [intrusData, setIntrusData] = useState({creator : user_id,mode : "INTRUS",title: title,level:level, tags: tags, entries: entries, intrusIndex: intrusIndex, qcmTitle: qcmTitle});
     const [faceAFaceData, setFaceAFaceData] = useState({creator : user_id,mode : "FACE_A_FACE",title: title,level:level, tags: tags, clues: clues, answers: answers});
@@ -433,7 +438,8 @@ export function QuestionCreationForm () {
                 </section>
                 {renderContent()}
                 {_question ? <div className='questionDeleteRow'>
-                    <Button className="Button destructive" onClick={() => deleteQuestion()}> supprimer la question</Button>
+                    <DuplicateButton source={_question} idKey="question_id" createRoute="/create-a-question" />
+                    <Button className="Button destructive" onClick={() => deleteQuestion()}>Supprimer la question</Button>
                 </div> : ""}
                 <div className={goodNews ? 'GreenText' : 'RedText'}>{
                     showMessage &&
