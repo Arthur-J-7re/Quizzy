@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { Button, FormControl, InputLabel, MenuItem, Select, Slider, Switch, TextField } from "@mui/material";
 import { Banner } from "../../component/Banner/Banner";
 import { QuizzModeNav } from "../../component/QuizzModeNav/QuizzModeNav";
-import PickBanImagePreview from "../../component/PickBan/PickBanImagePreview";
+import PickBanInGamePreview from "../../component/PickBan/PickBanInGamePreview";
 import SelectedThemesArea from "../../component/AutoFill/SelectedThemesArea";
 import ThemeAutoFillPanel from "../../component/AutoFill/ThemeAutoFillPanel";
 import { AuthContext } from "../../context/authentContext";
@@ -109,10 +109,15 @@ function PickBanQuizzCreationForm({ existingQuizz, isModifying }: { existingQuiz
     useEffect(() => {
         const load = async () => {
             const themes = await tryRequest<ThemeSummary[]>("/theme/available-themes", "GET", {}, []);
-            setAvailableThemes((themes ?? []).filter((t) => (t.questions?.length ?? 0) > 0));
+            // Un quizz enregistré garde des COPIES de ses thèmes, renumérotées à
+            // l'enregistrement : sans elles, sa sélection serait introuvable dans
+            // la bibliothèque et s'afficherait vide en modification.
+            const embedded: ThemeSummary[] = existingQuizz?.themes ?? [];
+            const library = (themes ?? []).filter((t) => (t.questions?.length ?? 0) > 0);
+            setAvailableThemes([...embedded, ...library.filter((t) => !embedded.some((e) => e.theme_id === t.theme_id))]);
         };
         load();
-    }, []);
+    }, [existingQuizz?.themes]);
 
     // Dans l'ordre de sélection (= ordre des cases de la draft).
     const selectedThemes = useMemo(
@@ -135,8 +140,8 @@ function PickBanQuizzCreationForm({ existingQuizz, isModifying }: { existingQuiz
         setImageByTheme((prev) => ({ ...prev, [theme_id]: url }));
     }, []);
 
-    const previewImages = useMemo(
-        () => selectedThemes.map((t) => imageByTheme[t.theme_id]).filter((url): url is string => Boolean(url)),
+    const previewThemes = useMemo(
+        () => selectedThemes.map((t) => ({ ...t, img: imageByTheme[t.theme_id] || undefined })),
         [selectedThemes, imageByTheme]
     );
 
@@ -313,7 +318,7 @@ function PickBanQuizzCreationForm({ existingQuizz, isModifying }: { existingQuiz
                     <div className="pbThemesHeader">
                         <h2>Thèmes ({selectedThemes.length} sélectionné{selectedThemes.length > 1 ? "s" : ""})</h2>
                         <Button className="Button outline" onClick={() => setShowImagePreview(true)}>
-                            Voir l'aperçu
+                            Voir en jeu
                         </Button>
                     </div>
                     <p className="pbHint">
@@ -407,7 +412,7 @@ function PickBanQuizzCreationForm({ existingQuizz, isModifying }: { existingQuiz
                 <Toast message={messageInfo} onClose={() => { setShowMessage(false); navigate(-1); }} />
             )}
             {showImagePreview && (
-                <PickBanImagePreview images={previewImages} onClose={() => setShowImagePreview(false)} />
+                <PickBanInGamePreview themes={previewThemes} columns={columns} onClose={() => setShowImagePreview(false)} />
             )}
         </div>
     );

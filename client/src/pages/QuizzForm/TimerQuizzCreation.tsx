@@ -98,10 +98,15 @@ function TimerQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz:
     useEffect(() => {
         const load = async () => {
             const themes = await tryRequest<ThemeSummary[]>("/theme/available-themes", "GET", {}, []);
-            setAvailableThemes((themes ?? []).filter((t) => (t.questions?.length ?? 0) > 0));
+            // Un quizz enregistré garde des COPIES de ses thèmes, renumérotées à
+            // l'enregistrement : sans elles, sa sélection serait introuvable dans
+            // la bibliothèque et s'afficherait vide en modification.
+            const embedded: ThemeSummary[] = existingQuizz?.themes ?? [];
+            const library = (themes ?? []).filter((t) => (t.questions?.length ?? 0) > 0);
+            setAvailableThemes([...embedded, ...library.filter((t) => !embedded.some((e) => e.theme_id === t.theme_id))]);
         };
         load();
-    }, []);
+    }, [existingQuizz?.themes]);
 
     // Dans l'ordre de sélection ; un thème sélectionné quitte la liste des disponibles.
     const selectedThemes = useMemo(
