@@ -136,3 +136,27 @@
     margin: -20px -20px 20px;
     width: calc(100% + 40px);
 }
+
+@media (max-width: 480px) {
+    .bannerContainer {
+        flex-wrap: nowrap;
+        gap: 8px;
+    }
+    .bannerContainer .menuButtonContainer {
+        flex-wrap: nowrap;
+        gap: 8px;
+    }
+    .bannerContainer .createMenuButton, .bannerContainer .profilButton {
+        font-size: 0 !important;
+        padding: 8px 10px !important;
+        min-width: 0 !important;
+    }
+    .bannerContainer .createMenuButton .MuiButton-startIcon,
+    .bannerContainer .profilButton .MuiButton-startIcon {
+        margin: 0;
+    }
+    .bannerContainer .createMenuButton .MuiSvgIcon-root,
+    .bannerContainer .profilButton .MuiSvgIcon-root {
+        font-size: 22px;
+    }
+}

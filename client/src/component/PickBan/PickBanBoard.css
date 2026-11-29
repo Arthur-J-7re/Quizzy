@@ -102,8 +102,9 @@
 }
 
 .pbCellImgPlaceholder {
-    background: var(--bg-gradient);
-    color: #fff;
+    background: var(--accent-soft);
+    color: var(--primary-ink);
+    font-weight: 600;
     display: flex;
     align-items: center;
     justify-content: center;

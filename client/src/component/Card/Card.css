@@ -2,7 +2,9 @@
     display: none;
 }
 
-.css-1umw9bq-MuiSvgIcon-root{
+/* Icônes des cartes seulement : cette classe générée par MUI est celle de
+   toutes les icônes du site (cloche, Profil, cases à cocher…). */
+.CardArea .css-1umw9bq-MuiSvgIcon-root{
     width: 3vw !important;
     max-width: 30px;
     max-height: 30px;

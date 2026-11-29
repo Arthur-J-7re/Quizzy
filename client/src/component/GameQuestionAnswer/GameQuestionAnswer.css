@@ -166,8 +166,9 @@
 .freeAnswerInputArea, .goodAnswerFree, .wrongAnswerFree {
     align-self: center;
     justify-self: center;
-    background-color: var(--primary-color, #5a54e8);
-    color: #fff;
+    background-color: var(--background);
+    border: 1px solid var(--border);
+    color: var(--foreground);
     border-radius: var(--radius-md, 12px);
     height: fit-content;
     padding: 10px 16px;
@@ -226,3 +227,20 @@
     align-items: center;
     justify-content: space-between;
 }
+
+/* Champ de réponse libre façon shadcn (plus spécifique que la règle input
+   globale de CreateQuestionCss.css). */
+.freeAnswerInputArea .freeAnswerInput {
+    min-width: min(320px, 70vw);
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--background);
+    color: var(--foreground);
+}
+.freeAnswerInputArea .freeAnswerInput:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--ring);
+}
+.goodAnswerFree { background: var(--accent-soft); border-color: #86efac; color: var(--primary-ink); }
+.wrongAnswerFree { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
