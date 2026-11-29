@@ -67,7 +67,6 @@ export function Home() {
               Commencer à jouer
             </Button>
           </div>
-          <div className="dev-badge">En développement</div>
         </div>
 
         {/* Bloc Connexion (si non connecté) */}

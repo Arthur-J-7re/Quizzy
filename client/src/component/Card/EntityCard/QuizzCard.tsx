@@ -16,13 +16,20 @@ const QUIZZ_MODE_LABELS: Record<string, string> = {
     JOKER: "Joker en folie",
 };
 
+/** « · 15 q. » pour un quizz de questions, « · 4 thèmes » pour un quizz de thèmes. */
+function quizzSize(quizz: any): string {
+    if (Array.isArray(quizz.questions) && quizz.questions.length > 0) return ` · ${quizz.questions.length} q.`;
+    if (Array.isArray(quizz.themes) && quizz.themes.length > 0) return ` · ${quizz.themes.length} thème${quizz.themes.length > 1 ? "s" : ""}`;
+    return "";
+}
+
 class QuizzCard extends Card{
     private quizz;
 
     constructor(quizz : any, action : any, owner : number, selected : boolean = false, href? : string){
         super(quizz.title, action,
             owner === quizz.creator,
-            quizz.private, QUIZZ_MODE_LABELS[quizz.mode] ?? quizz.mode, undefined, selected, href
+            quizz.private, `${QUIZZ_MODE_LABELS[quizz.mode] ?? quizz.mode}${quizzSize(quizz)}`, undefined, selected, href
         )
         this.quizz = quizz;
     }

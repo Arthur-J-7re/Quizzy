@@ -27,6 +27,11 @@ const ROUND_SCALES = {
     3: "Bonne réponse +4 · erreur −1",
 } as const;
 const JOKER_NAMES: Record<JokerKind, string> = { block: "Block", steal: "Steal", x2: "×2" };
+const JOKER_EFFECTS: Record<JokerKind, string> = {
+    block: "Empêche un joueur de répondre (et annule son joker)",
+    steal: "Vole les points d'un joueur sur cette question",
+    x2: "Double vos points… et vos malus",
+};
 
 /** Nom du joker précédé de son icône (bouclier, main qui prend ; ×2 se suffit). */
 function JokerLabel({ kind }: { kind: JokerKind }) {
@@ -159,7 +164,10 @@ export default function JokerBoard({
                                 disabled={!canPlayJoker(k)}
                                 onClick={() => (k === "x2" ? playJoker(k) : setPending(k))}
                             >
-                                <JokerLabel kind={k} /> ({me.hand[k]})
+                                <span className="jkJokerButton">
+                                    <span><JokerLabel kind={k} /> ({me.hand[k]})</span>
+                                    <span className="jkEffect">{JOKER_EFFECTS[k]}</span>
+                                </span>
                             </Button>
                         ))}
                         {state.stealTaken && <p className="npInfo">Un steal a déjà été pris sur cette question.</p>}

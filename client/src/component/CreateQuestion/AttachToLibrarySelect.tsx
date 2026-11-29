@@ -68,7 +68,7 @@ export default function AttachToLibrarySelect({
                 </Select>
             </FormControl>
             <FormControl size="small" className="attachSelect">
-                <InputLabel id="attach-lists-label" shrink>Ajouter à des quizz lists</InputLabel>
+                <InputLabel id="attach-lists-label" shrink>Ajouter à des quizz Liste</InputLabel>
                 <Select<number[]>
                     labelId="attach-lists-label"
                     displayEmpty
