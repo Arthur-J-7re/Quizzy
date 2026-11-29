@@ -98,7 +98,7 @@ export default function CreateRoom () {
                 // déjà pleinement fonctionnel (même moteur, barème/contrainte déjà
                 // portés par le quizz lui-même — rien à ajouter ici).
                 return {
-                    title: "randomPoints",
+                    title: "Partie Points",
                     creator: null,
                     id : null,
                     numberOfStep: 1,
@@ -110,7 +110,7 @@ export default function CreateRoom () {
                 }
             }
             return {
-                title: "randomPoints",
+                title: "Partie Points",
                 creator: null,
                 id : null,
                 numberOfStep: 1,
@@ -130,7 +130,7 @@ export default function CreateRoom () {
             }
         } else if (mode === "Grid"){
             return {
-                title: "randomGrid",
+                title: "Grid (mémoire)",
                 creator: null,
                 id : null,
                 numberOfStep: 1,
@@ -143,7 +143,7 @@ export default function CreateRoom () {
             }
         } else if (mode === "Joker"){
             return {
-                title: "randomJoker",
+                title: "Joker en folie",
                 creator: null,
                 id : null,
                 numberOfStep: 1,
@@ -156,7 +156,7 @@ export default function CreateRoom () {
             }
         } else if (mode === "PickBan"){
             return {
-                title: "randomPickBan",
+                title: "Pick & Ban",
                 creator: null,
                 id : null,
                 numberOfStep: 1,
@@ -168,7 +168,7 @@ export default function CreateRoom () {
             }
         } else if (mode === "BR"){
             return {
-                title: "randomBr",
+                title: "Battle Royale",
                 creator: null,
                 id : null,
                 numberOfStep: 1,

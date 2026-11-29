@@ -447,7 +447,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                     <div className="roomLobbyMain">
                         <div className="emissionLobbyThemes">
                             <h3>Joueurs</h3>
-                            <p className="roomYourName">Votre nom inGame : <strong>{username}</strong></p>
+                            <p className="roomYourName">Votre pseudo dans la partie : <strong>{username}</strong></p>
                             {renderPlayerList()}
                         </div>
                         {renderTeams()}

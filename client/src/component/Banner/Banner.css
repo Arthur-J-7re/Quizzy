@@ -3,12 +3,12 @@
     justify-content: space-between;
     align-items: center;
     width: 100%;
-    padding: 15px 40px;
+    padding: 10px 32px;
     background: rgba(255, 255, 255, 0.95);
     backdrop-filter: blur(10px);
     border-bottom: solid 2px transparent;
     border-image: linear-gradient(90deg, var(--primary-color) 0%, var(--secondary-color) 100%) 1;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    box-shadow: var(--shadow-sm);
     position: sticky;
     top: 0;
     z-index: 1000;
@@ -33,7 +33,7 @@
 }
 
 .logoBanner {
-    max-height: 15vh;
+    max-height: 56px;
     height: auto;
     width: auto;
     object-fit: contain;
@@ -97,7 +97,7 @@
     }
 
     .logoBanner {
-        max-height: 12vh;
+        max-height: 48px;
     }
 
     .menuButtonContainer {
@@ -117,7 +117,7 @@
     }
 
     .logoBanner {
-        max-height: 10vh;
+        max-height: 40px;
     }
 
     .connexionButton {

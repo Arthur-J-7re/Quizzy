@@ -13,8 +13,9 @@
 
 .CardArea{
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); /* Ajustement automatique */
-    gap: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); /* Ajustement automatique */
+    gap: 12px;
+    padding: 12px;
     width: 90%;
     max-width: 90%;
     box-sizing: border-box;
@@ -38,32 +39,40 @@
     justify-self: unset;
 }
 
-.CardArea, .questionCardContainer,.CardAreaWOGrid{
-    border-radius: 20px;
-    margin: 1vw;
-    border : black;
-}
-
 .CardArea,.CardAreaWOGrid{
-    border: 2px dashed #e88954;
+    margin: 8px auto;
+    border-radius: var(--radius-lg);
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid var(--border);
 }
 
+/* Carte façon shadcn : fond blanc, bordure fine, survol vert. */
 .questionCardContainer{
-    border: 2px solid #8f56e6;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--background);
+    box-shadow: var(--shadow-sm);
     cursor: pointer;
     text-decoration: none;
-    color: inherit;
+    color: var(--foreground);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.questionCardContainer:hover{
+    border-color: var(--primary);
+    box-shadow: var(--shadow-md);
 }
 
 .questionCardContainer.selected{
-    border: 3px solid var(--secondary-color, #28e269);
-    box-shadow: 0 0 0 2px rgba(40, 226, 105, 0.35);
+    border-color: var(--success);
+    box-shadow: 0 0 0 2px var(--success);
 }
 
 .questionCardContainer, .dragZone{
-    line-height: 1 !important;
-    text-align: center;
-    padding: 0.5vw;
+    line-height: 1.3 !important;
+    text-align: left;
+    padding: 12px 14px;
+    gap: 10px;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -74,27 +83,21 @@
     box-sizing: border-box;
 }
 
-.owned{
-    background-color: lightblue;
+/* Élément d'un autre créateur (public) : fond légèrement grisé. */
+.questionCardContainer.notOwned{
+    background-color: var(--muted);
 }
 
-.notOwned{
-    background-color: lightgray;
-}
-
-.top{
+.questionCardContainer .top{
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-left: 0vw;
-
-
 }
 
-.bottom{
+.questionCardContainer .bottom{
     display: flex;
-    align-items: baseline;
-    justify-content: space-evenly;
+    align-items: center;
+    justify-content: space-between;
 }
 
 .mode{
@@ -136,8 +139,9 @@
 }
 
 .CardArea h2{
-    font-size: 13px;
-    text-align: center;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: left;
     max-width: 90%;
     flex-grow: 1;
     display: inline-block !important;
@@ -151,6 +155,7 @@
 .ActionIcon,.actionIcon, .privateIcon{
     max-width: 15px !important;
     max-height: 15px !important;
+    color: var(--muted-foreground);
 }
 
 

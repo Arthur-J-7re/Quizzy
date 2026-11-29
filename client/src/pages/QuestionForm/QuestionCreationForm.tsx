@@ -17,6 +17,20 @@ import "../CommonCss.css";
 import "./QuestionForm.css"
 import makeRequest from '../../tools/requestScheme';
 import { ModeTabs } from '../../component/QuizzModeNav/QuizzModeNav';
+import { levelColor } from 'shared-types';
+
+const LEVEL_LABELS = { green: "Facile", orange: "Moyen", red: "Difficile" } as const;
+
+/** Niveau 1-10 avec la couleur et le nom de sa tranche (mêmes bornes que levelColor : 1-3, 4-7, 8-10). */
+function LevelChip({ level }: { level: number }) {
+    const color = levelColor(level);
+    return (
+        <span className={`levelChip levelChip-${color}`}>
+            <span className="levelChipDot" />
+            {level} · {LEVEL_LABELS[color]}
+        </span>
+    );
+}
 
 const QUESTION_MODES = [
     { key: "QCM", label: "QCM" },
@@ -400,40 +414,11 @@ export function QuestionCreationForm () {
                         value={level}
                         size="small"
                         onChange={(e) => setLevel(e.target.value)}
+                        renderValue={(value) => <LevelChip level={Number(value)} />}
                     >
-
-                        <MenuItem key={1} value={1} style={{ color: 'green'}}>
-                        1
-                        </MenuItem>
-                        <MenuItem key={2} value={2} style={{ color: 'green' }}>
-                        2
-                        </MenuItem>
-                        <MenuItem key={3} value={3} style={{ color: 'green' }}>
-                        3
-                        </MenuItem>
-                        <MenuItem key={4} value={4} style={{ color: 'orange' }}>
-                        4
-                        </MenuItem>
-                        <MenuItem key={5} value={5} style={{ color: 'orange' }}>
-                        5
-                        </MenuItem>
-                        <MenuItem key={6} value={6} style={{ color: 'orange' }}>
-                        6
-                        </MenuItem>
-                        <MenuItem key={7} value={7} style={{ color: 'orange' }}>
-                        7
-                        </MenuItem>
-                        <MenuItem key={8} value={8} style={{ color: 'red' }}>
-                        8
-                        </MenuItem>
-                        <MenuItem key={9} value={9} style={{ color: 'red' }}>
-                        9
-                        </MenuItem>
-                        <MenuItem key={10} value={10} style={{ color: 'red' }}>
-                        10
-                        </MenuItem>
-
-
+                        {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+                            <MenuItem key={n} value={n}><LevelChip level={n} /></MenuItem>
+                        ))}
                     </Select>
 
                 </div>

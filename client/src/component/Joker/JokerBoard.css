@@ -21,12 +21,29 @@
 
 .npContainer .jkHand {
     display: flex;
-    gap: 0.5rem;
-    font-size: 0.85rem;
+    flex-wrap: wrap;
+    gap: 6px;
 }
 
-.npContainer .jkHand .empty {
-    opacity: 0.35;
+/* Joker en main : pastille icône + nom + nombre ; grisée quand il n'en reste plus. */
+.npContainer .jkHand > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    background: var(--accent-soft);
+    color: var(--primary-ink);
+    border: 1px solid #bbf7d0;
+}
+
+.npContainer .jkHand > span.empty {
+    background: var(--muted);
+    color: var(--muted-foreground);
+    border-color: var(--border);
+    opacity: 0.7;
 }
 
 .npContainer .jkResults {
