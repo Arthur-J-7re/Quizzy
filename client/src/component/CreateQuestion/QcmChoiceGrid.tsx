@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Fragment } from "react";
+import { FormControlLabel, Radio } from "@mui/material";
 
 type Carre = { ans1: string; ans2: string; ans3: string; ans4: string };
 type ChoiceIndex = 1 | 2 | 3 | 4;
@@ -7,14 +8,10 @@ type ChoiceIndex = 1 | 2 | 3 | 4;
 const INDICES: ChoiceIndex[] = [1, 2, 3, 4];
 
 /**
- * Les 4 lignes "réponse + case à cocher" de la grille QCM/DCC, partagées par
- * CreateQcmForm et CreateDccForm. Pas de wrapper `.carre` ici : cette classe
- * doit envelopper le `<h3>` d'instructions ET ces lignes ensemble (flex
- * centré commun aux deux), donc c'est aux appelants de le poser.
- * `renderExtra` (utilisé par DCC pour la case "duo") s'affiche à côté du
- * libellé de chaque ligne ; son `onClick` doit appeler `stopPropagation`
- * pour ne pas aussi sélectionner la ligne comme bonne réponse (le clic sur
- * toute la ligne fait déjà ça).
+ * Les 4 propositions de la grille QCM/DCC, partagées par CreateQcmForm et
+ * CreateDccForm. Chaque proposition a un bouton radio « Bonne réponse »
+ * explicite (la proposition choisie est encadrée en vert). `renderExtra`
+ * (DCC : case « Proposée en Duo ») s'affiche à côté.
  */
 export default function QcmChoiceGrid({
     carre,
@@ -33,13 +30,10 @@ export default function QcmChoiceGrid({
         <Fragment>
             {INDICES.map((n) => {
                 const key = `ans${n}` as keyof Carre;
+                const isCorrect = selectedAnswer === n;
                 return (
-                    <div className="answerQcm" key={n}>
-                        <div className="headerAns" onClick={() => onSelectAnswer(n)}>
-                            <input type="checkbox" checked={selectedAnswer === n} className="coloredAnswer" readOnly />
-                            <label className="questionCreation-label">Réponse {n}</label>
-                            {renderExtra?.(n)}
-                        </div>
+                    <div className={isCorrect ? "answerQcm answerQcmCorrect" : "answerQcm"} key={n}>
+                        <label className="questionCreation-label" htmlFor={`answer${n}`}>Proposition {n}</label>
                         <input
                             type="text"
                             autoComplete="off"
@@ -48,6 +42,13 @@ export default function QcmChoiceGrid({
                             onChange={(e) => setCarre({ ...carre, [key]: e.target.value })}
                             required
                         />
+                        <div className="answerQcmControls">
+                            <FormControlLabel
+                                control={<Radio size="small" checked={isCorrect} onChange={() => onSelectAnswer(n)} />}
+                                label="Bonne réponse"
+                            />
+                            {renderExtra?.(n)}
+                        </div>
                     </div>
                 );
             })}

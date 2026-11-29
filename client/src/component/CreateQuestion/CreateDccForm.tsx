@@ -5,6 +5,7 @@ import QcmChoiceGrid from './QcmChoiceGrid';
 import QuestionSendButtons from './QuestionSendButtons';
 import submitQuestion from './submitQuestion';
 import validateBase from './validateBase';
+import { Checkbox, FormControlLabel } from '@mui/material';
 
 interface CreateDccFormProps {
     question_id : number;
@@ -85,25 +86,23 @@ export function CreateDCCForm({
     return (
     <div className='formContainer'>
         <div className='carre'>
-            <h3 className='questionCreationIndication'>Complétez les différentes propositions et cochez la bonne réponse (à gauche) <br/>
-                et la réponse complétant le duo (à droite) </h3>
+            <h3 className='questionCreationIndication'>Carré : remplissez les 4 propositions et choisissez la bonne réponse.
+                Duo : cochez la fausse proposition affichée avec elle.</h3>
             <QcmChoiceGrid
                 carre={carre}
                 setCarre={setCarre}
                 selectedAnswer={dccData.answer}
                 onSelectAnswer={(n) => setDccData({ ...dccData, answer: n })}
                 renderExtra={(n) => (
-                    <input
-                        type='checkbox'
-                        checked={duoContain(n)}
-                        className='coloredAnswer duoCheckbox'
-                        readOnly
-                        onClick={(e) => { e.stopPropagation(); manageDuo(n); }}
+                    <FormControlLabel
+                        control={<Checkbox size="small" checked={duoContain(n)} onChange={() => manageDuo(n)} />}
+                        label="Proposée en Duo"
                     />
                 )}
             />
         </div>
-        <AnswerListEditor answers={answers} addAnswer={addAnswer} removeAnswer={removeAnswer} />
+        <h3 className='questionCreationIndication cashIndication'>Cash : réponses acceptées quand le joueur répond sans propositions (Entrée pour ajouter).</h3>
+        <AnswerListEditor answers={answers} addAnswer={addAnswer} removeAnswer={removeAnswer} placeholder="Ajouter une réponse acceptée" />
         <TagEditor tags={tags} addTag={addTag} removeTag={removeTag} />
         <QuestionSendButtons question_id={question_id} onSend={sendDcc} />
     </div>

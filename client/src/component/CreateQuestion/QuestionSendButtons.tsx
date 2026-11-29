@@ -15,14 +15,21 @@ export default function QuestionSendButtons({
     onSend: (publish: boolean) => void;
 }) {
     return (
-        <div className="questionSendButtons">
-            <Button className='SendButton' onClick={() => onSend(false)}>
-                {question_id === 0 ? "Finaliser la création de" : "Sauvegarder"} la question
-            </Button>
-            {question_id === 0 && (
-                <Button className='SendButton publishButton' onClick={() => onSend(true)}>
-                    Créer et publier la question
+        <div className="questionSendArea">
+            <div className="questionSendButtons">
+                <Button className='Button outline' onClick={() => onSend(false)}>
+                    {question_id === 0 ? "Enregistrer (privée)" : "Enregistrer les modifications"}
                 </Button>
+                {question_id === 0 && (
+                    <Button className='Button' onClick={() => onSend(true)}>
+                        Enregistrer et demander la publication
+                    </Button>
+                )}
+            </div>
+            {question_id === 0 && (
+                <p className="questionSendHint">
+                    Privée : visible par vous seul, utilisable dans vos quizz. Publication : un admin vérifie la question avant qu'elle soit visible par tous.
+                </p>
             )}
         </div>
     );

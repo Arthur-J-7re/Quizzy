@@ -129,3 +129,10 @@
         gap: 8px;
     }
 }
+/* Même position sur toutes les pages : collée en haut et aux bords, même
+   quand la page a une marge intérieure (homeContainer : accueil, Jouer,
+   création de salon, Rejoindre). */
+.homeContainer > .bannerContainer {
+    margin: -20px -20px 20px;
+    width: calc(100% + 40px);
+}

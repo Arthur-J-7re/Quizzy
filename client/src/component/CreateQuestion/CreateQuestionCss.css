@@ -295,3 +295,72 @@ h3 {
 .coloredAnswer{
     border-radius: 150px !important;
 }
+
+/* Proposition de QCM / DCC : libellé, champ, puis contrôles explicites
+   (« Bonne réponse », « Proposée en Duo ») ; la bonne réponse est encadrée. */
+.answerQcm {
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--background);
+}
+
+.answerQcm.answerQcmCorrect {
+    border-color: var(--success);
+    box-shadow: 0 0 0 1px var(--success);
+}
+
+.answerQcmControls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+}
+
+/* Intrus : le bouton radio sur la même ligne que son entrée. */
+.intrusRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    border-radius: var(--radius);
+    margin-bottom: 6px;
+}
+
+.intrusRow.intrusRowSelected {
+    background: var(--accent-soft);
+}
+
+.questionSendArea {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.questionSendHint {
+    max-width: 60ch;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--muted-foreground);
+}
+
+/* Vrai / faux : deux boutons collés, le choix actif en vert plein. */
+.vfToggle {
+    align-self: center;
+}
+.vfToggle .MuiToggleButton-root {
+    padding: 8px 28px;
+    font-weight: 600;
+    text-transform: none;
+}
+.vfToggle .MuiToggleButton-root.Mui-selected,
+.vfToggle .MuiToggleButton-root.Mui-selected:hover {
+    background: var(--primary);
+    color: var(--primary-foreground);
+}
+
+.cashIndication {
+    margin-top: 16px;
+}

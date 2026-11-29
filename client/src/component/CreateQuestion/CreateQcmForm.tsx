@@ -64,7 +64,7 @@ export function CreateQCMForm({
     return (
         <div className='formContainer'>
             <div className='carre'>
-                <h3 className='questionCreationIndication'>Complétez les différentes propositions et cochez la bonne réponse</h3>
+                <h3 className='questionCreationIndication'>Remplissez les 4 propositions et choisissez la bonne réponse.</h3>
                 <QcmChoiceGrid
                     carre={carre}
                     setCarre={setCarre}

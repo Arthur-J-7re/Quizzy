@@ -87,20 +87,21 @@ export function CreateIntrusForm({
                 onChange={(e) => setQcmTitle(e.target.value)}
                 fullWidth
             />
-            <h3 className='questionCreationIndication'>Complétez les 7 entrées et cochez l'intrus (la seule fausse)</h3>
+            <h3 className='questionCreationIndication'>Remplissez les 7 entrées et cochez l'intrus, la seule qui est fausse.</h3>
             <RadioGroup
                 value={intrusIndex}
                 onChange={(e) => setIntrusIndex(Number(e.target.value))}
             >
                 {Array.from({ length: ENTRY_COUNT }, (_, index) => (
-                    <div className="stepFormCountsRow" key={index}>
+                    <div className={index === intrusIndex ? "intrusRow intrusRowSelected" : "intrusRow"} key={index}>
+                        <FormControlLabel value={index} control={<Radio />} label="Intrus" />
                         <TextField
                             label={`Entrée ${index + 1}`}
                             value={entries[index] ?? ""}
                             onChange={(e) => setEntry(index, e.target.value)}
                             fullWidth
+                            size="small"
                         />
-                        <FormControlLabel value={index} control={<Radio />} label="Intrus" />
                     </div>
                 ))}
             </RadioGroup>
