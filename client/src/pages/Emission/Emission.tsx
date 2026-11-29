@@ -451,7 +451,7 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
 
         <div className="emissionActions">
           {Boolean(emission?.emission_id) && (
-            <Button className="Button" onClick={deleteEmission}>Supprimer l'émission</Button>
+            <Button className="Button destructive" onClick={deleteEmission}>Supprimer l'émission</Button>
           )}
           <Button className="Button" onClick={sendData}>
             {isModifying ? "Sauvegarder l'émission" : "Créer l'émission"}

@@ -140,17 +140,3 @@
     gap: 16px;
     justify-content: flex-end;
 }
-
-.isPrivate .MuiSwitch-switchBase.Mui-checked {
-    color: #ed254e !important;
-}
-.isPrivate .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track {
-    background-color: #ed254e !important;
-}
-
-.isPrivate .MuiSwitch-switchBase:not(.Mui-checked) {
-    color: #28e269 !important;
-}
-.isPrivate .MuiSwitch-track {
-    background-color: #28e269 !important;
-}

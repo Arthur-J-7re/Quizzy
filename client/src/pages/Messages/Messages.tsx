@@ -202,7 +202,7 @@ export function Messages() {
     return (
         <div>
             <Banner />
-            <div className="profilBlock">
+            <div className="profilBlock messagesPage">
                 <h1>Messages</h1>
                 <div className="messagesTabs">
                     <button

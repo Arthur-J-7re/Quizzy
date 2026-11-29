@@ -116,7 +116,7 @@ export function MyThemes() {
                 </div>
 
                 <div className="librarySelectionRow">
-                    <Button className="Button" onClick={() => { setSelectionMode((v) => !v); setSelectedIds(new Set()); }}>
+                    <Button className="Button outline" onClick={() => { setSelectionMode((v) => !v); setSelectedIds(new Set()); }}>
                         {selectionMode ? "Annuler la sélection" : "Déplacer plusieurs thèmes vers un dossier"}
                     </Button>
                     {selectionMode && (

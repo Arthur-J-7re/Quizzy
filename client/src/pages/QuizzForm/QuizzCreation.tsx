@@ -17,6 +17,7 @@ import AutoFillPanel from "../../component/AutoFill/AutoFillPanel";
 import PublicationBlockedNotice from "../../component/PublicationStatus/PublicationBlockedNotice";
 
 
+import CloseRounded from "@mui/icons-material/CloseRounded";
 export function QuizzCreation () {
     const navigate = useNavigate();
     const location = useLocation();
@@ -263,9 +264,9 @@ export function QuizzCreation () {
     (auth && auth.user) ?
     <div className="quizzCreationPage">
         <Banner></Banner>
-        {creating && <QuizzModeNav />}
         <div className="quizzCreationContent">
             <h1>{creating ? "Créer un quizz « Liste »" : "Modifier le quizz"}</h1>
+            {creating && <QuizzModeNav />}
             <p className="quizzCreationIntro">
                 Choisissez librement des questions et l'ordre dans lequel elles seront posées.
             </p>
@@ -380,7 +381,7 @@ export function QuizzCreation () {
                 <div className='quizzTagList'>
                     {tags?.map(tag => (
                     <span key={tag} onClick={() => removeTag(tag)} className="quizzTagChip">
-                        {tag} ❌
+                        {tag} <CloseRounded fontSize="inherit" style={{ verticalAlign: "-2px" }} />
                     </span>
                     ))}
                 </div>
@@ -403,7 +404,7 @@ export function QuizzCreation () {
             </section>
 
             <div className="quizzActions">
-                {!creating && <Button className="Button" onClick={() => deleteQuizz()}>Supprimer le quizz</Button>}
+                {!creating && <Button className="Button destructive" onClick={() => deleteQuizz()}>Supprimer le quizz</Button>}
                 <Button className="Button" onClick={() => sendData()}>{creating ? "Créer le quizz" : "Sauvegarder le quizz"}</Button>
             </div>
         </div>

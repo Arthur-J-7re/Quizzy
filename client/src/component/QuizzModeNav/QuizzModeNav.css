@@ -1,42 +1,55 @@
+/* Onglets façon shadcn (Tabs) : rail gris, onglet actif blanc. Placés juste
+   sous le titre de la page, alignés à gauche comme lui. */
 .quizzModeSelector {
     display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 4px 0 24px;
+}
+
+.quizzModeLabel {
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+}
+
+.quizzModeRail {
+    display: inline-flex;
     flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 0;
-    margin: 24px 0;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius);
+    background: var(--muted);
+    border: 1px solid var(--border);
 }
 
-.quizzModeSelector h3 {
-    width: 100%;
-    text-align: center;
-    margin-bottom: 12px;
-    color: var(--primary-deep, #0f1943);
-}
-
-.quizzModeButton {
+.modeTab {
     border: none;
     cursor: pointer;
-    padding: 10px 22px;
-    font-size: 0.95rem;
-    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: calc(var(--radius) - 2px);
+    font-size: 0.9rem;
+    font-weight: 500;
     font-family: inherit;
-    color: var(--primary-color, #5a54e8);
-    background-color: var(--accent-soft, #54e889);
-    transition: background-color 0.2s ease;
+    color: var(--muted-foreground);
+    background: transparent;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.quizzModeButton.first {
-    border-top-left-radius: 10px;
-    border-bottom-left-radius: 10px;
+.modeTab:not(.modeTabActive):hover {
+    color: var(--foreground);
 }
 
-.quizzModeButton.last {
-    border-top-right-radius: 10px;
-    border-bottom-right-radius: 10px;
+.modeTab.modeTabActive {
+    background: var(--background);
+    color: var(--foreground);
+    box-shadow: var(--shadow-sm);
 }
 
-.quizzModeButton.selectedMode,
-.quizzModeButton.notSelectedMode:hover {
-    background-color: var(--secondary-hover, #43bc6e);
+.modeTab:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
 }

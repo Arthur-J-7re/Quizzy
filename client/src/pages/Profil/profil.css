@@ -1,7 +1,10 @@
 .subTitle{
-    margin-left: 4vw;
-    margin-top: 1vh;
-    align-self: flex-start;
+    width: 90%;
+    margin: 24px auto 4px;
+    align-self: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--foreground);
 }
 
 .profilBlock{
@@ -58,10 +61,10 @@
 }
 
 .update{
-    border-radius: 15px !important;
+    border-radius: var(--radius) !important;
     white-space: nowrap;
-    color: #5a54e8 !important;
-    background-color: #28e269 !important;
+    color: var(--primary-foreground) !important;
+    background-color: var(--primary) !important;
     text-transform: none !important;
     height: fit-content !important;
     width: calc(fit-content - 10px)!important;

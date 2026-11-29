@@ -108,9 +108,9 @@
 
 .timerClaimButton {
     border: none;
-    border-radius: var(--radius-xl, 25px);
-    background-color: var(--secondary-color, #28e269);
-    color: #fff;
+    border-radius: var(--radius);
+    background-color: var(--primary);
+    color: var(--primary-foreground);
     font-weight: 600;
     font-family: inherit;
     padding: 10px 22px;

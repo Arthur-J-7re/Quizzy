@@ -157,7 +157,7 @@ export default function CreateThemeForm(
 
                 <div className="themeActions">
                     {deleteTheme != null && (
-                        <Button className="Button" onClick={()=>deleteTheme()}>Supprimer le thème</Button>
+                        <Button className="Button destructive" onClick={()=>deleteTheme()}>Supprimer le thème</Button>
                     )}
                     <Button className="Button" onClick={()=>saveData(theme)}>{isModifying ? "Sauvegarder" : "Créer"} le thème</Button>
                 </div>

@@ -3,12 +3,12 @@
     justify-content: space-between;
     align-items: center;
     width: 100%;
-    padding: 15px 40px;
+    padding: 10px 32px;
     background: rgba(255, 255, 255, 0.95);
     backdrop-filter: blur(10px);
     border-bottom: solid 2px transparent;
     border-image: linear-gradient(90deg, var(--primary-color) 0%, var(--secondary-color) 100%) 1;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    box-shadow: var(--shadow-sm);
     position: sticky;
     top: 0;
     z-index: 1000;
@@ -33,7 +33,7 @@
 }
 
 .logoBanner {
-    max-height: 15vh;
+    max-height: 56px;
     height: auto;
     width: auto;
     object-fit: contain;
@@ -65,15 +65,15 @@
 }
 
 .connexionButton {
-    background: var(--accent-soft) !important;
-    color: var(--primary-color) !important;
+    background: var(--primary) !important;
+    color: var(--primary-foreground) !important;
     padding: 12px 30px !important;
-    border-radius: 25px !important;
+    border-radius: var(--radius) !important;
     font-weight: 600 !important;
     text-transform: none !important;
     font-size: clamp(14px, 1.2vw, 18px) !important;
-    font-family: 'Open Sans', sans-serif !important;
-    box-shadow: 0 4px 15px rgba(40, 226, 105, 0.3) !important;
+    font-family: inherit !important;
+    box-shadow: var(--shadow-sm) !important;
     transition: all 0.3s ease !important;
     white-space: nowrap;
     height: auto !important;
@@ -81,9 +81,9 @@
 }
 
 .connexionButton:hover {
-    background: var(--secondary-hover) !important;
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(40, 226, 105, 0.4) !important;
+    background: var(--primary-hover) !important;
+    
+    box-shadow: var(--shadow-sm) !important;
 }
 
 /* Responsive */
@@ -97,7 +97,7 @@
     }
 
     .logoBanner {
-        max-height: 12vh;
+        max-height: 48px;
     }
 
     .menuButtonContainer {
@@ -117,7 +117,7 @@
     }
 
     .logoBanner {
-        max-height: 10vh;
+        max-height: 40px;
     }
 
     .connexionButton {
@@ -127,5 +127,36 @@
 
     .menuButtonContainer {
         gap: 8px;
+    }
+}
+/* Même position sur toutes les pages : collée en haut et aux bords, même
+   quand la page a une marge intérieure (homeContainer : accueil, Jouer,
+   création de salon, Rejoindre). */
+.homeContainer > .bannerContainer {
+    margin: -20px -20px 20px;
+    width: calc(100% + 40px);
+}
+
+@media (max-width: 480px) {
+    .bannerContainer {
+        flex-wrap: nowrap;
+        gap: 8px;
+    }
+    .bannerContainer .menuButtonContainer {
+        flex-wrap: nowrap;
+        gap: 8px;
+    }
+    .bannerContainer .createMenuButton, .bannerContainer .profilButton {
+        font-size: 0 !important;
+        padding: 8px 10px !important;
+        min-width: 0 !important;
+    }
+    .bannerContainer .createMenuButton .MuiButton-startIcon,
+    .bannerContainer .profilButton .MuiButton-startIcon {
+        margin: 0;
+    }
+    .bannerContainer .createMenuButton .MuiSvgIcon-root,
+    .bannerContainer .profilButton .MuiSvgIcon-root {
+        font-size: 22px;
     }
 }

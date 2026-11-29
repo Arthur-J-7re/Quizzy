@@ -161,7 +161,7 @@ export function FourInARowStepEditor({
         />
         {error && <p className="filler">{error}</p>}
         <div className="stepFormDeleteRow">
-          <Button className="Button" onClick={() => setCreating(false)}>Annuler</Button>
+          <Button className="Button outline" onClick={() => setCreating(false)}>Annuler</Button>
           <Button className="Button" disabled={!canCreate} onClick={createQuizz}>
             Créer ce quizz « 4 à la suite »
           </Button>
@@ -186,7 +186,7 @@ export function FourInARowStepEditor({
         <p className="filler">Aucun quizz « 4 à la suite » disponible pour l'instant.</p>
       )}
       <div className="stepFormDeleteRow">
-        <Button className="Button" onClick={() => setCreating(true)}>
+        <Button className="Button outline" onClick={() => setCreating(true)}>
           Créer un nouveau quizz « 4 à la suite »
         </Button>
       </div>

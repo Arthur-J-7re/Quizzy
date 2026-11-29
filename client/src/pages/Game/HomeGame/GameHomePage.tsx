@@ -6,6 +6,8 @@ import "../../CommonCss.css";
 import "../../Home/Home.css"
 
 
+import CelebrationOutlined from "@mui/icons-material/CelebrationOutlined";
+import VpnKeyOutlined from "@mui/icons-material/VpnKeyOutlined";
 export function GameHome () {
     const navigate = useNavigate();
 
@@ -20,7 +22,7 @@ export function GameHome () {
 
         <div className="cards-container">
             <div className="feature-card create-card">
-                <div className="card-icon">🎉</div>
+                <div className="card-icon"><CelebrationOutlined fontSize="inherit" /></div>
                 <h2 className="card-title">Créer un salon</h2>
                 <p className="card-description">
                     Choisis un quizz, configure la partie et invite tes amis à te rejoindre.
@@ -33,7 +35,7 @@ export function GameHome () {
             </div>
 
             <div className="feature-card play-card">
-                <div className="card-icon">🔑</div>
+                <div className="card-icon"><VpnKeyOutlined fontSize="inherit" /></div>
                 <h2 className="card-title">Rejoindre un salon</h2>
                 <p className="card-description">
                     Tu as reçu un code de salon ? Entre-le pour rejoindre la partie en cours.

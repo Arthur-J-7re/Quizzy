@@ -6,6 +6,7 @@ import { useQuestionPicker } from "../../tools/hooks/useQuestionPicker";
 import AutoFillPanel from "../AutoFill/AutoFillPanel";
 import type { AutoFillProfile } from "shared-types";
 
+import CloseRounded from "@mui/icons-material/CloseRounded";
 const AUTO_FILL_PROFILE_BY_QUIZZ_MODE: Record<string, AutoFillProfile> = {
     COUP_PAR_COUP: "COUP_PAR_COUP",
     FACE_A_FACE_LIST: "FACE_A_FACE",
@@ -151,7 +152,7 @@ export function ListFamilyStepEditor({
                 <ol className="stepFormSelectedList">
                     {selectedIds.map((id) => (
                         <li key={id} onClick={() => toggle(id)} style={{ cursor: "pointer" }} title="Retirer">
-                            {titles[id] ?? `Question ${id}`} ❌
+                            {titles[id] ?? `Question ${id}`} <CloseRounded fontSize="inherit" style={{ verticalAlign: "-2px" }} />
                         </li>
                     ))}
                 </ol>
@@ -174,7 +175,7 @@ export function ListFamilyStepEditor({
                 )}
                 {error && <p className="filler">{error}</p>}
                 <div className="stepFormDeleteRow">
-                    <Button className="Button" onClick={() => setCreating(false)}>Annuler</Button>
+                    <Button className="Button outline" onClick={() => setCreating(false)}>Annuler</Button>
                     <Button className="Button" disabled={!canCreate} onClick={createQuizz}>
                         Créer ce quizz « {label} »
                     </Button>
@@ -199,7 +200,7 @@ export function ListFamilyStepEditor({
                 <p className="filler">Aucun quizz « {label} » disponible pour l'instant.</p>
             )}
             <div className="stepFormDeleteRow">
-                <Button className="Button" onClick={() => setCreating(true)}>
+                <Button className="Button outline" onClick={() => setCreating(true)}>
                     Créer un nouveau quizz « {label} »
                 </Button>
             </div>

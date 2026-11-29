@@ -102,10 +102,15 @@ function GridQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz: 
     useEffect(() => {
         const load = async () => {
             const themes = await tryRequest<ThemeSummary[]>("/theme/available-themes", "GET", {}, []);
-            setAvailableThemes((themes ?? []).filter((t) => (t.questions?.length ?? 0) > 0));
+            // Un quizz enregistré garde des COPIES de ses thèmes, renumérotées à
+            // l'enregistrement : sans elles, sa sélection serait introuvable dans
+            // la bibliothèque et s'afficherait vide en modification.
+            const embedded: ThemeSummary[] = existingQuizz?.themes ?? [];
+            const library = (themes ?? []).filter((t) => (t.questions?.length ?? 0) > 0);
+            setAvailableThemes([...embedded, ...library.filter((t) => !embedded.some((e) => e.theme_id === t.theme_id))]);
         };
         load();
-    }, []);
+    }, [existingQuizz?.themes]);
 
     const totalCells = width * height;
 
@@ -231,9 +236,9 @@ function GridQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz: 
     return (
         <div className="gridQuizzPage">
             <Banner />
-            {!isModifying && <QuizzModeNav />}
             <div className="gridQuizzContent">
                 <h1>{isModifying ? "Modifier le quizz « Grid »" : "Créer un quizz « Grid »"}</h1>
+                {!isModifying && <QuizzModeNav />}
                 <p className="gridIntro">
                     Chaque joueur reçoit un thème et une couleur. Les couleurs sont affichées
                     quelques secondes au début, puis masquées : à chacun de retenir où sont ses
@@ -432,9 +437,9 @@ function GridQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz: 
                 {error && <div className="login-error">{error}</div>}
 
                 <div className="gridActions">
-                    <Button className="Button" onClick={() => navigate(-1)}>Annuler</Button>
+                    <Button className="Button outline" onClick={() => navigate(-1)}>Annuler</Button>
                     {isModifying && (
-                        <Button className="Button" onClick={deleteQuizzHandler}>Supprimer le quizz</Button>
+                        <Button className="Button destructive" onClick={deleteQuizzHandler}>Supprimer le quizz</Button>
                     )}
                     <Button className="Button" disabled={blocking.length > 0} onClick={sendData}>
                         {isModifying ? "Sauvegarder le quizz" : "Créer le quizz"}

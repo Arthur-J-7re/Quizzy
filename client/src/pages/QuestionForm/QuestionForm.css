@@ -143,3 +143,19 @@
     flex-wrap: wrap;
     justify-content: center;
 }
+
+/* Difficulté : pastille + nom de la tranche (vert 1-3, orange 4-7, rouge 8-10). */
+.levelChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+}
+.levelChipDot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+.levelChip-green .levelChipDot { background: #22c55e; }
+.levelChip-orange .levelChipDot { background: #f59e0b; }
+.levelChip-red .levelChipDot { background: #ef4444; }

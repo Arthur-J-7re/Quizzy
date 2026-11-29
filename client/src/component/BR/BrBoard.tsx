@@ -14,6 +14,9 @@ import { formatGivenAnswer } from "../List/formatGivenAnswer";
 import RefereeOverrideButton, { isRefereeEligible } from "../Referee/RefereeOverrideButton";
 import "./BrBoard.css";
 
+import FavoriteRounded from "@mui/icons-material/FavoriteRounded";
+import HeartBrokenRounded from "@mui/icons-material/HeartBrokenRounded";
+import EmojiEventsRounded from "@mui/icons-material/EmojiEventsRounded";
 /**
  * Plateau du mode Battle Royale : questions tirées au hasard par tag, une
  * par une (comme Points), mais chaque joueur a des vies plutôt qu'un score —
@@ -173,7 +176,7 @@ export default function BrBoard({
                         {[...state.players].sort((a, b) => Number(b.alive) - Number(a.alive) || b.lives - a.lives).map((p) => (
                             <li key={p.name} className={[p.name === username ? "self" : "", p.alive ? "" : "eliminated"].filter(Boolean).join(" ")}>
                                 <span>{p.name}{p.name === username ? " (vous)" : ""}</span>
-                                <strong>{p.alive ? "❤".repeat(p.lives) || "0" : "éliminé"}</strong>
+                                <strong className="brLives" aria-label={p.alive ? `${p.lives} vie(s)` : "éliminé"}>{p.alive ? (p.lives > 0 ? Array.from({ length: p.lives }, (_, i) => <FavoriteRounded key={i} fontSize="inherit" style={{ color: "#ef4444" }} />) : "0") : "éliminé"}</strong>
                             </li>
                         ))}
                     </ul>
@@ -190,7 +193,7 @@ export default function BrBoard({
                                 <li key={a.player} className={!hasAnswer ? "neutral" : a.correct ? "ok" : "ko"}>
                                     <span className="brPlayerName">
                                         {a.player}{a.player === username ? " (vous)" : ""}
-                                        {lastResult.eliminated.includes(a.player) && " 💀"}
+                                        {lastResult.eliminated.includes(a.player) && <> <HeartBrokenRounded fontSize="inherit" style={{ color: "#ef4444", verticalAlign: "-2px" }} /></>}
                                     </span>
                                     <span className="brPlayerAnswer">
                                         {hasAnswer ? formatGivenAnswer(lastResult.question, a.given) : "Pas de réponse"}
@@ -215,7 +218,7 @@ export default function BrBoard({
                     ranking={ranking}
                     currentUsername={username}
                     renderScore={() => ""}
-                    renderBadge={(r) => (r.rank === 1 ? <strong className="brWinner">Survivant 🏆</strong> : null)}
+                    renderBadge={(r) => (r.rank === 1 ? <strong className="brWinner">Survivant <EmojiEventsRounded fontSize="inherit" style={{ color: "#eab308", verticalAlign: "-2px" }} /></strong> : null)}
                 />
             )}
         </div>

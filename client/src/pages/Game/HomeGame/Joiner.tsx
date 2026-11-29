@@ -7,6 +7,7 @@ import "../../Home/Home.css"
 import { useState } from "react";
 
 
+import VpnKeyOutlined from "@mui/icons-material/VpnKeyOutlined";
 export function Joiner () {
     const navigate = useNavigate();
     const [room_id, setRoom_Id] = useState("")
@@ -21,7 +22,7 @@ export function Joiner () {
 
         <div className="cards-container single-card-container">
             <div className="feature-card play-card">
-                <div className="card-icon">🔑</div>
+                <div className="card-icon"><VpnKeyOutlined fontSize="inherit" /></div>
                 <TextField
                     className="roomIdInput"
                     label="Code du salon"

@@ -21,12 +21,29 @@
 
 .npContainer .jkHand {
     display: flex;
-    gap: 0.5rem;
-    font-size: 0.85rem;
+    flex-wrap: wrap;
+    gap: 6px;
 }
 
-.npContainer .jkHand .empty {
-    opacity: 0.35;
+/* Joker en main : pastille icône + nom + nombre ; grisée quand il n'en reste plus. */
+.npContainer .jkHand > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    background: var(--accent-soft);
+    color: var(--primary-ink);
+    border: 1px solid #bbf7d0;
+}
+
+.npContainer .jkHand > span.empty {
+    background: var(--muted);
+    color: var(--muted-foreground);
+    border-color: var(--border);
+    opacity: 0.7;
 }
 
 .npContainer .jkResults {
@@ -38,4 +55,26 @@
 .npContainer .jkDetail {
     font-size: 0.85rem;
     opacity: 0.8;
+}
+
+.npContainer .jkLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: 4px;
+}
+
+/* Bouton de joker : nom + effet en une ligne. */
+.npContainer .jkJokerButton {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    max-width: 200px;
+}
+.npContainer .jkEffect {
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.3;
+    opacity: 0.85;
 }

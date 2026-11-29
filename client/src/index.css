@@ -38,7 +38,8 @@ button {
 button:hover {
   border-color: var(--secondary-color, #28e269);
 }
-button:focus,
+/* Contour au clavier seulement : après un clic de souris, il restait collé
+   sur le bouton (onglets, menus). */
 button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
 }

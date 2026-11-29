@@ -98,10 +98,15 @@ function TimerQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz:
     useEffect(() => {
         const load = async () => {
             const themes = await tryRequest<ThemeSummary[]>("/theme/available-themes", "GET", {}, []);
-            setAvailableThemes((themes ?? []).filter((t) => (t.questions?.length ?? 0) > 0));
+            // Un quizz enregistré garde des COPIES de ses thèmes, renumérotées à
+            // l'enregistrement : sans elles, sa sélection serait introuvable dans
+            // la bibliothèque et s'afficherait vide en modification.
+            const embedded: ThemeSummary[] = existingQuizz?.themes ?? [];
+            const library = (themes ?? []).filter((t) => (t.questions?.length ?? 0) > 0);
+            setAvailableThemes([...embedded, ...library.filter((t) => !embedded.some((e) => e.theme_id === t.theme_id))]);
         };
         load();
-    }, []);
+    }, [existingQuizz?.themes]);
 
     // Dans l'ordre de sélection ; un thème sélectionné quitte la liste des disponibles.
     const selectedThemes = useMemo(
@@ -172,9 +177,9 @@ function TimerQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz:
     return (
         <div className="timerQuizzPage">
             <Banner />
-            {!isModifying && <QuizzModeNav />}
             <div className="timerQuizzContent">
                 <h1>{isModifying ? "Modifier le quizz « Timer »" : "Créer un quizz « Timer »"}</h1>
+                {!isModifying && <QuizzModeNav />}
                 <p className="timerIntro">
                     Chacun son tour : chaque joueur a un temps limité (par défaut 100s) pour
                     répondre au maximum de questions de son thème. Une mauvaise réponse ne fait
@@ -315,9 +320,9 @@ function TimerQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz:
                 {error && <div className="login-error">{error}</div>}
 
                 <div className="timerActions">
-                    <Button className="Button" onClick={() => navigate(-1)}>Annuler</Button>
+                    <Button className="Button outline" onClick={() => navigate(-1)}>Annuler</Button>
                     {isModifying && (
-                        <Button className="Button" onClick={deleteQuizzHandler}>Supprimer le quizz</Button>
+                        <Button className="Button destructive" onClick={deleteQuizzHandler}>Supprimer le quizz</Button>
                     )}
                     <Button className="Button" disabled={problems.length > 0} onClick={sendData}>
                         {isModifying ? "Sauvegarder le quizz" : "Créer le quizz"}

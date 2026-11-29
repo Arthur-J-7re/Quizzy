@@ -1,9 +1,9 @@
-import { Button } from '@mui/material';
 import "./CreateQuestionCss.css"
 import TagEditor from './TagEditor';
 import QuestionSendButtons from './QuestionSendButtons';
 import submitQuestion from './submitQuestion';
 import validateBase from './validateBase';
+import { ToggleButton, ToggleButtonGroup } from '@mui/material';
 
 interface CreateVfFormProps {
     question_id: number,
@@ -46,10 +46,18 @@ export function CreateVfForm({
 
     return (
         <div className='formContainer'>
-            <div className='VraiFaux'>
-                <Button onClick={()=>setTruth(true)} className={truth ? "VFButtonchecked":"VFButton"} >Vrai</Button>
-                <Button onClick={()=>setTruth(false)} className={truth ? "VFButton" : "VFButtonchecked"}>Faux</Button>
-            </div>
+            <h3 className='questionCreationIndication'>L'affirmation est :</h3>
+            <ToggleButtonGroup
+                className='vfToggle'
+                exclusive
+                color="primary"
+                value={truth ? "vrai" : "faux"}
+                onChange={(_, value) => { if (value) setTruth(value === "vrai"); }}
+                aria-label="Bonne réponse"
+            >
+                <ToggleButton value="vrai">Vraie</ToggleButton>
+                <ToggleButton value="faux">Fausse</ToggleButton>
+            </ToggleButtonGroup>
             <TagEditor tags={tags} addTag={addTag} removeTag={removeTag} />
             <QuestionSendButtons question_id={question_id} onSend={sendVF} />
         </div>

@@ -198,7 +198,7 @@ export function MyQuestions() {
                 )}
 
                 <div className="librarySelectionRow">
-                    <Button className="Button" onClick={() => { setSelectionMode((v) => !v); setSelectedIds(new Set()); }}>
+                    <Button className="Button outline" onClick={() => { setSelectionMode((v) => !v); setSelectedIds(new Set()); }}>
                         {selectionMode ? "Annuler la sélection" : "Déplacer des questions vers un dossier"}
                     </Button>
                     {selectionMode && (
@@ -232,7 +232,7 @@ export function MyQuestions() {
                 />
 
                 {questions.length < total && (
-                    <Button className="Button" disabled={loading} onClick={() => fetchQuestions(questions.length)}>
+                    <Button className="Button outline" disabled={loading} onClick={() => fetchQuestions(questions.length)}>
                         {loading ? "Chargement…" : "Charger plus"}
                     </Button>
                 )}
