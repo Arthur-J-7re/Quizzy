@@ -67,8 +67,10 @@ vi.mock("../../function/quizzManager", () => {
 });
 
 const generateAutoEmission = vi.fn();
+// Hors vi.fn : vitest compte comme échec une erreur levée par un vi.fn, même rattrapée.
+let autoEmissionCrash: Error | null = null;
 vi.mock("../../function/autoEmission", () => ({
-    generateAutoEmission: (...args: any[]) => generateAutoEmission(...args),
+    generateAutoEmission: (...args: any[]) => (autoEmissionCrash ? Promise.reject(autoEmissionCrash) : generateAutoEmission(...args)),
     autoEmissionDeps: () => ({}),
 }));
 
@@ -192,10 +194,13 @@ describe("Thread", () => {
         });
 
         it("une erreur pendant la génération est renvoyée au lobby", async () => {
-            generateAutoEmission.mockRejectedValue(new Error("mongo down"));
+            autoEmissionCrash = new Error("mongo down");
             const players = { alice: makePlayer("alice", "creator") };
             const room = makeRoom({ steps: [{ mode: "LIST", quizz: "" }], players, auto: AUTO });
+            const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
             await room.getThread().start("alice");
+            consoleError.mockRestore();
+            autoEmissionCrash = null;
             expect(eventsOf("emission:error")[0].payload).toEqual({ message: "Génération de l'émission impossible, réessayez." });
             expect(room.getThread().started).toBe(false);
             room.dispose();
