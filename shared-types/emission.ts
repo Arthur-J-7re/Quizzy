@@ -1,3 +1,5 @@
+import type { ForcedQuestionType } from "./scoring";
+
 /**
  * Étape d'émission (cf. server/Collection/step.ts pour le schéma Mongoose
  * correspondant). Type partagé client/serveur : c'est exactement la forme
@@ -69,6 +71,19 @@ export interface Step {
   timerWrongPoints?: number;
   timerStreakEveryN?: number;
   timerStreakBonusPoints?: number;
+  /** Émission automatique (cf. autoEmission.ts) : réglages du quizz généré, défauts sinon. */
+  autoCount?: number;
+  autoForcedType?: ForcedQuestionType;
+  autoCorrectPoints?: number;
+  autoWrongPoints?: number;
+  autoThemeCount?: number;
+  autoQuestionsPerTheme?: number;
+}
+
+/** Filtre de tags (de question) commun à toutes les étapes d'une émission automatique. */
+export interface EmissionAutoFilter {
+  wantedTags: string[];
+  excludedTags: string[];
 }
 
 export interface EmissionBlueprintOptions {
