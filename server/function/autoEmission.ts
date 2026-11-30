@@ -4,7 +4,7 @@ import { autoFillQuestions } from "./questionAutoFill";
 import { autoStepKind, autoStepProblems, autoStepQuestionsNeeded, autoStepSettings, type AutoStepKind } from "../../shared-types/autoEmission";
 import { FORCED_TYPE_ALLOWED_MODES } from "../../shared-types/scoring";
 import type { AutoFillProfile, AutoFillRequest } from "../../shared-types/autoFill";
-import type { EmissionAutoFilter, Step } from "../../shared-types/emission";
+import { stepPlayerCounts, type EmissionAutoFilter, type Step } from "../../shared-types/emission";
 
 export interface PoolQuestion {
     question_id: number;
@@ -73,10 +73,11 @@ async function attempt(steps: Step[], filter: EmissionAutoFilter, deps: AutoEmis
     const taken = new Set<number>();
     const pool = await deps.themePool();
     const quizzes: (any | null)[] = [];
+    const players = stepPlayerCounts(steps);
 
-    for (const step of steps) {
+    for (const [index, step] of steps.entries()) {
         const kind = autoStepKind(step);
-        const s = autoStepSettings(step);
+        const s = autoStepSettings(step, players[index]);
         const draw = async (profile: AutoFillProfile, count: number) => {
             const ids = await deps.drawQuestions({
                 profile,
@@ -141,10 +142,11 @@ export async function generateAutoEmission(
     deps: AutoEmissionDeps,
     attempts = 5
 ): Promise<AutoEmissionResult> {
-    const problems = steps.flatMap(autoStepProblems);
+    const players = stepPlayerCounts(steps);
+    const problems = steps.flatMap((step, i) => autoStepProblems(step, players[i]));
     if (problems.length > 0) return { ok: false, error: problems[0] };
 
-    const needed = steps.reduce((sum, step) => sum + autoStepQuestionsNeeded(step), 0);
+    const needed = steps.reduce((sum, step, i) => sum + autoStepQuestionsNeeded(step, players[i]), 0);
     const available = await deps.countMatching();
     if (available < needed) {
         return { ok: false, error: `« ${available} questions correspondent à ces tags, l'émission en demande ${needed}. »` };

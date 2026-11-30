@@ -146,6 +146,26 @@ export function recalcStepCounts(steps: Step[], numberOfPlayers: number): Step[]
 }
 
 /**
+ * Nombre de personnes qui jouent chaque étape : `inputCount` compte des
+ * équipes quand des équipes sont formées, mais Grid et Timer donnent un thème
+ * à chaque personne (cf. resolvePlayerThemes). Même suivi d'équipes que
+ * recalcStepCounts.
+ */
+export function stepPlayerCounts(steps: Step[]): number[] {
+  let teamsActive = false;
+  let teamSize = DEFAULT_TEAM_SIZE;
+  return steps.map((s) => {
+    const players = teamsActive ? s.inputCount * teamSize : s.inputCount;
+    if (s.mode === "TEAM_FORMATION") {
+      teamsActive = true;
+      teamSize = s.teamSize ?? DEFAULT_TEAM_SIZE;
+    }
+    if (s.dissolveTeamsAfter) teamsActive = false;
+    return players;
+  });
+}
+
+/**
  * Modes sélectionnables dans l'éditeur d'étape (cf. client/StepForm.tsx,
  * AVAILABLE_MODES — à garder synchronisé). POINTS et BR existent côté moteur
  * (`_Thread.ts`) mais n'ont pas encore d'entrée dans ce sélecteur : un

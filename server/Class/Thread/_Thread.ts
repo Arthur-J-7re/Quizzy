@@ -29,6 +29,7 @@ import JokerGame from "../List/JokerGame";
 import { JOKER_MIN_QUESTIONS, trimJokerDraw, type JokerKind } from "../../../shared-types/joker";
 import { autoFillQuestions } from "../../function/questionAutoFill";
 import { autoEmissionDeps, generateAutoEmission } from "../../function/autoEmission";
+import { recalcStepCounts } from "../../../shared-types/emission";
 
 /**
  * Chef d'orchestre d'une partie. L'émission fournie par le client est un objet
@@ -664,6 +665,8 @@ export default class Thread {
     private async preflightError(step: any): Promise<string | null> {
         const auto = this.room.emission?.auto;
         if (auto && !this.autoQuizzes) {
+            // Les entrées/sorties viennent du formulaire : on les recale sur les joueurs réellement présents.
+            this.room.emission.steps = recalcStepCounts(this.room.emission.steps, this.stepRunner.playingPlayerNames().length);
             let result;
             try {
                 result = await generateAutoEmission(this.room.emission.steps, auto, autoEmissionDeps(auto));

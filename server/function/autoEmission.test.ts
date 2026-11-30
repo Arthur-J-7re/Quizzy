@@ -66,7 +66,7 @@ describe("generateAutoEmission", () => {
         const { deps } = fakeDeps({ pool: pool(4, 3).map((q) => ({ ...q, question_id: 1000 + q.question_id })) });
         const steps = [
             step({ name: "Liste", autoCount: 3 }),
-            step({ name: "Grid", mode: "GRID", gridWidth: 2, gridHeight: 2, gridCellsPerTheme: 1, autoThemeCount: 2 }),
+            step({ name: "Grid", mode: "GRID", gridWidth: 2, gridHeight: 2, gridCellsPerTheme: 1, inputCount: 2 }),
         ];
         const res = await generateAutoEmission(steps, FILTER, deps);
         expect(res.ok).toBe(true);
@@ -111,7 +111,7 @@ describe("generateAutoEmission", () => {
     it("Grid sans case neutre : aucun tirage neutre", async () => {
         const { deps, drawQuestions } = fakeDeps({ pool: pool(4, 4) });
         const res = await generateAutoEmission(
-            [step({ mode: "GRID", gridCellsPerTheme: 4, autoThemeCount: 4 })], FILTER, deps);
+            [step({ mode: "GRID", gridCellsPerTheme: 4, inputCount: 4 })], FILTER, deps);
         if (!res.ok) throw new Error(res.error);
         expect(res.quizzes[0].neutralQuestions).toEqual([]);
         expect(drawQuestions).not.toHaveBeenCalled();
@@ -119,7 +119,7 @@ describe("generateAutoEmission", () => {
 
     it("réglages incohérents : refus avant tout comptage", async () => {
         const { deps } = fakeDeps();
-        const res = await generateAutoEmission([step({ name: "Grid", mode: "GRID", autoThemeCount: 6 })], FILTER, deps);
+        const res = await generateAutoEmission([step({ name: "Grid", mode: "GRID", inputCount: 6 })], FILTER, deps);
         expect(res).toEqual({ ok: false, error: "« Grid » : 6 thèmes × 3 cases = 18 cases, mais la grille n'en compte que 16." });
         expect(deps.countMatching).not.toHaveBeenCalled();
     });

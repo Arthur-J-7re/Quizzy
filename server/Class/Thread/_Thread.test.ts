@@ -206,6 +206,16 @@ describe("Thread", () => {
             room.dispose();
         });
 
+        it("recalcule les étapes sur le nombre réel de joueurs avant de générer", async () => {
+            generateAutoEmission.mockResolvedValue({ ok: false, error: "X" });
+            const players = { alice: makePlayer("alice", "creator"), bob: makePlayer("bob", "player"), carl: makePlayer("carl", "player") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: "", inputCount: 8, outputCount: 2 }, { mode: "LIST", quizz: "", inputCount: 2, outputCount: 1 }], players, auto: AUTO });
+            await room.getThread().start("alice");
+            const sentSteps = generateAutoEmission.mock.calls[0][0];
+            expect(sentSteps.map((s: any) => s.inputCount)).toEqual([3, 2]);
+            room.dispose();
+        });
+
         it("une émission classique ne génère rien", async () => {
             const players = { alice: makePlayer("alice", "creator") };
             const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });

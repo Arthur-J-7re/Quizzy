@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { autoStepKind, autoStepSettings, autoStepProblems, autoStepQuestionsNeeded } from "../../shared-types/autoEmission";
+import { recalcStepCounts, stepPlayerCounts } from "../../shared-types/emission";
 import type { Step } from "../../shared-types/emission";
 
 const step = (over: Partial<Step>): Step => ({
@@ -44,7 +45,7 @@ describe("autoStepSettings", () => {
 
 describe("autoStepProblems", () => {
     it("grille trop petite pour les thèmes", () => {
-        expect(autoStepProblems(step({ name: "Grid", mode: "GRID", autoThemeCount: 6 }))).toEqual([
+        expect(autoStepProblems(step({ name: "Grid", mode: "GRID", inputCount: 6 }))).toEqual([
             "« Grid » : 6 thèmes × 3 cases = 18 cases, mais la grille n'en compte que 16.",
         ]);
     });
@@ -73,5 +74,34 @@ describe("autoStepQuestionsNeeded", () => {
         expect(autoStepQuestionsNeeded(step({ mode: "GRID", inputCount: 4 }))).toBe(16);
         expect(autoStepQuestionsNeeded(step({ mode: "TIMER", fourInARowStep: true }))).toBe(60);
         expect(autoStepQuestionsNeeded(step({ mode: "TEAM_FORMATION" }))).toBe(0);
+    });
+});
+
+describe("joueurs par étape (équipes)", () => {
+    it("après une formation d'équipes, compte les personnes, pas les équipes", () => {
+        const steps = recalcStepCounts([
+            step({ mode: "LIST", outputCount: 4 }),
+            step({ mode: "TEAM_FORMATION" }),
+            step({ name: "Timer", mode: "TIMER" }),
+        ], 4);
+        expect(steps[2].inputCount).toBe(2);
+        expect(stepPlayerCounts(steps)).toEqual([4, 4, 4]);
+        expect(autoStepSettings(steps[2], 4).themeCount).toBe(4);
+        expect(autoStepProblems({ ...steps[2], autoThemeCount: 2 }, 4)).toEqual(["« Timer » : au moins 4 thèmes (un par joueur)."]);
+    });
+
+    it("Grid : exactement un thème par joueur, réglage ignoré", () => {
+        const grid = autoStepSettings(step({ mode: "GRID", inputCount: 3, autoThemeCount: 5 }), 3);
+        expect(grid.themeCount).toBe(3);
+        expect(grid.neutralCount).toBe(16 - 9);
+    });
+});
+
+describe("réglages invalides", () => {
+    it("refuse les valeurs non entières ou non positives et les modes inconnus", () => {
+        expect(autoStepProblems(step({ name: "G", mode: "GRID", gridCellsPerTheme: 0 }))).toContain("« G » : les réglages doivent être des nombres entiers positifs.");
+        expect(autoStepProblems(step({ name: "G", mode: "GRID", gridWidth: -4, gridHeight: -4 }))).toContain("« G » : les réglages doivent être des nombres entiers positifs.");
+        expect(autoStepProblems(step({ name: "L", autoCount: 2.5 }))).toContain("« L » : les réglages doivent être des nombres entiers positifs.");
+        expect(autoStepProblems(step({ name: "X", mode: "FOO" }))).toEqual(["« X » : mode inconnu."]);
     });
 });

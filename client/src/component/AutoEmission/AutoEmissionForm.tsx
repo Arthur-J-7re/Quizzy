@@ -8,6 +8,7 @@ import {
     autoStepProblems,
     autoStepSettings,
     recalcStepCounts,
+    stepPlayerCounts,
     type EmissionAutoFilter,
     type Step,
 } from "shared-types";
@@ -43,7 +44,8 @@ export const DEFAULT_AUTO_EMISSION: AutoEmissionValue = {
 
 export function autoEmissionProblems(v: AutoEmissionValue): string[] {
     if (v.steps.length === 0) return ["Ajoutez au moins une étape."];
-    return v.steps.flatMap(autoStepProblems);
+    const players = stepPlayerCounts(v.steps);
+    return v.steps.flatMap((step, i) => autoStepProblems(step, players[i]));
 }
 
 /** Champ numérique : on écrit dans `field` de l'étape (champs auto… ou grid…). */
@@ -53,9 +55,9 @@ function NumberField({ label, value, onChange }: { label: string; value: number;
     );
 }
 
-function StepDetails({ step, set }: { step: Step; set: (field: keyof Step, value: any) => void }) {
+function StepDetails({ step, players, set }: { step: Step; players: number; set: (field: keyof Step, value: any) => void }) {
     const kind = autoStepKind(step);
-    const s = autoStepSettings(step);
+    const s = autoStepSettings(step, players);
     return (
         <div className="autoEmissionDetails" style={{ display: "flex", flexWrap: "wrap", gap: 12, padding: "8px 0" }}>
             {(kind === "LIST" || kind === "DUEL") && (
@@ -80,7 +82,8 @@ function StepDetails({ step, set }: { step: Step; set: (field: keyof Step, value
                     <NumberField label="Cases par thème" value={s.cellsPerTheme} onChange={(n) => set("gridCellsPerTheme", n)} />
                 </>
             )}
-            {(kind === "GRID" || kind === "PICKANDBAN" || kind === "TIMER") && (
+            {kind === "GRID" && <span>{s.themeCount} thèmes (un par joueur), {s.neutralCount} case(s) neutre(s)</span>}
+            {(kind === "PICKANDBAN" || kind === "TIMER") && (
                 <NumberField label="Nombre de thèmes" value={s.themeCount} onChange={(n) => set("autoThemeCount", n)} />
             )}
             {(kind === "PICKANDBAN" || kind === "TIMER") && (
@@ -98,6 +101,7 @@ export default function AutoEmissionForm({ value, onChange }: { value: AutoEmiss
     const [blueprintId, setBlueprintId] = useState("");
     const [openDetails, setOpenDetails] = useState<number | null>(null);
     const fromBlueprint = blueprintId !== "";
+    const players = stepPlayerCounts(value.steps);
 
     const update = (steps: Step[], numberOfPlayers = value.numberOfPlayers) =>
         onChange({ ...value, numberOfPlayers, steps: recalcStepCounts(steps, numberOfPlayers) });
@@ -143,7 +147,7 @@ export default function AutoEmissionForm({ value, onChange }: { value: AutoEmiss
             {value.steps.map((step, index) => {
                 const kind = autoStepKind(step);
                 const configurable = AUTO_STEP_CONFIGURABLE.includes(kind);
-                const problems = autoStepProblems(step);
+                const problems = autoStepProblems(step, players[index]);
                 return (
                     <section key={index} className="timerSection">
                         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
@@ -179,7 +183,7 @@ export default function AutoEmissionForm({ value, onChange }: { value: AutoEmiss
                         </div>
                         {configurable && (
                             <Collapse in={openDetails === index}>
-                                <StepDetails step={step} set={(field, v) => setStep(index, field, v)} />
+                                <StepDetails step={step} players={players[index]} set={(field, v) => setStep(index, field, v)} />
                             </Collapse>
                         )}
                         {problems.length > 0 && (

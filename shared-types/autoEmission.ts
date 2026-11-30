@@ -33,11 +33,14 @@ export function autoStepKind(step: Step): AutoStepKind {
 const FIXED_COUNT: Partial<Record<AutoStepKind, number>> = { COUP_PAR_COUP: 10, NINE_POINTS: 30, FACE_A_FACE: 30 };
 const DEFAULT_COUNT: Partial<Record<AutoStepKind, number>> = { LIST: 15, DUEL: 30 };
 
-export function autoStepSettings(step: Step): AutoStepSettings {
+const KNOWN_KINDS: AutoStepKind[] = ["LIST", "DUEL", "COUP_PAR_COUP", "NINE_POINTS", "FACE_A_FACE", "GRID", "PICKANDBAN", "TIMER", "FOUR_IN_A_ROW", "TEAM_FORMATION"];
+
+/** `players` : personnes qui jouent l'étape (cf. stepPlayerCounts), `inputCount` par défaut. */
+export function autoStepSettings(step: Step, players: number = step.inputCount): AutoStepSettings {
   const kind = autoStepKind(step);
   const own = AUTO_STEP_CONFIGURABLE.includes(kind);
   const pick = <T>(value: T | undefined, fallback: T): T => (own && value !== undefined ? value : fallback);
-  const perPlayer = Math.max(2, step.inputCount || 0);
+  const perPlayer = Math.max(2, players || 0);
 
   const width = kind === "GRID" ? pick(step.gridWidth, 4) : 0;
   const height = kind === "GRID" ? pick(step.gridHeight, 4) : 0;
@@ -49,7 +52,8 @@ export function autoStepSettings(step: Step): AutoStepSettings {
     FOUR_IN_A_ROW: [4, 15],
   };
   const [defThemes, defPerTheme] = themeDefaults[kind] ?? [0, 0];
-  const themeCount = pick(step.autoThemeCount, defThemes);
+  // Grid : un thème par joueur exactement (GridGame n'en utilise pas d'autre).
+  const themeCount = kind === "GRID" ? perPlayer : pick(step.autoThemeCount, defThemes);
   // Grid : une question par case de thème, toujours.
   const questionsPerTheme = kind === "GRID" ? cellsPerTheme : pick(step.autoQuestionsPerTheme, defPerTheme);
 
@@ -67,13 +71,22 @@ export function autoStepSettings(step: Step): AutoStepSettings {
   };
 }
 
-export function autoStepProblems(step: Step): string[] {
+export function autoStepProblems(step: Step, players: number = step.inputCount): string[] {
   const kind = autoStepKind(step);
-  const s = autoStepSettings(step);
-  const minPerPlayer = Math.max(2, step.inputCount || 0);
+  if (!KNOWN_KINDS.includes(kind)) return [`« ${step.name} » : mode inconnu.`];
+  const s = autoStepSettings(step, players);
+  const minPerPlayer = Math.max(2, players || 0);
   const problems: string[] = [];
-  if ((kind === "LIST" || kind === "DUEL") && s.count < 1) problems.push("au moins 1 question.");
-  if ((kind === "GRID" || kind === "TIMER") && s.themeCount < minPerPlayer) problems.push(`au moins ${minPerPlayer} thèmes (un par joueur).`);
+  // Le serveur reçoit ces valeurs du client : bornes à vérifier ici.
+  const sized: number[] =
+    kind === "LIST" || kind === "DUEL" ? [s.count]
+    : kind === "GRID" ? [s.width, s.height, s.cellsPerTheme]
+    : kind === "PICKANDBAN" || kind === "TIMER" ? [s.themeCount, s.questionsPerTheme]
+    : [];
+  if (sized.some((n) => !Number.isInteger(n) || n < 1) || ![s.correctPoints, s.wrongPoints].every(Number.isFinite)) {
+    problems.push("les réglages doivent être des nombres entiers positifs.");
+  }
+  if (kind === "TIMER" && s.themeCount < minPerPlayer) problems.push(`au moins ${minPerPlayer} thèmes (un par joueur).`);
   if (kind === "PICKANDBAN" && s.themeCount < 2) problems.push("au moins 2 thèmes.");
   if (kind === "PICKANDBAN" && s.questionsPerTheme < 2) problems.push("au moins 2 questions par thème.");
   if (kind === "TIMER" && s.questionsPerTheme < 1) problems.push("au moins 1 question par thème.");
@@ -83,9 +96,9 @@ export function autoStepProblems(step: Step): string[] {
   return problems.map((p) => `« ${step.name} » : ${p}`);
 }
 
-export function autoStepQuestionsNeeded(step: Step): number {
+export function autoStepQuestionsNeeded(step: Step, players: number = step.inputCount): number {
   const kind = autoStepKind(step);
-  const s = autoStepSettings(step);
+  const s = autoStepSettings(step, players);
   if (kind === "TEAM_FORMATION") return 0;
   if (["GRID", "PICKANDBAN", "TIMER", "FOUR_IN_A_ROW"].includes(kind)) return s.themeCount * s.questionsPerTheme + s.neutralCount;
   return s.count;
