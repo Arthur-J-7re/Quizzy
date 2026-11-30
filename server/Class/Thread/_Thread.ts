@@ -26,7 +26,8 @@ import EmissionStepRunner, { type FinishStepOpts } from "./EmissionStepRunner";
 import NinePointsGame from "../List/NinePointsGame";
 import type { NinePointsHostVerdict } from "../../../shared-types/ninePoints";
 import JokerGame from "../List/JokerGame";
-import type { JokerKind } from "../../../shared-types/joker";
+import { JOKER_MIN_QUESTIONS, trimJokerDraw, type JokerKind } from "../../../shared-types/joker";
+import { autoFillQuestions } from "../../function/questionAutoFill";
 
 /**
  * Chef d'orchestre d'une partie. L'émission fournie par le client est un objet
@@ -52,6 +53,8 @@ export default class Thread {
     private list: ListGame | null = null;
     private ninePoints: NinePointsGame | null = null;
     private joker: JokerGame | null = null;
+    /** Partie Joker sans quizz : questions tirées pendant preflightError, consommées par startJokerGame. */
+    private jokerDraw: { questions: number[]; choiceCount: number } | null = null;
     private timer: TimerGame | null = null;
     private duel: DuelGame | null = null;
     private points: PointsGame | null = null;
@@ -149,6 +152,10 @@ export default class Thread {
             case "POINTS":
                 await this.startPoints(step);
                 break;
+            case "JOKER":
+                if (this.jokerDraw) await this.startJokerGame(this.jokerDraw);
+                this.jokerDraw = null;
+                break;
             case "BR":
                 await this.startBR(step);
                 break;
@@ -208,15 +215,7 @@ export default class Thread {
         // Quizz "Joker en folie" (partie autonome) : moteur dédié (composition
         // et nombre de joueurs déjà vérifiés par preflightError).
         if (quizz.mode === "JOKER") {
-            this.joker = new JokerGame(
-                String(this.room.id),
-                io,
-                { questions: (quizz.questions ?? []).map(Number), choiceCount: Number(quizz.choiceCount) },
-                (ids: number[]) => questionManager.getQuestionsByIds(ids)
-            );
-            this.joker.setSocketIdResolver((name) => this.players[name]?.socketId);
-            this.joker.onFinished((ranking) => this.finishStep(ranking));
-            await this.joker.start(this.stepRunner.playingPlayerNames());
+            await this.startJokerGame({ questions: (quizz.questions ?? []).map(Number), choiceCount: Number(quizz.choiceCount) });
             return;
         }
 
@@ -625,7 +624,40 @@ export default class Thread {
      * Erreur bloquante détectable avant "Starting game" : quizz Joker devenu
      * invalide (question supprimée) ou moins de 2 joueurs.
      */
+    private async startJokerGame(config: { questions: number[]; choiceCount: number }): Promise<void> {
+        this.joker = new JokerGame(String(this.room.id), io, config, (ids: number[]) => questionManager.getQuestionsByIds(ids));
+        this.joker.setSocketIdResolver((name) => this.players[name]?.socketId);
+        this.joker.onFinished((ranking) => this.finishStep(ranking));
+        await this.joker.start(this.stepRunner.playingPlayerNames());
+    }
+
+    /** Partie Joker sans quizz : tirage des questions approuvées (cf. remplissage automatique, profil JOKER). */
+    private async drawJokerQuestions(step: any): Promise<string | null> {
+        const { questions } = await autoFillQuestions({
+            profile: "JOKER",
+            count: Number(step.jokerCount) || JOKER_MIN_QUESTIONS,
+            wantedTags: step.jokerWantedTags ?? [],
+            excludedTags: step.jokerBlockedTags ?? [],
+            level: "all",
+            excludedIds: [],
+            currentCount: 0,
+            currentChoice: 0,
+            currentFree: 0,
+        }, null);
+        const idsOf = (column: string) => questions.filter((q: any) => q.column === column).map((q: any) => Number(q.question_id));
+        const draw = trimJokerDraw(idsOf("choice"), idsOf("free"));
+        if (draw.questions.length < JOKER_MIN_QUESTIONS) {
+            return `Pas assez de questions publiques pour ces tags (${draw.questions.length} utilisables, il en faut au moins ${JOKER_MIN_QUESTIONS}).`;
+        }
+        this.jokerDraw = draw;
+        return null;
+    }
+
     private async preflightError(step: any): Promise<string | null> {
+        if (step.mode === "JOKER") {
+            if (this.stepRunner.playingPlayerNames().length < 2) return "Il faut au moins 2 joueurs pour Joker en folie.";
+            return this.drawJokerQuestions(step);
+        }
         if (step.mode !== "LIST") return null;
         const quizz: any = await quizzManager.getListFamilyQuizz(Number(step.quizz));
         if (quizz?.mode !== "JOKER") return null;

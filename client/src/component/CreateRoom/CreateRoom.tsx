@@ -31,6 +31,11 @@ export default function CreateRoom () {
     const [pointsRoundCount, setPointsRoundCount] = useState(10);
     const [pointsWantedTags, setPointsWantedTags] = useState<string[]>([]);
     const [pointsBlockedTags, setPointsBlockedTags] = useState<string[]>([]);
+    // Joker en folie : quizz existant ou tirage à la volée (questions publiques, 2/3 à choix - 1/3 libres).
+    const [jokerQuizzMode, setJokerQuizzMode] = useState<"dynamic" | "existing">("dynamic");
+    const [jokerCount, setJokerCount] = useState(15);
+    const [jokerWantedTags, setJokerWantedTags] = useState<string[]>([]);
+    const [jokerBlockedTags, setJokerBlockedTags] = useState<string[]>([]);
     const [brForcedType, setBrForcedType] = useState("ALL");
     const [brWantedTags, setBrWantedTags] = useState<string[]>([]);
     const [brBlockedTags, setBrBlockedTags] = useState<string[]>([]);
@@ -147,11 +152,18 @@ export default function CreateRoom () {
                 creator: null,
                 id : null,
                 numberOfStep: 1,
-                steps: [{
+                steps: [jokerQuizzMode === "existing" ? {
                     title: "Joker en folie",
                     // Étape LIST : le serveur choisit JokerGame au vu du mode du quizz (cf. Thread.startList).
                     mode: "LIST",
                     quizz: quizzIdForModePoints,
+                } : {
+                    title: "Joker en folie",
+                    // Tirage fait au lancement (cf. Thread.drawJokerQuestions).
+                    mode: "JOKER",
+                    jokerCount,
+                    jokerWantedTags,
+                    jokerBlockedTags,
                 }]
             }
         } else if (mode === "PickBan"){
@@ -307,6 +319,21 @@ export default function CreateRoom () {
             case "Joker": {
                 const jokerQuizz: { quizz_id: number; title: string }[] = availableQuizz?.filter((q: { mode?: string }) => q.mode === "JOKER") ?? [];
                 return (
+                    <div className="createRoomModeExtraColumn">
+                    <FormControl fullWidth>
+                        <InputLabel id="select-joker-quizz-mode-label">Questions</InputLabel>
+                        <Select
+                            labelId="select-joker-quizz-mode-label"
+                            id="select-joker-quizz-mode"
+                            value={jokerQuizzMode}
+                            label="Questions"
+                            onChange={(e) => setJokerQuizzMode(e.target.value as "dynamic" | "existing")}
+                        >
+                            <MenuItem value="dynamic">Dynamique (tirées par tag)</MenuItem>
+                            <MenuItem value="existing">Quizz existant</MenuItem>
+                        </Select>
+                    </FormControl>
+                    {jokerQuizzMode === "existing" ? (
                     <FormControl fullWidth>
                         <InputLabel id="select-joker-quizz-label">Choisissez un quizz Joker en folie</InputLabel>
                         <Select
@@ -328,6 +355,29 @@ export default function CreateRoom () {
                             </p>
                         )}
                     </FormControl>
+                    ) : (
+                        <>
+                        <label className="createRoomInlineLabel">
+                            Nombre de questions
+                            <Input
+                                type="number"
+                                inputProps={{ min: 15, step: 3 }}
+                                value={jokerCount}
+                                onChange={(e) => setJokerCount(Number(e.target.value))}
+                            />
+                        </label>
+                        <p className="createRoomHint">
+                            Questions publiques uniquement : 2/3 à choix (manches 1 et 2), 1/3 en réponse libre (manche 3), au moins 15.
+                        </p>
+                        <TagFilterPicker
+                            onChange={({ requiredTagNames, excludedTagNames }) => {
+                                setJokerWantedTags(requiredTagNames);
+                                setJokerBlockedTags(excludedTagNames);
+                            }}
+                        />
+                        </>
+                    )}
+                    </div>
                 )
             }
             case "PickBan": {

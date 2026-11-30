@@ -124,6 +124,8 @@ export function jokerCompatibilityError(questionIds: number[], modeById: Map<num
   if (questionIds.length % 3 !== 0 || choiceCount * 3 !== questionIds.length * 2) {
     return "Un quizz Joker en folie doit avoir exactement 2/3 de questions à choix et 1/3 de réponses libres (nombre total multiple de 3).";
   }
+  const duplicate = questionIds.find((id, i) => questionIds.indexOf(id) !== i);
+  if (duplicate !== undefined) return `La question ${duplicate} est présente plusieurs fois.`;
   for (const [i, id] of questionIds.entries()) {
     const mode = modeById.get(id) ?? "";
     if (i < choiceCount && !JOKER_CHOICE_MODES.includes(mode)) {
@@ -140,4 +142,10 @@ export function jokerCompatibilityError(questionIds: number[], modeById: Map<num
 export function nextChoiceCount(questionIds: number[], choiceCount: number, deletedId: number): number {
   const index = questionIds.indexOf(deletedId);
   return index >= 0 && index < choiceCount ? choiceCount - 1 : choiceCount;
+}
+
+/** Tirage dynamique : plus grande composition valide (2n à choix, n libres) ; la validité (≥ 15) reste à vérifier. */
+export function trimJokerDraw(choiceIds: number[], freeIds: number[]): { questions: number[]; choiceCount: number } {
+  const n = Math.min(Math.floor(choiceIds.length / 2), freeIds.length);
+  return { questions: [...choiceIds.slice(0, 2 * n), ...freeIds.slice(0, n)], choiceCount: 2 * n };
 }

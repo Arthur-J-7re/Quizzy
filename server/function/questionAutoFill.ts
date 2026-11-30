@@ -30,9 +30,10 @@ const levelFilter = (tier: LevelTier): Record<string, unknown> => {
 /**
  * Exécute le plan de `planAutoFill` : un tirage par groupe de créneaux
  * identiques (types, tranche, colonne), questions remises dans l'ordre des
- * créneaux. Visibilité de création : approuvées ou du créateur connecté.
+ * créneaux. Visibilité de création : approuvées ou du créateur connecté ;
+ * en jeu (userId null) : approuvées seulement.
  */
-export async function runAutoFill(req: AutoFillRequest, userId: number, deps: AutoFillDeps): Promise<AutoFillResponse> {
+export async function runAutoFill(req: AutoFillRequest, userId: number | null, deps: AutoFillDeps): Promise<AutoFillResponse> {
     const slots = planAutoFill(req);
     const [wanted, excluded, wantedOneByOne] = await Promise.all([
         deps.tagIds(req.wantedTags),
@@ -43,7 +44,8 @@ export async function runAutoFill(req: AutoFillRequest, userId: number, deps: Au
     const taken = new Set<number>(req.excludedIds);
 
     const baseMatch = (slot: AutoFillSlot, tier: LevelTier | null): Record<string, unknown> => {
-        const and: Record<string, unknown>[] = [{ $or: [{ status: "approved" }, { creator: userId }] }];
+        // userId null = tirage en jeu : jamais de question privée (ébauche possible).
+        const and: Record<string, unknown>[] = [userId === null ? { status: "approved" } : { $or: [{ status: "approved" }, { creator: userId }] }];
         if (tier) and.push(levelFilter(tier));
         const match: Record<string, unknown> = {
             $and: and,
@@ -104,7 +106,7 @@ export async function runAutoFill(req: AutoFillRequest, userId: number, deps: Au
 }
 
 /** Branchement réel : `$sample` Mongo, tags canoniques, noms de tags joints aux questions. */
-export function autoFillQuestions(req: AutoFillRequest, userId: number): Promise<AutoFillResponse> {
+export function autoFillQuestions(req: AutoFillRequest, userId: number | null): Promise<AutoFillResponse> {
     return runAutoFill(req, userId, {
         sample: (match, size) => QuestionModel.aggregate([{ $match: match }, { $sample: { size } }]),
         tagIds: (names) => tagManager.lookupTagIds(names),

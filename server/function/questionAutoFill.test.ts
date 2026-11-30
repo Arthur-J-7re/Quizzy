@@ -57,6 +57,12 @@ describe("runAutoFill", () => {
         expect(res.missing).toBe(1);
     });
 
+    it("en jeu (sans utilisateur) : questions approuvées uniquement", async () => {
+        const { sample } = fakeSampler([q(1), q(2, { status: "private", creator: 7 })]);
+        const res = await runAutoFill(req({ count: 2 }), null, deps(sample));
+        expect(res.questions.map((x) => x.question_id)).toEqual([1]);
+    });
+
     it("n'écrase pas la sélection : les ids exclus ne reviennent jamais", async () => {
         const { sample, calls } = fakeSampler([q(1), q(2), q(3)]);
         const res = await runAutoFill(req({ count: 3, excludedIds: [1, 2], currentCount: 2 }), 7, deps(sample));

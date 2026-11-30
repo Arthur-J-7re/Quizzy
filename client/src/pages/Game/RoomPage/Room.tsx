@@ -487,7 +487,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                         teams={teams}
                         isReferee={isReferee}
                     />
-                ) : mode === "LIST" && jokerActive && socket ? (
+                ) : (mode === "LIST" || mode === "JOKER") && jokerActive && socket ? (
                     <JokerBoard socket={socket} username={username} buffered={jokerLast} />
                 ) : mode === "LIST" && ninePointsActive && socket ? (
                     <NinePointsBoard
