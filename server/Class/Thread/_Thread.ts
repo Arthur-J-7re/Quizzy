@@ -28,6 +28,7 @@ import type { NinePointsHostVerdict } from "../../../shared-types/ninePoints";
 import JokerGame from "../List/JokerGame";
 import { JOKER_MIN_QUESTIONS, trimJokerDraw, type JokerKind } from "../../../shared-types/joker";
 import { autoFillQuestions } from "../../function/questionAutoFill";
+import { autoEmissionDeps, generateAutoEmission } from "../../function/autoEmission";
 
 /**
  * Chef d'orchestre d'une partie. L'émission fournie par le client est un objet
@@ -55,6 +56,8 @@ export default class Thread {
     private joker: JokerGame | null = null;
     /** Partie Joker sans quizz : questions tirées pendant preflightError, consommées par startJokerGame. */
     private jokerDraw: { questions: number[]; choiceCount: number } | null = null;
+    /** Émission automatique : un quizz généré (en mémoire) par étape, tous au premier lancement. */
+    private autoQuizzes: (any | null)[] | null = null;
     private timer: TimerGame | null = null;
     private duel: DuelGame | null = null;
     private points: PointsGame | null = null;
@@ -203,7 +206,7 @@ export default class Thread {
     }
 
     private async startList(step: any): Promise<void> {
-        const quizz: any = await quizzManager.getListFamilyQuizz(Number(step.quizz));
+        const quizz: any = await this.stepQuizz(step, (id) => quizzManager.getListFamilyQuizz(id));
         if (!quizz) {
             io.to(String(this.room.id)).emit("list:error", {
                 message: "Quizz introuvable.",
@@ -311,7 +314,7 @@ export default class Thread {
             const emissionConfig: EmissionGridConfig = { ...baseConfig, activeThemes, eliminatedThemes };
             this.grid = new EmissionGridGame(String(this.room.id), io, emissionConfig, loadQuestions);
         } else {
-            const quizz: any = await quizzManager.getGridQuizz(Number(step.quizz));
+            const quizz: any = await this.stepQuizz(step, (id) => quizzManager.getGridQuizz(id));
             if (!quizz) {
                 io.to(String(this.room.id)).emit("grid:error", {
                     message: "Quizz Grid introuvable.",
@@ -345,7 +348,7 @@ export default class Thread {
     }
 
     private async startPickBan(step: any): Promise<void> {
-        const quizz: any = await quizzManager.getPickAndBanQuizz(Number(step.quizz));
+        const quizz: any = await this.stepQuizz(step, (id) => quizzManager.getPickAndBanQuizz(id));
         if (!quizz) {
             io.to(String(this.room.id)).emit("pickban:error", {
                 message: "Quizz Pick & Ban introuvable.",
@@ -433,7 +436,7 @@ export default class Thread {
             };
             this.timer = new EmissionTimerGame(String(this.room.id), io, emissionConfig, loadQuestions);
         } else {
-            const quizz: any = await quizzManager.getTimerOrFourInARowQuizz(Number(step.quizz));
+            const quizz: any = await this.stepQuizz(step, (id) => quizzManager.getTimerOrFourInARowQuizz(id));
             if (!quizz) {
                 io.to(String(this.room.id)).emit("timer:error", {
                     message: "Quizz Timer introuvable.",
@@ -493,7 +496,7 @@ export default class Thread {
      * quizz LIST comme n'importe quelle autre étape.
      */
     private async startDuel(step: any): Promise<void> {
-        const quizz: any = await quizzManager.getListFamilyQuizz(Number(step.quizz));
+        const quizz: any = await this.stepQuizz(step, (id) => quizzManager.getListFamilyQuizz(id));
         if (!quizz) {
             io.to(String(this.room.id)).emit("duel:error", {
                 message: "Quizz introuvable.",
@@ -653,13 +656,30 @@ export default class Thread {
         return null;
     }
 
+    /** Quizz de l'étape : celui généré pour une émission automatique, sinon celui de la bibliothèque. */
+    private async stepQuizz(step: any, load: (id: number) => Promise<any>): Promise<any> {
+        return this.autoQuizzes?.[this.stepRunner.currentStep] ?? load(Number(step.quizz));
+    }
+
     private async preflightError(step: any): Promise<string | null> {
+        const auto = this.room.emission?.auto;
+        if (auto && !this.autoQuizzes) {
+            let result;
+            try {
+                result = await generateAutoEmission(this.room.emission.steps, auto, autoEmissionDeps(auto));
+            } catch (error) {
+                logger.error(`[thread ${this.room.id}] génération de l'émission automatique impossible`, error);
+                return "Génération de l'émission impossible, réessayez.";
+            }
+            if (!result.ok) return result.error;
+            this.autoQuizzes = result.quizzes;
+        }
         if (step.mode === "JOKER") {
             if (this.stepRunner.playingPlayerNames().length < 2) return "Il faut au moins 2 joueurs pour Joker en folie.";
             return this.drawJokerQuestions(step);
         }
         if (step.mode !== "LIST") return null;
-        const quizz: any = await quizzManager.getListFamilyQuizz(Number(step.quizz));
+        const quizz: any = await this.stepQuizz(step, (id) => quizzManager.getListFamilyQuizz(id));
         if (quizz?.mode !== "JOKER") return null;
         const playabilityError = await quizzManager.jokerQuizzPlayabilityError(quizz);
         if (playabilityError) return playabilityError;

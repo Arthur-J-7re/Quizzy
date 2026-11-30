@@ -66,6 +66,12 @@ vi.mock("../../function/quizzManager", () => {
     };
 });
 
+const generateAutoEmission = vi.fn();
+vi.mock("../../function/autoEmission", () => ({
+    generateAutoEmission: (...args: any[]) => generateAutoEmission(...args),
+    autoEmissionDeps: () => ({}),
+}));
+
 vi.mock("../../function/tagManager", () => ({
     default: {
         lookupTagIds: async () => [],
@@ -85,14 +91,14 @@ function makePlayer(name: string, role: "creator" | "player", score = 0): User {
     return { name, role, socketId: `socket-${name}`, hasAnswered: false, answer: null, score, life: 0, connected: true };
 }
 
-function makeRoom(opts: { steps: any[]; players: Record<string, User>; withPresentator?: boolean; withRef?: boolean }) {
+function makeRoom(opts: { steps: any[]; players: Record<string, User>; withPresentator?: boolean; withRef?: boolean; auto?: any }) {
     return new Room(
         "room1",
         "Room 1",
         1,
         false,
         "",
-        { title: "Émission test", steps: opts.steps },
+        { title: "Émission test", steps: opts.steps, ...(opts.auto ? { auto: opts.auto } : {}) },
         opts.withRef ?? false,
         opts.withPresentator ?? false,
         8,
@@ -142,6 +148,64 @@ describe("Thread", () => {
             await room.getThread().start("alice");
             expect(players.alice.score).toBe(0);
             expect(players.bob.score).toBe(0);
+            room.dispose();
+        });
+    });
+
+    describe("émission automatique", () => {
+        const AUTO = { wantedTags: [], excludedTags: [] };
+        const questionIds = () => eventsOf("list:question").map((e) => e.payload.question.question_id);
+
+        beforeEach(() => generateAutoEmission.mockReset());
+
+        it("génère une seule fois et joue les quizz générés étape par étape", async () => {
+            vi.useFakeTimers();
+            generateAutoEmission.mockResolvedValue({
+                ok: true,
+                quizzes: [{ mode: "LIST", questions: [1] }, { mode: "LIST", questions: [2] }],
+            });
+            const players = { alice: makePlayer("alice", "creator") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: "" }, { mode: "LIST", quizz: "" }], players, auto: AUTO });
+            const thread = room.getThread();
+
+            await thread.start("alice");
+            expect(questionIds()).toEqual([1]);
+            thread.answer("alice", 2);
+            await vi.advanceTimersByTimeAsync(4000 + 10);
+            expect(thread.currentStep).toBe(1);
+
+            await thread.start("alice");
+            expect(questionIds()).toEqual([1, 2]);
+            expect(generateAutoEmission).toHaveBeenCalledTimes(1);
+            room.dispose();
+        });
+
+        it("renvoie l'échec au lobby et laisse relancer", async () => {
+            generateAutoEmission.mockResolvedValue({ ok: false, error: "X" });
+            const players = { alice: makePlayer("alice", "creator") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: "" }], players, auto: AUTO });
+            await room.getThread().start("alice");
+            expect(eventsOf("emission:error")[0].payload).toEqual({ message: "X" });
+            expect(eventsOf("Starting game")).toHaveLength(0);
+            expect(room.getThread().started).toBe(false);
+            room.dispose();
+        });
+
+        it("une erreur pendant la génération est renvoyée au lobby", async () => {
+            generateAutoEmission.mockRejectedValue(new Error("mongo down"));
+            const players = { alice: makePlayer("alice", "creator") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: "" }], players, auto: AUTO });
+            await room.getThread().start("alice");
+            expect(eventsOf("emission:error")[0].payload).toEqual({ message: "Génération de l'émission impossible, réessayez." });
+            expect(room.getThread().started).toBe(false);
+            room.dispose();
+        });
+
+        it("une émission classique ne génère rien", async () => {
+            const players = { alice: makePlayer("alice", "creator") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            await room.getThread().start("alice");
+            expect(generateAutoEmission).not.toHaveBeenCalled();
             room.dispose();
         });
     });
