@@ -8,11 +8,13 @@ import { AuthContext } from "../../context/authentContext";
 import { getForcedQuestionTypeOptions } from "../../tools/props/Props";
 import TagFilterPicker from "../TagPicker/TagFilterPicker";
 import BaremeSelector, { type ScoringMode } from "../Bareme/BaremeSelector";
+import AutoEmissionForm, { DEFAULT_AUTO_EMISSION, autoEmissionProblems, type AutoEmissionValue } from "../AutoEmission/AutoEmissionForm";
 import "./createRoom.css"
 
 
 
-const Mode = ['Points', 'BR', 'Grid', 'PickBan', 'Joker', 'Personalise']
+const Mode = ['Points', 'BR', 'Grid', 'PickBan', 'Joker', 'Auto', 'Personalise']
+const MODE_LABELS: Record<string, string> = { Auto: "Émission automatique" };
 
 export default function CreateRoom () {
     const [name, setName] = useState("");
@@ -36,6 +38,7 @@ export default function CreateRoom () {
     const [jokerCount, setJokerCount] = useState(15);
     const [jokerWantedTags, setJokerWantedTags] = useState<string[]>([]);
     const [jokerBlockedTags, setJokerBlockedTags] = useState<string[]>([]);
+    const [autoEmission, setAutoEmission] = useState<AutoEmissionValue>(DEFAULT_AUTO_EMISSION);
     const [brForcedType, setBrForcedType] = useState("ALL");
     const [brWantedTags, setBrWantedTags] = useState<string[]>([]);
     const [brBlockedTags, setBrBlockedTags] = useState<string[]>([]);
@@ -97,6 +100,18 @@ export default function CreateRoom () {
     }, [auth?.user]);
 
     const createEmission = async (mode : string) => {
+        if (mode === "Auto"){
+            return {
+                title: "Émission automatique",
+                creator: null,
+                id : null,
+                numberOfStep: autoEmission.steps.length,
+                steps: autoEmission.steps,
+                // Présence de `auto` = quizz générés au lancement (cf. Thread.preflightError).
+                auto: autoEmission.filter,
+                options: { hostModeEnabled: autoEmission.hostModeEnabled },
+            }
+        }
         if (mode === "Points"){
             if (pointsQuizzMode === "existing"){
                 // Quizz List existant : on route directement vers le mode LIST,
@@ -596,17 +611,35 @@ export default function CreateRoom () {
                             >
                             {Mode.map((mode: string) => (
                                 <MenuItem key={mode} value={mode} >
-                                {mode}
+                                {MODE_LABELS[mode] ?? mode}
                                 </MenuItem>
                             ))}
                             </Select>
                         </FormControl>
-                        <div className="createRoomModeExtra">{renderMore()}</div>
+                        {mode !== "Auto" && <div className="createRoomModeExtra">{renderMore()}</div>}
                     </div>
+                    {mode === "Auto" && (
+                        <AutoEmissionForm
+                            value={autoEmission}
+                            onChange={(next) => {
+                                // Un modèle avec présentateur coche la case (modifiable ensuite).
+                                if (next.hostModeEnabled !== autoEmission.hostModeEnabled) setWithPresentator(next.hostModeEnabled);
+                                setAutoEmission(next);
+                            }}
+                        />
+                    )}
                 </section>
 
                 <div className="createRoomActions">
-                    <Button className="createRoomButton" variant="contained" onClick={() => handleCreate()}>Créer le salon</Button>
+                    {mode === "Auto" && autoEmissionProblems(autoEmission).length > 0 && (
+                        <p className="createRoomHint">Corrigez les étapes signalées pour créer le salon.</p>
+                    )}
+                    <Button
+                        className="createRoomButton"
+                        variant="contained"
+                        disabled={mode === "Auto" && autoEmissionProblems(autoEmission).length > 0}
+                        onClick={() => handleCreate()}
+                    >Créer le salon</Button>
                 </div>
             </div>
         </div>

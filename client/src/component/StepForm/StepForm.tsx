@@ -41,7 +41,7 @@ interface Step {
 /** Modes pouvant utiliser une étape "dynamique" (thème par joueur, pas de quizz en base). */
 const DYNAMIC_CAPABLE_MODES = new Set(["GRID", "TIMER"]);
 
-const AVAILABLE_MODES = [
+export const AVAILABLE_MODES = [
   { value: "LIST", label: "Quizz classique" },
   { value: "GRID", label: "Grid (mémoire)" },
   { value: "PICKANDBAN", label: "Pick & Ban" },
