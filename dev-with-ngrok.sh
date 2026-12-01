@@ -38,8 +38,10 @@ echo "[2/4] Démarrage du serveur (port 3000)..."
 (cd server && npm run dev) &
 PIDS+=($!)
 
-echo "[3/4] Démarrage du client (port 5180)..."
-(cd client && npm run dev) &
+# Jamais `vite dev` derrière ngrok : le serveur de dev expose des failles de
+# lecture de fichiers (server/.env, donc JWT_SECRET). On sert le build.
+echo "[3/4] Build puis démarrage du client (port 5180)..."
+(cd client && npm run build && npx vite preview --port 5180 --strictPort) &
 PIDS+=($!)
 
 echo "[4/4] Démarrage du tunnel ngrok sur le client (port 5180)..."

@@ -8,6 +8,10 @@ export default class Room implements RoomInterface {
     id: string;
     name: string;
     creator: number | string;
+    /** Compte (JWT) qui a créé le salon ; absent pour un invité. Seule identité fiable côté serveur. */
+    creatorUserId?: number;
+    /** Socket qui a créé le salon : identifie un créateur invité lors de son premier join. */
+    creatorSocketId?: string;
     isPrivate: boolean;
     password: string;
     emission: any; //type Emission à rajouter une fois créés

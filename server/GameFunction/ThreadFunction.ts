@@ -13,13 +13,17 @@ import { REFEREE_ACTIONS } from "../../shared-types/referee";
 import { SHOW_ACTIONS, type ShowView } from "../../shared-types/show";
 import logger from "../utils/logger";
 
-export default function threadSocket (io : any, socket : Socket & {user_id : number}) {
+export default function threadSocket (io : any, socket : Socket) {
     socket.on("setMode", (data) => {
-        logger.debug("on set le mode ", data?.mode , "pour", socket.username);
+        logger.debug("on set le mode ", data?.mode , "pour", socket.data?.username);
     })
 
-    socket.on("startGame", (data)=> {
-        room.start(data, io);
+    // Le pseudo vient de socket.data (posé au join), jamais du payload : sinon
+    // n'importe qui connaissant l'id du salon lançait la partie au nom du créateur.
+    socket.on("startGame", () => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        room.start(room_id, username);
     })
 
     // --- Mode Grid -------------------------------------------------------

@@ -1,3 +1,4 @@
+import escapeRegex from "../utils/escapeRegex";
 import { TagModel } from "../Collection/tag";
 import { QuestionModel } from "../Collection/questions";
 import logger from "../utils/logger";
@@ -103,7 +104,7 @@ const searchTags = async (query: string) => {
     try {
         const safe = query.trim();
         if (!safe) return [];
-        const regex = new RegExp(safe.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+        const regex = new RegExp(escapeRegex(safe), "i");
         return await TagModel.find({ name: regex }).sort({ name: 1 }).limit(20);
     } catch (error) {
         logger.error("erreur lors de la recherche de tags", error);

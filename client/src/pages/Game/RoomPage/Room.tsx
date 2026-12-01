@@ -53,6 +53,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     const [players, setPlayers] = useState<Record<string, PlayerInfo>>(roomInfo.player ?? {});
     const [room, setRoom] = useState({room_id:room_id ?? "", name: roomInfo.name, emission: roomInfo.emission, numberOfParticipantMax: roomInfo.numberOfParticipantMax, withPresentator: Boolean(roomInfo.withPresentator), withRef: Boolean(roomInfo.withRef) });
     const [isCreator, setIsCreator] = useState(false);
+    // Envoyé par le serveur à l'hôte seul (salon privé) : absent des diffusions, on garde la dernière valeur reçue.
+    const [roomPassword, setRoomPassword] = useState<string | undefined>(undefined);
     const [inGame, setInGame] = useState(false)
     const [mode, setMode] = useState<string | null>(roomInfo?.mode ?? null)
     const [availableThemes, setAvailableThemes] = useState<ThemeOption[]>([]);
@@ -151,6 +153,9 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
             socket.on("infoRoom", (data) => {
                 setRoomName(data.name);
                 setPlayers(data.player ?? {});
+                // "ownerOfRoom" peut partir avant que ce composant n'écoute : le rôle fait foi.
+                if (data.player?.[username]?.role === "creator") setIsCreator(true);
+                if (data.password) setRoomPassword(data.password);
                 setRoom({room_id:data.room_id, name:data.name, emission: data.emission, numberOfParticipantMax: data.numberOfParticipantMax, withPresentator: Boolean(data.withPresentator), withRef: Boolean(data.withRef)});
                 setMode(data.mode ?? null);
                 setStepProgress({ currentStep: data.currentStep ?? 0, totalSteps: data.totalSteps ?? 1 });
@@ -213,7 +218,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
 
     const startGame = () => {
         if (socket){
-            socket.emit("startGame", ({username : username, room_id: room.room_id}))
+            socket.emit("startGame")
         }
     }
 
@@ -465,7 +470,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                         )}
                     </div>
                     <div className="roomLobbySide">
-                        <RoomLink roomId={room_id} />
+                        <RoomLink roomId={room_id} password={roomPassword} />
                     </div>
                 </div>
             </div>

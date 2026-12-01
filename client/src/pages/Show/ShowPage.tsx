@@ -8,6 +8,8 @@ import TimerBoard from "../../component/Timer/TimerBoard";
 import ShowListBoard from "../../component/Show/ShowListBoard";
 import "./ShowPage.css";
 import { finalRankingLabel } from "../../tools/finalRankingLabel";
+import { roomTokenKey } from "../../tools/roomStorage";
+import { Button, TextField } from "@mui/material";
 
 /**
  * Nom de spectateur : ne correspond jamais à un joueur ni une équipe
@@ -45,16 +47,26 @@ export default function ShowPage() {
     const [notFound, setNotFound] = useState(false);
     const [stepBanner, setStepBanner] = useState<{ ranking: any[]; nextStepName: string } | null>(null);
     const [emissionFinished, setEmissionFinished] = useState<{ ranking: any[] } | null>(null);
+    // Salon privé : refus du serveur tant qu'on n'est ni joueur connecté ni muni du mot de passe.
+    const [denied, setDenied] = useState<string | null>(null);
+    const [password, setPassword] = useState("");
+
+    // Le jeton du joueur (même navigateur) dispense du mot de passe.
+    const joinShow = (withPassword: string) => {
+        if (!socket || !room_id) return;
+        socket.emit("showJoin", { room_id, password: withPassword, resumeToken: localStorage.getItem(roomTokenKey(room_id)) });
+    };
 
     useEffect(() => {
         if (!socket || !room_id) return;
-        socket.emit("showJoin", { room_id });
+        socket.emit("showJoin", { room_id, resumeToken: localStorage.getItem(roomTokenKey(room_id)) });
 
         const onInfo = (data: any) => {
             if (!data) {
                 setNotFound(true);
                 return;
             }
+            setDenied(null);
             setInfo({
                 name: data.name,
                 mode: data.mode ?? null,
@@ -76,13 +88,17 @@ export default function ShowPage() {
             setEmissionFinished(data);
         };
 
+        const onDenied = ({ message }: { message: string }) => setDenied(message);
+
         socket.on("infoRoom", onInfo);
+        socket.on("showDenied", onDenied);
         socket.on("Starting game", onStartingGame);
         socket.on("emission:stepFinished", onStepFinished);
         socket.on("emission:finished", onFinished);
 
         return () => {
             socket.off("infoRoom", onInfo);
+            socket.off("showDenied", onDenied);
             socket.off("Starting game", onStartingGame);
             socket.off("emission:stepFinished", onStepFinished);
             socket.off("emission:finished", onFinished);
@@ -94,6 +110,18 @@ export default function ShowPage() {
     }
     if (notFound) {
         return <div className="showPageWaiting">Il n'y a pas de salon avec cette id</div>;
+    }
+    if (denied && !info) {
+        return (
+            <div className="showPageLobby">
+                <h1>Grand écran</h1>
+                <p>{denied}</p>
+                <form onSubmit={(e) => { e.preventDefault(); joinShow(password); }}>
+                    <TextField type="password" label="Mot de passe du salon" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
+                    <Button type="submit">Afficher la partie</Button>
+                </form>
+            </div>
+        );
     }
     if (!socket || !info) {
         return <div className="showPageWaiting">Connexion au serveur…</div>;

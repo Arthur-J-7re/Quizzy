@@ -1,22 +1,58 @@
+import { randomUUID } from "node:crypto";
 import Room from "../Class/Room";
+import User from "../Interface/User";
+import { createLimiter } from "../utils/rateLimit";
 import createId from "../utils/createId";
 import logger from "../utils/logger";
 import themeManager from "../function/themeManager";
+import { canRoomUse, isThemeEffectivelyPublic } from "../function/publicationStatus";
 
 const rooms = new Map<string, Room>();
 
+// Chaque salon vit en mémoire (3 min d'inactivité) : on borne pour qu'un
+// client ne puisse pas remplir la RAM du serveur à coups de createRoom.
+const MAX_ROOMS = 500;
+const MAX_ROOMS_PER_SOCKET = 5;
+const MIN_ROOM_PASSWORD = 4;
+
+// Le créateur se reconnaît à son compte, ou pour un invité au socket qui a
+// créé le salon — jamais au pseudo, que n'importe qui peut taper.
+const isRoomCreator = (room : Room, socket : any) : boolean => room.creatorUserId !== undefined
+    ? socket.data?.userId === room.creatorUserId
+    : socket.id === room.creatorSocketId;
+
 const create = async (data : any, socket : any, io : any) => {
+    socket.data.roomsCreated = (socket.data.roomsCreated ?? 0) + 1;
+    if (rooms.size >= MAX_ROOMS || socket.data.roomsCreated > MAX_ROOMS_PER_SOCKET){
+        socket.emit("roomCreated", ({success : false, message : "Trop de salons créés, réessayez plus tard."}));
+        return;
+    }
     // Sans émission on ne peut pas construire de Thread : avant, on émettait
     // quand même roomCreated et le client naviguait vers un salon inexistant.
     if (!data || !data.emission){
         socket.emit("roomCreated", ({success : false, message : "Aucune émission sélectionnée."}));
         return;
     }
+    // Diffusés à tous les joueurs à chaque infoRoom : bornés.
+    const roomName = String(data.name ?? "").trim().slice(0, 60);
+    if (!roomName){
+        socket.emit("roomCreated", ({success : false, message : "Il faut un nom pour le salon."}));
+        return;
+    }
+    const isPrivate = Boolean(data.isPrivate);
+    const password = String(data.password ?? "");
+    // Vide, le salon privé était créé mais personne (pas même l'hôte) ne pouvait y entrer.
+    if (isPrivate && (password.length < MIN_ROOM_PASSWORD || password.length > 64)){
+        socket.emit("roomCreated", ({success : false, message : `Le mot de passe d'un salon privé doit faire au moins ${MIN_ROOM_PASSWORD} caractères.`}));
+        return;
+    }
     const roomId = createRoomId();
-    const newRoom = new Room(roomId, data.name, data.creator, data.isPrivate,
-        data.password, data.emission, data.withRef, data.withPresentator, data.numberOfParticipantMax, {},
+    const newRoom = new Room(roomId, roomName, String(data.creator ?? "").trim().slice(0, 30), isPrivate,
+        isPrivate ? password : "", data.emission, data.withRef, data.withPresentator, Math.min(Math.max(Math.trunc(Number(data.numberOfParticipantMax)) || 10, 1), 100), {},
         deleteRoom
     );
+    newRoom.creatorUserId = socket.data?.userId;
+    newRoom.creatorSocketId = socket.id;
     rooms.set(roomId, newRoom);
     socket.emit("roomCreated", ({success : true, roomId : String(roomId)}));
 }
@@ -29,29 +65,57 @@ const createRoomId = () : string => {
     return roomId;
 }
 
+// Hors du salon on ne voit que de quoi afficher l'écran d'accueil : la liste
+// des joueurs (et donc les pseudos à usurper) est réservée aux membres.
 const getInfo = async (roomId : string, socket : any) => {
     const room = rooms.get(roomId);
-    if (room){
-        socket.emit("infoRoom", room.getInfo());
+    if (!room) return;
+    if (!socket.rooms?.has(roomId)){
+        // isCreator : l'hôte n'a pas à saisir le mot de passe, le client masque le champ.
+        socket.emit("infoRoom", { room_id: room.id, name: room.name, isPrivate: room.isPrivate, isCreator: isRoomCreator(room, socket) });
+        return;
     }
+    // Seul l'hôte reçoit le mot de passe, pour le donner aux joueurs (jamais dans les diffusions au salon).
+    const isHost = room.players[socket.data?.username]?.role === "creator";
+    socket.emit("infoRoom", isHost && room.isPrivate ? { ...room.getInfo(), password: room.password } : room.getInfo());
+}
+
+// Mot de passe de salon privé (rejoindre ou grand écran) : sans quota, un
+// client pouvait l'essayer en boucle. Par IP, comme la connexion HTTP.
+// shortcut: en mode ngrok tout arrive via le proxy Vite (même IP) ; quota partagé, acceptable en test.
+const passwordFailures = createLimiter({ max: 10, windowMs: 15 * 60_000 });
+const TOO_MANY_TRIES = "Trop de mots de passe erronés, réessayez dans quelques minutes.";
+
+const checkRoomPassword = (room : Room, password : string, socket : any) : "ok" | "wrong" | "blocked" => {
+    const key = String(socket.handshake?.address ?? socket.id);
+    if (!passwordFailures.allowed(key)) return "blocked";
+    if (password === room.password) return "ok";
+    passwordFailures.hit(key);
+    return "wrong";
 }
 
 const connect = (data: any, socket: any, io : any) => {
-    const room = rooms.get(data.room_id);
+    const room = rooms.get(data?.room_id);
     if (!room){
         socket.emit("connexion", ({success : false, message: "No room with this id."}));
         return;
-    } 
-    if (data.password.length > 0){
+    }
+    // L'hôte entre dans son propre salon sans retaper le mot de passe.
+    if (isRoomCreator(room, socket)){
+        joinRoom(socket, data, io);
+        return;
+    }
+    const password = String(data.password ?? "");
+    if (password.length > 0){
         if (!room.isPrivate){
             socket.emit("connexion",({success : false, message: "This room doesn't need a password."}))
         }
-        else if (room.password === data.password){
-            joinRoom(socket,data, io);
-        } else {
-            socket.emit("connexion", ({success: false, message: "Mauvais mot de passe."}))
+        else {
+            const check = checkRoomPassword(room, password, socket);
+            if (check === "ok") joinRoom(socket, data, io);
+            else socket.emit("connexion", ({success: false, message: check === "blocked" ? TOO_MANY_TRIES : "Mauvais mot de passe."}));
         }
-    } 
+    }
     else {
         if (room.isPrivate){
             socket.emit("connexion", ({success:false, message : "This room need a password."}))
@@ -61,127 +125,118 @@ const connect = (data: any, socket: any, io : any) => {
     }
 }
 
-const autoConnect = async (data:any, socket: any, io : any) => {
-    const {username, room_id}= data;
-    const room = rooms.get(room_id);
-    if (room){
-        const player = room.players;
-        if (player && player[username]){
-            if (player[username].connected && player[username].socketId !== socket.id){
-                // Un socket actif tient déjà ce pseudo : pas question de le
-                // lui voler silencieusement.
-                socket.emit("connexion", ({success:false, message: "Ce nom est déjà utilisé dans ce salon."}));
-                return;
-            }
-            player[username].socketId = socket.id;
-            player[username].connected = true;
-            await socket.join(room_id);
-            socket.data.room_id = data.room_id;
-            socket.data.username = username;
-            logger.debug(username, "connecté à la room ",room_id )
-            socket.emit("connexion", ({success:true}));
-            if (player[username].role === "creator"){
-                socket.emit("ownerOfRoom");
-            }
-            // Reprise en cours de partie : le serveur renvoie l'état courant.
-            room.getThread().sendStateTo(username);
-        }
+/**
+ * Reprendre la place d'un joueur exige de prouver qu'on est lui : le jeton
+ * secret remis à son arrivée, ou le même compte connecté. Le pseudo seul ne
+ * suffit plus (il est visible de tous les membres du salon).
+ */
+const canResume = (player : User, socket : any, resumeToken : unknown) : boolean =>
+    (typeof resumeToken === "string" && resumeToken.length > 0 && resumeToken === player.resumeToken)
+    || (socket.data?.userId !== undefined && player.userId === socket.data.userId);
+
+const bindSocket = async (socket : any, room : Room, name : string) => {
+    socket.data.room_id = room.id;
+    socket.data.username = name;
+    await socket.join(room.id);
+}
+
+const resumePlayer = async (socket : any, io : any, room : Room, player : User) => {
+    if (player.connected && player.socketId === socket.id) return; // déjà en place
+    if (player.connected && player.socketId !== socket.id){
+        // Un socket actif tient déjà ce pseudo : pas question de le lui voler.
+        socket.emit("connexion", ({success : false, message : "Ce nom est déjà utilisé dans ce salon."}));
+        return;
     }
+    player.socketId = socket.id;
+    player.connected = true;
+    await bindSocket(socket, room, player.name);
+    logger.debug(player.name, "reconnecté à la room ", room.id);
+    io.to(room.id).emit("infoRoom", room.getInfo());
+    socket.emit("connexion", ({success : true, resumeToken : player.resumeToken}));
+    if (player.role === "creator"){
+        socket.emit("ownerOfRoom");
+    }
+    // Reprise en cours de partie : le serveur renvoie l'état courant.
+    room.getThread().sendStateTo(player.name);
+}
+
+// Reprise silencieuse au chargement de la page : sans preuve valable, on ne
+// dit rien et le client affiche simplement le formulaire pour rejoindre.
+const autoConnect = async (data:any, socket: any, io : any) => {
+    const room = rooms.get(data?.room_id);
+    const player = room?.players[String(data?.username ?? "")];
+    if (!room || !player || !canResume(player, socket, data?.resumeToken)) return;
+    await resumePlayer(socket, io, room, player);
 }
 
 const createUser = async (socket: any, data : any, io : any, room : Room, role : string) => {
-    const name = data.player;
+    const name = String(data.player ?? "").trim();
     if (!name) return;
-
-    const existing = room.players[name];
-    if (existing){
-        if (existing.connected && existing.socketId !== socket.id){
-            // Un socket actif joue déjà sous ce pseudo dans ce salon : on ne
-            // fusionne pas, sinon un simple homonyme récupérerait son score.
-            socket.emit("connexion", ({success : false, message : "Ce nom est déjà utilisé dans ce salon."}));
-            return;
-        }
-        // Reprise de partie (joueur anonyme ou authentifié qui revient) : on
-        // garde le score/l'état déjà accumulés, seul le socket est renouvelé.
-        existing.socketId = socket.id;
-        existing.connected = true;
-        socket.data.room_id = data.room_id;
-        socket.data.username = name;
-        await socket.join(data.room_id);
-        io.to(data.room_id).emit("infoRoom", room.getInfo());
-        socket.emit("connexion", ({success : true}));
-        if (existing.role === "creator"){
-            socket.emit("ownerOfRoom");
-        }
-        room.getThread().sendStateTo(name);
+    if (name.length > 30){
+        socket.emit("connexion", ({success : false, message : "Le pseudo ne peut pas dépasser 30 caractères."}));
         return;
     }
 
-    const user_id = data.userId;
-    let newUser;
-    String(user_id) === user_id ? 
-    newUser = {
-        name : name, 
-        role:role,
+    const existing = room.players[name];
+    if (existing){
+        if (!canResume(existing, socket, data.resumeToken)){
+            socket.emit("connexion", ({success : false, message : "Ce nom est déjà utilisé dans ce salon."}));
+            return;
+        }
+        await resumePlayer(socket, io, room, existing);
+        return;
+    }
+
+    const newUser : User = {
+        name : name,
+        role : role,
         socketId : socket.id,
-        hasAnswered : false,
-        answer : "",
-        score : 0,
-        life :0,//à changer ici
-        connected: true
-    } : 
-    newUser = {
-        name : name, 
-        role:role,
-        socketId : socket.id,
-        id : user_id,
+        userId : socket.data?.userId,
+        resumeToken : randomUUID(),
         hasAnswered : false,
         answer : "",
         score : 0,
         life : 0,//à changer ici
-        connected:true
-    }  
-    logger.debug("le newUser", newUser)
-    if(newUser.name){
-        room.addPlayer(newUser);
-        socket.data.room_id = data.room_id;
-        socket.data.username = name;
-        await socket.join(data.room_id);
-        const roomSize = io.sockets.adapter.rooms.get(data.room_id)?.size || 0;
-        logger.debug(`Il y a ${roomSize} joueurs connectés.`);
-        socket.to(data.room_id).emit("aPlayerHasJoined", ({name : name}))
-        // Sans ce rafraîchissement, la liste des joueurs (et le panneau
-        // d'assignation de thème) restait figée pour tous les clients déjà
-        // connectés : "aPlayerHasJoined" ne fait qu'une alerte côté client,
-        // rien ne redemandait l'état du salon.
-        io.to(data.room_id).emit("infoRoom", room.getInfo())
-        socket.emit("connexion", ({success :true}))
-        // Un nouveau joueur qui rejoint après le lancement de la partie doit
-        // recevoir l'état courant, sinon il reste bloqué sur "en attente du
-        // lancement" alors que la partie tourne déjà.
-        room.getThread().sendStateTo(name)
-    }
+        connected : true
+    };
+    room.addPlayer(newUser);
+    await bindSocket(socket, room, name);
+    socket.to(room.id).emit("aPlayerHasJoined", ({name : name}))
+    // Sans ce rafraîchissement, la liste des joueurs restait figée pour les
+    // clients déjà connectés ("aPlayerHasJoined" ne fait qu'une alerte).
+    io.to(room.id).emit("infoRoom", room.getInfo())
+    socket.emit("connexion", ({success : true, resumeToken : newUser.resumeToken}))
+    // Un joueur qui rejoint après le lancement doit recevoir l'état courant.
+    room.getThread().sendStateTo(name)
 }
 
 const joinRoom = async (socket : any, data : any, io : any) => {
-    logger.debug("dans join room", data);
-    const room = rooms.get(data.room_id);
-    if (room && room.getCreator() === data.player ){
-        await createUser(socket, data, io, room, "creator");
-        socket.emit("ownerOfRoom");
-    }else if (room && Object.keys(room.getPlayers()).length < room.numberOfParticipantMax){
-        await createUser(socket,data,io,room,"player");
-    } else if (room){
-        socket.emit("connexion", ({success : false, message : "Le salon est plein" + Object.keys(room.getPlayers()).length}))
-    }  
-}
-
-const start = async (data : any, io : any) => {
-    if (!(data && data.username && data.room_id)) return;
     const room = rooms.get(data.room_id);
     if (!room) return;
+    const isCreator = isRoomCreator(room, socket);
+    const name = String(data.player ?? "").trim();
+    const existing = room.players[name];
+    if (!isCreator && !existing && name === String(room.creator)){
+        // Pseudo annoncé du créateur : réservé tant qu'il n'est pas arrivé.
+        socket.emit("connexion", ({success : false, message : "Ce nom est réservé à l'hôte du salon."}));
+        return;
+    }
+    if (isCreator){
+        if (!existing) room.creator = name;
+        await createUser(socket, data, io, room, "creator");
+        socket.emit("ownerOfRoom");
+    } else if (existing || Object.keys(room.getPlayers()).length < room.numberOfParticipantMax){
+        await createUser(socket,data,io,room,"player");
+    } else {
+        socket.emit("connexion", ({success : false, message : "Le salon est plein."}))
+    }
+}
+
+const start = async (room_id : string, username : string) => {
+    const room = rooms.get(room_id);
+    if (!room) return;
     room.touch();
-    await room.getThread().start(data.username);
+    await room.getThread().start(username);
 }
 
 /**
@@ -190,11 +245,26 @@ const start = async (data : any, io : any) => {
  * diffusions), mais aucun `User` n'est créé — jamais aucune action de jeu ne
  * pourra lui être attribuée (cf. `socket.data.username` jamais posé ici).
  */
-const showJoin = async (room_id : string, socket : any) => {
+const showJoin = async (data : any, socket : any) => {
+    const room_id = String(data?.room_id ?? "");
     const room = rooms.get(room_id);
     if (!room){
         socket.emit("infoRoom", null);
         return;
+    }
+    // Salon privé : mot de passe, sauf pour un joueur du salon actuellement
+    // connecté (le grand écran ouvert depuis son navigateur ou son compte).
+    if (room.isPrivate){
+        const password = String(data?.password ?? "");
+        const isConnectedPlayer = Object.values(room.players).some((p) => p.connected && canResume(p, socket, data?.resumeToken));
+        if (!isConnectedPlayer){
+            const check = password ? checkRoomPassword(room, password, socket) : "wrong";
+            if (check !== "ok"){
+                const message = check === "blocked" ? TOO_MANY_TRIES : password ? "Mauvais mot de passe." : "Ce salon est privé : mot de passe requis.";
+                socket.emit("showDenied", { message });
+                return;
+            }
+        }
     }
     await socket.join(room_id);
     socket.emit("infoRoom", room.getInfo());
@@ -379,7 +449,8 @@ const assignPlayerTheme = async (room_id : string, requester : string, target : 
     if (!room) return;
     room.touch();
 
-    const theme = await themeManager.getThemeById(theme_id);
+    const found = await themeManager.getThemeById(theme_id);
+    const theme = found && await canRoomUse(found, room.creatorUserId, isThemeEffectivelyPublic) ? found : null;
     if (!theme) {
         socket?.emit("emission:error", { message: "Ce thème n'existe pas." });
         return;
@@ -456,14 +527,10 @@ const deleteRoom = (room_id : string) => {
     rooms.delete(room_id);
 }
 
-const ping = async (data : any,socket :any, io : any) => {
-    logger.debug("on tente de ping");
-    let id = data.room_id;
-    const room = rooms.get(id);
-    if (id && room){
-        socket.to(id).emit("ping", ({name : data.username}));
-        logger.debug("le ping est partie pour la room : ", id)
-    }
+const ping = async (_data : any, socket :any, _io : any) => {
+    const { room_id, username } = socket.data ?? {};
+    if (!room_id || !username || !rooms.has(room_id)) return;
+    socket.to(room_id).emit("ping", ({name : username}));
 }
 
 /*const getDccMode = async (room_id : string, username : string) =>{

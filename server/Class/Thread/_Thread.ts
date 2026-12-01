@@ -19,6 +19,7 @@ import quizzManager from "../../function/quizzManager";
 import questionManager from "../../function/questionManager";
 import tagManager from "../../function/tagManager";
 import getterPlay from "../../function/getterPlay";
+import { canRoomUse, isQuizzEffectivelyPublic } from "../../function/publicationStatus";
 import { resolveIntrusAsQcm } from "../../GameFunction/threadHelper";
 import { io } from "../../index";
 import logger from "../../utils/logger";
@@ -639,7 +640,9 @@ export default class Thread {
     private async drawJokerQuestions(step: any): Promise<string | null> {
         const { questions } = await autoFillQuestions({
             profile: "JOKER",
-            count: Number(step.jokerCount) || JOKER_MIN_QUESTIONS,
+            // Valeur du client, hors du schéma zod de /question/auto-fill : même plafond (200), sinon
+            // un jokerCount géant faisait allouer un tableau de cette taille au serveur.
+            count: Math.min(Math.max(Math.trunc(Number(step.jokerCount)) || JOKER_MIN_QUESTIONS, JOKER_MIN_QUESTIONS), 200),
             wantedTags: step.jokerWantedTags ?? [],
             excludedTags: step.jokerBlockedTags ?? [],
             level: "all",
@@ -659,7 +662,11 @@ export default class Thread {
 
     /** Quizz de l'étape : celui généré pour une émission automatique, sinon celui de la bibliothèque. */
     private async stepQuizz(step: any, load: (id: number) => Promise<any>): Promise<any> {
-        return this.autoQuizzes?.[this.stepRunner.currentStep] ?? load(Number(step.quizz));
+        const auto = this.autoQuizzes?.[this.stepRunner.currentStep];
+        if (auto) return auto;
+        const quizz = await load(Number(step.quizz));
+        // L'émission vient du client : on ne joue qu'un quizz du créateur du salon ou réellement public.
+        return quizz && await canRoomUse(quizz, this.room.creatorUserId, isQuizzEffectivelyPublic) ? quizz : null;
     }
 
     private async preflightError(step: any): Promise<string | null> {

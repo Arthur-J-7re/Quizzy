@@ -1,3 +1,4 @@
+import escapeRegex from "../utils/escapeRegex";
 import {QuizzModel} from '../Collection/quizz';
 import User from "../Collection/user";
 import Emission from "../Collection/emission";
@@ -414,7 +415,6 @@ const attachTagNames = async (docs: any[]) => {
 const {
     getByCreator: getQuestionByCreator,
     getAvailable: getAvailableQuestions,
-    getPublic: getPublicQuestions,
     getByIds: getQuestionsByIds,
     getCreatorOf: getCreatorOfQuestion,
 } = createEntityQueryHelpers({
@@ -482,7 +482,7 @@ const getFilteredQuestions = async (userId: number, query: QuestionSearchQuery) 
             filter.mode = query.mode;
         }
         if (query.search) {
-            filter.title = { $regex: query.search, $options: "i" };
+            filter.title = { $regex: escapeRegex(String(query.search).slice(0, 100)), $options: "i" };
         }
 
         const skip = query.skip ?? 0;
@@ -609,14 +609,22 @@ const requestPublication = async (question_id: number) => {
  * les champs propres au mode), tous optionnels.
  */
 /** `choices`/`answer`/`carre`/`cash`/`truth`... ne vivent que sur les discriminators (cf. Collection/questions.ts) : un update via le modèle de base `QuestionModel` les droppe silencieusement (mode strict Mongoose, champs inconnus du schéma de base). */
-const MODEL_BY_MODE: Record<string, typeof QCMModel> = {
+const MODEL_BY_MODE: Record<string, typeof QuestionModel> = {
     QCM: QCMModel,
     FREE: FreeModel,
     DCC: DCCModel,
     VF: VFModel,
 };
 
-const approveQuestion = async (question_id: number, edits: Record<string, unknown> = {}) => {
+// Seul le contenu est corrigeable à l'approbation : jamais le créateur, l'id,
+// le statut ou les rattachements (l'admin pouvait sinon réattribuer une question).
+const APPROVAL_EDITABLE_FIELDS = ["title", "level", "tags", "choices", "answer", "answers", "carre", "cash", "duo", "truth", "entries", "intrusIndex", "qcmTitle", "clues"];
+
+export const pickApprovalEdits = (rawEdits: Record<string, unknown>): Record<string, unknown> =>
+    Object.fromEntries(Object.entries(rawEdits ?? {}).filter(([key]) => APPROVAL_EDITABLE_FIELDS.includes(key)));
+
+const approveQuestion = async (question_id: number, rawEdits: Record<string, unknown> = {}) => {
+    const edits = pickApprovalEdits(rawEdits);
     try {
         const question = await QuestionModel.findOne().select("creator title mode").where("question_id").equals(question_id);
         const fields: Record<string, unknown> = { ...edits, status: "approved" };
@@ -680,7 +688,7 @@ createFaceAFaceQuestion, updateFaceAFaceQuestion,
 deleteQuestion, handleDeletedQuizz, addQuizzToQuestion,
 getQuestionByCreator, getQuestionById, getQuestionsByIds, getAvailableQuestions,
 getFilteredQuestions,
-getPublicQuestions,getQuizzOfQuestion, getCreatorOfQuestion,
+getQuizzOfQuestion, getCreatorOfQuestion,
 getPendingBacklog, requestPublication, approveQuestion, rejectQuestion,
 claimQuestionReview, releaseQuestionReview
 };

@@ -1,3 +1,4 @@
+import escapeRegex from "../utils/escapeRegex";
 import User from "../Collection/user"
 import {hashPassword, comparePassword} from '../utils/encryptPassword';
 import { signUserToken } from '../utils/jwt';
@@ -16,46 +17,24 @@ export interface AuthResult {
     data?: { id: number; token: string; username: string; role: UserRole };
 }
 
+// Hash factice au même coût que les vrais : comparé quand le compte n'existe
+// pas, pour que la réponse prenne autant de temps (sinon le délai révélait
+// quels pseudos/e-mails ont un compte).
+let dummyHash: Promise<string> | undefined;
+const getDummyHash = () => (dummyHash ??= hashPassword("compte-inexistant"));
+
 const login = async (data : LoginInput) : Promise<AuthResult> => {
-    if (regexEmail.test(data.username)){
-        return await loginEmail(data);
-    }
-    return await loginUsername(data);
-};
-
-const loginEmail = async (data : LoginInput) : Promise<AuthResult> => {
-    if (!(await emailExist(data.username))){
+    const field = regexEmail.test(data.username) ? "email" : "username";
+    const user = await User.findOne().select("user_id username role password").where(field).equals(data.username);
+    const hash = user?.password || await getDummyHash();
+    const passwordOk = await comparePassword(data.password, hash);
+    if (!user || !passwordOk || user.user_id === null || user.user_id === undefined){
         return {success : false, message : BAD_CREDENTIALS};
     }
-    if (!(await match(data.username, data.password))){
-        return {success : false, message : BAD_CREDENTIALS};
-    }
-    const userInfo = await getIdByEmail(data.username);
-    if (!userInfo?.id){
-        return {success : false, message : BAD_CREDENTIALS};
-    }
-    // On renvoie bien le username ici : sans lui le client stockait un
-    // Username undefined pour toute connexion par e-mail.
+    // On renvoie bien le username stocké : connexion par e-mail comprise.
     return {
         success : true,
-        data : {id : userInfo.id, token : signUserToken(userInfo.id), username : userInfo.username ?? "", role : userInfo.role ?? "user"}
-    };
-};
-
-const loginUsername = async (data : LoginInput) : Promise<AuthResult> => {
-    if (!(await usernameExist(data.username))){
-        return {success : false, message : BAD_CREDENTIALS};
-    }
-    if (!(await match(data.username, data.password))){
-        return {success : false, message : BAD_CREDENTIALS};
-    }
-    const userInfo = await getIdByUsername(data.username);
-    if (!userInfo?.id){
-        return {success : false, message : BAD_CREDENTIALS};
-    }
-    return {
-        success : true,
-        data : {id : userInfo.id, token : signUserToken(userInfo.id), username : data.username, role : userInfo.role ?? "user"}
+        data : {id : user.user_id, token : signUserToken(user.user_id), username : user.username ?? "", role : (user.role as UserRole | undefined) ?? "user"}
     };
 };
 
@@ -99,14 +78,6 @@ const updateUsername = async (id : number, username : string) => {
     }
 };
 
-const match = async (accountname : string, password : string) => {
-    const expected = regexEmail.test(accountname)
-        ? await getPasswordByEmail(accountname)
-        : await getPasswordByUsername(accountname);
-    // bcrypt.compare sur une chaîne vide renvoie false : pas de court-circuit
-    // qui permettrait de distinguer "compte inexistant" de "mauvais mot de passe".
-    return await comparePassword(password, expected);
-};
 
 const usernameExist = async (name : string) : Promise<boolean> => {
     try {
@@ -161,31 +132,7 @@ const deleteQuestionFromUser = (user_id : number, question_id : number) => remov
 const deleteEmissionFromUser = (user_id : number, emission_id : number) => removeFromUserList("emissions", user_id, emission_id);
 const deleteThemeFromUser = (user_id : number, theme_id : number) => removeFromUserList("themes", user_id, theme_id);
 
-const getIdByEmail = async (mail : string) => {
-    try {
-        const retour = await User.findOne().where("email").equals(mail);
-        if (retour){
-            return {id : retour.user_id, username : retour.username, role : retour.role as UserRole | undefined};
-        }
-        return undefined;
-    } catch (error) {
-        console.error("erreur lors de la récupération de l'utilisateur par e-mail", error);
-        return undefined;
-    }
-};
 
-const getIdByUsername = async (username : string) => {
-    try {
-        const retour = await User.findOne().select("user_id role").where("username").equals(username);
-        if (retour){
-            return {id : retour.user_id, role : retour.role as UserRole | undefined};
-        }
-        return undefined;
-    } catch (error) {
-        console.error("erreur lors de la récupération de l'utilisateur par pseudo", error);
-        return undefined;
-    }
-};
 
 const getRole = async (user_id : number) : Promise<UserRole | undefined> => {
     try {
@@ -226,7 +173,7 @@ const searchUsers = async (query : string, excludeUserId : number) => {
     try {
         const safe = query.trim();
         if (!safe) return [];
-        const regex = new RegExp(safe.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+        const regex = new RegExp(escapeRegex(safe), "i");
         return await User.find({ username: regex, user_id: { $ne: excludeUserId } })
             .select("user_id username").limit(10);
     } catch (error) {
@@ -245,30 +192,10 @@ const getUsernameById = async (user_id : number) : Promise<string | undefined> =
     }
 };
 
-const getPasswordByEmail = async (mail: string): Promise<string> => {
-    try {
-        const user = await User.findOne().select('password').where('email').equals(mail);
-        if (user && user.password) {return user.password} else { return "";};
-    } catch(error){
-        console.error(error);
-        return "";
-    }
-};
 
-const getPasswordByUsername = async (username : string): Promise<string> => {
-    try {
-        const user = await User.findOne().select('password').where('username').equals(username);
-        if (user && user.password) {return user.password} else { return "";};
-    } catch(error){
-        console.error(error);
-        return "";
-    }
 
-};
-
-export default {login, register, updateUsername, match,
+export default {login, register, updateUsername,
 usernameExist, emailExist, addQuestionToUser, addQuizzToUser,
 addEmissionToUser, addThemeToUser, deleteQuestionFromUser, deleteQuizzFromUser,
-deleteEmissionFromUser, deleteThemeFromUser, getIdByEmail,
-getIdByUsername, getPasswordByEmail, getPasswordByUsername,
+deleteEmissionFromUser, deleteThemeFromUser,
 getRole, setRole, listUsersByRole, searchUsers, getUsernameById};

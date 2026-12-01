@@ -5,6 +5,8 @@
 const isLocalHost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
 const baseUrl = isLocalHost ? import.meta.env.VITE_SERVER_URL : "/local-api";
 
+export const SESSION_EXPIRED_EVENT = "quizzy:session-expired";
+
 export class ApiError extends Error {
     constructor(public status: number, message: string) {
         super(message);
@@ -12,7 +14,7 @@ export class ApiError extends Error {
     }
 }
 
-const getToken = (): string | null => {
+export const getToken = (): string | null => {
     const storedUser = localStorage.getItem("user");
     if (!storedUser) return null;
     try {
@@ -51,6 +53,12 @@ const makeRequest = async (url: string, method: string = "GET", data: object = {
     }
 
     const payload = await response.json().catch(() => null);
+
+    if (response.status === 401 && token) {
+        // Token refusé (expiré, ou secret serveur changé) : sans ça l'interface
+        // restait "connectée" et chaque requête échouait. AuthProvider écoute.
+        window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+    }
 
     if (!response.ok) {
         throw new ApiError(response.status, payload?.message ?? `Erreur ${response.status}.`);

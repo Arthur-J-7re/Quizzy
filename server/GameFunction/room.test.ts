@@ -1,0 +1,179 @@
+import { describe, it, expect, vi } from "vitest";
+
+const fakeIo: any = vi.hoisted(() => ({ to: () => ({ emit: () => {} }) }));
+// Évite de charger le vrai server/index.ts (Mongo, listen) via Thread.
+vi.mock("../index", () => ({ io: fakeIo }));
+vi.mock("../function/themeManager", () => ({ default: {} }));
+
+import room from "./room";
+
+let nextId = 0;
+function fakeSocket(userId?: number) {
+    const received: { event: string; payload: any }[] = [];
+    const rooms = new Set<string>();
+    return {
+        id: `s${++nextId}`,
+        data: { userId } as Record<string, any>,
+        rooms,
+        received,
+        emit: (event: string, payload?: any) => received.push({ event, payload }),
+        join: async (id: string) => { rooms.add(id); },
+        to: () => ({ emit: () => {} }),
+        last(event: string) {
+            return [...received].reverse().find((r) => r.event === event)?.payload;
+        },
+    };
+}
+
+async function createRoom(host: ReturnType<typeof fakeSocket>, creator = "hote") {
+    await room.create({ name: "Salon", creator, isPrivate: false, password: "", numberOfParticipantMax: 8, emission: { steps: [] } }, host, fakeIo);
+    return host.last("roomCreated").roomId as string;
+}
+
+const join = async (socket: ReturnType<typeof fakeSocket>, room_id: string, player: string, resumeToken?: string) => {
+    room.connect({ room_id, player, password: "", resumeToken }, socket, fakeIo);
+    await new Promise((r) => setTimeout(r, 0));
+    return socket.last("connexion");
+};
+
+describe("salon : identité des joueurs", () => {
+    it("réserve le pseudo du créateur et ne donne le rôle qu'au socket créateur", async () => {
+        const host = fakeSocket();
+        const room_id = await createRoom(host);
+
+        const intrus = fakeSocket();
+        expect((await join(intrus, room_id, "hote")).success).toBe(false);
+        expect(intrus.received.some((r) => r.event === "ownerOfRoom")).toBe(false);
+
+        expect((await join(host, room_id, "hote")).success).toBe(true);
+        expect(host.received.some((r) => r.event === "ownerOfRoom")).toBe(true);
+    });
+
+    it("le créateur connecté est reconnu par son compte, quel que soit le socket", async () => {
+        const host = fakeSocket(42);
+        const room_id = await createRoom(host);
+        const autreOnglet = fakeSocket(42);
+        await join(autreOnglet, room_id, "hote");
+        expect(autreOnglet.received.some((r) => r.event === "ownerOfRoom")).toBe(true);
+    });
+
+    it("un joueur déconnecté ne peut être repris qu'avec son jeton", async () => {
+        const host = fakeSocket();
+        const room_id = await createRoom(host);
+        const alice = fakeSocket();
+        const { resumeToken } = await join(alice, room_id, "alice");
+        expect(resumeToken).toBeTruthy();
+        alice.data.room_id = room_id;
+        alice.data.username = "alice";
+        room.disconnect(alice, fakeIo);
+
+        const voleur = fakeSocket();
+        expect((await join(voleur, room_id, "alice")).success).toBe(false);
+        await room.autoConnect({ room_id, username: "alice" }, voleur, fakeIo);
+        await room.autoConnect({ room_id, username: "alice", resumeToken: "faux" }, voleur, fakeIo);
+        expect(voleur.data.username).toBeUndefined();
+
+        const retour = fakeSocket();
+        await room.autoConnect({ room_id, username: "alice", resumeToken }, retour, fakeIo);
+        expect(retour.data.username).toBe("alice");
+        expect(retour.last("connexion").success).toBe(true);
+    });
+
+    it("hors du salon, infoRoom ne révèle pas la liste des joueurs", async () => {
+        const host = fakeSocket();
+        const room_id = await createRoom(host);
+        await join(host, room_id, "hote");
+
+        const curieux = fakeSocket();
+        await room.getInfo(room_id, curieux);
+        expect(curieux.last("infoRoom")).toEqual({ room_id, name: "Salon", isPrivate: false, isCreator: false });
+
+        await room.getInfo(room_id, host);
+        expect(host.last("infoRoom").player.hote).toBeDefined();
+    });
+
+    it("borne le nombre de salons créés par un même socket", async () => {
+        const spam = fakeSocket();
+        for (let i = 0; i < 5; i++) await createRoom(spam);
+        await room.create({ name: "x", creator: "x", emission: { steps: [] } }, spam, fakeIo);
+        expect(spam.last("roomCreated").success).toBe(false);
+    });
+
+    it("borne les textes et le nombre de joueurs venus du client", async () => {
+        const host = fakeSocket();
+        await room.create({ name: "x".repeat(500), creator: "hote", numberOfParticipantMax: 1e9, emission: { steps: [] } }, host, fakeIo);
+        const room_id = host.last("roomCreated").roomId;
+        await join(host, room_id, "hote");
+        await room.getInfo(room_id, host);
+        const info = host.last("infoRoom");
+        expect(info.name).toHaveLength(60);
+        expect(info.numberOfParticipantMax).toBe(100);
+
+        const bavard = fakeSocket();
+        expect((await join(bavard, room_id, "p".repeat(31))).success).toBe(false);
+    });
+
+    it("/show d'un salon privé : mot de passe, sauf pour un joueur connecté", async () => {
+        const host = fakeSocket();
+        await room.create({ name: "Privé", creator: "hote", isPrivate: true, password: "secret", emission: { steps: [] } }, host, fakeIo);
+        const room_id = host.last("roomCreated").roomId;
+        room.connect({ room_id, player: "hote", password: "secret" }, host, fakeIo);
+        await new Promise((r) => setTimeout(r, 0));
+        const { resumeToken } = host.last("connexion");
+
+        const inconnu = fakeSocket();
+        await room.showJoin({ room_id }, inconnu);
+        await room.showJoin({ room_id, password: "faux" }, inconnu);
+        expect(inconnu.received.filter((r) => r.event === "showDenied")).toHaveLength(2);
+        expect(inconnu.rooms.has(room_id)).toBe(false);
+
+        const ecranAvecMdp = fakeSocket();
+        await room.showJoin({ room_id, password: "secret" }, ecranAvecMdp);
+        expect(ecranAvecMdp.rooms.has(room_id)).toBe(true);
+
+        const ecranDuJoueur = fakeSocket();
+        await room.showJoin({ room_id, resumeToken }, ecranDuJoueur);
+        expect(ecranDuJoueur.rooms.has(room_id)).toBe(true);
+
+        // Joueur parti : son jeton ne suffit plus, il faut le mot de passe.
+        host.data.room_id = room_id;
+        host.data.username = "hote";
+        room.disconnect(host, fakeIo);
+        const ecranApresDepart = fakeSocket();
+        await room.showJoin({ room_id, resumeToken }, ecranApresDepart);
+        expect(ecranApresDepart.rooms.has(room_id)).toBe(false);
+    });
+
+    it("bloque la recherche du mot de passe d'un salon privé par essais répétés", async () => {
+        const host = fakeSocket();
+        await room.create({ name: "Privé", creator: "hote", isPrivate: true, password: "1234", emission: { steps: [] } }, host, fakeIo);
+        const room_id = host.last("roomCreated").roomId;
+        const attaquant = Object.assign(fakeSocket(), { handshake: { address: "10.0.0.66" } });
+        for (let i = 0; i < 10; i++) await room.showJoin({ room_id, password: `faux${i}` }, attaquant);
+        await room.showJoin({ room_id, password: "1234" }, attaquant);
+        expect(attaquant.rooms.has(room_id)).toBe(false);
+        expect(attaquant.last("showDenied").message).toContain("Trop de mots de passe");
+    });
+
+    it("salon privé : mot de passe obligatoire, l'hôte entre sans le retaper et lui seul le voit", async () => {
+        const vide = fakeSocket();
+        await room.create({ name: "Privé", creator: "hote", isPrivate: true, password: "", emission: { steps: [] } }, vide, fakeIo);
+        expect(vide.last("roomCreated").success).toBe(false);
+
+        const host = fakeSocket();
+        await room.create({ name: "Privé", creator: "hote", isPrivate: true, password: "K7mPqz", emission: { steps: [] } }, host, fakeIo);
+        const room_id = host.last("roomCreated").roomId;
+        await room.getInfo(room_id, host);
+        expect(host.last("infoRoom").isCreator).toBe(true);
+        expect((await join(host, room_id, "hote")).success).toBe(true);
+        await room.getInfo(room_id, host);
+        expect(host.last("infoRoom").password).toBe("K7mPqz");
+
+        const alice = fakeSocket();
+        room.connect({ room_id, player: "alice", password: "K7mPqz" }, alice, fakeIo);
+        await new Promise((r) => setTimeout(r, 0));
+        await room.getInfo(room_id, alice);
+        expect(alice.last("infoRoom").player.alice).toBeDefined();
+        expect(alice.last("infoRoom").password).toBeUndefined();
+    });
+});

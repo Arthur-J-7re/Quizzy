@@ -7,6 +7,9 @@ import getIdFromReq from "../utils/getIdFromReq";
 import asyncHandler from "../utils/asyncHandler";
 import assertOwner from "../utils/assertOwner";
 import { HttpError } from "../utils/errorHandler";
+import { assertUsableQuestionIds } from "../function/questionAccess";
+import { assertSafeImageUrls } from "../utils/imageUrl";
+import { collectQuizzQuestionIds } from "../function/publicationStatus";
 import { isQuizzEffectivelyPublic } from "../function/publicationStatus";
 
 const routes = Router();
@@ -76,6 +79,8 @@ routes.post(
   token.verifyToken,
   asyncHandler(async (req, res) => {
     const data = { ...req.body, creator: getIdFromReq(req) };
+    assertSafeImageUrls(data);
+    await assertUsableQuestionIds(data, data.creator);
     const retour: any = await quizzManager.createQuizz(data);
     if (!retour?.success || !retour.quizz_id) {
       throw new HttpError(400, retour?.error ?? "La création du quizz a échoué.");
@@ -96,7 +101,11 @@ routes.put(
   token.verifyToken,
   asyncHandler(async (req, res) => {
     const userId = getIdFromReq(req);
-    await ownsQuizz(userId, Number(req.body?.quizz_id));
+    const quizz_id = Number(req.body?.quizz_id);
+    await ownsQuizz(userId, quizz_id);
+    assertSafeImageUrls(req.body);
+    const [current] = await quizzManager.getQuizzByIds([quizz_id]);
+    await assertUsableQuestionIds(req.body, userId, collectQuizzQuestionIds(current));
     res.json(await quizzManager.updateQuizz({ ...req.body, creator: userId }));
   })
 );

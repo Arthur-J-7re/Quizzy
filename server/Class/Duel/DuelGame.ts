@@ -7,6 +7,7 @@ import {
     type DuelState,
 } from "../../../shared-types/duel";
 import { verify } from "../../GameFunction/threadHelper";
+import { stripAnswerFields } from "../../GameFunction/questionSanitizer";
 import logger from "../../utils/logger";
 
 export interface DuelConfig {
@@ -300,8 +301,7 @@ export default class DuelGame {
 
     /** Retire la bonne réponse avant de diffuser la question à tous. */
     protected sanitizeQuestion(question: any): any {
-        const { answer, answers, truth, ...safe } = question?.toObject?.() ?? question ?? {};
-        return safe;
+        return stripAnswerFields(question).safe;
     }
 
     protected emitError(message: string): void {

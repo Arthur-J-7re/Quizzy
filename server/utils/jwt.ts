@@ -25,6 +25,17 @@ export const getJwtSecret = (): string => {
 export const signUserToken = (id: number): string =>
   jwt.sign({ id }, getJwtSecret(), { expiresIn: TOKEN_TTL } as jwt.SignOptions);
 
+/** Id du compte si le token est valide, sinon undefined (invité). */
+export const userIdFromToken = (token: unknown): number | undefined => {
+  if (typeof token !== "string" || !token) return undefined;
+  try {
+    const id = Number((jwt.verify(token, getJwtSecret(), { algorithms: ["HS256"] }) as TokenPayload).id);
+    return Number.isFinite(id) ? id : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 const verifyToken = (req: Request, res: Response, next: NextFunction): void => {
   const authHeader = req.headers["authorization"];
 
@@ -37,11 +48,12 @@ const verifyToken = (req: Request, res: Response, next: NextFunction): void => {
   }
 
   try {
-    const decoded = jwt.verify(token, getJwtSecret()) as TokenPayload;
+    const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ["HS256"] }) as TokenPayload;
     (req as AuthenticatedRequest).user = { id: Number(decoded.id) };
     next();
   } catch (err) {
-    res.status(403).json({ success: false, message: "Token invalide ou expiré." });
+    // 401 et non 403 : le client y reconnaît une session à refaire (cf. requestScheme.ts).
+    res.status(401).json({ success: false, message: "Token invalide ou expiré." });
   }
 };
 

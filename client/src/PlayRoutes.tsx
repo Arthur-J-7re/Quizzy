@@ -5,7 +5,7 @@ import { UsernameProvider } from './context/usernameContext.tsx';
 import { useContext, useEffect } from "react";
 import { AuthContext } from "./context/authentContext";
 
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, useLocation } from "react-router-dom";
 import {GameHome} from './pages/Game/HomeGame/GameHomePage.tsx'
 import { Test } from './pages/Game/Test/Test.tsx';
 import RoomHub from './pages/Game/RoomPage/RoomHub.tsx';
@@ -31,8 +31,10 @@ function PlayRoutesContent (){
         }
     }, [socket, auth])
 
+    const location = useLocation();
     return (
-        <Routes>
+        // Une page = une instance neuve (cf. KeyedRoutes dans main.tsx), sans toucher au socket.
+        <Routes key={location.pathname}>
             <Route path="/" element={<GameHome />} />
             <Route path='/test' element={<Test />} />
             <Route path='/room/:room_id' element={<RoomHub/>} />

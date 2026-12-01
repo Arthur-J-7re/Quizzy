@@ -9,6 +9,9 @@ const send = async (sender: number, recipient: number, content: string) => {
     if (!trimmed) {
         throw new HttpError(400, "Le message ne peut pas être vide.");
     }
+    if (trimmed.length > 2000) {
+        throw new HttpError(400, "Le message ne peut pas dépasser 2000 caractères.");
+    }
     if (!(await friendshipManager.areFriends(sender, recipient))) {
         throw new HttpError(403, "Vous devez être amis pour échanger des messages.");
     }

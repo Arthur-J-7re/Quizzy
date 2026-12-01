@@ -10,6 +10,7 @@ if ! command -v ngrok &> /dev/null; then
     exit 1
 fi
 
+echo "[ATTENTION] Ne pas exposer \`npm run dev\` : servir le build (cd client && npm run build && npx vite preview --port 5180)."
 echo "Le lien à partager s'affichera ici, et directement dans l'écran de salon (RoomLink)."
 echo ""
 

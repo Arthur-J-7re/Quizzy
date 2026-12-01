@@ -1,4 +1,5 @@
 import { createContext, useState, useEffect, ReactNode } from "react";
+import { SESSION_EXPIRED_EVENT } from '../tools/requestScheme';
 import type { UserRole } from "shared-types";
 
 // Définition du type User
@@ -67,6 +68,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }, []);
   
+  useEffect(() => {
+    const onExpired = () => logout();
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+  }, []);
+
   // Fonction de connexion
   const login = (userData: User) => {
     setUser(userData);

@@ -1,9 +1,36 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath, URL } from 'node:url'
+import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+
+// CSP du build servi par `vite preview` (seul mode exposé via ngrok). Le
+// script inline d'index.html (filet d'erreur au chargement) est autorisé par
+// son empreinte, recalculée ici pour rester juste s'il est modifié.
+// En prod, l'hébergeur du client doit renvoyer ce même en-tête.
+const inlineScript = readFileSync(new URL('./index.html', import.meta.url), 'utf8').match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? ''
+const inlineScriptHash = createHash('sha256').update(inlineScript).digest('base64')
+const securityHeaders = (serverUrl: string) => ({
+  'Content-Security-Policy': [
+    "default-src 'self'",
+    `script-src 'self' 'sha256-${inlineScriptHash}'`,
+    // MUI (emotion) injecte ses styles en ligne.
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    // Images de thèmes : URL libres saisies par les créateurs.
+    "img-src 'self' data: blob: https: http:",
+    `connect-src 'self' ws: wss: ${serverUrl}`.trim(),
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; '),
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+})
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
   resolve: {
     alias: {
@@ -48,6 +75,7 @@ export default defineConfig({
   // `vite preview` sert le build de prod (dist/) : même besoin de proxy que
   // le serveur dev pour tester ce bundle à travers ngrok/LAN sans CORS.
   preview: {
+    headers: securityHeaders(loadEnv(mode, process.cwd(), '').VITE_SERVER_URL ?? ''),
     port: 5182,
     host: true,
     allowedHosts: [
@@ -70,4 +98,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

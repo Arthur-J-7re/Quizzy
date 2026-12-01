@@ -204,6 +204,14 @@
     margin-bottom: 12px;
 }
 
+.roomLinkPassword {
+    display: block;
+    margin-top: 4px;
+    font-size: 1.4rem;
+    letter-spacing: 0.2em;
+    color: var(--primary-color);
+}
+
 .roomLinkCopyButton {
     border-radius: var(--radius) !important;
     background-color: var(--primary) !important;

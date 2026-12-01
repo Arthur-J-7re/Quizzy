@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext } from "react";
+import { useState, useEffect, useContext, useRef } from "react";
 import { useParams } from "react-router-dom";
 import RoomLink from "../../../tools/RoomLink";
 import { useSocket } from "../../../context/socketContext";
@@ -8,12 +8,9 @@ import Room from "./Room";
 //import { Clock } from "../../../component/Clock/Clock";
 import { UsernameContext } from "../../../context/usernameContext";
 import "./Room.css";
+import { roomTokenKey, roomUsernameKey } from "../../../tools/roomStorage";
 
 
-// Un joueur sans compte n'a rien qui survit à la fermeture de l'onglet : on
-// mémorise son pseudo par salon pour pouvoir le reconnecter automatiquement
-// (avec son score) s'il revient sur la même URL.
-const roomUsernameKey = (room_id : string) => `quizzy_room_${room_id}_username`;
 
 export default function RoomHub (){
     const {room_id} = useParams();
@@ -31,6 +28,7 @@ export default function RoomHub (){
     // tentative de reconnexion avant même d'avoir cliqué sur "Rejoindre".
     const [savedName] = useState(initialName);
     const [inGame, setInGame] = useState(false);
+    const triedAutoConnect = useRef(false);
     const [password, setPassword] = useState("");
     const [roomName,setRoomName] = useState("");
     const [roomPrivate, setRoomPrivate] = useState(false);
@@ -63,6 +61,9 @@ export default function RoomHub (){
             });
             socket.on("connexion", (data)=>{
                 if (data.success){
+                    if (room_id && data.resumeToken){
+                        localStorage.setItem(roomTokenKey(room_id), data.resumeToken);
+                    }
                     console.log("on set le ingame");
                     setInGame(true)
                 } else {
@@ -73,15 +74,13 @@ export default function RoomHub (){
     },[socket]);
 
     useEffect(()=>{
-        if (roomInfo && savedName){
-            if (roomInfo.player[savedName]){
-                // inGame passe à true via l'événement "connexion" (voir plus
-                // haut) une fois que le serveur a confirmé la reprise —
-                // autoConnect peut désormais être refusé (nom déjà repris par
-                // un socket actif).
-                socket?.emit("autoConnect", ({username : savedName, room_id:room_id}))
-            }
-        }
+        // Une seule tentative : le serveur ignore en silence une reprise sans
+        // preuve valable, et inGame passe à true via "connexion" si elle réussit.
+        if (!roomInfo || !savedName || !room_id || triedAutoConnect.current) return;
+        const resumeToken = localStorage.getItem(roomTokenKey(room_id));
+        if (!resumeToken && !auth?.user) return;
+        triedAutoConnect.current = true;
+        socket?.emit("autoConnect", ({username : savedName, room_id, resumeToken}))
     },[roomInfo])
 
     console.log("roomHub montée");
@@ -94,8 +93,8 @@ export default function RoomHub (){
             socket.emit("tryConnect", ({
                 room_id: room_id,
                 player : name,
-                userId : auth?.user ? auth.user.id : "not connected",
-                password: password
+                password: password,
+                resumeToken: room_id ? localStorage.getItem(roomTokenKey(room_id)) : null,
             }))
         }
     }
@@ -122,7 +121,7 @@ export default function RoomHub (){
                             <div className="roomJoinGrid">
                                 <div className="roomJoinCard">
                                     <h1>{roomName}</h1>
-                                    {roomPrivate && (
+                                    {roomPrivate && !roomInfo?.isCreator && (
                                         <TextField
                                             type="password"
                                             label="Mot de passe du salon"

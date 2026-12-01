@@ -3,7 +3,7 @@ import { Button } from "@mui/material";
 import QRCode from "react-qr-code";
 import "../pages/Game/RoomPage/Room.css";
 
-export default function RoomLink({ roomId }: { roomId: string }) {
+export default function RoomLink({ roomId, password }: { roomId: string; password?: string }) {
     const [copied, setCopied] = useState(false);
     const [wQr, setWqr] = useState(false)
     // Par défaut on part de l'origine courante (fonctionne déjà si on est nous-même
@@ -50,6 +50,12 @@ export default function RoomLink({ roomId }: { roomId: string }) {
                 Copier le lien
             </button>
             {copied && <div className="roomLinkCopied">Lien copié !</div>}
+            {password && (
+                <>
+                    <div className="roomLinkUrlLabel">Mot de passe du salon :</div>
+                    <strong className="roomLinkPassword">{password}</strong>
+                </>
+            )}
         </div>
     );
 }

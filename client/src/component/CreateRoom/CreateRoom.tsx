@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { InputLabel, Select, MenuItem, Button, Switch, FormControl,Checkbox, TextField, Input} from "@mui/material";
+import { generateRoomPassword } from "../../tools/roomPassword";
 import { useSocket } from "../../context/socketContext";
 
 import { tryRequest } from "../../tools/requestScheme";
@@ -64,7 +65,7 @@ export default function CreateRoom () {
                 // Le serveur renvoie maintenant success:false quand aucune room
                 // n'a pu être créée, au lieu d'un roomId vers un salon fantôme.
                 if (!data?.success || !data.roomId){
-                    console.error("création de salon refusée :", data?.message);
+                    alert(data?.message ?? "La création du salon a échoué.");
                     return;
                 }
                 navigate(`/play/room/${data.roomId}`);
@@ -75,7 +76,8 @@ export default function CreateRoom () {
     useEffect(() => {
         const fun = async() => {
             const responseQuizz = await tryRequest<any[]>(
-                auth?.user ? `/quizz/available-quizz?id=${auth.user.id}` : '/quizz/available-quizz',
+                // Invité : seulement les quizz publics (available-quizz exige un compte).
+                auth?.user ? '/quizz/available-quizz' : '/quizz/public-quizz',
                 "GET", {}, []
             ) ?? [];
             if (responseQuizz.length > 0){
@@ -238,7 +240,10 @@ export default function CreateRoom () {
     }
 
     const handleChangePrivate = () => {
-        setIsPrivate((p) => !p);
+        const next = !isPrivate;
+        setIsPrivate(next);
+        // Proposé d'office : un mot de passe généré vaut mieux qu'un "1234" (reste modifiable).
+        if (next && !password) setPassword(generateRoomPassword());
     }
 
     const handlePresentator = () => {
@@ -578,15 +583,20 @@ export default function CreateRoom () {
                         <p className="createRoomHint">« Avec un présentateur » est déterminé par l'option de l'émission choisie.</p>
                     )}
                     {isPrivate && (
-                        <TextField
-                            className="createRoomTitleInput"
-                            type="password"
-                            label="Mot de passe du salon"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            fullWidth
-                            required
-                        />
+                        <>
+                            {/* En clair : l'hôte doit pouvoir le lire pour le donner aux joueurs. */}
+                            <TextField
+                                className="createRoomTitleInput"
+                                type="text"
+                                label="Mot de passe du salon"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                helperText="Au moins 4 caractères. Vous le retrouverez dans le salon pour le partager."
+                                fullWidth
+                                required
+                            />
+                            <Button onClick={() => setPassword(generateRoomPassword())}>Générer un mot de passe</Button>
+                        </>
                     )}
                     <TextField
                         className="createRoomTitleInput"

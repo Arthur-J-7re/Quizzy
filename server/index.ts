@@ -13,17 +13,22 @@ import { Server } from 'socket.io';
 import { networkInterfaces } from 'node:os';
 import isAllowedOrigin from "./utils/allowedOrigin";
 import errorHandler from "./utils/errorHandler";
+import { userIdFromToken } from "./utils/jwt";
 
 const app = express();
 
-declare module "socket.io" {
-  interface Socket {
-    user_id: number;
-    room_id: string;
-    username : string;
-  }
-}
+// Derrière un reverse proxy (nginx, Caddy, hébergeur...), req.ip vaut l'IP du
+// proxy : TRUST_PROXY=1 (nombre de proxys devant le serveur) fait lire la vraie
+// IP client dans X-Forwarded-For. Jamais activé sans proxy : l'en-tête serait
+// alors falsifiable par le client et contournerait les quotas.
+const trustProxy = process.env.TRUST_PROXY;
+if (trustProxy) app.set("trust proxy", /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy);
 
+app.disable("x-powered-by");
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  next();
+});
 app.use(cors({ origin: (origin, callback) => callback(null, isAllowedOrigin(origin)) }));
 const server = createServer(app);
 export const io = new Server(server, {
@@ -50,12 +55,14 @@ export const io = new Server(server, {
     }
   })();
 
-io.on('connection',(socket : Socket ) => {
-  socket.on("userInformation", (data) => {
-    socket.user_id = data.id;
-    socket.username = data.username;
-  });
+// Identité du compte lue dans le JWT du handshake, jamais dans un message du
+// client. Sans token (ou token invalide) : invité, socket.data.userId absent.
+io.use((socket, next) => {
+  socket.data.userId = userIdFromToken(socket.handshake.auth?.token);
+  next();
+});
 
+io.on('connection',(socket : Socket ) => {
   roomSocket(io, socket);
   // threadSocket n'était jamais branché : les événements startGame,
   // answerToQuestion et setMode partaient du client dans le vide.
@@ -67,6 +74,12 @@ app.use(express.json());
 // Permet au client de retrouver l'URL publiquement joignable (tunnel ngrok en
 // mode jeu local, ou IP du réseau local à défaut) pour partager le lien d'un salon.
 app.get("/connection-url", async (_req: express.Request, res: express.Response): Promise<void> => {
+  // Outil du mode jeu local uniquement : en prod il révélerait l'IP interne du
+  // serveur (le client retombe alors sur son origine courante, cf. RoomLink).
+  if (process.env.NODE_ENV === "production") {
+    res.status(404).end();
+    return;
+  }
   try {
     const response = await fetch("http://localhost:4040/api/tunnels");
     const data: any = await response.json();

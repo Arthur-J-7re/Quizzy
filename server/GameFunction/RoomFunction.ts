@@ -5,7 +5,7 @@ import logger from "../utils/logger";
 export const current: { [name: string |number]: string } = {};
 
 
-export default function roomSocket (io : any, socket : Socket & {user_id : number}) {
+export default function roomSocket (io : any, socket : Socket) {
     socket.on("createRoom",async (data) => {
         logger.debug("création de room");
         await room.create(data, socket, io);
@@ -28,9 +28,8 @@ export default function roomSocket (io : any, socket : Socket & {user_id : numbe
     // Écran /show (grand écran public, sans compte ni pseudo) : rejoint la
     // room en simple spectateur, jamais en tant que joueur.
     socket.on("showJoin", async (data) => {
-        const room_id = String(data?.room_id ?? "");
-        if (!room_id) return;
-        await room.showJoin(room_id, socket);
+        if (!data?.room_id) return;
+        await room.showJoin(data, socket);
     })
 
     socket.on("ping", (data)=>{

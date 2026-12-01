@@ -32,13 +32,6 @@ routes.get(
   })
 );
 
-routes.get(
-  "/public-questions",
-  asyncHandler(async (_req, res) => {
-    res.json(await questionManager.getPublicQuestions());
-  })
-);
-
 const parseFolderIdParam = (raw: unknown): number | "none" | undefined => {
   if (raw === "none") return "none";
   if (raw === undefined || raw === "") return undefined;

@@ -6,6 +6,8 @@ import getIdFromReq from "../utils/getIdFromReq";
 import asyncHandler from "../utils/asyncHandler";
 import assertOwner from "../utils/assertOwner";
 import { HttpError } from "../utils/errorHandler";
+import { assertUsableQuestionIds } from "../function/questionAccess";
+import { assertSafeImageUrls } from "../utils/imageUrl";
 import { isThemeEffectivelyPublic } from "../function/publicationStatus";
 import { themeAutoFillSchema } from "../validation/autoFillSchemas";
 import { autoFillThemes } from "../function/themeAutoFill";
@@ -87,6 +89,8 @@ routes.post(
   token.verifyToken,
   asyncHandler(async (req, res) => {
     const creator = getIdFromReq(req);
+    assertSafeImageUrls(req.body);
+    await assertUsableQuestionIds(req.body, creator);
     const { success, theme } = await themeManager.create({ ...req.body, creator });
     if (!success || !theme?.theme_id) {
       throw new HttpError(400, "La création du thème a échoué.");
@@ -103,6 +107,9 @@ routes.put(
     const userId = getIdFromReq(req);
     const theme_id = Number(req.body?.theme_id);
     await ownsTheme(userId, theme_id);
+    assertSafeImageUrls(req.body);
+    const current = await themeManager.getThemeById(theme_id);
+    await assertUsableQuestionIds(req.body, userId, (current?.questions ?? []).map(Number));
     res.json(await themeManager.update({ ...req.body, creator: userId }));
   })
 );

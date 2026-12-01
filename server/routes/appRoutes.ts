@@ -15,8 +15,17 @@ import messageRoutes from "./messageRoutes";
 import userManager from "../function/userManager";
 import asyncHandler from "../utils/asyncHandler";
 import { loginSchema, registerSchema } from "../validation/userSchemas";
+import { createLimiter } from "../utils/rateLimit";
+import { HttpError } from "../utils/errorHandler";
 
 const routes = Router();
+
+// Quotas par IP (req.ip, cf. TRUST_PROXY dans index.ts). Seuls les échecs de
+// connexion comptent, sans remise à zéro sur succès : sinon un attaquant
+// remettrait son compteur à zéro en se connectant à son propre compte.
+// En mode ngrok/LAN tout arrive via le proxy Vite (127.0.0.1) : quota partagé, acceptable en test.
+const loginFailures = createLimiter({ max: 10, windowMs: 15 * 60_000 });
+const registrations = createLimiter({ max: 30, windowMs: 60 * 60_000 });
 
 routes.use("/user", userRoutes);
 routes.use("/quizz", quizzRoutes);
@@ -40,7 +49,12 @@ routes.post(
   "/login",
   asyncHandler(async (req, res) => {
     const loginData = loginSchema.parse(req.body?.loginData);
+    const key = req.ip ?? "?";
+    if (!loginFailures.allowed(key)) {
+      throw new HttpError(429, "Trop de tentatives de connexion, réessayez dans quelques minutes.");
+    }
     const retour = await userManager.login(loginData);
+    if (!retour.success) loginFailures.hit(key);
     res.status(retour.success ? 200 : 401).json(retour);
   })
 );
@@ -48,6 +62,11 @@ routes.post(
 routes.post(
   "/register",
   asyncHandler(async (req, res) => {
+    const ip = req.ip ?? "?";
+    if (!registrations.allowed(ip)) {
+      throw new HttpError(429, "Trop de créations de compte, réessayez plus tard.");
+    }
+    registrations.hit(ip);
     const signupData = registerSchema.parse(req.body?.signupData);
     const retour = await userManager.register(signupData);
     res.status(retour.success ? 201 : 409).json(retour);

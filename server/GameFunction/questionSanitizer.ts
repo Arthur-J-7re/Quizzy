@@ -14,8 +14,23 @@ export interface QuestionSanitizerContext {
  * 1. Duel n'utilise pas cette fonction : sa version est un sous-ensemble
  * volontairement plus simple (pas de forcedType), ce n'est pas un oubli.
  */
+/**
+ * Champs qui donnent la réponse, retirés avant toute diffusion aux joueurs.
+ * DCC : `cash` = réponses acceptées en Cash, `duo` = le leurre du Duo (la
+ * réponse est donc l'autre choix) — tous deux partaient en clair.
+ * Le reste (créateur, statut, stats) n'a rien à faire chez les joueurs non plus.
+ */
+export function stripAnswerFields(question: any): { safe: any; answer: any; duo: any } {
+    const {
+        answer, answers, truth, intrusIndex, cash, duo,
+        creator, status, rejectionReason, reviewingBy, reviewingAt, quizz, playlist, played, succeed, report, folder_id,
+        ...safe
+    } = question?.toObject?.() ?? question ?? {};
+    return { safe, answer, duo };
+}
+
 export function sanitizeQuestionForBroadcast(question: any, ctx: QuestionSanitizerContext): any {
-    const { answer, answers, truth, intrusIndex, ...safe } = question?.toObject?.() ?? question ?? {};
+    const { safe, answer, duo } = stripAnswerFields(question);
     if (safe.mode === "DCC") {
         safe.forcedDccMode = resolveDccMode(`${ctx.roomId}:${safe.question_id}:dccmode`, ctx.forcedType);
     }
@@ -23,7 +38,7 @@ export function sanitizeQuestionForBroadcast(question: any, ctx: QuestionSanitiz
         safe.choiceOrder = shuffledChoiceOrder(`${ctx.roomId}:${safe.question_id}`);
     }
     if (safe.mode === "DCC") {
-        const duoPair = shuffledPairOrder(`${ctx.roomId}:${safe.question_id}:duo`, answer, safe.duo);
+        const duoPair = shuffledPairOrder(`${ctx.roomId}:${safe.question_id}:duo`, answer, duo);
         safe.duoChoices = duoPair.map((id: number) => ({ id, value: safe.carre?.[`ans${id}`] }));
     }
     // Mode natif (quizz Coup par Coup) uniquement : hors de là, une question

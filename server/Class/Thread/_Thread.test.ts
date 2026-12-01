@@ -42,7 +42,13 @@ vi.mock("../../function/questionManager", () => ({
 }));
 
 vi.mock("../../function/quizzManager", () => {
+    // Quizz du compte 1 (créateur des salons de test), sauf 403 : privé d'un autre compte.
     const getListQuizz = async (id: number) => {
+        if (id === 403) return { quizz_id: id, creator: 2, private: true, questions: [1] };
+        const quizz = await rawListQuizz(id);
+        return quizz && { creator: 1, ...quizz };
+    };
+    const rawListQuizz = async (id: number): Promise<any> => {
         if (id === 404) return null;
         if (id === 2) return { quizz_id: id, questions: [99], answerDurationMs: 20000 };
         if (id === 9) return { quizz_id: id, mode: "NINE_POINTS", questions: [99] };
@@ -69,6 +75,9 @@ vi.mock("../../function/quizzManager", () => {
 const generateAutoEmission = vi.fn();
 // Hors vi.fn : vitest compte comme échec une erreur levée par un vi.fn, même rattrapée.
 let autoEmissionCrash: Error | null = null;
+const autoFillQuestions = vi.fn(async () => ({ questions: [] }));
+vi.mock("../../function/questionAutoFill", () => ({ autoFillQuestions: (...args: any[]) => (autoFillQuestions as any)(...args) }));
+
 vi.mock("../../function/autoEmission", () => ({
     generateAutoEmission: (...args: any[]) => (autoEmissionCrash ? Promise.reject(autoEmissionCrash) : generateAutoEmission(...args)),
     autoEmissionDeps: () => ({}),
@@ -94,7 +103,7 @@ function makePlayer(name: string, role: "creator" | "player", score = 0): User {
 }
 
 function makeRoom(opts: { steps: any[]; players: Record<string, User>; withPresentator?: boolean; withRef?: boolean; auto?: any }) {
-    return new Room(
+    const room = new Room(
         "room1",
         "Room 1",
         1,
@@ -107,6 +116,8 @@ function makeRoom(opts: { steps: any[]; players: Record<string, User>; withPrese
         opts.players,
         () => {}
     );
+    room.creatorUserId = 1;
+    return room;
 }
 
 describe("Thread", () => {
@@ -126,6 +137,15 @@ describe("Thread", () => {
             const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
             await room.getThread().start("alice");
             expect(room.getThread().started).toBe(false);
+            room.dispose();
+        });
+
+        it("refuse un quizz privé d'un autre compte glissé dans l'émission par le client", async () => {
+            const players = { alice: makePlayer("alice", "creator") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 403 }], players });
+            await room.getThread().start("alice");
+            expect(room.getThread().started).toBe(false);
+            expect(eventsOf("list:error")[0].payload.message).toContain("introuvable");
             room.dispose();
         });
 
@@ -427,6 +447,16 @@ describe("Thread", () => {
             expect(players.bob.score).toBe(3);
             expect(room.isEliminated("alice")).toBe(true);
             expect(room.isEliminated("bob")).toBe(false);
+            room.dispose();
+        });
+    });
+
+    describe("Joker sans quizz (tirage)", () => {
+        it("plafonne le nombre de questions demandé par le client", async () => {
+            const players = { alice: makePlayer("alice", "creator"), bob: makePlayer("bob", "player") };
+            const room = makeRoom({ steps: [{ mode: "JOKER", jokerCount: 1e9 }], players });
+            await room.getThread().start("alice");
+            expect((autoFillQuestions.mock.calls[0] as any[])[0].count).toBe(200);
             room.dispose();
         });
     });

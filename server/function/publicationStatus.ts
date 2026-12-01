@@ -87,3 +87,9 @@ export async function isEmissionEffectivelyPublic(emission: any): Promise<boolea
     if (emission?.private) return false;
     return (await getEmissionBlockingCount(emission)) === 0;
 }
+
+/** En partie : un contenu n'est jouable que s'il appartient au compte créateur du salon, ou s'il est réellement public. */
+export async function canRoomUse(doc: any, creatorUserId: number | undefined, isPublic: (doc: any) => Promise<boolean>): Promise<boolean> {
+    if (creatorUserId !== undefined && Number(doc?.creator) === creatorUserId) return true;
+    return doc?.private === false && await isPublic(doc);
+}

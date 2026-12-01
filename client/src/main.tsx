@@ -40,7 +40,10 @@ import { AdminUsers } from './pages/Admin/AdminUsers.tsx';
  */
 function KeyedRoutes({ children }: { children: ReactNode }) {
   const location = useLocation();
-  return <Routes key={location.pathname}>{children}</Routes>;
+  // Sauf sous /play : y remonter le SocketProvider changerait de socket à
+  // chaque navigation (l'hôte perdrait son salon). PlayRoutes remonte ses pages lui-même.
+  const key = location.pathname.startsWith("/play/") ? "/play" : location.pathname;
+  return <Routes key={key}>{children}</Routes>;
 }
 
 createRoot(document.getElementById('root')!).render(
