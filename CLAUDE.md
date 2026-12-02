@@ -31,6 +31,8 @@ Le client fait un `server.warmup` sur `main.tsx`/`PlayRoutes.tsx` : sans lui, la
 
 Le `dev` du serveur tourne en `--transpile-only` : il ne signale pas les erreurs de types.
 
+Tests serveur : les lancer **depuis PowerShell** avec un port libre (`$env:PORT='3999'; npm test`). Sous Git Bash, le chemin en `/c/...` (lettre de lecteur en minuscule) charge vitest en double et les 35 fichiers échouent avec « Cannot read properties of undefined (reading 'config') ». Sans `PORT`, ils entrent en collision avec le serveur de dev (`EADDRINUSE :3000`).
+
 ## Front-end : style et « dopamine » (branche `feat/front-dopamine`)
 
 **Décisions produit (2026-12-02)** :
@@ -44,10 +46,11 @@ Tout effet passe par ce module, ne pas réimplémenter ailleurs.
 
 | Fichier | Rôle |
 |---|---|
-| `sound.ts` | `play(name, { pitch })` : sons synthétisés (`tap`, `select`, `submit`, `correct`, `wrong`, `tick`, `tickUrgent`, `timeUp`, `whoosh`, `join`, `go`, `streak`, `eliminated`, `fanfare`, `victory`, `pop`, ainsi que `notify` et `errorSoft` pour les toasts). Mute : `toggleMuted`/`isMuted`, stocké dans localStorage `quizzy:muted`. `installAudioUnlock()` (appelé dans `main.tsx`) réveille l'AudioContext au premier geste. Anti-rafale : 40 ms par son. |
+| `sound.ts` | `play(name, { pitch, volume, duration })` : sons synthétisés (`tap`, `select`, `submit`, `correct`, `wrong`, `tick`, `tickUrgent`, `timeUp`, `whoosh`, `join`, `go`, `streak`, `eliminated`, `fanfare`, `victory`, `pop`, ainsi que `notify` et `errorSoft` pour les toasts). Sons comiques pour les ratés des autres joueurs : `boing`, `honk`, `wahwah`, joués avec `volume` < 1. Sons de cérémonie : `drumroll` et `riser` (durée réglable par `duration`), `crash`, `heartbeat`, `impact`. Mute : `toggleMuted`/`isMuted`, stocké dans localStorage `quizzy:muted`. `installAudioUnlock()` (appelé dans `main.tsx`) réveille l'AudioContext au premier geste. Anti-rafale : 40 ms par son. |
 | `celebrate.ts` | `burst`, `burstFrom(el)`, `cannons`, `fireworks`, `vibrate`, `shake` (secoue `#root`), `reducedMotion()`. Les confettis respectent `prefers-reduced-motion`. |
 | `hooks.ts` | `useHotkey(keys, handler, { enabled, allowInInputs, allowInModal })`, `useMuted()`, `isTypingTarget`, `modalOpen`. Par défaut, un raccourci est ignoré quand le focus est dans un champ ou qu'un Modal/Menu MUI est ouvert. |
-| `GameFx.tsx` | Couche d'effets montée **une seule fois** dans `Room.tsx` (lobby + jeu). Écoute les `*:result`/`reveal` de **tous** les modes et transforme ceux du joueur (alias pseudo + id d'équipe) en toast « Bonne réponse ! +N », flash de bord d'écran, son, vibration, confettis, compteur de série (le son monte d'un cran par bonne réponse consécutive). Aussi : `whoosh` à chaque question, splash « C'est parti ! » sur `Starting game`. Purement décoratif. **Nouveau mode de jeu → ajouter ses événements ici.** |
+| `outcomes.ts` | `onOutcomes(socket, handler)` traduit les `*:result`/`reveal` de **tous** les modes en une liste commune d'`Outcome { player, verdict, points, detail, compact }`. Il est partagé par `GameFx` (le joueur courant) et `PlayersArena` (les autres joueurs). **Un nouveau mode de jeu ajoute son événement de résultat ici.** |
+| `GameFx.tsx` | Couche d'effets montée **une seule fois** dans `Room.tsx` (lobby + jeu). Reçoit les résultats via `onOutcomes` et transforme ceux du joueur (alias pseudo + id d'équipe) en toast « Bonne réponse ! +N », flash de bord d'écran, son, vibration, confettis, compteur de série (le son monte d'un cran par bonne réponse consécutive). Aussi : `whoosh` à chaque question, splash « C'est parti ! » sur `Starting game`. Purement décoratif. Les sons de question (`whoosh`) restent branchés ici, événement par événement. |
 | `CountdownBadge.tsx` | Compte à rebours de tous les plateaux : anneau de progression, chiffre animé, orange à ≤ 2×`urgentAt`, rouge pulsant + tic-tac à ≤ `urgentAt` (5 s), buzzer à 0. Le total est déduit de la plus grande valeur vue. Usage : `<CountdownBadge seconds={countdown} className="xxxCountdown" />`. |
 | `AnimatedNumber.tsx` | Nombre qui défile vers sa nouvelle valeur (scores). `from={value}` pour ne pas animer le premier rendu. |
 | `SoundToggle.tsx` | Bouton son : dans la `Banner`, et flottant en bas à droite dans un salon (`className="fxFloatingSound"`). |
@@ -64,7 +67,21 @@ Tout effet passe par ce module, ne pas réimplémenter ailleurs.
 
 ### Autres points d'implémentation
 
-- `FinalRanking` (commun à tous les modes et à la fin d'émission) : podium révélé du 3ᵉ au 1ᵉʳ avec marches qui montent, scores animés, fanfare, canons à confettis si on est sur le podium, feu d'artifice et `victory` si on gagne. `celebrate={false}` pour un affichage secondaire.
+- `FinalRanking` (commun à tous les modes et à la fin d'émission) est une cérémonie façon remise de prix TV d'environ 10 s, sur une scène sombre avec faisceaux de projecteurs :
+  1. intro sur un `riser` ;
+  2. places 4+ dévoilées du dernier au 4ᵉ ;
+  3. roulement de tambour, puis la 3ᵉ marche ;
+  4. **finale** : les deux premiers face à face, dans un ordre alphabétique pour ne rien trahir, et le projecteur hésite entre eux de plus en plus vite (battements de cœur, roulement) ;
+  5. coup de cymbale : le vainqueur monte sur la 1ʳᵉ marche.
+
+  Viennent ensuite un badge « À N pts près ! » quand l'écart en tête est serré, puis un message personnel (« Tu termines 5ᵉ sur 8 · à 3 pts du podium »). Le bouton « Passer » ou `Espace`/`Entrée` saute directement à la fin. Avec `celebrate={false}` ou `prefers-reduced-motion`, le classement s'affiche sans mise en scène. Comme le fond est sombre, un `renderBadge` doit utiliser des couleurs claires.
+- **Arène des joueurs** (`component/GameUI/PlayersArena.tsx`, montée par `Room` pendant la partie) : tous les avatars restent visibles en bas d'écran (sans présentateur, arbitre ni éliminés de l'émission).
+  - Bonne réponse : aura verte, saut et bulle « +N ».
+  - Raté : aura rouge, secousse et « ✗ » ; absence de réponse : « zzz » ; élimination en BR : « KO », puis l'avatar reste grisé.
+  - Les ratés des **autres** jouent un son comique à volume réduit (au plus 2 par question, joués après le son du joueur), et leurs bonnes réponses un `pop` discret.
+  - En duo, l'id d'équipe est étendu à ses membres.
+  - L'arène est masquée sur `*:finished` pour laisser la place à la cérémonie. `.roomInGame` lui réserve de la place en bas.
+- **Échec de démarrage** : `Thread.preflightError` refuse dès le lobby (`emission:error`) une étape LIST/GRID/PICKANDBAN/TIMER/DUEL non dynamique dont le quizz est absent ou inaccessible. Avant, le refus partait après « Starting game » sur `<mode>:error`, et le plateau, toujours sans état, restait sur son écran d'attente (« La grille se prépare »). Filet côté client : `Room` écoute `socket.onAny`. Un `*:error` reçu après « Starting game » mais avant tout `*:state|question|memorize|…` affiche « La partie n'a pas pu démarrer » avec un bouton de retour au salon. L'éditeur d'émission refuse aussi d'enregistrer une étape sans quizz.
 - Tableaux de scores en direct (Points, BR) : `motion.li layout` pour que les lignes glissent quand le classement change.
 - Lobby : joueurs qui apparaissent en « pop » avec un son `join`, compteur de joueurs, bouton Commencer qui pulse.
 - **Code splitting** : `PlayRoutes` et `PickBanInGamePreview` sont en `lazy()`. framer-motion ne doit pas revenir dans le chunk principal : ne pas importer un plateau ou un composant `fx` animé (`GameFx`, `CountdownBadge`, `AnimatedNumber`) depuis une page hors `/play` sans `lazy()`. Les modules `sound`, `hooks` et `celebrate` peuvent être importés partout.
@@ -82,6 +99,19 @@ Tout effet passe par ce module, ne pas réimplémenter ailleurs.
 - **Salon** :
   - `RoomHub` (entrée) : éditeur d'avatar et pseudo. Sur téléphone, le formulaire passe en premier.
   - `Room` (lobby) : titre centré avec des pastilles d'info, scène de cartes joueurs avec avatar animé, badge de rôle et places libres en pointillés, bouton crayon sur sa propre carte pour modifier son avatar, « En attente que X lance la partie », carte « Invite tes amis » (`tools/RoomLink.tsx` : code copiable, lien, QR, partage natif, mot de passe).
+
+### Plateaux de jeu : kit `component/GameUI`
+
+Les 9 plateaux (List, Points, BR, Grid, Pick & Ban, Timer, Duel, Face à face, 9 points, Joker) partagent le même habillage. **Un nouveau plateau doit l'utiliser** :
+- `gamePlayers.tsx` : `GamePlayersProvider` est fourni par `Room` (avatars des joueurs et `displayName` pour les ids d'équipe). `useGamePlayers()` et `<PlayerTag name you ring size />` affichent avatar + nom + « Toi ».
+- `GameHud` : bandeau collant avec l'illustration du mode (`ModeArt.tsx`, partagé avec la création de salon), la phase, la barre de progression (segmentée jusqu'à 20 questions) et le `CountdownBadge`. Le slot `right` sert aux pastilles propres au mode (thème, valeur, survivants…).
+- `GameWaiting` : attente animée avec avatar (avant le lancement, réponse verrouillée, un autre joueur répond…).
+- `ResultReveal` : bonne réponse mise en avant (`correctAnswerText`), puis les joueurs triés (justes, faux, absents) avec badge et action (bouton d'arbitre).
+- `LiveScoreboard` : classement animé (`layout`), avatars avec la couleur du joueur, `highlight` pour qui a la main, `dim` pour les éliminés.
+- `HostBar` : barre sombre du présentateur (action principale + vues du grand écran).
+- Classes de mise en page : `.gBoard` (conteneur), `.gLayout.withSide` (scène + classement à droite), `.gMainColumn`, `.gStage` (carte de question), `.gTurn` (bandeau « à qui le tour »), `.gError`, `.gChip`.
+- Les plateaux à buzzer (9 points, Face à face, Joker) se buzzent au clavier avec `Espace` ou `B`.
+- List et Timer n'ont volontairement **pas** de classement en direct (suspense jusqu'au récap d'étape) : ne pas en ajouter.
 
 ### Pistes pour la suite de l'upgrade
 
