@@ -646,6 +646,9 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         </div> )
     }
     const myTeamId = teams.find((t) => t.members.includes(username))?.id ?? null;
+    // Toujours 1er enfant du GamePlayersProvider, dans le lobby comme en jeu :
+    // React le conserve d'un écran à l'autre (sinon GameFx et Hank étaient
+    // démontés à chaque « Starting game » / fin d'étape, minuteurs perdus).
     const fxLayer = (
         <>
             <GameFx socket={socket} aliases={[username, myTeamId]} />
@@ -684,8 +687,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         );
         return (
             <GamePlayersProvider value={gamePlayers}>
+            {fxLayer}
             <div className="roomInGame">
-                {fxLayer}
                 <PlayersArena socket={socket} players={arenaPlayers} aliases={[username, myTeamId]} teams={teams} />
                 {mode === "GRID" && socket ? (
                     <GridBoard socket={socket} username={username} isReferee={isReferee} />
