@@ -216,6 +216,7 @@ export default class Room implements RoomInterface {
                         role: user.role,
                         connected: user.connected,
                         score: user.score,
+                        avatar: user.avatar ?? null,
                         // Thèmes assignés à ce joueur pour chaque étape
                         // "dynamique" (Grid/Timer à thème par joueur), keyed
                         // par index d'étape.

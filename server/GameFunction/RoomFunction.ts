@@ -1,6 +1,7 @@
 import room from "./room";
 import { Socket } from "socket.io";
 import logger from "../utils/logger";
+import { AVATAR_ACTIONS } from "../../shared-types/avatar";
 
 export const current: { [name: string |number]: string } = {};
 
@@ -30,6 +31,16 @@ export default function roomSocket (io : any, socket : Socket) {
     socket.on("showJoin", async (data) => {
         if (!data?.room_id) return;
         await room.showJoin(data, socket);
+    })
+
+    // Chaque changement rediffuse infoRoom à tout le salon : on espace les
+    // appels d'un même socket (clics en rafale dans l'éditeur d'avatar).
+    let lastAvatarAt = 0;
+    socket.on(AVATAR_ACTIONS.set, (data) => {
+        const now = Date.now();
+        if (now - lastAvatarAt < 250) return;
+        lastAvatarAt = now;
+        room.setAvatar(data, socket, io);
     })
 
     socket.on("ping", (data)=>{

@@ -177,3 +177,43 @@ describe("salon : identité des joueurs", () => {
         expect(alice.last("infoRoom").password).toBeUndefined();
     });
 });
+
+describe("salon : avatars", () => {
+    const avatar = { color: 3, shape: 1, eyes: 2, mouth: 4, accessory: 5 };
+
+    it("garde l'avatar valide envoyé à l'arrivée, ignore un avatar invalide", async () => {
+        const host = fakeSocket();
+        const room_id = await createRoom(host);
+        room.connect({ room_id, player: "hote", password: "", avatar }, host, fakeIo);
+        await new Promise((r) => setTimeout(r, 0));
+        const alice = fakeSocket();
+        room.connect({ room_id, player: "alice", password: "", avatar: { ...avatar, color: 99 } }, alice, fakeIo);
+        await new Promise((r) => setTimeout(r, 0));
+
+        await room.getInfo(room_id, host);
+        const players = host.last("infoRoom").player;
+        expect(players.hote.avatar).toEqual(avatar);
+        expect(players.alice.avatar).toBeNull();
+    });
+
+    it("seul le joueur lié au socket peut changer son avatar, et seulement pour un avatar valide", async () => {
+        const host = fakeSocket();
+        const room_id = await createRoom(host);
+        await join(host, room_id, "hote");
+
+        room.setAvatar({ avatar: { ...avatar, eyes: -1 } }, host, fakeIo);
+        await room.getInfo(room_id, host);
+        expect(host.last("infoRoom").player.hote.avatar).toBeNull();
+
+        room.setAvatar({ avatar }, host, fakeIo);
+        await room.getInfo(room_id, host);
+        expect(host.last("infoRoom").player.hote.avatar).toEqual(avatar);
+
+        const intrus = fakeSocket();
+        intrus.data.room_id = room_id;
+        intrus.data.username = "hote";
+        room.setAvatar({ avatar: { ...avatar, color: 0 } }, intrus, fakeIo);
+        await room.getInfo(room_id, host);
+        expect(host.last("infoRoom").player.hote.avatar).toEqual(avatar);
+    });
+});

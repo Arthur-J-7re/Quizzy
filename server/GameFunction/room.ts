@@ -6,6 +6,7 @@ import createId from "../utils/createId";
 import logger from "../utils/logger";
 import themeManager from "../function/themeManager";
 import { canRoomUse, isThemeEffectivelyPublic } from "../function/publicationStatus";
+import { sanitizeAvatar } from "../../shared-types/avatar";
 
 const rooms = new Map<string, Room>();
 
@@ -197,7 +198,8 @@ const createUser = async (socket: any, data : any, io : any, room : Room, role :
         answer : "",
         score : 0,
         life : 0,//à changer ici
-        connected : true
+        connected : true,
+        avatar : sanitizeAvatar(data.avatar) ?? undefined,
     };
     room.addPlayer(newUser);
     await bindSocket(socket, room, name);
@@ -230,6 +232,20 @@ const joinRoom = async (socket : any, data : any, io : any) => {
     } else {
         socket.emit("connexion", ({success : false, message : "Le salon est plein."}))
     }
+}
+
+/**
+ * Changement d'avatar d'un joueur déjà dans le salon (lobby ou partie) : on
+ * n'accepte que le joueur lié à ce socket, et un avatar valide — jamais de
+ * donnée libre rediffusée telle quelle aux autres.
+ */
+const setAvatar = (data : any, socket : any, io : any) => {
+    const room = rooms.get(socket.data?.room_id);
+    const player = room?.players[socket.data?.username];
+    const avatar = sanitizeAvatar(data?.avatar);
+    if (!room || !player || !avatar || player.socketId !== socket.id) return;
+    player.avatar = avatar;
+    io.to(room.id).emit("infoRoom", room.getInfo());
 }
 
 const start = async (room_id : string, username : string) => {
@@ -550,7 +566,7 @@ const setDccMode = async (room_id :string, username:string, mode: string) => {
 }/**/
 
 
-export default {create, getInfo, connect,ping,start, autoConnect, disconnect, showJoin,
+export default {create, getInfo, connect,ping,start, autoConnect, disconnect, showJoin, setAvatar,
     gridPick, gridAnswer: gameAnswer, timerHostJudge, timerClaimTurn, timerPickTheme, duelHostJudge, duelChoose, duelBuzz,
     pbDraftPick, pbDraftGive, pbDraftBan, pbChoose,
     assignPlayerTheme, eliminatePlayer, confirmBonusMalus, resetScores,
