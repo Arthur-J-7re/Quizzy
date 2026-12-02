@@ -269,3 +269,15 @@
     display: none;
   }
 }
+
+/* /play : cartes posées, sans lévitation au survol ni icônes qui rebondissent. */
+.noFloat .feature-card:hover {
+  transform: none;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+}
+
+.noFloat .card-icon,
+.noFloat .feature-card:hover .card-icon {
+  animation: none;
+  transform: none;
+}
