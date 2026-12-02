@@ -165,7 +165,7 @@
 
 .brWinner {
     margin-left: auto;
-    color: var(--primary-deep);
+    color: #fde68a; /* sur la scène sombre du classement final */
 }
 
 /* ---------- Habillage GameUI ---------- */

@@ -158,6 +158,7 @@ export function GlobalShortcuts() {
                         <span className="fxShortcutsKeys"><Kbd>Espace</Kbd><Kbd>B</Kbd></span><span>Buzzer (9 points, Face à face, Joker)</span>
                         <span className="fxShortcutsKeys"><Kbd>←</Kbd><Kbd>→</Kbd></span><span>Avatar : option précédente / suivante</span>
                         <span className="fxShortcutsKeys"><Kbd>Espace</Kbd></span><span>Hôte : question suivante</span>
+                        <span className="fxShortcutsKeys"><Kbd>Espace</Kbd><Kbd>Entrée</Kbd></span><span>Classement final : passer la cérémonie</span>
 
                         <h4>Salon</h4>
                         <span className="fxShortcutsKeys"><Kbd>Entrée</Kbd></span><span>Hôte : lancer la partie</span>

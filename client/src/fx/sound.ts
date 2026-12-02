@@ -27,7 +27,13 @@ export type SoundName =
     // Raté d'un AUTRE joueur : comique et discret (cf. PlayersArena, joués à volume réduit).
     | "boing"
     | "honk"
-    | "wahwah";
+    | "wahwah"
+    // Mise en scène du classement final.
+    | "drumroll"
+    | "crash"
+    | "heartbeat"
+    | "riser"
+    | "impact";
 
 const STORAGE_KEY = "quizzy:muted";
 const MASTER_VOLUME = 0.22;
@@ -155,6 +161,11 @@ function wobble(
     lfo.stop(t0 + duration + 0.02);
 }
 
+/** Coup de caisse claire (roulements de tambour). */
+function snare(c: AudioContext, out: AudioNode, start: number, gain: number) {
+    noise(c, out, { start, duration: 0.07, from: 2500, to: 1800, gain, attack: 0.05 });
+}
+
 function noise(
     c: AudioContext,
     out: AudioNode,
@@ -276,6 +287,33 @@ const SOUNDS: Record<SoundName, (c: AudioContext, out: AudioNode, opts: { pitch:
         wobble(c, o, { freq: 262 * pitch, to: 247 * pitch, start: 0.6, duration: 0.6, rate: 6, depth: 10, type: "triangle", gain: 0.6 });
     },
 
+    // --- Classement final ---
+    /** Roulement qui accélère et enfle pendant `duration` secondes. */
+    drumroll: (c, o, { duration }) => {
+        let t = 0;
+        while (t < duration) {
+            const p = t / duration;
+            snare(c, o, t, 0.15 + p * 0.45);
+            t += 0.085 - p * 0.05;
+        }
+    },
+    crash: (c, o) => {
+        noise(c, o, { duration: 1.8, from: 9000, to: 3500, gain: 0.5, attack: 0.01 });
+        tone(c, o, { freq: 70, to: 40, duration: 0.4, type: "sine", gain: 0.9 });
+    },
+    heartbeat: (c, o) => {
+        tone(c, o, { freq: 70, to: 45, duration: 0.14, type: "sine", gain: 1 });
+        tone(c, o, { freq: 65, to: 42, start: 0.2, duration: 0.16, type: "sine", gain: 0.8 });
+    },
+    riser: (c, o, { duration }) => {
+        tone(c, o, { freq: 180, to: 1400, duration, type: "sawtooth", gain: 0.08, attack: duration * 0.8 });
+        noise(c, o, { duration, from: 400, to: 7000, gain: 0.25, attack: 0.9 });
+    },
+    impact: (c, o) => {
+        tone(c, o, { freq: 110, to: 38, duration: 0.6, type: "sine", gain: 1 });
+        noise(c, o, { duration: 0.5, from: 3000, to: 400, gain: 0.4, attack: 0.02 });
+        [NOTE.C4, NOTE.G4, NOTE.C5].forEach((f) => tone(c, o, { freq: f, duration: 0.7, type: "sawtooth", gain: 0.09 }));
+    },
 };
 
 let lastPlayed: Partial<Record<SoundName, number>> = {};

@@ -1,228 +1,371 @@
+/* ==========================================================================
+   Classement final : scène de remise des prix (cf. FinalRanking.tsx)
+   ========================================================================== */
+
 .finalRanking {
+    position: relative;
     margin-top: 28px;
-    background: var(--bg-white);
-    border-radius: var(--radius-lg);
-    padding: var(--spacing-lg);
-    box-shadow: var(--shadow-md);
+    padding: 28px 22px 24px;
+    border-radius: 24px;
+    overflow: hidden;
+    isolation: isolate;
+    color: #fafafa;
+    background:
+        radial-gradient(ellipse 80% 55% at 50% -10%, rgba(88, 80, 224, 0.55), transparent 70%),
+        radial-gradient(ellipse 60% 40% at 50% 110%, rgba(34, 197, 94, 0.25), transparent 70%),
+        linear-gradient(180deg, #18181b 0%, #0c0c10 100%);
+    box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Faisceaux de projecteurs qui balaient la scène. */
+.frBeam {
+    position: absolute;
+    top: -40%;
+    width: 46%;
+    height: 160%;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 70%);
+    clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%);
+    filter: blur(6px);
+    opacity: 0.55;
+    transform-origin: 50% 0;
+}
+.frBeamLeft { left: 2%; animation: frSweepL 7s ease-in-out infinite alternate; }
+.frBeamRight { right: 2%; animation: frSweepR 8s ease-in-out infinite alternate; }
+@keyframes frSweepL { from { transform: rotate(-18deg); } to { transform: rotate(14deg); } }
+@keyframes frSweepR { from { transform: rotate(18deg); } to { transform: rotate(-12deg); } }
+
+/* Pendant le suspense, la scène s'assombrit et les faisceaux s'affolent. */
+.frPhase-third .frBeam,
+.frPhase-finale .frBeam { animation-duration: 1.6s; opacity: 0.8; }
+.frPhase-finale { animation: frThrob 0.9s ease-in-out infinite; }
+@keyframes frThrob {
+    0%, 100% { box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.7), inset 0 0 0 0 rgba(234, 179, 8, 0); }
+    50% { box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.7), inset 0 0 80px 0 rgba(234, 179, 8, 0.18); }
+}
+.frPhase-done { animation: frFlash 0.9s ease-out; }
+@keyframes frFlash {
+    0% { filter: brightness(2.2); }
+    100% { filter: brightness(1); }
 }
 
 .finalRankingTitle {
-    margin-bottom: var(--spacing-md);
+    margin: 0;
+    text-align: center;
+    font-size: clamp(1.4rem, 3.2vw, 2rem);
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    background: linear-gradient(90deg, #fde68a, #facc15, #fde68a);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
 }
 
-/* Podium du trio de tête */
+.frSkip {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.75);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    z-index: 2;
+}
+.frSkip:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.frSkip .fxKbd { background: rgba(255, 255, 255, 0.12); color: inherit; border-color: rgba(255, 255, 255, 0.2); }
+
+.frCaptionSlot {
+    min-height: 2.2rem;
+    display: grid;
+    place-items: center;
+    margin: 6px 0 10px;
+}
+.frCaption {
+    margin: 0;
+    font-size: clamp(1rem, 2.4vw, 1.3rem);
+    font-weight: 800;
+    color: #e4e4e7;
+    text-align: center;
+    text-shadow: 0 0 18px rgba(250, 204, 21, 0.35);
+}
+
+/* ---------- Finale : les deux prétendants face à face ---------- */
+
+.frFinale {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    gap: clamp(24px, 10vw, 110px);
+    margin: 8px 0 18px;
+}
+.frFinalist {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 14px;
+    border-radius: 22px;
+    opacity: 0.38;
+    filter: grayscale(0.6) brightness(0.7);
+    transform: scale(0.92);
+    transition: opacity 0.12s, filter 0.12s, transform 0.18s var(--fx-spring, ease-out), box-shadow 0.15s;
+}
+.frFinalist.lit {
+    opacity: 1;
+    filter: none;
+    transform: scale(1.1);
+    background: radial-gradient(circle at 50% 30%, rgba(250, 204, 21, 0.28), transparent 70%);
+    box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.6), 0 0 50px 4px rgba(250, 204, 21, 0.35);
+}
+.frFinalistName {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 800;
+    font-size: 1.05rem;
+}
+.frFinaleVs {
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    transform: translate(-50%, -50%);
+    font-size: 2.6rem;
+    font-weight: 900;
+    color: #facc15;
+    text-shadow: 0 0 24px rgba(250, 204, 21, 0.8);
+    animation: frVs 0.45s ease-in-out infinite alternate;
+}
+@keyframes frVs { to { transform: translate(-50%, -50%) scale(1.25) rotate(8deg); } }
+
+/* ---------- Podium ---------- */
 
 .finalRankingPodium {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: 1fr 1.15fr 1fr;
     align-items: end;
     gap: 12px;
-    margin-bottom: var(--spacing-md);
+    max-width: 640px;
+    margin: 0 auto 16px;
 }
+.finalRankingPodium.duo { grid-template-columns: 1fr 1.15fr; max-width: 440px; }
 
 .finalRankingPodiumStep {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+}
+.frWho {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    padding: var(--spacing-sm) 10px;
-    border-radius: var(--radius-md);
-    background: var(--bg-light);
-    border-top: 4px solid transparent;
+    padding: 0 4px 8px;
+    min-width: 0;
+    max-width: 100%;
 }
 
-.finalRankingPodiumStep1 {
-    border-top-color: #e8b923;
-    padding-top: var(--spacing-md);
-    order: 2;
-}
-
-.finalRankingPodiumStep2 {
-    border-top-color: #abb4c4;
-    order: 1;
-}
-
-.finalRankingPodiumStep3 {
-    border-top-color: #c97c3d;
-    order: 3;
-}
-
-.finalRankingPodiumStepYou {
-    background: rgba(90, 84, 232, 0.08);
-    box-shadow: inset 0 0 0 2px var(--primary-color);
-}
-
-.finalRankingPodiumMedal {
-    font-size: 1.75rem;
-    line-height: 1;
-}
-
+.finalRankingPodiumMedal { font-size: 1.9rem; line-height: 1; }
 .finalRankingPodiumStep1 .finalRankingPodiumMedal {
-    font-size: 2.25rem;
+    font-size: 2.6rem;
+    filter: drop-shadow(0 4px 14px rgba(234, 179, 8, 0.7));
+    animation: frShine 2.4s ease-in-out 1s infinite;
+}
+@keyframes frShine {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    50% { transform: translateY(-5px) rotate(-8deg); }
 }
 
 .finalRankingPodiumName {
     display: flex;
     align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
     gap: 6px;
-    font-weight: 700;
+    max-width: 100%;
+    font-weight: 800;
     text-align: center;
-    color: var(--text-dark);
+    color: #fafafa;
     word-break: break-word;
 }
-
+.finalRankingPodiumStep1 .finalRankingPodiumName { font-size: 1.15rem; }
 .finalRankingPodiumScore {
-    font-weight: 600;
-    color: var(--text-medium);
+    font-weight: 800;
+    color: #d4d4d8;
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.finalRankingPodiumStep1 .finalRankingPodiumScore { color: #fde68a; font-size: 1.1rem; }
+
+.finalRankingPodiumStepYou .frWho {
+    border-radius: 16px;
+    background: radial-gradient(circle at 50% 35%, rgba(34, 197, 94, 0.22), transparent 70%);
 }
 
-/* Liste du reste du classement */
-
-.finalRankingList {
-    list-style: none;
-}
-
-.finalRankingRow {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 8px;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-    border-radius: var(--radius-sm);
-}
-
-.finalRankingRow:last-child {
-    border-bottom: none;
-}
-
-.finalRankingRowYou {
-    background: rgba(90, 84, 232, 0.08);
-    box-shadow: inset 3px 0 0 var(--primary-color);
-}
-
-.finalRankingRank {
-    font-weight: 700;
-    color: var(--text-light);
-    min-width: 22px;
-}
-
-.finalRankingName {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+.frPhotoFinish {
+    margin-top: 2px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #facc15;
+    color: #422006;
+    font-size: 0.75rem;
+    font-weight: 900;
     white-space: nowrap;
+    box-shadow: 0 6px 16px -6px rgba(250, 204, 21, 0.8);
 }
 
-.finalRankingScore {
-    font-weight: 700;
-    white-space: nowrap;
-}
-
-.finalRankingYouPill {
-    background: var(--primary-color);
-    color: white;
-    font-size: 0.7rem;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: var(--radius-xl);
-    white-space: nowrap;
-}
-
-.finalRankingDot {
-    width: 10px;
-    height: 10px;
+/* Silhouettes avant révélation. */
+.frMystery { opacity: 0.85; }
+.frMysteryAvatar {
+    display: grid;
+    place-items: center;
     border-radius: 50%;
-    flex-shrink: 0;
+    border: 2px dashed rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 1.8rem;
+    font-weight: 900;
 }
-
-@media (max-width: 560px) {
-    .finalRankingPodium {
-        grid-template-columns: 1fr;
-    }
-
-    .finalRankingPodiumStep1,
-    .finalRankingPodiumStep2,
-    .finalRankingPodiumStep3 {
-        order: initial;
-        padding-top: var(--spacing-sm);
-    }
+.frMysteryAvatar.small { width: 34px; height: 34px; font-size: 1rem; flex: none; }
+.frMysteryAvatar.pulsing { animation: frMysteryPulse 0.5s ease-in-out infinite alternate; }
+@keyframes frMysteryPulse {
+    to { transform: scale(1.08); border-color: rgba(250, 204, 21, 0.8); color: #facc15; }
 }
-
-/* ---------- Mise en scène du podium ---------- */
-
-.finalRankingPodiumStep {
-    padding-bottom: 0;
-    overflow: hidden;
-}
+.frMysteryText { color: rgba(255, 255, 255, 0.35); letter-spacing: 0.2em; }
 
 .finalRankingPlinth {
     display: flex;
     align-items: center;
     justify-content: center;
     align-self: stretch;
-    margin: 8px -10px 0;
-    border-radius: 10px 10px 0 0;
-    font-size: 1.6rem;
+    border-radius: 12px 12px 0 0;
+    font-size: 1.8rem;
     font-weight: 900;
-    color: rgba(255, 255, 255, 0.9);
-    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+    color: rgba(255, 255, 255, 0.92);
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35);
     transform-origin: bottom;
-    animation: frPlinth 0.6s var(--fx-spring, ease) backwards;
+    animation: frPlinth 0.7s var(--fx-spring, ease) backwards;
 }
+.finalRankingPodiumStep1 .finalRankingPlinth { height: 96px; background: linear-gradient(180deg, #facc15, #a16207); }
+.finalRankingPodiumStep2 .finalRankingPlinth { height: 66px; background: linear-gradient(180deg, #cbd5e1, #64748b); animation-delay: 0.1s; }
+.finalRankingPodiumStep3 .finalRankingPlinth { height: 46px; background: linear-gradient(180deg, #d97706, #78350f); animation-delay: 0.2s; }
+.finalRankingPodiumStep.hidden .finalRankingPlinth { filter: brightness(0.45) saturate(0.4); }
+.finalRankingPodiumStep.revealed .finalRankingPlinth { transition: filter 0.4s; }
+.finalRankingPodiumStep1.revealed .finalRankingPlinth { box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 0 40px rgba(250, 204, 21, 0.45); }
+@keyframes frPlinth { from { transform: scaleY(0); } }
 
-.finalRankingPodiumStep1 .finalRankingPlinth {
-    height: 76px;
-    background: linear-gradient(180deg, #facc15, #ca8a04);
-    animation-delay: 1.8s;
+/* ---------- Le reste du classement ---------- */
+
+.finalRankingList {
+    list-style: none;
+    margin: 0 auto;
+    padding: 0;
+    max-width: 560px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
 }
-
-.finalRankingPodiumStep2 .finalRankingPlinth {
-    height: 52px;
-    background: linear-gradient(180deg, #cbd5e1, #94a3b8);
-    animation-delay: 1s;
+.finalRankingRow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.06);
 }
-
-.finalRankingPodiumStep3 .finalRankingPlinth {
-    height: 36px;
-    background: linear-gradient(180deg, #d97706, #92400e);
-    animation-delay: 0.35s;
+.finalRankingRow.revealed { animation: frRowIn 0.45s var(--fx-spring, ease-out); }
+@keyframes frRowIn {
+    from { opacity: 0; transform: translateX(-24px) scale(0.96); background: rgba(255, 255, 255, 0.2); }
 }
-
-@keyframes frPlinth {
-    from { transform: scaleY(0); }
+.finalRankingRowYou {
+    background: rgba(34, 197, 94, 0.16);
+    border-color: rgba(34, 197, 94, 0.5);
 }
-
-.finalRankingPodiumStep1 {
-    box-shadow: 0 18px 40px -20px rgba(202, 138, 4, 0.7);
-}
-
-.finalRankingPodiumStep1 .finalRankingPodiumMedal {
-    filter: drop-shadow(0 4px 10px rgba(234, 179, 8, 0.55));
-    animation: frShine 2.4s ease-in-out 2.4s infinite;
-}
-
-@keyframes frShine {
-    0%, 100% { transform: translateY(0) rotate(0); }
-    50% { transform: translateY(-4px) rotate(-6deg); }
-}
-
-.finalRankingPodiumScore {
+.finalRankingRank {
+    min-width: 24px;
+    font-weight: 900;
+    color: rgba(255, 255, 255, 0.5);
     font-variant-numeric: tabular-nums;
 }
+.finalRankingName {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 700;
+}
+.finalRankingScore {
+    font-weight: 800;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.finalRankingYouPill {
+    background: var(--primary, #22c55e);
+    color: #052e16;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+.finalRankingDot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+/* ---------- Message personnel de fin ---------- */
+
+.frYou {
+    margin: 18px auto 0;
+    max-width: 480px;
+    padding: 10px 16px;
+    border-radius: 14px;
+    text-align: center;
+    font-size: 1.02rem;
+    color: #e4e4e7;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.frYou strong { color: #fff; }
+.frYou.podium { background: rgba(34, 197, 94, 0.16); border-color: rgba(34, 197, 94, 0.45); }
+.frYou.gold {
+    background: linear-gradient(90deg, rgba(250, 204, 21, 0.25), rgba(250, 204, 21, 0.1));
+    border-color: rgba(250, 204, 21, 0.6);
+    font-size: 1.15rem;
+}
+.frYou.gold strong { color: #fde68a; }
+
+/* ---------- Petits écrans ---------- */
 
 @media (max-width: 560px) {
-    .finalRankingPlinth {
-        display: none;
-    }
-    .finalRankingPodiumStep {
-        padding-bottom: var(--spacing-sm);
-    }
+    .finalRanking { padding: 22px 12px 18px; border-radius: 18px; }
+    .finalRankingPodium { gap: 6px; }
+    .finalRankingPodiumStep1 .finalRankingPlinth { height: 70px; }
+    .finalRankingPodiumStep2 .finalRankingPlinth { height: 48px; }
+    .finalRankingPodiumStep3 .finalRankingPlinth { height: 34px; }
+    .finalRankingPodiumName { font-size: 0.85rem; }
+    .frFinalist { padding: 8px; }
+    .frSkip .fxKbd { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .frBeam,
     .finalRankingPlinth,
+    .finalRankingRow.revealed,
+    .frPhase-finale,
+    .frPhase-done,
+    .frFinaleVs,
+    .frMysteryAvatar.pulsing,
     .finalRankingPodiumStep1 .finalRankingPodiumMedal {
         animation: none;
     }
