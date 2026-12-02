@@ -810,3 +810,109 @@
     .gArenaPlayer.good .gArenaAura { box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.9); }
     .gArenaPlayer.bad .gArenaAura { box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.9); }
 }
+
+/* ---------- Révélation : bonne réponse en grand, verdict perso, attente intégrée ---------- */
+
+.gRevealHero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin: 14px auto 12px;
+    padding: 14px 20px;
+    max-width: 560px;
+    border-radius: 20px;
+    background: linear-gradient(180deg, rgba(34, 197, 94, 0.14), rgba(34, 197, 94, 0.06));
+    border: 2px solid rgba(34, 197, 94, 0.55);
+    text-align: center;
+    animation: gHeroIn 0.5s var(--fx-spring, ease-out) 0.1s both;
+}
+.gRevealHeroLabel {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--primary-ink, #15803d);
+}
+.gRevealHeroText {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: clamp(1.3rem, 3.4vw, 2rem);
+    font-weight: 900;
+    line-height: 1.15;
+    color: var(--foreground);
+    word-break: break-word;
+}
+.gRevealHeroText svg { color: var(--primary); flex: none; }
+@keyframes gHeroIn {
+    from { opacity: 0; transform: scale(0.85); }
+}
+
+.gRevealMine {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 auto 14px;
+    max-width: 560px;
+    padding: 10px 14px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    animation: gHeroIn 0.45s var(--fx-spring, ease-out) 0.3s both;
+}
+.gRevealMine.ok { background: rgba(34, 197, 94, 0.1); border-color: rgba(34, 197, 94, 0.45); }
+.gRevealMine.ko { background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.45); }
+.gRevealMine.none { background: var(--muted, #f4f4f5); }
+.gRevealMineIcon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 50%;
+    font-size: 1.3rem;
+    color: #fff;
+}
+.gRevealMine.ok .gRevealMineIcon { background: var(--fx-good, #22c55e); }
+.gRevealMine.ko .gRevealMineIcon { background: var(--fx-bad, #ef4444); }
+.gRevealMine.none .gRevealMineIcon { background: #a1a1aa; }
+.gRevealMineText {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+.gRevealMineText strong { font-size: 1.05rem; }
+.gRevealMineText span { color: var(--muted-foreground); font-size: 0.9rem; word-break: break-word; }
+.gRevealMine.ok .gRevealBadge { background: var(--primary); color: var(--primary-foreground, #fff); }
+
+/* Attente de la suite, en pied de carte. */
+.gRevealNext {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--border);
+    color: var(--muted-foreground);
+    font-weight: 700;
+    overflow: hidden;
+}
+.gRevealNextBar {
+    position: absolute;
+    top: -1px;
+    left: 0;
+    width: 30%;
+    height: 2px;
+    background: var(--primary);
+    animation: gNextBar 1.6s ease-in-out infinite;
+}
+@keyframes gNextBar {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(340%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gRevealHero, .gRevealMine, .gRevealNextBar { animation: none; }
+}

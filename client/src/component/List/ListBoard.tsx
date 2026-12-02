@@ -126,6 +126,12 @@ export default function ListBoard({
     const hasAnswered = state.answeredNames.includes(username);
     const finished = state.phase === "finished";
 
+    const nextLabel = isPresentator
+        ? "Lance la question suivante quand tu es prêt"
+        : withPresentator
+            ? "Le présentateur prépare la suite"
+            : "Question suivante";
+
     return (
         <div className="gBoard">
             <GameHud
@@ -159,7 +165,7 @@ export default function ListBoard({
                 scores restent secrets jusqu'au récap affiché entre chaque
                 étape (cf. Room.renderStepBanner), pour garder un peu de
                 suspense pendant les questions. */}
-            {!finished && (
+            {!finished && !lastResult && (
                 <div className="gStage">
                     {active?.question && !hasAnswered && (
                         <GameQuestionAnswer
@@ -182,12 +188,7 @@ export default function ListBoard({
                     {!active && (
                         <GameWaiting
                             username={username}
-                            compact={Boolean(lastResult)}
-                            title={isPresentator
-                                ? "Lance la question suivante quand tu es prêt"
-                                : withPresentator
-                                    ? "Le présentateur prépare la suite"
-                                    : "Question suivante"}
+                            title={nextLabel}
                         />
                     )}
                 </div>
@@ -196,6 +197,7 @@ export default function ListBoard({
             {lastResult && (
                 <ResultReveal
                     question={lastResult.question}
+                    next={finished ? undefined : nextLabel}
                     username={username}
                     rows={lastResult.answers.map((a) => ({
                         player: a.player,

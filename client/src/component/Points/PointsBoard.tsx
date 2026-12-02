@@ -137,6 +137,12 @@ export default function PointsBoard({
     const finished = state.phase === "finished";
     const points = (n: number) => (n > 0 ? `+${n} pts` : n < 0 ? `${n} pts` : undefined);
 
+    const nextLabel = isPresentator
+        ? "Lance la question suivante quand tu es prêt"
+        : withPresentator
+            ? "Le présentateur prépare la suite"
+            : "Question suivante";
+
     return (
         <div className="gBoard">
             <GameHud
@@ -163,7 +169,7 @@ export default function PointsBoard({
 
             <div className="gLayout withSide">
                 <div className="gMainColumn">
-                    {!finished && (
+                    {!finished && !lastResult && (
                         <div className="gStage">
                             {active?.difficultyScoring && active.question && (
                                 <span className="gChip" style={{ backgroundColor: levelColor(active.question.level) }}>
@@ -191,12 +197,7 @@ export default function PointsBoard({
                             {!active && (
                                 <GameWaiting
                                     username={username}
-                                    compact={Boolean(lastResult)}
-                                    title={isPresentator
-                                        ? "Lance la question suivante quand tu es prêt"
-                                        : withPresentator
-                                            ? "Le présentateur prépare la suite"
-                                            : "Question suivante"}
+                                    title={nextLabel}
                                 />
                             )}
                         </div>
@@ -205,6 +206,7 @@ export default function PointsBoard({
                     {lastResult && (
                         <ResultReveal
                             question={lastResult.question}
+                            next={finished ? undefined : nextLabel}
                             username={username}
                             rows={lastResult.answers.map((a) => ({
                                 player: a.player,

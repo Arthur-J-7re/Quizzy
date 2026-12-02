@@ -145,6 +145,12 @@ export default function BrBoard({
         </span>
     );
 
+    const nextLabel = isPresentator
+        ? "Lance la question suivante quand tu es prêt"
+        : withPresentator
+            ? "Le présentateur prépare la suite"
+            : "Manche suivante";
+
     return (
         <div className="gBoard">
             <GameHud
@@ -171,7 +177,7 @@ export default function BrBoard({
 
             <div className="gLayout withSide">
                 <div className="gMainColumn">
-                    {!finished && (
+                    {!finished && !lastResult && (
                         <div className="gStage">
                             {isEliminated && (
                                 <GameWaiting
@@ -202,12 +208,7 @@ export default function BrBoard({
                             {!isEliminated && !active && (
                                 <GameWaiting
                                     username={username}
-                                    compact={Boolean(lastResult)}
-                                    title={isPresentator
-                                        ? "Lance la question suivante quand tu es prêt"
-                                        : withPresentator
-                                            ? "Le présentateur prépare la suite"
-                                            : "Manche suivante"}
+                                    title={nextLabel}
                                 />
                             )}
                         </div>
@@ -216,6 +217,7 @@ export default function BrBoard({
                     {lastResult && (
                         <ResultReveal
                             question={lastResult.question}
+                            next={finished ? undefined : nextLabel}
                             username={username}
                             rows={lastResult.answers.map((a) => ({
                                 player: a.player,
