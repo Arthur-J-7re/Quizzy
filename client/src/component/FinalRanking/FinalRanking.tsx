@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import "./FinalRanking.css";
 
@@ -18,9 +18,6 @@ export interface FinalRankingEntry {
     color?: string;
 }
 
-/** Or, argent, bronze. */
-const MEDAL_COLORS = ["#eab308", "#94a3b8", "#b45309"];
-
 /**
  * Étapes de la cérémonie :
  * - `intro` : « Les résultats sont tombés… » sur une montée sonore ;
@@ -34,15 +31,174 @@ type Phase = "intro" | "rest" | "third" | "finale" | "done";
 
 const ordinal = (n: number) => (n === 1 ? "1ʳᵉ" : `${n}ᵉ`);
 
+// ---------------------------------------------------------------- podium SVG
+
+/** Repère du dessin (viewBox) : les positions HTML superposées en découlent. */
+const VB_W = 600;
+const VB_H = 380;
+const FLOOR = 342;
+/** Profondeur apparente du dessus des marches. */
+const DEPTH = 26;
+
+interface Block {
+    rank: number;
+    x0: number;
+    x1: number;
+    top: number;
+    /** Côtés dont le dessus fuit vers le fond (perspective vers le centre). */
+    slant: "left" | "right" | "both";
+}
+
+const LAYOUTS: Record<number, Block[]> = {
+    1: [{ rank: 1, x0: 210, x1: 390, top: 170, slant: "both" }],
+    2: [
+        { rank: 2, x0: 120, x1: 300, top: 222, slant: "left" },
+        { rank: 1, x0: 300, x1: 480, top: 170, slant: "right" },
+    ],
+    3: [
+        { rank: 2, x0: 30, x1: 210, top: 222, slant: "left" },
+        { rank: 1, x0: 210, x1: 390, top: 170, slant: "both" },
+        { rank: 3, x0: 390, x1: 570, top: 262, slant: "right" },
+    ],
+};
+
+/** Or, argent, bronze : face avant (dégradé), dessus, chiffre gravé. */
+const METAL: Record<number, { from: string; to: string; top: string; edge: string; ink: string }> = {
+    1: { from: "#fde047", to: "#ca8a04", top: "#fef9c3", edge: "#facc15", ink: "#713f12" },
+    2: { from: "#e2e8f0", to: "#94a3b8", top: "#f8fafc", edge: "#cbd5e1", ink: "#334155" },
+    3: { from: "#fdba74", to: "#c2410c", top: "#ffedd5", edge: "#fb923c", ink: "#7c2d12" },
+};
+
+function PodiumDrawing({ blocks, revealed }: { blocks: Block[]; revealed: (rank: number) => boolean }) {
+    const k = 12;
+    return (
+        <svg className="frPodiumSvg" viewBox={`0 0 ${VB_W} ${VB_H}`} aria-hidden>
+            <defs>
+                {blocks.map((b) => (
+                    <linearGradient key={b.rank} id={`frFront${b.rank}`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stopColor={METAL[b.rank].from} />
+                        <stop offset="1" stopColor={METAL[b.rank].to} />
+                    </linearGradient>
+                ))}
+                {/* Arrondi des arêtes verticales : bords plus sombres, centre éclairé. */}
+                <linearGradient id="frShade" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stopColor="#000" stopOpacity="0.16" />
+                    <stop offset="0.18" stopColor="#000" stopOpacity="0" />
+                    <stop offset="0.5" stopColor="#fff" stopOpacity="0.14" />
+                    <stop offset="0.82" stopColor="#000" stopOpacity="0" />
+                    <stop offset="1" stopColor="#000" stopOpacity="0.18" />
+                </linearGradient>
+                <radialGradient id="frGlow" cx="0.5" cy="1" r="0.7">
+                    <stop offset="0" stopColor="#facc15" stopOpacity="0.45" />
+                    <stop offset="1" stopColor="#facc15" stopOpacity="0" />
+                </radialGradient>
+            </defs>
+
+            {/* Halo derrière la 1ʳᵉ marche, une fois le vainqueur connu. */}
+            {blocks.filter((b) => b.rank === 1).map((b) => (
+                <ellipse
+                    key="glow"
+                    className={`frGlow${revealed(1) ? " on" : ""}`}
+                    cx={(b.x0 + b.x1) / 2}
+                    cy={b.top - DEPTH}
+                    rx="190"
+                    ry="150"
+                    fill="url(#frGlow)"
+                />
+            ))}
+
+            {/* Ombre au sol et socle commun. */}
+            <ellipse cx={VB_W / 2} cy={FLOOR + 26} rx="300" ry="12" fill="#000" opacity="0.08" />
+            <polygon
+                points={`14,${FLOOR} ${VB_W - 14},${FLOOR} ${VB_W - 4},${FLOOR + 10} 4,${FLOOR + 10}`}
+                fill="#d4d4d8"
+            />
+            <rect x="4" y={FLOOR + 10} width={VB_W - 8} height="12" rx="3" fill="#a1a1aa" />
+
+            {blocks.map((b, i) => {
+                const m = METAL[b.rank];
+                const kl = b.slant === "left" || b.slant === "both" ? k : 0;
+                const kr = b.slant === "right" || b.slant === "both" ? k : 0;
+                const h = FLOOR - b.top;
+                const shown = revealed(b.rank);
+                return (
+                    <g
+                        key={b.rank}
+                        className={`frBlock frBlock${b.rank}${shown ? " shown" : ""}`}
+                        style={{ "--i": i } as CSSProperties}
+                    >
+                        {/* Dessus (vu légèrement d'en haut). */}
+                        <polygon
+                            points={`${b.x0},${b.top} ${b.x1},${b.top} ${b.x1 - kr},${b.top - DEPTH} ${b.x0 + kl},${b.top - DEPTH}`}
+                            fill={m.top}
+                        />
+                        {/* Face avant. */}
+                        <rect x={b.x0} y={b.top} width={b.x1 - b.x0} height={h} fill={`url(#frFront${b.rank})`} />
+                        <rect x={b.x0} y={b.top} width={b.x1 - b.x0} height={h} fill="url(#frShade)" />
+                        {/* Arête éclairée sous le dessus, plinthe sombre en bas. */}
+                        <rect x={b.x0} y={b.top} width={b.x1 - b.x0} height="6" fill={m.edge} />
+                        <rect x={b.x0} y={b.top + 6} width={b.x1 - b.x0} height="3" fill="#fff" opacity="0.35" />
+                        <rect x={b.x0} y={FLOOR - 12} width={b.x1 - b.x0} height="12" fill="#000" opacity="0.12" />
+                        {/* Séparation nette entre deux marches voisines. */}
+                        <line x1={b.x0} y1={b.top} x2={b.x0} y2={FLOOR} stroke="#000" strokeOpacity="0.12" />
+                        {/* Chiffre gravé : ombre claire décalée + chiffre foncé. */}
+                        <text
+                            className="frBlockNumber"
+                            x={(b.x0 + b.x1) / 2 + 1.5}
+                            y={FLOOR - 14 + 1.5}
+                            fill="#fff"
+                            opacity="0.45"
+                            fontSize={Math.min(64, h * 0.38)}
+                        >
+                            {b.rank}
+                        </text>
+                        <text
+                            className="frBlockNumber"
+                            x={(b.x0 + b.x1) / 2}
+                            y={FLOOR - 14}
+                            fill={m.ink}
+                            opacity="0.55"
+                            fontSize={Math.min(64, h * 0.38)}
+                        >
+                            {b.rank}
+                        </text>
+                        {/* Voile tant que la place n'est pas révélée. */}
+                        <rect className="frBlockVeil" x={b.x0} y={b.top - DEPTH} width={b.x1 - b.x0} height={h + DEPTH} fill="#27272a" />
+                    </g>
+                );
+            })}
+        </svg>
+    );
+}
+
+/** Largeur rendue du podium : la taille des avatars posés dessus en dépend. */
+function useWidth<T extends HTMLElement>() {
+    const ref = useRef<T>(null);
+    const [width, setWidth] = useState(VB_W);
+    useEffect(() => {
+        const el = ref.current;
+        if (!el || typeof ResizeObserver === "undefined") return;
+        const ro = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, []);
+    return [ref, width] as const;
+}
+
+// ---------------------------------------------------------------- composant
+
 /**
  * Classement final partagé par tous les modes de jeu (Points/List/BR/Timer/
  * Grid/PickBan/Duel/9 points/Joker) et par la fin d'émission. `renderScore`/
  * `renderBadge` permettent aux modes dont le score n'est pas un nombre de
  * points classique (BR, Duel) de personnaliser l'affichage.
  *
- * Mise en scène façon remise de prix TV (~10 s), passable avec le bouton
- * « Passer » ou `Espace`/`Entrée`. Sans `celebrate`, ou si l'utilisateur
- * préfère réduire les animations, le classement s'affiche directement.
+ * Mise en scène façon remise de prix (~10 s) sur un vrai podium dessiné en
+ * SVG (marches en perspective, chiffres gravés) : les avatars se posent sur
+ * les marches à mesure qu'elles sont révélées. Passable avec « Passer » ou
+ * `Espace`/`Entrée` ; sans `celebrate`, ou si l'utilisateur préfère réduire
+ * les animations, le classement s'affiche directement. Animations limitées à
+ * transform/opacity (pas de flou ni de filtre animé : ça saccadait).
  */
 export default function FinalRanking({
     ranking,
@@ -71,6 +227,7 @@ export default function FinalRanking({
     const total = sorted.length;
     const me = sorted.find((e) => currentUsername && e.name === currentUsername);
     const isMe = (e?: FinalRankingEntry) => Boolean(e && currentUsername && e.name === currentUsername);
+    const byRank: Record<number, FinalRankingEntry | undefined> = { 1: first, 2: second, 3: third };
 
     // Écart serré en tête : on le souligne (seulement pour un vrai score en points).
     const gap = first && second ? first.score - second.score : null;
@@ -84,6 +241,7 @@ export default function FinalRanking({
     const [caption, setCaption] = useState("");
     const timers = useRef<number[]>([]);
     const celebrated = useRef(false);
+    const [podiumRef, podiumWidth] = useWidth<HTMLDivElement>();
 
     const finalCelebration = () => {
         if (celebrated.current || !celebrate) return;
@@ -92,16 +250,14 @@ export default function FinalRanking({
         if (myRank === 1) {
             play("victory");
             vibrate([60, 40, 60, 40, 200]);
-            fireworks(3200);
+            fireworks(2600);
         } else if (myRank && myRank <= 3) {
             play("fanfare");
             vibrate([40, 30, 80]);
-            cannons(1600);
+            cannons(1200);
         } else {
             play("fanfare");
-            burst({ x: 0.5, y: 0.35 }, 1.3);
-            window.setTimeout(() => burst({ x: 0.3, y: 0.4 }, 0.8), 250);
-            window.setTimeout(() => burst({ x: 0.7, y: 0.4 }, 0.8), 450);
+            burst({ x: 0.5, y: 0.35 }, 1);
         }
     };
 
@@ -153,7 +309,7 @@ export default function FinalRanking({
         if (third) {
             at(t, () => {
                 setPhase("third");
-                setCaption("Sur la troisième marche du podium…");
+                setCaption("Sur la troisième marche…");
                 play("drumroll", { duration: 1.5 });
             });
             at(t + 1.6, () => {
@@ -203,69 +359,71 @@ export default function FinalRanking({
 
     const done = phase === "done";
     const podiumRevealed = (rank: number) => (rank === 3 ? thirdShown : done);
+    const blocks = LAYOUTS[Math.min(total, 3)] ?? [];
+    const scale = podiumWidth / VB_W;
 
-    const podiumStep = (entry: FinalRankingEntry | undefined, rank: number) => {
+    /** Joueur posé sur sa marche (avatar au-dessus, plaque nominative sur la face avant). */
+    const standing = (b: Block) => {
+        const entry = byRank[b.rank];
         if (!entry) return null;
-        const shown = podiumRevealed(rank);
+        const shown = podiumRevealed(b.rank);
         const you = isMe(entry);
+        const cx = ((b.x0 + b.x1) / 2 / VB_W) * 100;
+        const size = Math.max(38, Math.round((b.rank === 1 ? 96 : 72) * scale));
+        // Les pieds de l'avatar touchent le milieu du dessus de la marche.
+        const feet = ((VB_H - (b.top - DEPTH / 2)) / VB_H) * 100;
+        const plateTop = ((b.top + 10) / VB_H) * 100;
         return (
-            <div
-                key={rank}
-                className={`finalRankingPodiumStep finalRankingPodiumStep${rank}${you && shown ? " finalRankingPodiumStepYou" : ""}${shown ? " revealed" : " hidden"}`}
-            >
-                <AnimatePresence mode="wait">
-                    {shown ? (
-                        <motion.div
-                            key="who"
-                            className="frWho"
-                            initial={{ opacity: 0, y: 30, scale: 0.6 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            transition={{ type: "spring", stiffness: rank === 1 ? 240 : 340, damping: rank === 1 ? 11 : 18 }}
-                        >
-                            <motion.span
-                                className="finalRankingPodiumMedal"
-                                initial={{ rotate: -40, scale: 0 }}
-                                animate={{ rotate: 0, scale: 1 }}
-                                transition={{ type: "spring", stiffness: 500, damping: 12, delay: 0.25 }}
+            <div key={b.rank} className={`frSlot frSlot${b.rank}${you && shown ? " you" : ""}`}>
+                <div className="frStand" style={{ left: `${cx}%`, bottom: `${feet}%` }}>
+                    <AnimatePresence mode="wait">
+                        {shown ? (
+                            <motion.div
+                                key="who"
+                                className="frStandWho"
+                                initial={{ opacity: 0, y: -60, scale: 0.7 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                transition={{ type: "spring", stiffness: 420, damping: b.rank === 1 ? 13 : 18 }}
                             >
-                                <EmojiEventsRounded fontSize="inherit" style={{ color: MEDAL_COLORS[rank - 1] }} />
+                                {b.rank === 1 && (
+                                    <motion.span
+                                        className="frCrown"
+                                        initial={{ y: -30, opacity: 0, rotate: -25 }}
+                                        animate={{ y: 0, opacity: 1, rotate: -8 }}
+                                        transition={{ type: "spring", stiffness: 500, damping: 12, delay: 0.35 }}
+                                    >
+                                        <EmojiEventsRounded fontSize="inherit" />
+                                    </motion.span>
+                                )}
+                                <Avatar config={avatars[entry.name]} name={getDisplayName(entry.name)} size={size} ring={entry.color} />
+                                <span className="frStandShadow" aria-hidden />
+                            </motion.div>
+                        ) : (
+                            <motion.span
+                                key="mystery"
+                                className={`frMysteryAvatar${phase === "third" && b.rank === 3 ? " pulsing" : ""}`}
+                                style={{ width: size, height: size, fontSize: size * 0.45 }}
+                                exit={{ opacity: 0, scale: 0.5 }}
+                            >
+                                ?
                             </motion.span>
-                            <Avatar
-                                config={avatars[entry.name]}
-                                name={getDisplayName(entry.name)}
-                                size={rank === 1 ? 92 : 66}
-                                ring={entry.color ?? (rank === 1 ? "#facc15" : undefined)}
-                                bounce
-                            />
-                            <span className="finalRankingPodiumName">
+                        )}
+                    </AnimatePresence>
+                </div>
+                <div className="frPlate" style={{ left: `${cx}%`, top: `${plateTop}%`, width: `${((b.x1 - b.x0 - 18) / VB_W) * 100}%` }}>
+                    {shown ? (
+                        <>
+                            <span className="frPlateName">
                                 {getDisplayName(entry.name)}
                                 {you && <span className="finalRankingYouPill">Toi</span>}
                             </span>
+                            <span className="frPlateScore">{score(entry, 0.2)}</span>
                             {renderBadge?.(entry)}
-                            <span className="finalRankingPodiumScore">{score(entry, 0.2)}</span>
-                            {rank === 1 && photoFinish && gap !== null && (
-                                <motion.span
-                                    className="frPhotoFinish"
-                                    initial={{ scale: 0, rotate: -12 }}
-                                    animate={{ scale: 1, rotate: -4 }}
-                                    transition={{ type: "spring", stiffness: 500, damping: 14, delay: 0.9 }}
-                                >
-                                    {gap === 0 ? "Ex æquo au score !" : `À ${gap} pt${gap > 1 ? "s" : ""} près !`}
-                                </motion.span>
-                            )}
-                        </motion.div>
+                        </>
                     ) : (
-                        <motion.div key="mystery" className="frWho frMystery" exit={{ opacity: 0, scale: 0.6 }}>
-                            <span className={`frMysteryAvatar${phase === "third" && rank === 3 ? " pulsing" : ""}`} style={{ width: rank === 1 ? 92 : 66, height: rank === 1 ? 92 : 66 }}>
-                                ?
-                            </span>
-                            <span className="finalRankingPodiumName">???</span>
-                        </motion.div>
+                        <span className="frPlateName frMysteryText">? ? ?</span>
                     )}
-                </AnimatePresence>
-                <span className="finalRankingPlinth" aria-hidden>
-                    {rank}
-                </span>
+                </div>
             </div>
         );
     };
@@ -314,24 +472,14 @@ export default function FinalRanking({
     };
 
     return (
-        <div className={`finalRanking frStage frPhase-${phase}${className ? " " + className : ""}`}>
-            <span className="frBeam frBeamLeft" aria-hidden />
-            <span className="frBeam frBeamRight" aria-hidden />
-
+        <div className={`finalRanking frPhase-${phase}${className ? " " + className : ""}`}>
             {!done && (
                 <button type="button" className="frSkip" onClick={reveal} data-sfx="off">
                     Passer <FastForwardRounded fontSize="small" /> <kbd className="fxKbd">Espace</kbd>
                 </button>
             )}
 
-            <motion.h2
-                className="finalRankingTitle"
-                initial={{ opacity: 0, y: -12, scale: 0.9 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ type: "spring", stiffness: 400, damping: 20 }}
-            >
-                {title}
-            </motion.h2>
+            <h2 className="finalRankingTitle">{title}</h2>
 
             <div className="frCaptionSlot" aria-live="polite">
                 <AnimatePresence mode="wait">
@@ -339,10 +487,10 @@ export default function FinalRanking({
                         <motion.p
                             key={caption}
                             className="frCaption"
-                            initial={{ opacity: 0, y: 10, letterSpacing: "0.3em" }}
-                            animate={{ opacity: 1, y: 0, letterSpacing: "0.02em" }}
-                            exit={{ opacity: 0, y: -8 }}
-                            transition={{ duration: 0.45 }}
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -6 }}
+                            transition={{ duration: 0.3 }}
                         >
                             {caption}
                         </motion.p>
@@ -354,10 +502,10 @@ export default function FinalRanking({
                 {phase === "finale" && first && second && (
                     <motion.div
                         className="frFinale"
-                        initial={{ opacity: 0, scale: 0.8 }}
+                        initial={{ opacity: 0, scale: 0.9 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 1.2 }}
-                        transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                        exit={{ opacity: 0, scale: 1.05 }}
+                        transition={{ duration: 0.3 }}
                     >
                         {/* Ordre d'affichage fixe (alphabétique) pour ne rien trahir. */}
                         {[first, second]
@@ -365,7 +513,7 @@ export default function FinalRanking({
                             .sort((a, b) => a.entry.name.localeCompare(b.entry.name))
                             .map(({ entry, idx }) => (
                                 <div key={entry.name} className={`frFinalist${spot === idx ? " lit" : ""}`}>
-                                    <Avatar config={avatars[entry.name]} name={getDisplayName(entry.name)} size={104} ring={entry.color} />
+                                    <Avatar config={avatars[entry.name]} name={getDisplayName(entry.name)} size={96} ring={entry.color} />
                                     <span className="frFinalistName">
                                         {getDisplayName(entry.name)}
                                         {isMe(entry) && <span className="finalRankingYouPill">Toi</span>}
@@ -377,31 +525,33 @@ export default function FinalRanking({
                 )}
             </AnimatePresence>
 
-            {total >= 3 ? (
-                <div className="finalRankingPodium">
-                    {podiumStep(second, 2)}
-                    {podiumStep(first, 1)}
-                    {podiumStep(third, 3)}
+            {blocks.length > 0 && (
+                <div className="frPodium" ref={podiumRef} style={{ "--s": scale } as CSSProperties}>
+                    <PodiumDrawing blocks={blocks} revealed={podiumRevealed} />
+                    {blocks.map(standing)}
                 </div>
-            ) : total === 2 ? (
-                <div className="finalRankingPodium duo">
-                    {podiumStep(second, 2)}
-                    {podiumStep(first, 1)}
-                </div>
-            ) : null}
+            )}
+
+            {done && photoFinish && gap !== null && (
+                <motion.p
+                    className="frPhotoFinish"
+                    initial={{ scale: 0, rotate: -10 }}
+                    animate={{ scale: 1, rotate: -3 }}
+                    transition={{ type: "spring", stiffness: 500, damping: 14, delay: 0.8 }}
+                >
+                    {gap === 0 ? "Ex æquo au score !" : `Victoire à ${gap} pt${gap > 1 ? "s" : ""} près !`}
+                </motion.p>
+            )}
 
             {rest.length > 0 && <ol className="finalRankingList">{rest.map((e, i) => renderRow(e, restRevealed(i)))}</ol>}
-            {total === 1 && first && (
-                <ol className="finalRankingList">{renderRow(first, true)}</ol>
-            )}
 
             <AnimatePresence>
                 {done && me && (
                     <motion.p
                         className={`frYou${me.rank === 1 ? " gold" : me.rank <= 3 ? " podium" : ""}`}
-                        initial={{ opacity: 0, y: 16, scale: 0.9 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        transition={{ type: "spring", stiffness: 380, damping: 18, delay: 0.8 }}
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.35, delay: 0.8 }}
                     >
                         {myLine()}
                     </motion.p>
