@@ -7,6 +7,7 @@ import logger from "../utils/logger";
 import themeManager from "../function/themeManager";
 import { canRoomUse, isThemeEffectivelyPublic } from "../function/publicationStatus";
 import { sanitizeAvatar, sanitizeTaunt, TAUNT_ACTIONS } from "../../shared-types/avatar";
+import { RULES_EVENTS } from "../../shared-types/rules";
 
 const rooms = new Map<string, Room>();
 
@@ -256,6 +257,18 @@ const taunt = (data : any, socket : any, io : any) => {
     const kind = sanitizeTaunt(data?.kind);
     if (!room || !player || kind === null || player.socketId !== socket.id) return;
     io.to(room.id).emit(TAUNT_ACTIONS.received, { name, kind });
+}
+
+/**
+ * Le chef du salon demande à Hank d'expliquer les règles avant de lancer :
+ * relayé à tout le salon, tant que la partie (ou l'étape) n'a pas démarré.
+ */
+const showRules = (socket : any, io : any) => {
+    const room = rooms.get(socket.data?.room_id);
+    const player = room?.players[socket.data?.username];
+    if (!room || !player || player.socketId !== socket.id || player.role !== "creator") return;
+    if (room.getThread().started) return;
+    io.to(room.id).emit(RULES_EVENTS.show, {});
 }
 
 const start = async (room_id : string, username : string) => {
@@ -576,7 +589,7 @@ const setDccMode = async (room_id :string, username:string, mode: string) => {
 }/**/
 
 
-export default {create, getInfo, connect,ping,start, autoConnect, disconnect, showJoin, setAvatar, taunt,
+export default {create, getInfo, connect,ping,start, autoConnect, disconnect, showJoin, setAvatar, taunt, showRules,
     gridPick, gridAnswer: gameAnswer, timerHostJudge, timerClaimTurn, timerPickTheme, duelHostJudge, duelChoose, duelBuzz,
     pbDraftPick, pbDraftGive, pbDraftBan, pbChoose,
     assignPlayerTheme, eliminatePlayer, confirmBonusMalus, resetScores,

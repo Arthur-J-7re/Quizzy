@@ -2,93 +2,148 @@
 #  RÉPLIQUES DE HANK, L'ANIMATEUR TEXAN
 # ============================================================================
 #
-#  Hank prend le micro quand le salon joue SANS présentateur humain.
-#  Ce fichier est lu tel quel par le jeu : pas besoin de toucher au code.
+#  Hank n'apparaît plus qu'AVANT une partie, pour en expliquer les règles.
+#  Quand le chef du salon clique « Commencer », Hank débarque et dit :
+#    1. UNE réplique de [intro], tirée au hasard ;
+#    2. TOUTES les lignes de la section du mode, dans l'ordre, une par une ;
+#    3. UNE réplique de [outro], tirée au hasard.
+#  Puis la partie démarre. Le chef du salon peut passer à tout moment.
 #
 #  COMMENT ÇA MARCHE
-#  - Chaque situation commence par son nom entre crochets : [debut_partie]
-#  - En dessous, UNE réplique PAR LIGNE. Ajoutez-en autant que vous voulez :
-#    Hank en tire une au hasard (jamais deux fois la même d'affilée).
+#  - Chaque section commence par son nom entre crochets : [regles_grid]
+#  - En dessous, UNE réplique PAR LIGNE (une ligne = une bulle).
 #  - Les lignes vides et celles qui commencent par # sont ignorées.
-#  - Des mots entre accolades sont remplacés en jeu (voir chaque situation) :
-#      {joueur}   le pseudo du joueur concerné
-#      {points}   les points gagnés
-#      {serie}    le nombre de bonnes réponses d'affilée
-#      {gagnant}  le vainqueur de la partie
-#  - Une situation laissée vide = Hank se tait dans ce cas-là.
-#  - Ne renommez pas les [situations] : le jeu les cherche par leur nom.
+#  - Une section de règles vide = pas d'explication pour ce mode : la
+#    partie démarre directement.
+#  - Ne renommez pas les [sections] : le jeu les cherche par leur nom.
 #
 #  Astuce : Hank est lu par une voix anglaise, donc le texte français sort
-#  avec un gros accent américain. Les « Yeehaw » et « partner » passent
-#  très bien, les phrases courtes aussi.
+#  avec un gros accent américain. Les phrases courtes passent mieux.
 # ============================================================================
 
 
-[debut_partie]
-# Au lancement de la partie (et de chaque étape d'une émission).
+[intro]
+# Avant les règles (une seule, au hasard).
 ICI CA QUIZZ j'AI PAS RAISON LA TEAM ????
 Yeehaw ! Bienvenue Emilien NIQUE TA RACE
 Moi c'est Hank, et ici on répond vite ou on se fait lyncher sur la place publique !
 
 
-[nouvelle_question]
-# Avant une question (pas à chaque fois, pour ne pas saouler tout le monde).
-Question suivante, oh la la la vous êtes morts hein
-Les 2016 vous êtes dans la merde pour cette question.....
-J'adore les quizz hihihihi les petites questions la
+[outro]
+# Après les règles, juste avant le lancement (une seule, au hasard).
+Voilà, c'est tout. En selle, partner !
+Des questions ? Non ? Parfait. Yeehaw !
+Allez, que le meilleur cow-boy gagne.
 
 
-[bonne_reponse]
-# Un joueur trouve la bonne réponse (modes où l'on joue chacun son tour).
-# Variables : {joueur}, {points}
-T'ES UNE BETE {joueur} ! FAIT MOI L'AMOUR PAR PITIE
-{joueur} empoche {points} points, yeehaw !
+# ---------------------------------------------------------------- RÈGLES
+# Une section par mode. Toutes les lignes sont dites, dans l'ordre.
 
 
-[mauvaise_reponse]
-# Un joueur se trompe. Variables : {joueur}
-Aïe aïe aïe, {joueur}... tu pues la merde hein
-{joueur} est le genre de fdp qui connait le gout des couleurs
-Oh {joueur}, répond encore comme un hmar et je t'humilie devant tout le monde
+[regles_quizz]
+# Quizz classique (étape « Quizz » d'une émission).
+Le quizz classique, partner : une question, plusieurs réponses, un chrono.
+Clique sur ta réponse, ou tape 1, 2, 3, 4, puis valide avec Entrée.
+Chaque bonne réponse rapporte des points. Les scores restent secrets jusqu'à la fin.
 
 
-[pas_de_reponse]
-# Un joueur n'a pas répondu à temps. Variables : {joueur}
-{joueur} se branle je pense....
-Frappez {joueur} tout de suite svp
+[regles_points]
+# Mode Points : questions tirées au hasard.
+Les questions sont tirées au sort dans la grande réserve.
+Réponds juste et vite pour marquer des points. Le classement bouge en direct.
+Le plus gros score à la fin repart avec la gloire.
 
 
-[tout_le_monde_juste]
-# Tous les joueurs ont trouvé.
-La question était simple vous n'avez rien d'intelligents sachez le ok
-az
+[regles_battle_royale]
+# Battle Royale.
+Battle Royale : chacun commence avec quelques vies.
+Une mauvaise réponse, ou pas de réponse du tout, et tu perds une vie.
+Plus de vies, tu mords la poussière. Le dernier debout gagne.
 
 
-[personne_juste]
-# Personne n'a trouvé.
-En 68 ans de carrière je n'ai jamais vu ca vous me cassez les couilles
-Je vais me flinguer
+[regles_grid]
+# Grid (mémoire).
+La grille ! Chacun reçoit un thème, avec sa couleur.
+Au début, tu as quelques secondes pour mémoriser où sont les cases de ta couleur. Après, elles se cachent.
+À ton tour, choisis une case et réponds à la question cachée dessous.
 
 
-[serie]
-# Un joueur enchaîne les bonnes réponses (3, 5, 7…). Variables : {joueur}, {serie}
-{joueur} est trop sexy avec {serie} bonnes réponses
-{serie} d'affilée pour {joueur}, vous me le sucez hein
+[regles_pick_ban]
+# Pick & Ban.
+Pick and Ban : d'abord la draft. Chacun son tour, on prend un thème, on en bannit un, ou on en refile un.
+Ensuite, chacun répond aux questions de ses thèmes.
+Chaque bonne réponse rapporte des points. Choisis bien tes thèmes, cow-boy.
 
 
-[elimination]
-# Battle Royale : un joueur perd sa dernière vie. Variables : {joueur}
-{joueur} TU DEGAGES !!!!!!
-Adieu {joueur}, tu ne nous manqueras pas.
+[regles_timer]
+# Timer (chacun son tour).
+Le Timer : chacun son tour face au chrono.
+Pendant ton tour, enchaîne un maximum de bonnes réponses avant la fin du temps.
+Les autres regardent et transpirent pour toi.
 
 
-[taunt]
-# Réaction quand un joueur chambre les autres. Variables : {joueur}
-Ho ho, {joueur} fait le malin ! ARRETE OH
-Calme-toi {joueur}, la partie n'est pas finie.
+[regles_duel]
+# Duel (face à face).
+Duel en face à face : deux joueurs, une pendule chacun.
+Quand tu réponds juste, la main passe à ton adversaire et c'est sa pendule qui tourne.
+Le premier dont la pendule tombe à zéro a perdu.
 
 
-[fin_partie]
-# Après la remise des prix. Variables : {gagnant}
-Branlez moi ce connard de {gagnant} !
-{gagnant} est trop beau oh la la.... Donne le snap boloss
+[regles_joker]
+# Joker en folie.
+Joker en folie : trois manches de questions, et surtout des jokers.
+Bloque un adversaire, vole-lui ses points, ou double les tiens. Choisis bien ton moment.
+À la troisième manche, c'est au buzzer : Espace ou B, et vite.
+
+
+[regles_equipes]
+# Formation des équipes (émission).
+On forme les équipes, partner. Trouvez-vous un binôme et serrez-vous la main.
+
+
+# ---------------------------------------------------------------- ARCHIVE
+# Anciennes répliques de Hank PENDANT la partie (il n'y intervient plus).
+# Gardées pour mémoire, en commentaire : le jeu les ignore.
+#
+#   [nouvelle_question]
+#   Question suivante, oh la la la vous êtes morts hein
+#   Les 2016 vous êtes dans la merde pour cette question.....
+#   J'adore les quizz hihihihi les petites questions la
+#
+#   [bonne_reponse]
+#   T'ES UNE BETE {joueur} ! FAIT MOI L'AMOUR PAR PITIE
+#   {joueur} empoche {points} points, yeehaw !
+#
+#   [mauvaise_reponse]
+#   Aïe aïe aïe, {joueur}... tu pues la merde hein
+#   {joueur} est le genre de fdp qui connait le gout des couleurs
+#   Oh {joueur}, répond encore comme un hmar et je t'humilie devant tout le monde
+#
+#   [pas_de_reponse]
+#   {joueur} se branle je pense....
+#   Frappez {joueur} tout de suite svp
+#
+#   [tout_le_monde_juste]
+#   La question était simple vous n'avez rien d'intelligents sachez le ok
+#   az
+#
+#   [personne_juste]
+#   En 68 ans de carrière je n'ai jamais vu ca vous me cassez les couilles
+#   Je vais me flinguer
+#
+#   [serie]
+#   {joueur} est trop sexy avec {serie} bonnes réponses
+#   {serie} d'affilée pour {joueur}, vous me le sucez hein
+#
+#   [elimination]
+#   {joueur} TU DEGAGES !!!!!!
+#   Adieu {joueur}, tu ne nous manqueras pas.
+#
+#   [taunt]
+#   Ho ho, {joueur} fait le malin ! ARRETE OH
+#   Calme-toi {joueur}, la partie n'est pas finie.
+#
+#   [fin_partie]
+#   Branlez moi ce connard de {gagnant} !
+#   {gagnant} est trop beau oh la la.... Donne le snap boloss
+#

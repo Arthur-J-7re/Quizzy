@@ -12,7 +12,7 @@ import TimerBoard from "../../../component/Timer/TimerBoard";
 import DuelBoard from "../../../component/Duel/DuelBoard";
 import NinePointsBoard from "../../../component/NinePoints/NinePointsBoard";
 import JokerBoard from "../../../component/Joker/JokerBoard";
-import { AVATAR_ACTIONS, JOKER_EVENTS, NINE_POINTS_EVENTS, defaultAvatar, type AvatarConfig, type JokerState, type NinePointsQuestionPayload, type NinePointsState } from "shared-types";
+import { AVATAR_ACTIONS, RULES_ACTIONS, JOKER_EVENTS, NINE_POINTS_EVENTS, defaultAvatar, type AvatarConfig, type JokerState, type NinePointsQuestionPayload, type NinePointsState } from "shared-types";
 import PointsBoard from "../../../component/Points/PointsBoard";
 import BrBoard from "../../../component/BR/BrBoard";
 import "../../Emission/emission.css";
@@ -27,7 +27,8 @@ import FinalRanking from "../../../component/FinalRanking/FinalRanking";
 import { GamePlayersProvider, PlayerTag, type GamePlayersValue } from "../../../component/GameUI/gamePlayers";
 import { PlayersArena } from "../../../component/GameUI/PlayersArena";
 import { BodyPortal } from "../../../fx/BodyPortal";
-import { HankHost } from "../../../component/Host/HankHost";
+import { HankRules } from "../../../component/Host/HankRules";
+import { hasRules } from "../../../component/Host/hostLines";
 import { confirmDialog, toast } from "../../../fx/toast";
 import { Avatar } from "../../../component/Avatar/Avatar";
 import { AvatarEditor } from "../../../component/Avatar/AvatarEditor";
@@ -82,6 +83,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     const [roomPassword, setRoomPassword] = useState<string | undefined>(undefined);
     const [inGame, setInGame] = useState(false)
     const [mode, setMode] = useState<string | null>(roomInfo?.mode ?? null)
+    // Hank explique les règles (entre le clic sur « Commencer » et le lancement).
+    const [rulesActive, setRulesActive] = useState(false);
     const [availableThemes, setAvailableThemes] = useState<ThemeOption[]>([]);
     // Clé = `${stepIndex}:${username}` : une étape dynamique peut avoir besoin
     // d'un thème différent du même joueur qu'une autre étape dynamique.
@@ -303,6 +306,15 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         }
     }
 
+    // « Commencer » : Hank explique d'abord les règles du mode à tout le salon
+    // (relayé par le serveur), puis le chef lance la partie à la fin de
+    // l'explication — ou tout de suite s'il la passe (re-clic, Entrée, Espace).
+    const requestStart = () => {
+        if (!socket) return;
+        if (rulesActive || !hasRules(mode)) startGame();
+        else socket.emit(RULES_ACTIONS.start);
+    }
+
     const assignTheme = (stepIndex: number, target: string) => {
         const key = `${stepIndex}:${target}`;
         const theme_id = themeChoice[key];
@@ -401,7 +413,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     );
     const canStart = missingTheme.length === 0;
     tryStartRef.current = () => {
-        if (canStart) startGame();
+        if (canStart) requestStart();
         else play("wrong");
     };
 
@@ -609,7 +621,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                             <div className="roomStageFoot">
                                 {isCreator ? (
                                     <>
-                                        <Button className={`roomStartButton${canStart ? " fxPulse" : ""}`} disabled={!canStart} onClick={()=>startGame()} data-sfx="off">
+                                        <Button className={`roomStartButton${canStart ? " fxPulse" : ""}`} disabled={!canStart} onClick={()=>requestStart()} data-sfx="off">
                                             <PlayArrowRounded /> {stepBanner ? "Lancer l'étape suivante" : "Lancer la partie"}
                                             {canStart && <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">Entrée</kbd></span>}
                                         </Button>
@@ -654,8 +666,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         <>
             <GameFx socket={socket} aliases={[username, myTeamId]} />
             <BodyPortal><SoundToggle className="fxFloatingSound" /></BodyPortal>
-            {/* Animateur automatique quand aucun présentateur humain ne mène la partie. */}
-            <HankHost socket={socket} enabled={!room.withPresentator} />
+            {/* Hank explique les règles avant la partie (il n'apparaît plus pendant le jeu). */}
+            <HankRules socket={socket} mode={mode} isHost={isCreator} onLaunch={startGame} onActiveChange={setRulesActive} />
         </>
     );
     const gamePlayers: GamePlayersValue = {

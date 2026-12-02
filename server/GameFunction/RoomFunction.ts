@@ -2,6 +2,7 @@ import room from "./room";
 import { Socket } from "socket.io";
 import logger from "../utils/logger";
 import { AVATAR_ACTIONS, TAUNT_ACTIONS, TAUNT_COOLDOWN_MS } from "../../shared-types/avatar";
+import { RULES_ACTIONS } from "../../shared-types/rules";
 
 export const current: { [name: string |number]: string } = {};
 
@@ -51,6 +52,15 @@ export default function roomSocket (io : any, socket : Socket) {
         if (now - lastTauntAt < TAUNT_COOLDOWN_MS) return;
         lastTauntAt = now;
         room.taunt(data, socket, io);
+    })
+
+    // Explication des règles par Hank : diffusée au salon, donc cadencée.
+    let lastRulesAt = 0;
+    socket.on(RULES_ACTIONS.start, () => {
+        const now = Date.now();
+        if (now - lastRulesAt < 1000) return;
+        lastRulesAt = now;
+        room.showRules(socket, io);
     })
 
     socket.on("ping", (data)=>{

@@ -238,3 +238,22 @@ describe("salon : taunts", () => {
         expect(sent).toEqual([{ event: "player:taunted", payload: { name: "hote", kind: 1 } }]);
     });
 });
+
+describe("salon : règles expliquées par Hank", () => {
+    it("seul le chef du salon déclenche l'explication, relayée à tout le salon", async () => {
+        const host = fakeSocket();
+        const room_id = await createRoom(host);
+        await join(host, room_id, "hote");
+        const alice = fakeSocket();
+        await join(alice, room_id, "alice");
+
+        const sent: { event: string; payload: any }[] = [];
+        const io = { to: () => ({ emit: (event: string, payload: any) => sent.push({ event, payload }) }) };
+
+        room.showRules(alice, io);
+        expect(sent).toHaveLength(0);
+        room.showRules(host, io);
+        expect(sent).toEqual([{ event: "rules:show", payload: {} }]);
+    });
+});
+
