@@ -8,8 +8,7 @@ import { AnimatedNumber } from "../../fx/AnimatedNumber";
 import { play } from "../../fx/sound";
 import { burst, cannons, fireworks, reducedMotion, vibrate } from "../../fx/celebrate";
 import { useHotkey } from "../../fx/hooks";
-import { Avatar } from "../Avatar/Avatar";
-import { useGamePlayers } from "../GameUI/gamePlayers";
+import { PlayerAvatar } from "../GameUI/gamePlayers";
 
 export interface FinalRankingEntry {
     rank: number;
@@ -220,7 +219,6 @@ export default function FinalRanking({
     /** Sons, confettis et mise en scène (désactivable pour un affichage secondaire). */
     celebrate?: boolean;
 }) {
-    const { avatars } = useGamePlayers();
     const sorted = useMemo(() => [...ranking].sort((a, b) => a.rank - b.rank), [ranking]);
     const [first, second, third] = sorted;
     const rest = sorted.slice(3);
@@ -395,7 +393,7 @@ export default function FinalRanking({
                                         <EmojiEventsRounded fontSize="inherit" />
                                     </motion.span>
                                 )}
-                                <Avatar config={avatars[entry.name]} name={getDisplayName(entry.name)} size={size} ring={entry.color} />
+                                <PlayerAvatar name={entry.name} size={size} ring={entry.color} />
                                 <span className="frStandShadow" aria-hidden />
                             </motion.div>
                         ) : (
@@ -441,7 +439,7 @@ export default function FinalRanking({
                 <span className="finalRankingRank">{entry.rank}</span>
                 {shown ? (
                     <>
-                        <Avatar config={avatars[entry.name]} name={getDisplayName(entry.name)} size={34} ring={entry.color} />
+                        <PlayerAvatar name={entry.name} size={34} ring={entry.color} />
                         <span className="finalRankingName">{getDisplayName(entry.name)}</span>
                         {you && <span className="finalRankingYouPill">Toi</span>}
                         {renderBadge?.(entry)}
@@ -513,7 +511,7 @@ export default function FinalRanking({
                             .sort((a, b) => a.entry.name.localeCompare(b.entry.name))
                             .map(({ entry, idx }) => (
                                 <div key={entry.name} className={`frFinalist${spot === idx ? " lit" : ""}`}>
-                                    <Avatar config={avatars[entry.name]} name={getDisplayName(entry.name)} size={96} ring={entry.color} />
+                                    <PlayerAvatar name={entry.name} size={96} ring={entry.color} />
                                     <span className="frFinalistName">
                                         {getDisplayName(entry.name)}
                                         {isMe(entry) && <span className="finalRankingYouPill">Toi</span>}

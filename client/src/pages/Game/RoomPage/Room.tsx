@@ -94,6 +94,13 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     const [teams, setTeams] = useState<TeamInfo[]>(roomInfo.teams ?? []);
 
     const player = useMemo(() => Object.keys(players), [players]);
+    // Avatars déjà vus pendant la session : un joueur parti (ou absent d'un
+    // infoRoom partiel) garde le sien dans les classements, au lieu de
+    // retomber sur l'avatar par défaut alors que l'arène affichait le bon.
+    const knownAvatars = useRef<Record<string, AvatarConfig>>({});
+    for (const [name, info] of Object.entries(players)) {
+        if (info?.avatar) knownAvatars.current[name] = info.avatar;
+    }
     // Petit « ding » à chaque arrivée dans le lobby (pas au premier affichage).
     const playerCount = useRef(player.length);
     useEffect(() => {
@@ -646,8 +653,10 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         </>
     );
     const gamePlayers: GamePlayersValue = {
-        avatars: Object.fromEntries(player.map((name) => [name, players[name]?.avatar ?? null])),
+        avatars: { ...knownAvatars.current, ...Object.fromEntries(player.map((name) => [name, players[name]?.avatar ?? knownAvatars.current[name] ?? null])) },
         displayName,
+        // Classements par équipe (ids « team-1 ») : avatars des membres empilés.
+        teams: teams.map((t) => ({ id: t.id, members: t.members })),
     };
     if (roomName){
         if (!inGame){

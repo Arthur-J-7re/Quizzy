@@ -168,8 +168,8 @@
     border-radius: 50%;
     background: rgba(0, 0, 0, 0.18);
 }
-.frSlot1 .frStandWho .avatar { box-shadow: 0 0 0 4px #facc15, 0 10px 24px -8px rgba(202, 138, 4, 0.8) !important; }
-.frSlot.you .frStandWho .avatar { box-shadow: 0 0 0 4px var(--primary), 0 10px 24px -8px rgba(22, 163, 74, 0.7) !important; }
+.frSlot1 .frStandWho > .avatar, .frSlot1 .frStandWho > .gTeamAvatar { box-shadow: 0 0 0 4px #facc15, 0 10px 24px -8px rgba(202, 138, 4, 0.8) !important; }
+.frSlot.you .frStandWho > .avatar, .frSlot.you .frStandWho > .gTeamAvatar { box-shadow: 0 0 0 4px var(--primary), 0 10px 24px -8px rgba(22, 163, 74, 0.7) !important; }
 
 .frCrown {
     position: absolute;

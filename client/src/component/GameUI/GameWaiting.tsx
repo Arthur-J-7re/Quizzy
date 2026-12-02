@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { Avatar } from "../Avatar/Avatar";
-import { useGamePlayers } from "./gamePlayers";
+import { PlayerAvatar } from "./gamePlayers";
 import "./GameUI.css";
 
 /**
@@ -23,11 +22,10 @@ export function GameWaiting({
     compact?: boolean;
     children?: ReactNode;
 }) {
-    const { avatars } = useGamePlayers();
     return (
         <div className={`gWaiting gWaiting-${tone}${compact ? " compact" : ""}`} role="status">
             {username !== undefined && (
-                <Avatar config={avatars[username]} name={username} size={compact ? 56 : 84} bounce />
+                <PlayerAvatar name={username} size={compact ? 56 : 84} bounce />
             )}
             <div className="gWaitingText">
                 <strong>

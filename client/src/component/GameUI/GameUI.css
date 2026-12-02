@@ -1028,3 +1028,15 @@
     .gArenaList.taunting .gArenaHop.taunter,
     .gArenaTaunt { animation: none; }
 }
+
+/* Avatar d'équipe (duo) : les deux membres empilés en diagonale. */
+.gTeamAvatar {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    border-radius: 50%;
+}
+.gTeamAvatarMember { position: absolute; display: inline-flex; }
+.gTeamAvatarMember.m0 { left: 0; top: 0; }
+.gTeamAvatarMember.m1 { right: 0; bottom: 0; }
+.gTeamAvatarMember.m1 .avatar { box-shadow: 0 0 0 2px var(--background, #fff); }
