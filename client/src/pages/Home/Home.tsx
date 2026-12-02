@@ -1,5 +1,4 @@
 import { Button } from "@mui/material";
-import { Banner } from "../../component/Banner/Banner";
 import { useNavigate } from "react-router-dom";
 import { useContext } from "react";
 import { AuthContext } from "../../context/authentContext";
@@ -16,7 +15,6 @@ export function Home() {
 
   return (
     <div className="homeContainer">
-      <Banner />
       
       <div className="hero-section">
         <h1 className="hero-title">Bienvenue sur QUIZZY</h1>

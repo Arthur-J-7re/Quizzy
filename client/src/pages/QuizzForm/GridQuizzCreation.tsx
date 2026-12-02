@@ -2,7 +2,6 @@ import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button, FormControl, InputLabel, MenuItem, Select, Slider, Switch, TextField } from "@mui/material";
 import { GRID_COLORS, NEUTRAL_COLOR } from "shared-types";
-import { Banner } from "../../component/Banner/Banner";
 import { QuizzModeNav } from "../../component/QuizzModeNav/QuizzModeNav";
 import { AuthContext } from "../../context/authentContext";
 import makeRequest, { tryRequest } from "../../tools/requestScheme";
@@ -46,7 +45,6 @@ export function GridQuizzCreation() {
     if (!ready) {
         return (
             <>
-                <Banner />
                 <div className="gridQuizzPage">
                     <div className="gridQuizzContent">
                         <h1>{loading ? "Chargement du quizz…" : "Ce quizz n'existe pas ou n'est pas accessible."}</h1>
@@ -234,7 +232,6 @@ function GridQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz: 
 
     return (
         <div className="gridQuizzPage">
-            <Banner />
             <div className="gridQuizzContent">
                 <h1>{isModifying ? "Modifier le quizz « Grid »" : "Créer un quizz « Grid »"}</h1>
                 {!isModifying && <QuizzModeNav />}

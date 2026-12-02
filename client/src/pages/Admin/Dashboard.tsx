@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Banner } from "../../component/Banner/Banner";
 import makeRequest from "../../tools/requestScheme";
 import "../CommonCss.css";
 import "../Profil/profil.css";
@@ -36,7 +35,6 @@ export function Dashboard() {
     if (!stats) {
         return (
             <div>
-                <Banner />
                 <div className="profilBlock"><p>Chargement...</p></div>
             </div>
         );
@@ -44,7 +42,6 @@ export function Dashboard() {
 
     return (
         <div>
-            <Banner />
             <div className="profilBlock">
                 <h1>Dashboard</h1>
                 <div className="dashboardTiles">

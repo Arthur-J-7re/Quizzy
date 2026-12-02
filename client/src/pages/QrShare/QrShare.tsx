@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Button } from "@mui/material";
 import QRCode from "react-qr-code";
-import { Banner } from "../../component/Banner/Banner";
 import "./qrShare.css";
 
 // Page temporaire : à retirer (ainsi que sa route dans main.tsx) une fois le test terminé.
@@ -18,7 +17,6 @@ export function QrShare() {
 
     return (
         <div className="qrSharePage">
-            <Banner />
             <div className="qrShareContent">
                 <h1>Scanner le QR code</h1>
                 <div className="qrSharePlate">

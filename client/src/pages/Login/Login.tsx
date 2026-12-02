@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { AuthContext } from '../../context/authentContext';
 import { useContext } from 'react';
 import Button from '@mui/material/Button';
-import { Banner } from '../../component/Banner/Banner';
 import './Login.css';
 import "../CommonCss.css";
 import makeRequest from '../../tools/requestScheme';
@@ -42,7 +41,6 @@ export function Login () {
 
   return (
     <>
-    <Banner></Banner>
     <div className="loginPage">
         <div className="login-container">
             <div className="loginsignup-header">

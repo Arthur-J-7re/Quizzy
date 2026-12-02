@@ -8,7 +8,6 @@ import {CreateVfForm} from '../../component/CreateQuestion/CreateVfForm'
 import { CreateIntrusForm } from '../../component/CreateQuestion/CreateIntrusForm';
 import { CreateFaceAFaceForm } from '../../component/CreateQuestion/CreateFaceAFaceForm';
 import AttachToLibrarySelect from '../../component/CreateQuestion/AttachToLibrarySelect';
-import { Banner } from '../../component/Banner/Banner';
 import { useContext } from "react";
 import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import { AuthContext } from "../../context/authentContext";
@@ -351,7 +350,6 @@ export function QuestionCreationForm () {
     if (questionIdParam && !_question) {
         return (
             <>
-                <Banner></Banner>
                 <div className="questionCreationPage">
                     <div className="questionCreationContent">
                         <h1>{loadingQuestion ? "Chargement de la question…" : "Cette question n'existe pas ou n'est pas accessible."}</h1>
@@ -364,7 +362,6 @@ export function QuestionCreationForm () {
     return (
         (auth && auth.user) ?
             <>
-            <Banner></Banner>
             <div className="questionCreationPage">
             <div className="questionCreationContent">
                 <h1>{_question ? "Modifier la question" : "Créer une question"}</h1>
@@ -437,7 +434,6 @@ export function QuestionCreationForm () {
 
             </>
         : <div className="questionCreationPage">
-            <Banner></Banner>
             <div className='PleaseLogin'>
                 <h1>Veuillez-vous inscrire pour pouvoir créer une question</h1>
                 <Button className='linkLogin' onClick={() => navigate("/login")}>Page de connexion !</Button>

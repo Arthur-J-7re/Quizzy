@@ -1,6 +1,5 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { Button, Select, MenuItem } from "@mui/material";
-import { Banner } from "../../component/Banner/Banner";
 import { AuthContext } from "../../context/authentContext";
 import { CardArea } from "../../component/Card/CardArea/CardArea";
 import QuestionCard from "../../component/Card/EntityCard/QuestionCard";
@@ -169,7 +168,6 @@ export function QuestionBacklog() {
 
     return (
         <div>
-            <Banner />
             <div className="profilBlock">
                 <h1>Backlog de modération ({total})</h1>
                 <div className="adminBacklogList">

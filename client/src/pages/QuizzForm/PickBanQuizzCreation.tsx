@@ -1,7 +1,6 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button, FormControl, InputLabel, MenuItem, Select, Slider, Switch, TextField } from "@mui/material";
-import { Banner } from "../../component/Banner/Banner";
 import { QuizzModeNav } from "../../component/QuizzModeNav/QuizzModeNav";
 import SelectedThemesArea from "../../component/AutoFill/SelectedThemesArea";
 import ThemeAutoFillPanel from "../../component/AutoFill/ThemeAutoFillPanel";
@@ -42,7 +41,6 @@ export function PickBanQuizzCreation() {
     if (!ready) {
         return (
             <>
-                <Banner />
                 <div className="pickBanQuizzPage">
                     <div className="pickBanQuizzContent">
                         <h1>{loading ? "Chargement du quizz…" : "Ce quizz n'existe pas ou n'est pas accessible."}</h1>
@@ -215,7 +213,6 @@ function PickBanQuizzCreationForm({ existingQuizz, isModifying }: { existingQuiz
 
     return (
         <div className="pickBanQuizzPage">
-            <Banner />
             <div className="pickBanQuizzContent">
                 <h1>{isModifying ? "Modifier le quizz « Pick & Ban »" : "Créer un quizz « Pick & Ban »"}</h1>
                 {!isModifying && <QuizzModeNav />}

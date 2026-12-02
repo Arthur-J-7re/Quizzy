@@ -1,6 +1,5 @@
 import { Button, MenuItem, Select, Slider, Switch, TextField } from "@mui/material";
 import Add from "@mui/icons-material/Add";
-import { Banner } from "../../component/Banner/Banner";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useContext, useEffect, useMemo, useState, useRef } from "react";
 import { AuthContext } from "../../context/authentContext";
@@ -50,7 +49,6 @@ export function EmissionCreation() {
   if (!ready) {
     return (
       <div className="emissionCreationPage">
-        <Banner />
         <div className="emissionCreationContent">
           <h1>{loading ? "Chargement de l'émission…" : "Cette émission n'existe pas ou n'est pas accessible."}</h1>
         </div>
@@ -269,7 +267,6 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
   if (!auth?.user) {
     return (
       <div className="emissionCreationPage">
-        <Banner />
         <div className="PleaseLogin">
           <h1>Veuillez-vous inscrire pour pouvoir créer une Émission</h1>
           <Button className="linkLogin" onClick={() => navigate("/login")}>
@@ -283,7 +280,6 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
   return (
 
     <div className="emissionCreationPage">
-      <Banner />
       <div className="emissionCreationContent">
         <h1>{isModifying ? "Modifier l'émission" : "Créer une émission"}</h1>
         <p className="emissionCreationIntro">

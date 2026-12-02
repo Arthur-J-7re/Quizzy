@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@mui/material";
-import { Banner } from "../../component/Banner/Banner";
 import makeRequest from "../../tools/requestScheme";
 import "../CommonCss.css";
 import "../Profil/profil.css";
@@ -69,7 +68,6 @@ export function AdminUsers() {
 
     return (
         <div>
-            <Banner />
             <div className="profilBlock">
                 <h1>Gestion des admins</h1>
 

@@ -1,5 +1,4 @@
 import { Button, TextField } from "@mui/material";
-import { Banner } from "../../../component/Banner/Banner"
 
 import { useNavigate } from "react-router-dom"
 import "../../CommonCss.css";
@@ -13,7 +12,6 @@ export function Joiner () {
     const [room_id, setRoom_Id] = useState("")
     return (
     <div className="homeContainer">
-        <Banner></Banner>
 
         <div className="hero-section">
             <h1 className="hero-title">Rejoindre un salon</h1>

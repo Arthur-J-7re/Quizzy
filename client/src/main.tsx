@@ -6,6 +6,7 @@ import './fx/fx.css'
 import { installAudioUnlock } from './fx/sound'
 import { GlobalShortcuts } from './fx/GlobalShortcuts'
 import { ConfirmHost, Toaster } from './fx/Toaster'
+import { Banner } from './component/Banner/Banner'
 import { ThemeProvider, CssBaseline } from '@mui/material'
 import { quizzyTheme } from './theme'
 import { AuthProvider } from './context/authentContext.tsx'
@@ -70,6 +71,7 @@ createRoot(document.getElementById('root')!).render(
       <GlobalShortcuts />
       <Toaster />
       <ConfirmHost />
+      <Banner />
       <KeyedRoutes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />

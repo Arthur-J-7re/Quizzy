@@ -6,7 +6,8 @@ import { AuthContext } from "../../context/authentContext";
 import makeRequest from "../../tools/requestScheme";
 import "./ProfilMenu.css";
 
-import PersonOutlineRounded from "@mui/icons-material/PersonOutlineRounded";
+import { Avatar } from "../Avatar/Avatar";
+import { useMyAvatar } from "../Avatar/avatarStore";
 import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
 const ProfileMenu = () => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
@@ -14,6 +15,8 @@ const ProfileMenu = () => {
   const auth = useContext(AuthContext);
   const navigate = useNavigate();
   const [unreadMessages, setUnreadMessages] = useState(0);
+  const myAvatar = useMyAvatar();
+  const username: string = auth?.user?.Username ?? "";
 
   useEffect(() => {
     if (!auth?.user) return;
@@ -38,13 +41,15 @@ const ProfileMenu = () => {
           la Banner ouvrent un menu déroulant, ils doivent se comporter et se
           voir pareil. */}
       <Button
-        className="profilButton"
+        className="bannerButton outline profilButton"
         onClick={handleClick}
-        variant="outlined"
-        startIcon={<PersonOutlineRounded />}
+        startIcon={<Avatar config={myAvatar} name={username} size={28} />}
         endIcon={<ExpandMoreRounded className={`arrow ${open ? 'open' : ''}`} />}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label="Mon profil"
       >
-        Profil
+        <span className="bannerButtonText">{username || "Profil"}</span>
       </Button>
 
       {/* Menu déroulant */}

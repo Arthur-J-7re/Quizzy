@@ -1,5 +1,4 @@
 import { Button, FormControl, InputLabel, MenuItem, Select, Slider, Switch, TextField } from "@mui/material";
-import { Banner } from "../../component/Banner/Banner"
 import { QuizzModeNav } from "../../component/QuizzModeNav/QuizzModeNav"
 import { useNavigate, useLocation, useParams } from "react-router-dom"
 import { useContext, useEffect, useState, useCallback } from "react";
@@ -252,7 +251,6 @@ export function QuizzCreation () {
     if (isModifying && quizzIdParam && !quizz?.quizz_id) {
         return (
             <div className="quizzCreationPage">
-                <Banner></Banner>
                 <div className="quizzCreationContent">
                     <h1>{loadingQuizz ? "Chargement du quizz…" : "Ce quizz n'existe pas ou n'est pas accessible."}</h1>
                 </div>
@@ -263,7 +261,6 @@ export function QuizzCreation () {
     return (
     (auth && auth.user) ?
     <div className="quizzCreationPage">
-        <Banner></Banner>
         <div className="quizzCreationContent">
             <h1>{creating ? "Créer un quizz « Liste »" : "Modifier le quizz"}</h1>
             {creating && <QuizzModeNav />}
@@ -412,7 +409,6 @@ export function QuizzCreation () {
     </div>
     :
     <div className="quizzCreationPage">
-        <Banner></Banner>
         <div className='PleaseLogin'>
             <h1>Veuillez-vous inscrire pour pouvoir créer un quizz</h1>
             <Button className='linkLogin' onClick={() => navigate("/login")}>Page de connexion !</Button>

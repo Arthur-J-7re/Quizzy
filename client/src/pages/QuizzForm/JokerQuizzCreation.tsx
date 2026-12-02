@@ -2,7 +2,6 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button, Switch, TextField } from "@mui/material";
 import { JOKER_CHOICE_MODES, JOKER_FREE_MODES, jokerCompatibilityError } from "shared-types";
-import { Banner } from "../../component/Banner/Banner";
 import { QuizzModeNav } from "../../component/QuizzModeNav/QuizzModeNav";
 import QuestionPicker from "../../component/QuestionPicker/QuestionPicker";
 import AutoFillPanel from "../../component/AutoFill/AutoFillPanel";
@@ -37,7 +36,6 @@ export function JokerQuizzCreation() {
     if (!ready) {
         return (
             <>
-                <Banner />
                 <div className="timerQuizzPage">
                     <div className="timerQuizzContent">
                         <h1>{loading ? "Chargement du quizz…" : "Ce quizz n'existe pas ou n'est pas accessible."}</h1>
@@ -194,7 +192,6 @@ function JokerQuizzForm({ existingQuizz, isModifying }: { existingQuizz: Existin
 
     return (
         <div className="timerQuizzPage">
-            <Banner />
             <div className="timerQuizzContent">
                 <h1>{isModifying ? "Modifier le quizz « Joker en folie »" : "Créer un quizz « Joker en folie »"}</h1>
                 {!isModifying && <QuizzModeNav />}

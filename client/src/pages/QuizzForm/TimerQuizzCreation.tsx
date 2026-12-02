@@ -1,7 +1,6 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button, FormControl, InputLabel, MenuItem, Select, Slider, Switch, TextField } from "@mui/material";
-import { Banner } from "../../component/Banner/Banner";
 import { QuizzModeNav } from "../../component/QuizzModeNav/QuizzModeNav";
 import { AuthContext } from "../../context/authentContext";
 import makeRequest, { tryRequest } from "../../tools/requestScheme";
@@ -39,7 +38,6 @@ export function TimerQuizzCreation() {
     if (!ready) {
         return (
             <>
-                <Banner />
                 <div className="timerQuizzPage">
                     <div className="timerQuizzContent">
                         <h1>{loading ? "Chargement du quizz…" : "Ce quizz n'existe pas ou n'est pas accessible."}</h1>
@@ -175,7 +173,6 @@ function TimerQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz:
 
     return (
         <div className="timerQuizzPage">
-            <Banner />
             <div className="timerQuizzContent">
                 <h1>{isModifying ? "Modifier le quizz « Timer »" : "Créer un quizz « Timer »"}</h1>
                 {!isModifying && <QuizzModeNav />}

@@ -2,7 +2,6 @@ import { useNavigate, useLocation, useParams } from "react-router-dom"
 import { useEffect, useState, useCallback } from "react";
 import makeRequest from "../../tools/requestScheme";
 import CreateThemeForm from "../../component/CreateTheme/CreateThemeForm"
-import { Banner } from "../../component/Banner/Banner";
 import { DUPLICATE_STATE_KEY } from "shared-types";
 import { confirmDialog, errorMessage, toast } from "../../fx/toast";
 
@@ -127,7 +126,6 @@ export function ThemeCreation () {
     if (isModifying && themeIdParam && !existingTheme) {
         return (
             <>
-                <Banner />
                 <div className="themeCreationPage">
                     <div className="themeCreationContent">
                         <h1>{loadingTheme ? "Chargement du thème…" : "Ce thème n'existe pas ou n'est pas accessible."}</h1>

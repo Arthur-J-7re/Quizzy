@@ -32,14 +32,15 @@ const CreateMenu = () => {
 
   return (
     <div className="createMenuContainer">
-      <Button 
-        className="createMenuButton"
+      <Button
+        className="bannerButton outline createMenuButton"
         onClick={handleClick}
-        variant="outlined"
         startIcon={<AddRounded />}
         endIcon={<ExpandMoreRounded className={`arrow ${open ? 'open' : ''}`} />}
+        aria-haspopup="menu"
+        aria-expanded={open}
       >
-        Créer
+        <span className="bannerButtonText">Créer</span>
       </Button>
 
       <Menu 

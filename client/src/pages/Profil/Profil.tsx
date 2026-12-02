@@ -1,5 +1,4 @@
 import { Button } from "@mui/material";
-import { Banner } from "../../component/Banner/Banner"
 import { useNavigate } from "react-router-dom"
 import { useContext } from "react";
 import { AuthContext } from "../../context/authentContext";
@@ -30,7 +29,6 @@ export function Profil() {
     return (
         (auth && auth.user) ?
         <div>
-            <Banner />
             <div className="libraryHub">
                 {links.map((link) => (
                     <a key={link.to} href={link.to} className="libraryHubCard">
@@ -41,7 +39,6 @@ export function Profil() {
         </div>
         :
         <div>
-            <Banner />
             <div className='PleaseLogin'>
                 <h1>Veuillez-vous inscrire pour créer une question</h1>
                 <Button className='linkLogin' onClick={() => navigate("/login")}>Page de connection !</Button>

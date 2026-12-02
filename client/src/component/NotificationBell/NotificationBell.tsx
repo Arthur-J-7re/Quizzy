@@ -88,9 +88,9 @@ export default function NotificationBell() {
 
     return (
         <>
-            <IconButton className="notificationBellButton" onClick={handleOpen}>
+            <IconButton className="notificationBellButton bannerIconButton" onClick={handleOpen} aria-label="Notifications">
                 <Badge badgeContent={unreadCount} color="error">
-                    <Notifications />
+                    <Notifications fontSize="small" />
                 </Badge>
             </IconButton>
             <Menu anchorEl={anchorEl} open={open} onClose={handleClose} className="notificationMenu">

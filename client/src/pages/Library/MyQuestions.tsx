@@ -1,7 +1,6 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { Button, MenuItem, Select } from "@mui/material";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Banner } from "../../component/Banner/Banner";
 import { AuthContext } from "../../context/authentContext";
 import { CardArea } from "../../component/Card/CardArea/CardArea";
 import QuestionCard from "../../component/Card/EntityCard/QuestionCard";
@@ -143,7 +142,6 @@ export function MyQuestions() {
     if (!auth?.user) {
         return (
             <div>
-                <Banner />
                 <div className="PleaseLogin">
                     <h1>Veuillez-vous inscrire pour voir vos questions</h1>
                     <Button className="linkLogin" onClick={() => navigate("/login")}>Page de connection !</Button>
@@ -154,7 +152,6 @@ export function MyQuestions() {
 
     return (
         <div>
-            <Banner />
             <div className="profilBlock">
                 <div className="profilSearch libraryFilters">
                     <QuestionSearchBar

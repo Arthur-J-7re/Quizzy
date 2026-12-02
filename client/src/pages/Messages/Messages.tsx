@@ -1,7 +1,6 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@mui/material";
-import { Banner } from "../../component/Banner/Banner";
 import { AuthContext } from "../../context/authentContext";
 import makeRequest from "../../tools/requestScheme";
 import "../CommonCss.css";
@@ -191,7 +190,6 @@ export function Messages() {
     if (!auth?.user) {
         return (
             <div>
-                <Banner />
                 <div className="PleaseLogin">
                     <h1>Veuillez vous connecter pour accéder à vos messages</h1>
                 </div>
@@ -201,7 +199,6 @@ export function Messages() {
 
     return (
         <div>
-            <Banner />
             <div className="profilBlock messagesPage">
                 <h1>Messages</h1>
                 <div className="messagesTabs">

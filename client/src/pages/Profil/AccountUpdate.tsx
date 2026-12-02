@@ -2,7 +2,6 @@ import {useContext, useState, useEffect } from "react";
 import { Button } from "@mui/material";
 import { AuthContext } from "../../context/authentContext";
 import "./profil.css"
-import { Banner } from "../../component/Banner/Banner";
 import  makeRequest  from "../../tools/requestScheme";
 
 export function AccountUpdate(){
@@ -46,7 +45,6 @@ export function AccountUpdate(){
     return (
 
         <div className="floatingForm">
-            <Banner></Banner>
             <div className="accountUpdateContent">
                 <label>Modifiez votre Nom d'utilisateur</label>
                 <div className="accountUpdateTitle">

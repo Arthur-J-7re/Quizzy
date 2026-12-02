@@ -1,5 +1,4 @@
 import { Button } from "@mui/material";
-import { Banner } from "../../../component/Banner/Banner"
 
 import { useNavigate } from "react-router-dom"
 import "../../CommonCss.css";
@@ -13,7 +12,6 @@ export function GameHome () {
 
     return (
     <div className="homeContainer">
-        <Banner></Banner>
 
         <div className="hero-section">
             <h1 className="hero-title">Prêt à jouer ?</h1>

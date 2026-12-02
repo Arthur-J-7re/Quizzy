@@ -3,7 +3,6 @@ import PrivateButton from "../PrivateButton/PrivateButton";
 import PublicationBlockedNotice from "../PublicationStatus/PublicationBlockedNotice";
 import { Button, FormControl, InputLabel, MenuItem, Select, TextField } from "@mui/material";
 import { useEffect, useState } from "react";
-import { Banner } from "../Banner/Banner";
 import { getThemeFolderOptions } from "../../tools/props/Props";
 import { getQuestionModeLabel } from "../../tools/text/text";
 import { useQuestionPicker, useSelectedQuestionsCache } from "../../tools/hooks/useQuestionPicker";
@@ -66,7 +65,6 @@ export default function CreateThemeForm(
 
     return (
         <div className="themeCreationPage">
-            <Banner />
             <div className="themeCreationContent">
                 <h1>{isModifying ? "Modifier le thème" : "Créer un thème"}</h1>
                 <p className="themeCreationIntro">

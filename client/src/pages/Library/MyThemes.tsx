@@ -1,7 +1,6 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { Button, MenuItem, Select } from "@mui/material";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Banner } from "../../component/Banner/Banner";
 import { AuthContext } from "../../context/authentContext";
 import { CardArea } from "../../component/Card/CardArea/CardArea";
 import ThemeCard from "../../component/Card/EntityCard/ThemeCard";
@@ -88,7 +87,6 @@ export function MyThemes() {
     if (!auth?.user) {
         return (
             <div>
-                <Banner />
                 <div className="PleaseLogin">
                     <h1>Veuillez-vous inscrire pour voir vos thèmes</h1>
                     <Button className="linkLogin" onClick={() => navigate("/login")}>Page de connection !</Button>
@@ -99,7 +97,6 @@ export function MyThemes() {
 
     return (
         <div>
-            <Banner />
             <div className="profilBlock">
                 <p className="libraryHint">Glissez une carte sur un dossier pour l'y ranger.</p>
                 <div className="libraryFolderRow">
