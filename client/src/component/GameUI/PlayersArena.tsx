@@ -7,6 +7,7 @@ import { useGamePlayers } from "./gamePlayers";
 import { isGood, onOutcomes, type Outcome, type Verdict } from "../../fx/outcomes";
 import { play, type SoundName } from "../../fx/sound";
 import { useHotkey } from "../../fx/hooks";
+import { BodyPortal } from "../../fx/BodyPortal";
 import "./GameUI.css";
 
 interface Status {
@@ -176,6 +177,7 @@ export function PlayersArena({
     const size = players.length > 10 ? 36 : players.length > 6 ? 42 : 48;
 
     return (
+        <BodyPortal>
         <div className="gArena" aria-label="Joueurs de la partie">
             {taunt && (
                 <div key={taunt.id} className="gArenaTaunt" role="status">
@@ -230,5 +232,6 @@ export function PlayersArena({
                 </button>
             )}
         </div>
+        </BodyPortal>
     );
 }

@@ -26,6 +26,7 @@ import { play } from "../../../fx/sound";
 import FinalRanking from "../../../component/FinalRanking/FinalRanking";
 import { GamePlayersProvider, PlayerTag, type GamePlayersValue } from "../../../component/GameUI/gamePlayers";
 import { PlayersArena } from "../../../component/GameUI/PlayersArena";
+import { BodyPortal } from "../../../fx/BodyPortal";
 import { confirmDialog, toast } from "../../../fx/toast";
 import { Avatar } from "../../../component/Avatar/Avatar";
 import { AvatarEditor } from "../../../component/Avatar/AvatarEditor";
@@ -641,7 +642,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     const fxLayer = (
         <>
             <GameFx socket={socket} aliases={[username, myTeamId]} />
-            <SoundToggle className="fxFloatingSound" />
+            <BodyPortal><SoundToggle className="fxFloatingSound" /></BodyPortal>
         </>
     );
     const gamePlayers: GamePlayersValue = {

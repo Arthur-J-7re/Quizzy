@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogTitle, IconButton } from "@mui/material";
 import CloseRounded from "@mui/icons-material/CloseRounded";
 import { AuthContext } from "../context/authentContext";
 import { isTypingTarget, useHotkey } from "./hooks";
+import { BodyPortal } from "./BodyPortal";
 import { play, toggleMuted } from "./sound";
 import "./fx.css";
 
@@ -122,12 +123,14 @@ export function GlobalShortcuts() {
     return (
         <>
             {chord && (
+                <BodyPortal>
                 <div className="fxChordHint" role="status">
                     <Kbd>g</Kbd> puis… {NAV.slice(0, 5).map((n) => (
                         <span key={n.key}><Kbd>{n.key}</Kbd> {n.label}</span>
                     ))}
                     <span>· <Kbd>?</Kbd> tout voir</span>
                 </div>
+                </BodyPortal>
             )}
             <Dialog open={helpOpen} onClose={() => setHelpOpen(false)} maxWidth="xs" fullWidth>
                 <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontWeight: 800 }}>

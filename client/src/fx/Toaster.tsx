@@ -1,4 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { BodyPortal } from "./BodyPortal";
 import { Button, Dialog } from "@mui/material";
 import CheckCircleRounded from "@mui/icons-material/CheckCircleRounded";
 import ErrorRounded from "@mui/icons-material/ErrorRounded";
@@ -51,6 +52,7 @@ export function Toaster() {
     }, []);
 
     return (
+        <BodyPortal>
         <div className="fxToaster" aria-live="polite" aria-relevant="additions">
             {items.map((t) => {
                 const Icon = ICONS[t.kind];
@@ -93,6 +95,7 @@ export function Toaster() {
                 );
             })}
         </div>
+        </BodyPortal>
     );
 }
 

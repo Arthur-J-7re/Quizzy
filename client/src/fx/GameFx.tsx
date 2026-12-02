@@ -21,6 +21,7 @@ import { play } from "./sound";
 import { shake, vibrate } from "./celebrate";
 import { AnimatedNumber } from "./AnimatedNumber";
 import { onOutcomes, type Verdict } from "./outcomes";
+import { BodyPortal } from "./BodyPortal";
 import "./fx.css";
 
 interface Feedback {
@@ -142,6 +143,7 @@ export function GameFx({ socket, aliases }: { socket: Socket | null; aliases: (s
     const good = feedback?.verdict === "correct" || feedback?.verdict === "survived";
 
     return (
+        <BodyPortal>
         <div className="fxLayer" aria-live="polite">
             <AnimatePresence>
                 {flash && (
@@ -220,5 +222,6 @@ export function GameFx({ socket, aliases }: { socket: Socket | null; aliases: (s
                 )}
             </AnimatePresence>
         </div>
+        </BodyPortal>
     );
 }
