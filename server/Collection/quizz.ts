@@ -17,6 +17,8 @@ const QuizzSchema = new mongoose.Schema({
 });
 
 QuizzSchema.plugin(AutoIncrement, { inc_field: 'quizz_id' });
+QuizzSchema.index({ quizz_id: 1 }, { unique: true });
+QuizzSchema.index({ creator: 1 });
 
 export type QuizzDocument = Document & Quizz;
 export type ListQuizzDocument = Document & ListQuizz;

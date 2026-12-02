@@ -99,41 +99,6 @@ const emailExist = async (mail : string) : Promise<boolean> => {
     }
 };
 
-// Les 4 collections d'un utilisateur, toutes gérées de la même façon.
-type UserList = "questions" | "quizz" | "emissions" | "themes";
-
-const addToUserList = async (list : UserList, user_id : number, item_id : number) => {
-    try {
-        await User.updateOne({ user_id }, { $addToSet: { [list]: item_id } });
-        return { success : true };
-    } catch (error) {
-        console.error(`Erreur lors de l'ajout dans ${list} de l'utilisateur ${user_id}`, error);
-        return { success : false };
-    }
-};
-
-const removeFromUserList = async (list : UserList, user_id : number, item_id : number) => {
-    try {
-        await User.updateOne({ user_id }, { $pull: { [list]: item_id } });
-        return { success : true };
-    } catch (error) {
-        console.error(`Erreur lors du retrait dans ${list} de l'utilisateur ${user_id}`, error);
-        return { success : false };
-    }
-};
-
-const addQuizzToUser = (user_id : number, quizz_id : number) => addToUserList("quizz", user_id, quizz_id);
-const addQuestionToUser = (user_id : number, question_id : number) => addToUserList("questions", user_id, question_id);
-const addEmissionToUser = (user_id : number, emission_id : number) => addToUserList("emissions", user_id, emission_id);
-const addThemeToUser = (user_id : number, theme_id : number) => addToUserList("themes", user_id, theme_id);
-
-const deleteQuizzFromUser = (user_id : number, quizz_id : number) => removeFromUserList("quizz", user_id, quizz_id);
-const deleteQuestionFromUser = (user_id : number, question_id : number) => removeFromUserList("questions", user_id, question_id);
-const deleteEmissionFromUser = (user_id : number, emission_id : number) => removeFromUserList("emissions", user_id, emission_id);
-const deleteThemeFromUser = (user_id : number, theme_id : number) => removeFromUserList("themes", user_id, theme_id);
-
-
-
 const getRole = async (user_id : number) : Promise<UserRole | undefined> => {
     try {
         const retour = await User.findOne().select("role").where("user_id").equals(user_id);
@@ -195,7 +160,5 @@ const getUsernameById = async (user_id : number) : Promise<string | undefined> =
 
 
 export default {login, register, updateUsername,
-usernameExist, emailExist, addQuestionToUser, addQuizzToUser,
-addEmissionToUser, addThemeToUser, deleteQuestionFromUser, deleteQuizzFromUser,
-deleteEmissionFromUser, deleteThemeFromUser,
+usernameExist, emailExist,
 getRole, setRole, listUsersByRole, searchUsers, getUsernameById};

@@ -17,6 +17,7 @@ const FriendshipSchema = new mongoose.Schema({
 });
 
 FriendshipSchema.plugin(AutoIncrement, { inc_field: 'friendship_id' });
+FriendshipSchema.index({ friendship_id: 1 }, { unique: true });
 
 const model = mongoose.model("friendships", FriendshipSchema);
 

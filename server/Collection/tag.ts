@@ -16,4 +16,5 @@ export const TagSchema = new mongoose.Schema<TagDocument>({
 });
 
 TagSchema.plugin(AutoIncrement, { inc_field: "tag_id" });
+TagSchema.index({ tag_id: 1 }, { unique: true });
 export const TagModel = mongoose.model("Tag", TagSchema);

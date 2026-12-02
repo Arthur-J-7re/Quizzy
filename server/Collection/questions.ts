@@ -40,6 +40,8 @@ const QuestionSchema = new mongoose.Schema<QuestionDocument>({
 });
 
 QuestionSchema.plugin(AutoIncrement, { inc_field: "question_id" });
+QuestionSchema.index({ question_id: 1 }, { unique: true });
+QuestionSchema.index({ creator: 1 });
 
 export const QuestionModel = mongoose.model("Question", QuestionSchema);
 

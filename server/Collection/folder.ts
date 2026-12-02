@@ -12,5 +12,7 @@ const FolderSchema = new mongoose.Schema<FolderDocument>({
 });
 
 FolderSchema.plugin(AutoIncrement, { inc_field: "folder_id" });
+FolderSchema.index({ folder_id: 1 }, { unique: true });
+FolderSchema.index({ creator: 1 });
 
 export const FolderModel = mongoose.model("Folder", FolderSchema);

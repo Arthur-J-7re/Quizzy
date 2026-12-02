@@ -24,6 +24,8 @@ const NotificationSchema = new mongoose.Schema({
 });
 
 NotificationSchema.plugin(AutoIncrement, { inc_field: 'notification_id' });
+NotificationSchema.index({ notification_id: 1 }, { unique: true });
+NotificationSchema.index({ recipient: 1 });
 
 const model = mongoose.model("notifications", NotificationSchema);
 

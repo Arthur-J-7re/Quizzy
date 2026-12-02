@@ -17,6 +17,7 @@ const MessageSchema = new mongoose.Schema({
 });
 
 MessageSchema.plugin(AutoIncrement, { inc_field: 'message_id' });
+MessageSchema.index({ message_id: 1 }, { unique: true });
 
 const model = mongoose.model("messages", MessageSchema);
 

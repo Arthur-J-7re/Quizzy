@@ -22,6 +22,8 @@ const EmissionSchema = new mongoose.Schema({
 });
 
 EmissionSchema.plugin(AutoIncrement, { inc_field: 'emission_id' });
+EmissionSchema.index({ emission_id: 1 }, { unique: true });
+EmissionSchema.index({ creator: 1 });
 
 const EmissionModel = mongoose.model("Emission",EmissionSchema);
 

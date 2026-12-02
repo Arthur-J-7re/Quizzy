@@ -1,7 +1,6 @@
 import { Router } from "express";
 import quizzManager from "../function/quizzManager";
 import questionManager from "../function/questionManager";
-import userManager from "../function/userManager";
 import token from "../utils/jwt";
 import getIdFromReq from "../utils/getIdFromReq";
 import asyncHandler from "../utils/asyncHandler";
@@ -91,7 +90,6 @@ routes.post(
     if (data.questionList) {
       await questionManager.addQuizzToQuestion(data.questionList, retour.quizz_id);
     }
-    await userManager.addQuizzToUser(Number(retour.creator), Number(retour.quizz_id));
     res.status(201).json(retour);
   })
 );
@@ -118,9 +116,6 @@ routes.delete(
     const quizz_id = Number(req.body?.quizz_id);
     await ownsQuizz(userId, quizz_id);
     const retour = await quizzManager.deleteQuizz(quizz_id);
-    if (retour.success) {
-      await userManager.deleteQuizzFromUser(userId, quizz_id);
-    }
     res.json(retour);
   })
 );

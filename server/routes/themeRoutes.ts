@@ -1,6 +1,5 @@
 import { Router } from "express";
 import themeManager from "../function/themeManager";
-import userManager from "../function/userManager";
 import token from "../utils/jwt";
 import getIdFromReq from "../utils/getIdFromReq";
 import asyncHandler from "../utils/asyncHandler";
@@ -95,7 +94,6 @@ routes.post(
     if (!success || !theme?.theme_id) {
       throw new HttpError(400, "La création du thème a échoué.");
     }
-    await userManager.addThemeToUser(creator, theme.theme_id);
     res.status(201).json({ success: true, theme_id: theme.theme_id });
   })
 );
@@ -122,9 +120,6 @@ routes.delete(
     const theme_id = Number(req.body?.theme_id);
     await ownsTheme(userId, theme_id);
     const result = await themeManager.deleteTheme(theme_id);
-    if (result.success) {
-      await userManager.deleteThemeFromUser(userId, theme_id);
-    }
     res.json(result);
   })
 );

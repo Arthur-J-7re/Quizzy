@@ -26,6 +26,8 @@ const themeFields = {
 /** Thème de bibliothèque : `theme_id` attribué automatiquement. */
 export const ThemeSchema = new mongoose.Schema(themeFields);
 ThemeSchema.plugin(AutoIncrement, { inc_field: 'theme_id' });
+ThemeSchema.index({ theme_id: 1 }, { unique: true });
+ThemeSchema.index({ creator: 1 });
 
 /**
  * Copie d'un thème embarquée dans un quizz (Grid/PickAndBan/BigBucket/Timer/

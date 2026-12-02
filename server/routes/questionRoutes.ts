@@ -1,6 +1,5 @@
 import { Router } from "express";
 import questionManager from "../function/questionManager";
-import userManager from "../function/userManager";
 import themeManager from "../function/themeManager";
 import quizzManager from "../function/quizzManager";
 import token from "../utils/jwt";
@@ -117,7 +116,6 @@ routes.post(
       throw new HttpError(400, "La création de la question a échoué.");
     }
     const question_id = Number(retour.question_id);
-    await userManager.addQuestionToUser(Number(retour.creator), question_id);
 
     // Rattachement à des thèmes/quizz lists existants + demande de
     // publication immédiate ("créer et publier") : réservé à la création,
@@ -169,9 +167,6 @@ routes.delete(
     const question_id = Number(req.query.question_id);
     await ownsQuestion(userId, question_id);
     const retour = await questionManager.deleteQuestion(question_id);
-    if (retour.success) {
-      await userManager.deleteQuestionFromUser(userId, question_id);
-    }
     res.json(retour);
   })
 );

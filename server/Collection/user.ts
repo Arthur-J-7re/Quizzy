@@ -21,16 +21,14 @@ const UserSchema = new mongoose.Schema({
     },
     currentRoom : String,
     role: { type: String, enum: USER_ROLE_VALUES, default: "user" },
-    questions: {type : [Number],default :  []},
-    quizz: {type : [Number],default :  []},
-    emissions: {type : [Number],default :  []},
-    themes: {type : [Number],default :  []},
     questPlayed: {type : Number, default : 0},
     goodAnswer: {type :Number, default: 0},
     createdAt: { type: Date, default: Date.now },
 });
 
 UserSchema.plugin(AutoIncrement, { inc_field: 'user_id' });
+UserSchema.index({ user_id: 1 }, { unique: true });
+UserSchema.index({ username: 1 }, { unique: true });
 
 const model = mongoose.model("users", UserSchema);
 

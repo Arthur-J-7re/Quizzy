@@ -1,6 +1,5 @@
 import escapeRegex from "../utils/escapeRegex";
 import {QuizzModel} from '../Collection/quizz';
-import User from "../Collection/user";
 import Emission from "../Collection/emission";
 import {QuestionModel, QCMModel, FreeModel, DCCModel, VFModel, IntrusModel, FaceAFaceModel }  from '../Collection/questions';
 import { QuestionMode } from '../Interface/Question';

@@ -1,6 +1,5 @@
 import { Router } from "express";
 import emissionManager from "../function/emissionManager";
-import userManager from "../function/userManager";
 import token from "../utils/jwt";
 import getIdFromReq from "../utils/getIdFromReq";
 import asyncHandler from "../utils/asyncHandler";
@@ -77,7 +76,6 @@ routes.post(
     if (!emission.success || !emission.emission_id) {
       throw new HttpError(400, "La création de l'émission a échoué.");
     }
-    await userManager.addEmissionToUser(creator, emission.emission_id);
     res.status(201).json({ success: true, emission_id: emission.emission_id });
   })
 );
@@ -106,9 +104,6 @@ routes.delete(
     const emission_id = Number(req.body?.emission_id);
     await ownsEmission(userId, emission_id);
     const retour = await emissionManager.deleteEmission(emission_id);
-    if (retour.success) {
-      await userManager.deleteEmissionFromUser(userId, emission_id);
-    }
     res.json(retour);
   })
 );

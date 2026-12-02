@@ -22,4 +22,5 @@ export const ThemeTagSchema = new mongoose.Schema<ThemeTagDocument>({
 });
 
 ThemeTagSchema.plugin(AutoIncrement, { inc_field: "theme_tag_id" });
+ThemeTagSchema.index({ theme_tag_id: 1 }, { unique: true });
 export const ThemeTagModel = mongoose.model("ThemeTag", ThemeTagSchema);
