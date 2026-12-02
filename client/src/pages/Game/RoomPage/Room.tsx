@@ -655,7 +655,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
             <GameFx socket={socket} aliases={[username, myTeamId]} />
             <BodyPortal><SoundToggle className="fxFloatingSound" /></BodyPortal>
             {/* Animateur automatique quand aucun présentateur humain ne mène la partie. */}
-            <HankHost socket={socket} enabled={!room.withPresentator} raised={inGame && !emissionFinished} />
+            <HankHost socket={socket} enabled={!room.withPresentator} />
         </>
     );
     const gamePlayers: GamePlayersValue = {

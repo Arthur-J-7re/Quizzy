@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Socket } from "socket.io-client";
 import {
     BR_EVENTS,
@@ -18,6 +18,7 @@ import { isMuted, play } from "../../fx/sound";
 import { useGamePlayers } from "../GameUI/gamePlayers";
 import { HankCharacter, type HankMood } from "./HankCharacter";
 import { HANK_LINES, fillLine, type Situation } from "./hostLines";
+import { useWander } from "./useWander";
 import "./Hank.css";
 
 interface Speech {
@@ -97,16 +98,16 @@ function readVoicePref() {
  * vocale anglaise si disponible (accent garanti), sinon marmonnement
  * synthétisé. Cliquer sur Hank coupe/rétablit sa voix (mémorisé) ; le
  * mute global coupe tout. Purement décoratif, comme GameFx.
+ *
+ * Il se promène sur l'écran (useWander) sans jamais recouvrir un bouton, le
+ * chrono ni l'arène ; sa bulle s'ouvre du côté où il y a de la place.
  */
 export function HankHost({
     socket,
     enabled,
-    raised = false,
 }: {
     socket: Socket | null;
     enabled: boolean;
-    /** En jeu : Hank se tient au-dessus de l'arène des joueurs. */
-    raised?: boolean;
 }) {
     const { displayName } = useGamePlayers();
     const [speech, setSpeech] = useState<Speech | null>(null);
@@ -122,6 +123,11 @@ export function HankHost({
     const endTimer = useRef<number | undefined>(undefined);
     const ctx = useRef({ displayName, voiceOn });
     ctx.current = { displayName, voiceOn };
+
+    // Taille rendue : énorme sur grand écran, raisonnable sur téléphone.
+    const width = typeof window !== "undefined" && window.innerWidth < 640 ? 128 : 230;
+    const height = width * 1.25;
+    const { spot, walking, facingLeft, blocking } = useWander(enabled, width, height);
 
     const stopVoice = () => {
         if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
@@ -266,7 +272,7 @@ export function HankHost({
         return () => window.clearTimeout(t);
     }, [speech, shown, voiceOn]);
 
-    if (!enabled) return null;
+    if (!enabled || !spot) return null;
 
     const typing = Boolean(speech && shown < speech.text.length);
     const toggleVoice = () => {
@@ -280,9 +286,27 @@ export function HankHost({
         if (!next) stopVoice();
     };
 
+    // Bulle du côté le plus dégagé, à hauteur de bouche ; au-dessus ou en
+    // dessous de lui si aucun côté n'a la place (téléphone).
+    const vw = window.innerWidth;
+    const roomRight = vw - (spot.x + width) - 12;
+    const roomLeft = spot.x - 12;
+    const sideRoom = Math.max(roomLeft, roomRight);
+    const bubbleSide = sideRoom >= 170 ? (roomRight >= roomLeft ? "right" : "left") : spot.y > window.innerHeight / 2 ? "above" : "below";
+    const mouth = height * 0.36;
+    const bubbleStyle: CSSProperties =
+        bubbleSide === "right"
+            ? { left: width + 4, bottom: mouth, maxWidth: Math.min(360, roomRight) }
+            : bubbleSide === "left"
+                ? { right: width + 4, bottom: mouth, maxWidth: Math.min(360, roomLeft) }
+                : { left: 8 - spot.x, width: vw - 16, ...(bubbleSide === "above" ? { bottom: height + 4 } : { top: height + 4 }) };
+
     return (
         <BodyPortal>
-            <div className={`hankHost${raised ? " raised" : ""}${speech ? " speaking" : ""}`}>
+            <div
+                className={`hankHost${speech ? " speaking" : ""}${walking ? " walking" : ""}${facingLeft ? " facingLeft" : ""}${blocking ? " blocking" : ""}`}
+                style={{ transform: `translate(${spot.x}px, ${spot.y}px)`, width, height }}
+            >
                 <button
                     type="button"
                     className="hankButton"
@@ -292,7 +316,9 @@ export function HankHost({
                     aria-pressed={!voiceOn}
                     data-sfx="off"
                 >
-                    <HankCharacter size={210} talking={typing || ttsTalking} mood={speech?.mood ?? "neutral"} />
+                    <span className="hankFlip">
+                        <HankCharacter size={width} talking={typing || ttsTalking} mood={speech?.mood ?? "neutral"} />
+                    </span>
                     {!voiceOn && (
                         <span className="hankMuted" aria-hidden>
                             <VolumeOffRounded fontSize="inherit" />
@@ -300,7 +326,7 @@ export function HankHost({
                     )}
                 </button>
                 {speech && (
-                    <div key={speech.id} className="hankBubble" role="status" aria-live="polite">
+                    <div key={speech.id} className={`hankBubble ${bubbleSide}`} style={bubbleStyle} role="status" aria-live="polite">
                         <span className="hankBubbleName">Hank</span>
                         <span className="hankBubbleText">
                             {speech.text.slice(0, shown)}

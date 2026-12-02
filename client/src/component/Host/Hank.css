@@ -1,40 +1,49 @@
 /* ==========================================================================
-   Hank, l'animateur automatique (HankCharacter + HankHost)
-   Calque fixed rendu via BodyPortal (cf. fx/BodyPortal.tsx).
+   Hank, l'animateur automatique (HankCharacter + HankHost + useWander)
+   Calque fixed rendu via BodyPortal (cf. fx/BodyPortal.tsx). Sa position est
+   un transform posé par HankHost ; la transition n'est active que pendant
+   un déplacement (.walking), pour qu'il apparaisse directement à sa place.
    ========================================================================== */
 
 .hankHost {
     position: fixed;
-    left: 10px;
-    bottom: 10px;
+    left: 0;
+    top: 0;
     z-index: 1150;
-    display: flex;
-    align-items: flex-end;
-    gap: 6px;
     pointer-events: none;
-    animation: hankIn 0.6s var(--fx-spring, ease-out) both;
+    animation: hankFadeIn 0.6s ease-out both;
 }
-/* En jeu, au-dessus de l'arène des joueurs. */
-.hankHost.raised { bottom: 92px; }
+.hankHost.walking { transition: transform 1.6s cubic-bezier(0.45, 0.05, 0.3, 1); }
+@keyframes hankFadeIn { from { opacity: 0; } }
 
 .hankButton {
     position: relative;
-    flex: none;
+    display: block;
     padding: 0;
     border: none;
     background: none;
     cursor: pointer;
     pointer-events: auto;
     line-height: 0;
+    transform-origin: 50% 100%;
     animation: hankIdle 3.2s ease-in-out infinite;
+    transition: opacity 0.3s;
 }
 .hankButton:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: 16px; }
 .hankHost.speaking .hankButton { animation: hankBounce 0.5s var(--fx-spring, ease-out); }
+/* Il marche : petits bonds en se dandinant. */
+.hankHost.walking .hankButton { animation: hankWalk 0.32s ease-in-out infinite; }
+/* Aucune place libre à l'écran : il s'efface et laisse passer les clics. */
+.hankHost.blocking .hankButton { opacity: 0.3; pointer-events: none; }
+
+/* Il regarde dans le sens de la marche. */
+.hankFlip { display: inline-block; transition: transform 0.25s ease-out; }
+.hankHost.facingLeft .hankFlip { transform: scaleX(-1); }
 
 .hankMuted {
     position: absolute;
-    right: 22%;
-    top: 46%;
+    right: 24%;
+    top: 52%;
     display: grid;
     place-items: center;
     width: 24px;
@@ -46,23 +55,26 @@
     line-height: 1;
 }
 
-@keyframes hankIn { from { opacity: 0; transform: translateX(-60px) rotate(-12deg); } }
 @keyframes hankIdle {
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-3px); }
 }
 @keyframes hankBounce {
     0% { transform: scale(1); }
-    40% { transform: scale(1.1) translateY(-6px); }
+    40% { transform: scale(1.06) translateY(-8px); }
     100% { transform: scale(1); }
 }
+@keyframes hankWalk {
+    0%, 100% { transform: translateY(0) rotate(-3deg); }
+    50% { transform: translateY(-12px) rotate(3deg); }
+}
 
-/* ---------- Le dessin ---------- */
+/* ---------- Le dessin (viewBox 320 × 400) ---------- */
 
 .hank { overflow: visible; display: block; }
 .hank .hankBeard {
     transform-box: view-box;
-    transform-origin: 120px 178px;
+    transform-origin: 160px 240px;
     animation: hankBeard 2.4s ease-in-out infinite;
 }
 @keyframes hankBeard {
@@ -71,15 +83,15 @@
 }
 .hank .hankHat {
     transform-box: view-box;
-    transform-origin: 120px 120px;
+    transform-origin: 160px 194px;
     transition: transform 0.35s var(--fx-spring, ease-out);
 }
 /* Content : il soulève son chapeau. */
-.hank-happy .hankHat { transform: translateY(-14px) rotate(-6deg); }
+.hank-happy .hankHat { transform: translateY(-16px) rotate(-6deg); }
 /* Choqué : le chapeau saute. */
-.hank-shocked .hankHat { transform: translateY(-26px); }
-.hank .hankBrows { transition: transform 0.25s ease-out; transform-box: view-box; transform-origin: 120px 140px; }
-.hank-shocked .hankBrows { transform: translateY(-6px); }
+.hank-shocked .hankHat { transform: translateY(-30px); }
+.hank .hankBrows { transition: transform 0.25s ease-out; transform-box: view-box; transform-origin: 160px 214px; }
+.hank-shocked .hankBrows { transform: translateY(-5px); }
 
 .hank .hankMouthOpen { opacity: 0; }
 .hank.talking .hankMouthOpen { animation: hankTalk 0.24s steps(1, end) infinite; }
@@ -89,31 +101,32 @@
     50% { opacity: 0; }
 }
 
-/* ---------- Bulle ---------- */
+/* ---------- Bulle (position calculée par HankHost) ---------- */
 
 .hankBubble {
-    position: relative;
-    /* À hauteur de sa bouche (≈ 35 % de la hauteur du dessin depuis le bas). */
-    margin-bottom: 96px;
-    max-width: min(360px, calc(100vw - 250px));
+    position: absolute;
+    min-width: 140px;
     padding: 10px 14px 12px;
-    border-radius: 18px 18px 18px 6px;
+    border-radius: 18px;
     background: var(--background, #fff);
     border: 2px solid #a16207;
     box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.4);
-    pointer-events: auto;
+    /* Elle peut passer devant un bouton quelques secondes : jamais bloquer le clic. */
+    pointer-events: none;
     animation: hankBubbleIn 0.3s var(--fx-spring, ease-out) both;
 }
+.hankBubble.right { border-bottom-left-radius: 6px; transform-origin: left bottom; }
+.hankBubble.left { border-bottom-right-radius: 6px; transform-origin: right bottom; }
 /* Pointe vers la bouche de Hank. */
-.hankBubble::before {
+.hankBubble.right::before,
+.hankBubble.left::before {
     content: "";
     position: absolute;
-    left: -12px;
     bottom: 12px;
     border: 7px solid transparent;
-    border-right: 10px solid #a16207;
-    border-left-width: 0;
 }
+.hankBubble.right::before { left: -12px; border-right: 10px solid #a16207; border-left-width: 0; }
+.hankBubble.left::before { right: -12px; border-left: 10px solid #a16207; border-right-width: 0; }
 .hankBubbleName {
     display: block;
     margin-bottom: 2px;
@@ -131,19 +144,18 @@
 }
 /* Le reste du texte, invisible, réserve la place : la bulle ne grandit pas pendant la frappe. */
 .hankBubbleRest { visibility: hidden; }
-@keyframes hankBubbleIn { from { opacity: 0; transform: translateX(-10px) scale(0.85); transform-origin: left bottom; } }
+@keyframes hankBubbleIn { from { opacity: 0; transform: scale(0.85); } }
 
 @media (max-width: 640px) {
-    .hankHost { left: 4px; }
-    .hankHost.raised { bottom: 86px; }
-    .hankButton svg { width: 118px; height: 148px; }
-    .hankBubble { margin-bottom: 54px; font-size: 0.9rem; max-width: calc(100vw - 132px); }
+    .hankBubble { font-size: 0.9rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .hankHost,
     .hankButton,
     .hankHost.speaking .hankButton,
+    .hankHost.walking .hankButton,
     .hank .hankBeard,
     .hankBubble { animation: none; }
+    .hankHost.walking { transition: none; }
 }
