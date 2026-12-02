@@ -970,7 +970,8 @@
 .gArenaTaunt::after {
     content: "";
     position: absolute;
-    left: 50%;
+    /* Pointe décalée vers l'avatar du taunteur (cf. PlayersArena, --tail). */
+    left: calc(50% + var(--tail, 0px));
     top: 100%;
     border: 7px solid transparent;
     border-top-color: var(--foreground, #18181b);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { Socket } from "socket.io-client";
 import { TAUNT_ACTIONS, TAUNT_COOLDOWN_MS, TAUNTS } from "shared-types";
 import CampaignRounded from "@mui/icons-material/CampaignRounded";
@@ -71,6 +71,11 @@ export function PlayersArena({
     const [out, setOut] = useState<Set<string>>(new Set());
     const [hidden, setHidden] = useState(false);
     const [taunt, setTaunt] = useState<Taunt | null>(null);
+    /** Position de la bulle de taunt (px dans l'arène) et décalage de sa pointe vers le taunteur. */
+    const [tauntPos, setTauntPos] = useState<{ left: number; tail: number } | null>(null);
+    const arenaRef = useRef<HTMLDivElement>(null);
+    const bubbleRef = useRef<HTMLDivElement>(null);
+    const chipRefs = useRef<Record<string, HTMLLIElement | null>>({});
     const [cooldown, setCooldown] = useState(false);
     const seq = useRef(0);
     const timers = useRef<number[]>([]);
@@ -173,14 +178,39 @@ export function PlayersArena({
     };
     useHotkey("t", sendTaunt, { enabled: canTaunt && !cooldown });
 
+    // La bulle se place au-dessus du taunteur (et non au centre de l'arène),
+    // en restant dans l'écran ; sa pointe vise toujours l'avatar.
+    useLayoutEffect(() => {
+        if (!taunt) return setTauntPos(null);
+        const arena = arenaRef.current;
+        const chip = chipRefs.current[taunt.name];
+        const bubble = bubbleRef.current;
+        if (!arena || !chip || !bubble) return setTauntPos(null);
+        const a = arena.getBoundingClientRect();
+        const c = chip.getBoundingClientRect();
+        const half = bubble.offsetWidth / 2;
+        const x = c.left + c.width / 2 - a.left;
+        const min = half + 8 - a.left;
+        const max = window.innerWidth - 8 - half - a.left;
+        const left = Math.min(Math.max(x, min), Math.max(min, max));
+        const tail = Math.max(-(half - 18), Math.min(half - 18, x - left));
+        setTauntPos({ left, tail });
+    }, [taunt]);
+
     if (hidden || players.length === 0) return null;
     const size = players.length > 10 ? 36 : players.length > 6 ? 42 : 48;
 
     return (
         <BodyPortal>
-        <div className="gArena" aria-label="Joueurs de la partie">
+        <div className="gArena" aria-label="Joueurs de la partie" ref={arenaRef}>
             {taunt && (
-                <div key={taunt.id} className="gArenaTaunt" role="status">
+                <div
+                    key={taunt.id}
+                    ref={bubbleRef}
+                    className="gArenaTaunt"
+                    role="status"
+                    style={tauntPos ? ({ left: tauntPos.left, "--tail": `${tauntPos.tail}px` } as CSSProperties) : { visibility: "hidden" }}
+                >
                     <Avatar config={avatars[taunt.name]} name={taunt.name} size={26} />
                     <span><strong>{taunt.name === me ? "Toi" : taunt.name}</strong> {TAUNTS[taunt.kind]}</span>
                 </div>
@@ -194,6 +224,7 @@ export function PlayersArena({
                     return (
                         <li
                             key={name}
+                            ref={(el) => { chipRefs.current[name] = el; }}
                             className={`gArenaPlayer${isYou ? " you" : ""}${isOut ? " out" : ""}${tone ? ` ${tone}` : ""}`}
                             style={{ "--i": i } as CSSProperties}
                             title={name}
