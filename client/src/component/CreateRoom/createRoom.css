@@ -1,119 +1,635 @@
-.createRoomPage {
-    min-height: 100vh;
-    background: var(--bg-light);
-    padding: var(--spacing-md, 20px) 0 60px;
-    display: flex;
-    justify-content: center;
+/* Création de salon : pleine largeur sur PC (choix + réglages | récap
+   collant), une seule colonne avec barre de création fixe sur téléphone. */
+
+.crPage {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 8px clamp(12px, 3vw, 40px) 60px;
 }
 
-.createRoomCard {
-    width: 100%;
-    max-width: 640px;
-    margin: 0 var(--spacing-md, 20px);
-    background: var(--bg-white, #fff);
-    border-radius: var(--radius-lg, 20px);
-    padding: var(--spacing-lg, 30px);
-    box-shadow: var(--shadow-sm);
+.crHeader {
+    text-align: center;
+    margin: 12px 0 28px;
+    animation: fxRise 0.5s var(--fx-out, ease-out) backwards;
 }
 
-.createRoomCard h1 {
-    color: var(--primary-deep);
-    margin-bottom: 16px;
+.crHeader h1 {
+    font-size: clamp(2rem, 4.5vw, 3rem);
+    font-weight: 900;
+    letter-spacing: -0.03em;
 }
 
-.createRoomCard h2 {
-    font-size: 1.1rem;
-    color: var(--primary-color);
-    margin-bottom: 12px;
+.crHeader p {
+    color: var(--muted-foreground);
+    font-size: 1.05rem;
 }
 
-.createRoomTitleInput {
-    margin-bottom: 16px;
-}
-
-.createRoomSection {
-    border-top: 1px solid rgba(0, 0, 0, 0.06);
-    padding-top: var(--spacing-md, 20px);
-    margin-top: 4px;
-    margin-bottom: var(--spacing-md, 20px);
-}
-
-.createRoomOptionsGrid {
+.crLayout {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 16px 24px;
-    margin-bottom: 12px;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 24px;
+    align-items: start;
 }
 
-.createRoomInlineLabel {
+.crMain {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+}
+
+/* ---------- Sections ---------- */
+
+.crSection {
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 22px clamp(16px, 2vw, 26px);
+    box-shadow: 0 18px 40px -32px rgba(0, 0, 0, 0.35);
+    animation: fxRise 0.5s var(--fx-out, ease-out) backwards;
+}
+
+.crSection h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.15rem;
+    font-weight: 800;
+    margin-bottom: 18px;
+}
+
+.crStepNum {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--foreground);
+    color: var(--background);
+    font-size: 0.85rem;
+    font-weight: 900;
+    flex-shrink: 0;
+}
+
+/* ---------- Cartes de mode ---------- */
+
+.crModes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 12px;
+}
+
+.crMode {
+    --accent: var(--primary);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 18px 12px 16px !important;
+    border-radius: 18px !important;
+    border: 2px solid var(--border) !important;
+    background: var(--background);
+    color: var(--foreground);
+    text-align: center;
+    cursor: pointer;
+}
+
+.crMode:hover:not(:disabled) {
+    border-color: var(--accent) !important;
+    transform: translateY(-3px);
+    box-shadow: 0 12px 24px -16px var(--accent);
+}
+
+.crMode.active {
+    border-color: var(--accent) !important;
+    background: color-mix(in srgb, var(--accent) 10%, white);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.crMode:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.crModeArt {
+    width: 64px;
+    height: 64px;
+    transition: transform 0.3s var(--fx-spring, ease);
+}
+
+.crModeArt svg {
+    width: 100%;
+    height: 100%;
+}
+
+.crMode:hover:not(:disabled) .crModeArt,
+.crMode.active .crModeArt {
+    transform: scale(1.12) rotate(-6deg);
+}
+
+.crMode.active .crModeArt {
+    animation: crWiggle 0.5s var(--fx-spring, ease);
+}
+
+@keyframes crWiggle {
+    30% { transform: scale(1.2) rotate(8deg); }
+    60% { transform: scale(1.08) rotate(-8deg); }
+    100% { transform: scale(1.12) rotate(-6deg); }
+}
+
+.crMode strong {
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.crMode small {
+    color: var(--muted-foreground);
+    font-size: 0.8rem;
+    line-height: 1.35;
+}
+
+.crModeKey {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    font: 700 0.7rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--muted-foreground);
+    opacity: 0.7;
+}
+
+.crMode.active::after {
+    content: "✓";
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 900;
+    animation: crPop 0.3s var(--fx-spring, ease);
+}
+
+/* ---------- Réglages ---------- */
+
+.crSettings {
+    animation: fxRise 0.35s var(--fx-out, ease-out);
+}
+
+.crSettingsGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    align-items: center;
+}
+
+.crWide {
+    grid-column: 1 / -1;
+}
+
+.crField {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.crFieldLabel {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--muted-foreground);
+}
+
+.crHint {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--muted);
+    color: var(--muted-foreground);
+    font-size: 0.85rem;
+}
+
+.crEmpty {
+    padding: 16px;
+    border-radius: 14px;
+    border: 2px dashed var(--border);
+    color: var(--muted-foreground);
+    text-align: center;
+}
+
+.crEmpty a {
+    margin-left: 6px;
+    font-weight: 700;
+}
+
+.crSegmented {
+    display: inline-flex;
+    padding: 4px;
+    border-radius: 14px;
+    background: var(--muted);
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.crSegmented button {
+    padding: 8px 16px !important;
+    border-radius: 10px !important;
+    border: none !important;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+
+.crSegmented button.active {
+    background: var(--background);
+    color: var(--foreground);
+    box-shadow: var(--shadow-md);
+}
+
+/* Compteur −/+ */
+.crStepper {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    font-weight: 600;
-    color: var(--primary-deep);
+    gap: 12px;
+    padding: 10px 12px 10px 16px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--background);
 }
 
-.createRoomHint {
-    color: var(--text-medium);
-    font-size: 0.9rem;
-    background: rgba(90, 84, 232, 0.08);
-    border: 1px solid var(--primary-color);
-    border-radius: var(--radius-md);
-    padding: 10px 16px;
-    margin-bottom: 16px;
-}
-
-.createRoomModeRow {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-    align-items: flex-start;
-}
-
-.createRoomModeSelect {
-    flex: 1 1 160px;
-    min-width: 160px;
-}
-
-.createRoomModeExtra {
-    flex: 2 1 320px;
-    min-width: 240px;
-}
-
-.createRoomModeExtraRow {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-}
-
-.createRoomModeExtraColumn {
+.crStepperLabel {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    font-weight: 700;
 }
 
-.createRoomActions {
+.crStepperLabel small {
+    font-weight: 500;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+}
+
+.crStepperControl {
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    gap: 4px;
 }
 
-.createRoomButton {
-    border-radius: var(--radius) !important;
-    color: var(--primary-foreground) !important;
-    background-color: var(--primary) !important;
-    text-transform: none !important;
-    font-weight: 600 !important;
-    font-family: inherit !important;
-    padding: 10px 28px !important;
-    box-shadow: var(--shadow-sm);
+.crStepperControl button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    border: 1px solid var(--border) !important;
+    background: var(--muted);
+    color: var(--foreground);
 }
 
-.blue-name {
-    color: var(--primary-color, #5a54e8) !important;
+.crStepperControl button:hover:not(:disabled) {
+    background: var(--primary);
+    color: var(--primary-foreground);
 }
 
-input:-internal-autofill-selected {
-    background-image: none !important;
-    background-color: none !important;
+.crStepperControl button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.crStepperControl input {
+    width: 3.2em;
+    border: none;
+    background: transparent;
+    text-align: center;
+    font: 800 1.15rem/1 inherit;
+    font-variant-numeric: tabular-nums;
+    color: var(--foreground);
+    -moz-appearance: textfield;
+}
+
+.crStepperControl input::-webkit-outer-spin-button,
+.crStepperControl input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.crStepperControl input:focus {
+    outline: 2px solid var(--ring);
+    border-radius: 6px;
+}
+
+/* Liste d'émissions (mode « Mon émission ») */
+.crEmissionList {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+}
+
+.crEmissionItem {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 14px 16px !important;
+    border-radius: 14px !important;
+    border: 2px solid var(--border) !important;
+    background: var(--background);
+    color: var(--foreground);
+    text-align: left;
+}
+
+.crEmissionItem small {
+    color: var(--muted-foreground);
+}
+
+.crEmissionItem.active {
+    border-color: var(--primary) !important;
+    background: var(--accent-soft);
+}
+
+/* ---------- Options du salon ---------- */
+
+.crOptions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+}
+
+.crOption {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 8px 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--background);
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.crOption.on {
+    border-color: #86efac;
+    background: var(--accent-soft);
+}
+
+.crOption.disabled {
+    cursor: default;
+    opacity: 0.7;
+}
+
+.crOptionIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--muted);
+    color: var(--muted-foreground);
+    flex-shrink: 0;
+}
+
+.crOption.on .crOptionIcon {
+    background: var(--primary);
+    color: var(--primary-foreground);
+}
+
+.crOptionText {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.crOptionText small {
+    color: var(--muted-foreground);
+    font-size: 0.8rem;
+}
+
+.crPassword {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin-top: 16px;
+    animation: fxRise 0.3s var(--fx-out, ease-out);
+}
+
+.crPassword .MuiButton-root {
+    margin-top: 8px;
+    white-space: nowrap;
+}
+
+/* ---------- Récap (colonne de droite) ---------- */
+
+.crSummary {
+    position: sticky;
+    top: 90px;
+    border-radius: 24px;
+    overflow: hidden;
+    background: var(--background);
+    border: 1px solid var(--border);
+    box-shadow: 0 24px 50px -30px rgba(0, 0, 0, 0.45);
+    animation: fxRise 0.5s var(--fx-out, ease-out) 0.15s backwards;
+}
+
+.crSummaryArt {
+    --accent: var(--primary);
+    display: flex;
+    justify-content: center;
+    padding: 26px 0 20px;
+    background:
+        radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.5) 0 26px, transparent 27px),
+        radial-gradient(circle at 85% 75%, rgba(255, 255, 255, 0.35) 0 38px, transparent 39px),
+        color-mix(in srgb, var(--accent) 22%, white);
+    transition: background 0.3s ease;
+}
+
+.crSummaryArtIcon {
+    width: 96px;
+    height: 96px;
+    filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.18));
+    animation: crPop 0.45s var(--fx-spring, ease);
+}
+
+.crSummaryArtIcon svg {
+    width: 100%;
+    height: 100%;
+}
+
+.crSummaryBody {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+}
+
+.crNameField {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.crDice {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    padding: 0 !important;
+    border-radius: 12px !important;
+    border: 1px solid var(--border) !important;
+    background: var(--background);
+    color: var(--foreground);
+}
+
+.crDice:hover svg {
+    animation: crDice 0.5s ease;
+}
+
+.crRecap {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--muted);
+}
+
+.crRecap li {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.9rem;
+}
+
+.crRecap span {
+    color: var(--muted-foreground);
+}
+
+.crBlocker {
+    margin: 0;
+    color: #b45309;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.MuiButton-root.crCreate {
+    gap: 8px;
+    padding: 14px 18px;
+    border-radius: 16px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 1.1rem;
+    font-weight: 900;
+    box-shadow: 0 6px 0 #15803d;
+}
+
+.MuiButton-root.crCreate:hover {
+    background: var(--primary-hover);
+}
+
+.MuiButton-root.crCreate:active {
+    box-shadow: 0 2px 0 #15803d;
+    transform: translateY(4px);
+}
+
+.MuiButton-root.crCreate.Mui-disabled {
+    color: var(--primary-foreground);
+    opacity: 0.6;
+}
+
+.crCreate .fxKbd {
+    background: rgba(255, 255, 255, 0.55);
+    border-color: rgba(5, 46, 22, 0.25);
+    color: var(--primary-foreground);
+}
+
+.crSummaryNote {
+    margin: 0;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--muted-foreground);
+}
+
+/* ---------- Tablette / téléphone ---------- */
+
+@media (max-width: 1024px) {
+    .crLayout {
+        grid-template-columns: 1fr;
+    }
+    /* Récap en bas, bouton de création toujours à portée de pouce. */
+    .crSummary {
+        position: static;
+    }
+    .crSummaryArt {
+        display: none;
+    }
+}
+
+@media (max-width: 640px) {
+    .crPage {
+        padding-bottom: 110px;
+    }
+    .crModes {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .crMode {
+        padding: 14px 8px 12px !important;
+    }
+    .crModeArt {
+        width: 48px;
+        height: 48px;
+    }
+    .crMode small {
+        display: none;
+    }
+    .crModeKey {
+        display: none;
+    }
+    .MuiButton-root.crCreate {
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        z-index: 1100;
+    }
+    .crPassword {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .crHeader,
+    .crSection,
+    .crSummary,
+    .crSettings,
+    .crMode.active .crModeArt,
+    .crSummaryArtIcon {
+        animation: none;
+    }
+}
+
+@keyframes crPop {
+    0% { transform: scale(0.8) rotate(-6deg); }
+    60% { transform: scale(1.1) rotate(3deg); }
+    100% { transform: scale(1) rotate(0); }
+}
+
+@keyframes crDice {
+    to { transform: rotate(360deg); }
 }
