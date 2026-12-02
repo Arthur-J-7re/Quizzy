@@ -1,0 +1,60 @@
+# Prod : docker compose -f docker-compose.prod.yml up -d --build
+# Variables lues dans .env (modèle : .env.prod.example).
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?à définir dans .env}
+      MONGO_INITDB_DATABASE: quizzy
+    # Uniquement en local sur le VPS : accès via tunnel SSH (MongoDB Compass), jamais public.
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      retries: 10
+
+  server:
+    build:
+      context: .
+      dockerfile: deploy/server.Dockerfile
+    restart: unless-stopped
+    environment:
+      MONGO_URI: mongodb://root:${MONGO_ROOT_PASSWORD}@mongo:27017/quizzy?authSource=admin
+      JWT_SECRET: ${JWT_SECRET:?à définir dans .env}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SALT_ROUNDS: 12
+      PORT: 3000
+      TRUST_PROXY: 1
+      CLIENT_ORIGIN: https://${DOMAIN}
+    depends_on:
+      mongo:
+        # Le serveur ne retente pas la connexion à Mongo : on attend qu'il réponde.
+        condition: service_healthy
+
+  caddy:
+    build:
+      context: .
+      dockerfile: deploy/caddy.Dockerfile
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?à définir dans .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - server
+
+volumes:
+  mongo-data:
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,6 @@
+# Secrets de prod (repo public : ne jamais committer)
+.env
+.playwright-mcp/
+
+# Notes d’audit locales (repo public)
+SECURITE.md
