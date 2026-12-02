@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Socket } from "socket.io-client";
+import { TAUNT_ACTIONS, TAUNT_COOLDOWN_MS, TAUNTS } from "shared-types";
+import CampaignRounded from "@mui/icons-material/CampaignRounded";
 import { Avatar } from "../Avatar/Avatar";
 import { useGamePlayers } from "./gamePlayers";
 import { isGood, onOutcomes, type Outcome, type Verdict } from "../../fx/outcomes";
 import { play, type SoundName } from "../../fx/sound";
+import { useHotkey } from "../../fx/hooks";
 import "./GameUI.css";
 
 interface Status {
@@ -19,6 +22,15 @@ const OTHERS_SOUND_DELAY = 380;
 const OTHERS_VOLUME = 0.32;
 const COMIC: SoundName[] = ["boing", "honk", "boing"];
 
+interface Taunt {
+    id: number;
+    name: string;
+    kind: number;
+}
+
+/** Durée de la bulle de taunt au-dessus de l'arène. */
+const TAUNT_MS = 2200;
+
 const BUBBLE: Partial<Record<Verdict, string>> = {
     wrong: "✗",
     late: "zzz",
@@ -32,6 +44,11 @@ const BUBBLE: Partial<Record<Verdict, string>> = {
  * réponse, aura rouge et secousse pour un raté, « KO » pour un éliminé — et
  * les ratés des AUTRES font un petit bruit comique, plus discret que le son
  * du joueur lui-même (celui-là reste à GameFx).
+ *
+ * Bouton « Chambrer » (ou `T`) : envoie un taunt de la liste fixe TAUNTS,
+ * relayé par le serveur à tout le salon. Tous les avatars sautillent, celui
+ * du taunteur fait une pirouette, la phrase s'affiche au-dessus de l'arène et
+ * une petite mélodie moqueuse joue chez chacun.
  *
  * Purement décoratif, comme GameFx : alimenté par `onOutcomes`.
  */
@@ -52,6 +69,8 @@ export function PlayersArena({
     const [status, setStatus] = useState<Record<string, Status>>({});
     const [out, setOut] = useState<Set<string>>(new Set());
     const [hidden, setHidden] = useState(false);
+    const [taunt, setTaunt] = useState<Taunt | null>(null);
+    const [cooldown, setCooldown] = useState(false);
     const seq = useRef(0);
     const timers = useRef<number[]>([]);
 
@@ -108,6 +127,19 @@ export function PlayersArena({
             }
         });
 
+        const onTaunt = ({ name, kind }: { name: string; kind: number }) => {
+            if (!TAUNTS[kind]) return;
+            const id = ++seq.current;
+            setTaunt({ id, name, kind });
+            const fromMe = ctx.current.aliases.includes(name);
+            play("taunt", { volume: fromMe ? 0.7 : 0.45 });
+            // Les autres avatars sautillent en cascade : deux petits « pop » suffisent.
+            later(260, () => play("pop", { volume: 0.25, pitch: 1.2 }));
+            later(420, () => play("pop", { volume: 0.2, pitch: 1.4 }));
+            later(TAUNT_MS, () => setTaunt((cur) => (cur?.id === id ? null : cur)));
+        };
+        socket.on(TAUNT_ACTIONS.received, onTaunt);
+
         // Masquée pendant le classement final (qui a sa propre mise en scène),
         // réinitialisée à chaque lancement d'étape.
         const onAny = (event: string) => {
@@ -124,17 +156,34 @@ export function PlayersArena({
         return () => {
             offOutcomes();
             socket.offAny(onAny);
+            socket.off(TAUNT_ACTIONS.received, onTaunt);
             timers.current.forEach((t) => window.clearTimeout(t));
             timers.current = [];
         };
     }, [socket]);
+
+    const canTaunt = Boolean(socket && players.includes(me)) && !hidden;
+    const sendTaunt = () => {
+        if (!socket || cooldown) return;
+        // Le serveur limite aussi la cadence (TAUNT_COOLDOWN_MS) : ceci n'est que l'affichage.
+        socket.emit(TAUNT_ACTIONS.send, { kind: Math.floor(Math.random() * TAUNTS.length) });
+        setCooldown(true);
+        timers.current.push(window.setTimeout(() => setCooldown(false), TAUNT_COOLDOWN_MS));
+    };
+    useHotkey("t", sendTaunt, { enabled: canTaunt && !cooldown });
 
     if (hidden || players.length === 0) return null;
     const size = players.length > 10 ? 36 : players.length > 6 ? 42 : 48;
 
     return (
         <div className="gArena" aria-label="Joueurs de la partie">
-            <ul className="gArenaList">
+            {taunt && (
+                <div key={taunt.id} className="gArenaTaunt" role="status">
+                    <Avatar config={avatars[taunt.name]} name={taunt.name} size={26} />
+                    <span><strong>{taunt.name === me ? "Toi" : taunt.name}</strong> {TAUNTS[taunt.kind]}</span>
+                </div>
+            )}
+            <ul className={`gArenaList${taunt ? " taunting" : ""}`}>
                 {players.map((name, i) => {
                     const st = status[name];
                     const isYou = name === me;
@@ -147,7 +196,8 @@ export function PlayersArena({
                             style={{ "--i": i } as CSSProperties}
                             title={name}
                         >
-                            {/* La clé relance les animations à chaque nouveau résultat. */}
+                            {/* Les clés relancent les animations à chaque taunt et à chaque nouveau résultat. */}
+                            <span key={taunt ? `t${taunt.id}` : "calm"} className={`gArenaHop${taunt?.name === name ? " taunter" : ""}`}>
                             <span key={st?.id ?? "idle"} className="gArenaAura">
                                 <Avatar config={avatars[name]} name={name} size={size} ring={isYou ? "var(--primary)" : undefined} />
                                 {st && (
@@ -158,11 +208,27 @@ export function PlayersArena({
                                     </span>
                                 )}
                             </span>
+                            </span>
                             <span className="gArenaName">{isYou ? "Toi" : name}</span>
                         </li>
                     );
                 })}
             </ul>
+            {canTaunt && (
+                <button
+                    type="button"
+                    className={`gArenaTauntButton${cooldown ? " cooling" : ""}`}
+                    onClick={sendTaunt}
+                    disabled={cooldown}
+                    title="Chambrer les autres (T)"
+                    aria-label="Chambrer les autres"
+                    data-sfx="off"
+                    style={{ "--cooldown": `${TAUNT_COOLDOWN_MS}ms` } as CSSProperties}
+                >
+                    <CampaignRounded fontSize="small" />
+                    <kbd className="fxKbd">T</kbd>
+                </button>
+            )}
         </div>
     );
 }

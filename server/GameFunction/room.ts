@@ -6,7 +6,7 @@ import createId from "../utils/createId";
 import logger from "../utils/logger";
 import themeManager from "../function/themeManager";
 import { canRoomUse, isThemeEffectivelyPublic } from "../function/publicationStatus";
-import { sanitizeAvatar } from "../../shared-types/avatar";
+import { sanitizeAvatar, sanitizeTaunt, TAUNT_ACTIONS } from "../../shared-types/avatar";
 
 const rooms = new Map<string, Room>();
 
@@ -246,6 +246,16 @@ const setAvatar = (data : any, socket : any, io : any) => {
     if (!room || !player || !avatar || player.socketId !== socket.id) return;
     player.avatar = avatar;
     io.to(room.id).emit("infoRoom", room.getInfo());
+}
+
+/** Taunt d'un joueur, relayé tel quel au salon (index validé, cadence limitée par RoomFunction). */
+const taunt = (data : any, socket : any, io : any) => {
+    const room = rooms.get(socket.data?.room_id);
+    const name = socket.data?.username;
+    const player = room?.players[name];
+    const kind = sanitizeTaunt(data?.kind);
+    if (!room || !player || kind === null || player.socketId !== socket.id) return;
+    io.to(room.id).emit(TAUNT_ACTIONS.received, { name, kind });
 }
 
 const start = async (room_id : string, username : string) => {
@@ -566,7 +576,7 @@ const setDccMode = async (room_id :string, username:string, mode: string) => {
 }/**/
 
 
-export default {create, getInfo, connect,ping,start, autoConnect, disconnect, showJoin, setAvatar,
+export default {create, getInfo, connect,ping,start, autoConnect, disconnect, showJoin, setAvatar, taunt,
     gridPick, gridAnswer: gameAnswer, timerHostJudge, timerClaimTurn, timerPickTheme, duelHostJudge, duelChoose, duelBuzz,
     pbDraftPick, pbDraftGive, pbDraftBan, pbChoose,
     assignPlayerTheme, eliminatePlayer, confirmBonusMalus, resetScores,

@@ -673,6 +673,9 @@
     border: 1px solid var(--border);
     border-radius: 999px;
     box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.35);
+    display: flex;
+    align-items: center;
+    gap: 10px;
     animation: gArenaIn 0.45s var(--fx-spring, ease-out) both;
 }
 .gArenaList {
@@ -919,4 +922,109 @@
 
 @media (prefers-reduced-motion: reduce) {
     .gRevealHero, .gRevealMine, .gRevealNextBar { animation: none; }
+}
+
+/* ---------- Taunts ---------- */
+
+.gArenaList { flex: 1; min-width: 0; }
+
+/* Tous les avatars sautillent en cascade, le taunteur fait une pirouette. */
+.gArenaList.taunting .gArenaHop {
+    display: inline-flex;
+    animation: gArenaHop 0.5s ease-out calc(var(--i, 0) * 50ms) 2 both;
+}
+.gArenaList.taunting .gArenaHop.taunter {
+    animation: gArenaTaunter 0.9s var(--fx-spring, ease-out) both;
+}
+.gArenaHop { display: inline-flex; }
+@keyframes gArenaHop {
+    0%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-9px); }
+}
+@keyframes gArenaTaunter {
+    0% { transform: translateY(0) rotate(0) scale(1); }
+    35% { transform: translateY(-22px) rotate(-200deg) scale(1.2); }
+    70% { transform: translateY(0) rotate(-360deg) scale(1); }
+    85% { transform: scale(1.1, 0.9); }
+    100% { transform: rotate(-360deg) scale(1); }
+}
+
+.gArenaTaunt {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 12px);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px 6px 6px;
+    border-radius: 999px;
+    background: var(--foreground, #18181b);
+    color: var(--background, #fff);
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.5);
+    transform: translateX(-50%);
+    animation: gArenaTauntIn 2.2s ease-out forwards;
+    pointer-events: none;
+}
+.gArenaTaunt::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    border: 7px solid transparent;
+    border-top-color: var(--foreground, #18181b);
+    transform: translateX(-50%);
+}
+@keyframes gArenaTauntIn {
+    0% { opacity: 0; transform: translate(-50%, 10px) scale(0.6); }
+    10% { opacity: 1; transform: translate(-50%, 0) scale(1.06); }
+    18% { transform: translate(-50%, 0) scale(1); }
+    85% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -6px); }
+}
+
+.gArenaTauntButton {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 40px;
+    padding: 0 10px 0 12px;
+    border: none;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--primary-foreground, #fff);
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform 0.15s var(--fx-spring, ease-out), filter 0.15s;
+}
+.gArenaTauntButton:hover:not(:disabled) { transform: translateY(-2px) rotate(-4deg); }
+.gArenaTauntButton:active:not(:disabled) { transform: scale(0.92); }
+.gArenaTauntButton .fxKbd { background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.3); color: inherit; }
+.gArenaTauntButton:disabled { cursor: default; filter: saturate(0.3) brightness(1.1); }
+/* Jauge de recharge : se vide pendant le délai entre deux taunts. */
+.gArenaTauntButton.cooling::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.85);
+    transform-origin: left;
+    animation: gArenaCooldown var(--cooldown, 2500ms) linear forwards;
+}
+@keyframes gArenaCooldown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+@media (max-width: 640px) {
+    .gArenaTauntButton { height: 36px; padding: 0 9px; }
+    .gArenaTauntButton .fxKbd { display: none; }
+    .gArenaTaunt { font-size: 0.85rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .gArenaList.taunting .gArenaHop,
+    .gArenaList.taunting .gArenaHop.taunter,
+    .gArenaTaunt { animation: none; }
 }

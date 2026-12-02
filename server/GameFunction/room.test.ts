@@ -217,3 +217,24 @@ describe("salon : avatars", () => {
         expect(host.last("infoRoom").player.hote.avatar).toEqual(avatar);
     });
 });
+
+describe("salon : taunts", () => {
+    it("relaie au salon un taunt valide du joueur lié au socket, ignore le reste", async () => {
+        const host = fakeSocket();
+        const room_id = await createRoom(host);
+        await join(host, room_id, "hote");
+
+        const sent: { event: string; payload: any }[] = [];
+        const io = { to: () => ({ emit: (event: string, payload: any) => sent.push({ event, payload }) }) };
+
+        room.taunt({ kind: 1 }, host, io);
+        room.taunt({ kind: 999 }, host, io);
+        room.taunt({ kind: "Message libre" }, host, io);
+        const intrus = fakeSocket();
+        intrus.data.room_id = room_id;
+        intrus.data.username = "hote";
+        room.taunt({ kind: 0 }, intrus, io);
+
+        expect(sent).toEqual([{ event: "player:taunted", payload: { name: "hote", kind: 1 } }]);
+    });
+});

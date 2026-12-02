@@ -70,3 +70,24 @@ export function randomAvatar(): AvatarConfig {
   for (const key of AVATAR_KEYS) out[key] = Math.floor(Math.random() * AVATAR_OPTION_COUNTS[key]);
   return out;
 }
+
+/**
+ * Taunts (chambrage) : un joueur fait réagir les avatars de l'arène en jeu.
+ * Liste fixe — le client n'envoie qu'un index, jamais de texte libre, pour
+ * qu'aucun message arbitraire ne soit diffusé à tout le salon.
+ */
+export const TAUNTS = ["Trop facile !", "Hé hé hé", "Même pas peur", "C'est qui le patron ?", "Oups…", "GG !"] as const;
+
+/** Délai minimal entre deux taunts d'un même joueur (côté serveur). */
+export const TAUNT_COOLDOWN_MS = 2500;
+
+export const TAUNT_ACTIONS = {
+  /** Client → serveur : `{ kind: number }` (index dans TAUNTS). */
+  send: "player:taunt",
+  /** Serveur → salon : `{ name: string, kind: number }`. */
+  received: "player:taunted",
+} as const;
+
+export function sanitizeTaunt(kind: unknown): number | null {
+  return Number.isInteger(kind) && (kind as number) >= 0 && (kind as number) < TAUNTS.length ? (kind as number) : null;
+}

@@ -28,6 +28,8 @@ export type SoundName =
     | "boing"
     | "honk"
     | "wahwah"
+    // Taunt d'un joueur (comptine moqueuse « na-na-nère »).
+    | "taunt"
     // Mise en scène du classement final.
     | "drumroll"
     | "crash"
@@ -285,6 +287,13 @@ const SOUNDS: Record<SoundName, (c: AudioContext, out: AudioNode, opts: { pitch:
     wahwah: (c, o, { pitch }) => {
         [311, 294, 277].forEach((f, i) => wobble(c, o, { freq: f * pitch, start: i * 0.2, duration: 0.18, rate: 5, depth: 3, type: "triangle", gain: 0.6 }));
         wobble(c, o, { freq: 262 * pitch, to: 247 * pitch, start: 0.6, duration: 0.6, rate: 6, depth: 10, type: "triangle", gain: 0.6 });
+    },
+
+    taunt: (c, o, { pitch }) => {
+        const seq: [number, number, number][] = [
+            [NOTE.G5, 0, 0.16], [NOTE.E5, 0.18, 0.12], [NOTE.A5, 0.32, 0.12], [NOTE.G5, 0.46, 0.12], [NOTE.E5, 0.6, 0.24],
+        ];
+        seq.forEach(([f, s, d]) => wobble(c, o, { freq: f * pitch, start: s, duration: d, rate: 9, depth: 6, type: "square", gain: 0.18 }));
     },
 
     // --- Classement final ---
