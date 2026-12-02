@@ -2,8 +2,10 @@
 // du réseau local), on passe par le proxy Vite (/local-api) qui relaie vers le
 // serveur : ça évite d'appeler "localhost:3000", qui pointerait vers la machine
 // du joueur distant et non celle de l'hôte.
+// Sans VITE_SERVER_URL (pas de client/.env), on passe aussi par le proxy :
+// sinon chaque appel partait vers "undefined/…" et toute l'API échouait en local.
 const isLocalHost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
-const baseUrl = isLocalHost ? import.meta.env.VITE_SERVER_URL : "/local-api";
+const baseUrl = isLocalHost && import.meta.env.VITE_SERVER_URL ? import.meta.env.VITE_SERVER_URL : "/local-api";
 
 export const SESSION_EXPIRED_EVENT = "quizzy:session-expired";
 
