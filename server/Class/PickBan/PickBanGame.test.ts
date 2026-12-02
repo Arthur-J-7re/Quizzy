@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import PickBanGame, { type PickBanConfig } from "./PickBanGame";
 import type { PickBanState } from "../../../shared-types/pickban";
+import { ANSWER_GRACE_MS } from "../PhaseTimerEngine";
 
 interface Emission {
     target: string;
@@ -317,7 +318,7 @@ describe("PickBanGame", () => {
         it("compte une non-réponse dans le temps imparti comme une erreur", () => {
             vi.useFakeTimers();
             jeuGame.choose(first, 10);
-            vi.advanceTimersByTime(jeuConfig.answerDurationMs + 10);
+            vi.advanceTimersByTime(jeuConfig.answerDurationMs + ANSWER_GRACE_MS + 10);
 
             const result = eventsOf("pickban:result")[0].payload;
             expect(result.correct).toBe(false);

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import GridGame, { type GridConfig } from "./GridGame";
 import type { GridState } from "../../../shared-types/grid";
+import { ANSWER_GRACE_MS } from "../PhaseTimerEngine";
 
 interface Emission {
     target: string;
@@ -183,7 +184,7 @@ describe("GridGame", () => {
 
         it("compte une non-réponse dans le temps imparti comme une erreur", () => {
             game.pick(current, 0);
-            vi.advanceTimersByTime(config.answerDurationMs + 10);
+            vi.advanceTimersByTime(config.answerDurationMs + ANSWER_GRACE_MS + 10);
 
             const result = eventsOf("grid:result")[0].payload;
             expect(result.correct).toBe(false);

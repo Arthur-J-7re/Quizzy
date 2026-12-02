@@ -140,6 +140,7 @@ export default function ListBoard({
                 subtitle={finished ? "Partie terminée" : `Question ${state.index + 1} / ${state.total}`}
                 progress={{ index: finished ? state.total : state.index, total: state.total }}
                 countdown={countdown}
+                countdownSound={!hasAnswered && !isPresentator}
             />
 
             {error && <div className="gError">{error}</div>}

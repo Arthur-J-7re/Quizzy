@@ -158,6 +158,7 @@ export default function BrBoard({
                 title="Battle Royale"
                 subtitle={finished ? "Partie terminée" : `Manche ${state.index + 1}`}
                 countdown={countdown}
+                countdownSound={!hasAnswered && !isEliminated && !isPresentator}
                 right={<span className="brAlive"><FavoriteRounded fontSize="inherit" /> {alive} en vie</span>}
             />
 

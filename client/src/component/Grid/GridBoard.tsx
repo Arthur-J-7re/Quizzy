@@ -197,6 +197,7 @@ export default function GridBoard({
                 subtitle={phaseLabel()}
                 progress={{ index: taken, total: state.cells.length }}
                 countdown={countdown}
+                countdownSound={state.phase === "memorize" || (state.phase === "answering" ? active?.player === username : myTurn)}
                 right={me && (
                     <span className="gridThemeBadge" style={{ backgroundColor: me.color }} title="Ton thème">
                         {me.themeTitle}

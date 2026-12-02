@@ -17,6 +17,9 @@ export interface PhaseTimerEngineEvents {
  * `emitTo`/`socketIdResolver`, `onFinished`/`dispose`/`getPhase` étaient
  * réimplémentés à l'identique dans les 6 fichiers.
  */
+/** Tolérance réseau des phases de réponse (cf. startPhaseTimer). */
+export const ANSWER_GRACE_MS = 600;
+
 export default abstract class PhaseTimerEngine<TPhase extends string, TRanking> {
     protected phase: TPhase;
     protected phaseEndsAt = 0;
@@ -72,13 +75,21 @@ export default abstract class PhaseTimerEngine<TPhase extends string, TRanking> 
 
     // --------------------------------------------------------------- timers
 
-    protected startPhaseTimer(durationMs: number, onEnd: () => void): void {
+    /**
+     * `graceMs` : délai réseau toléré APRÈS la fin affichée (`phaseEndsAt` ne
+     * bouge pas). Pour les phases de réponse : le chrono client démarre à la
+     * réception de la question, donc un peu après celui du serveur, et une
+     * réponse donnée dans la dernière fraction de seconde arrivait après la
+     * résolution — le joueur se voyait compter « trop tard » alors qu'il
+     * avait répondu à temps sur son écran.
+     */
+    protected startPhaseTimer(durationMs: number, onEnd: () => void, graceMs = 0): void {
         this.clearPhaseTimer();
         this.phaseEndsAt = Date.now() + durationMs;
         this.phaseTimer = setTimeout(() => {
             this.phaseEndsAt = 0;
             onEnd();
-        }, durationMs);
+        }, durationMs + graceMs);
     }
 
     protected clearPhaseTimer(): void {

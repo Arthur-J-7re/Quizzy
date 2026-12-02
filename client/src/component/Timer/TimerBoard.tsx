@@ -176,6 +176,7 @@ export default function TimerBoard({
                 title="Timer"
                 subtitle={phaseLabel}
                 countdown={countdown}
+                countdownSound={myTurn}
                 right={turnInfo && state.phase === "turn" ? (
                     <>
                         <span className="timerThemeBadge">{turnInfo.themeTitle}</span>

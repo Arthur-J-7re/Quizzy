@@ -14,6 +14,7 @@ export function GameHud({
     subtitle,
     progress,
     countdown = null,
+    countdownSound = true,
     right,
 }: {
     mode: string;
@@ -21,6 +22,12 @@ export function GameHud({
     subtitle?: ReactNode;
     progress?: { index: number; total: number };
     countdown?: number | null;
+    /**
+     * Tic-tac et buzzer du chrono : seulement pour qui doit encore agir. Un
+     * joueur qui a déjà répondu entendait sinon le buzzer « temps écoulé »
+     * (le serveur attend la fin du temps avant le résultat), comme une faute.
+     */
+    countdownSound?: boolean;
     right?: ReactNode;
 }) {
     const Art = MODE_ART[mode];
@@ -56,7 +63,7 @@ export function GameHud({
 
             <div className="gHudRight">
                 {right}
-                <CountdownBadge seconds={countdown} className="gHudCountdown" />
+                <CountdownBadge seconds={countdown} className="gHudCountdown" sound={countdownSound} />
             </div>
         </header>
     );

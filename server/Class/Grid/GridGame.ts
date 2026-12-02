@@ -15,7 +15,7 @@ import { filterQuestionsByForcedType, verify } from "../../GameFunction/threadHe
 import { enforceDccMode, sanitizeQuestionForBroadcast } from "../../GameFunction/questionSanitizer";
 import logger from "../../utils/logger";
 import { BaseScoringConfig, ForcedQuestionType } from "../../../shared-types/scoring";
-import PhaseTimerEngine from "../PhaseTimerEngine";
+import PhaseTimerEngine, { ANSWER_GRACE_MS } from "../PhaseTimerEngine";
 
 /** Thème minimal nécessaire à la construction d'une grille. */
 export interface GridThemeInput {
@@ -348,7 +348,7 @@ export default class GridGame extends PhaseTimerEngine<GridPhase, GridRanking> {
         });
 
         // Pas de réponse dans le temps imparti = mauvaise réponse.
-        this.startPhaseTimer(this.config.answerDurationMs, () => this.resolve(username, null, false));
+        this.startPhaseTimer(this.config.answerDurationMs, () => this.resolve(username, null, false), ANSWER_GRACE_MS);
     }
 
     /** Réponse du joueur actif à la case en cours. */

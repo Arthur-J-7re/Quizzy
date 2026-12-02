@@ -200,6 +200,7 @@ export default function PickBanBoard({
                 title="Pick & Ban"
                 subtitle={phaseLabel()}
                 countdown={countdown}
+                countdownSound={myTurn}
                 right={state.phase === "draft" && state.draftAction ? (
                     <span className={`pbActionPill ${state.draftAction}`}>
                         {state.draftAction === "pick" ? "Pick" : state.draftAction === "ban" ? "Ban" : "Don"}

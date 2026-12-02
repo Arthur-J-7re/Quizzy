@@ -11,7 +11,7 @@ import { verify } from "../../GameFunction/threadHelper";
 import { enforceDccMode, sanitizeQuestionForBroadcast } from "../../GameFunction/questionSanitizer";
 import logger from "../../utils/logger";
 import { ForcedQuestionType } from "../../../shared-types/scoring";
-import PhaseTimerEngine from "../PhaseTimerEngine";
+import PhaseTimerEngine, { ANSWER_GRACE_MS } from "../PhaseTimerEngine";
 
 /**
  * Tire une question au hasard respectant les tags/type forcé du salon, en
@@ -125,7 +125,7 @@ export default class BrGame extends PhaseTimerEngine<BrPhase, BrRanking> {
             question: this.sanitizeQuestion(this.currentQuestion),
         });
         this.broadcastState();
-        this.startPhaseTimer(this.config.answerDurationMs, () => this.resolveQuestion());
+        this.startPhaseTimer(this.config.answerDurationMs, () => this.resolveQuestion(), ANSWER_GRACE_MS);
     }
 
     /** Réponse d'un joueur encore en vie à la question en cours. */

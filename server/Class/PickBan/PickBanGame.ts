@@ -12,7 +12,7 @@ import { filterQuestionsByForcedType, verify } from "../../GameFunction/threadHe
 import { enforceDccMode, sanitizeQuestionForBroadcast } from "../../GameFunction/questionSanitizer";
 import logger from "../../utils/logger";
 import { ForcedQuestionType, PickBanScoringConfig } from "../../../shared-types/scoring";
-import PhaseTimerEngine from "../PhaseTimerEngine";
+import PhaseTimerEngine, { ANSWER_GRACE_MS } from "../PhaseTimerEngine";
 
 /** Duo formé en amont (étape TEAM_FORMATION) : les 2 usernames qui le composent. */
 export interface PickBanTeamInput {
@@ -441,7 +441,7 @@ export default class PickBanGame extends PhaseTimerEngine<PickBanPhase, PickBanR
             question: this.sanitizeQuestion(question),
         });
 
-        this.startPhaseTimer(this.config.answerDurationMs, () => this.resolveAnswer(player, null, false));
+        this.startPhaseTimer(this.config.answerDurationMs, () => this.resolveAnswer(player, null, false), ANSWER_GRACE_MS);
     }
 
     public answer(username: string, given: unknown): void {
