@@ -18,7 +18,7 @@ import HeartBrokenRounded from "@mui/icons-material/HeartBrokenRounded";
 import LocalFireDepartmentRounded from "@mui/icons-material/LocalFireDepartmentRounded";
 import HourglassBottomRounded from "@mui/icons-material/HourglassBottomRounded";
 import { play } from "./sound";
-import { burst, shake, vibrate } from "./celebrate";
+import { shake, vibrate } from "./celebrate";
 import { AnimatedNumber } from "./AnimatedNumber";
 import { onOutcomes, type Verdict } from "./outcomes";
 import "./fx.css";
@@ -47,7 +47,7 @@ const STREAK_LABELS = ["", "", "Série x2", "Série x3 !", "En feu x4 !", "Inarr
  * Couche d'effets du jeu, montée une seule fois par salon : elle écoute les
  * événements de résultat de TOUS les modes (List, Points, BR, Grid, Pick &
  * Ban, Timer, Duel, 9 points, Joker) et transforme ceux qui concernent le
- * joueur en retour immédiat — son, vibration, confettis, flash de bord
+ * joueur en retour immédiat — son, vibration, flash de bord
  * d'écran, bandeau « +N pts » et compteur de série. Purement décoratif : aucun
  * état de jeu ne transite par ici, les plateaux restent la seule vérité.
  *
@@ -79,8 +79,9 @@ export function GameFx({ socket, aliases }: { socket: Socket | null; aliases: (s
             if (verdict === "correct" || verdict === "survived") {
                 play("correct", { pitch });
                 if (s >= 2) window.setTimeout(() => play("streak", { pitch }), 260);
+                // Pas de confettis à chaque bonne réponse (retour jugé trop
+                // chargé) : ils sont réservés au classement final.
                 vibrate([20, 40, 30]);
-                if (!opts.compact) burst({ x: 0.5, y: 0.35 }, s >= 3 ? 1.2 : 0.7);
                 setFlash({ id, tone: "good" });
             } else if (verdict === "eliminated") {
                 play("eliminated");
