@@ -758,3 +758,44 @@
     color: var(--muted-foreground);
     font-size: 0.9rem;
 }
+
+/* Échec du démarrage (moteur qui refuse après "Starting game") */
+.roomStartFailure {
+    max-width: 460px;
+    margin: 12vh auto 0;
+    padding: 2rem 1.75rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    text-align: center;
+    background: var(--card, #fff);
+    border: 1px solid color-mix(in srgb, var(--destructive) 30%, transparent);
+    border-radius: 20px;
+    box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--destructive) 45%, transparent);
+    animation: roomFailIn 0.4s var(--fx-spring, ease-out) both;
+}
+.roomStartFailure h2 { margin: 0; font-size: 1.35rem; font-weight: 800; }
+.roomStartFailure p { margin: 0; color: var(--foreground); }
+.roomStartFailure .roomStartFailureHint { color: var(--muted-foreground); font-size: 0.9rem; }
+.roomStartFailure .Button { margin-top: 0.6rem; }
+.roomStartFailureIcon {
+    width: 56px;
+    height: 56px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 1.8rem;
+    font-weight: 900;
+    color: var(--destructive-foreground);
+    background: var(--destructive);
+    animation: roomFailShake 0.5s 0.25s ease-in-out both;
+}
+@keyframes roomFailIn { from { opacity: 0; transform: translateY(14px) scale(0.97); } }
+@keyframes roomFailShake {
+    20%, 60% { transform: rotate(-10deg); }
+    40%, 80% { transform: rotate(10deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .roomStartFailure, .roomStartFailureIcon { animation: none; }
+}

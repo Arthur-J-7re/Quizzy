@@ -145,7 +145,19 @@ describe("Thread", () => {
             const room = makeRoom({ steps: [{ mode: "LIST", quizz: 403 }], players });
             await room.getThread().start("alice");
             expect(room.getThread().started).toBe(false);
-            expect(eventsOf("list:error")[0].payload.message).toContain("introuvable");
+            // Refusé dès le lobby, avant "Starting game" (sinon le plateau restait en attente).
+            expect(eventsOf("emission:error")[0].payload.message).toContain("introuvable");
+            expect(eventsOf("Starting game")).toHaveLength(0);
+            room.dispose();
+        });
+
+        it("refuse dès le lobby une étape Grid enregistrée sans quizz", async () => {
+            const players = { alice: makePlayer("alice", "creator") };
+            const room = makeRoom({ steps: [{ mode: "GRID", quizz: null, title: "Manche 1" }], players });
+            await room.getThread().start("alice");
+            expect(room.getThread().started).toBe(false);
+            expect(eventsOf("emission:error")[0].payload.message).toContain("Manche 1");
+            expect(eventsOf("Starting game")).toHaveLength(0);
             room.dispose();
         });
 

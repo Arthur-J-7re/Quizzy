@@ -173,6 +173,31 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         };
     }, [socket]);
 
+    // Filet générique : une erreur `<mode>:error` reçue après "Starting game"
+    // mais avant tout état du moteur veut dire que la partie n'a jamais
+    // démarré. Les plateaux, sans état, restaient sinon sur leur écran
+    // d'attente pour toujours (l'erreur n'y était pas affichée).
+    const [startFailure, setStartFailure] = useState<string | null>(null);
+    const engineAlive = useRef(false);
+    useEffect(() => {
+        if (!socket) return;
+        const onAny = (event: string, payload?: { message?: string }) => {
+            if (event === "Starting game") {
+                engineAlive.current = false;
+                setStartFailure(null);
+            } else if (/:(state|memorize|question|draft|turn)$/.test(event)) {
+                engineAlive.current = true;
+                setStartFailure(null);
+            } else if (event.endsWith(":error") && event !== "emission:error" && !engineAlive.current) {
+                setStartFailure(payload?.message || "Le serveur a refusé de lancer la partie.");
+            }
+        };
+        socket.onAny(onAny);
+        return () => {
+            socket.offAny(onAny);
+        };
+    }, [socket]);
+
     useEffect(() => {
         if (socket){
             socket.emit("infoRoom", room_id)
@@ -625,6 +650,22 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     if (roomName){
         if (!inGame){
             return <GamePlayersProvider value={gamePlayers}>{fxLayer}{renderPage()}</GamePlayersProvider>;
+        }
+        if (startFailure) {
+            return (
+                <GamePlayersProvider value={gamePlayers}>
+                    {fxLayer}
+                    <div className="roomStartFailure" role="alert">
+                        <span className="roomStartFailureIcon" aria-hidden>!</span>
+                        <h2>La partie n'a pas pu démarrer</h2>
+                        <p>{startFailure}</p>
+                        {isCreator && <p className="roomStartFailureHint">Corrige l'émission ou le quizz, puis relance depuis le salon.</p>}
+                        <Button className="Button" onClick={() => { setStartFailure(null); setInGame(false); }}>
+                            Retour au salon
+                        </Button>
+                    </div>
+                </GamePlayersProvider>
+            );
         }
         return (
             <GamePlayersProvider value={gamePlayers}>

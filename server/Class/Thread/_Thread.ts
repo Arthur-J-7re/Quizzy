@@ -32,6 +32,15 @@ import { autoFillQuestions } from "../../function/questionAutoFill";
 import { autoEmissionDeps, generateAutoEmission } from "../../function/autoEmission";
 import { recalcStepCounts } from "../../../shared-types/emission";
 
+/** Étapes qui jouent un quizz de la bibliothèque : même chargeur que leur `start…` (cf. preflightError). */
+const STEP_QUIZZ: Record<string, { load: (id: number) => Promise<any>; label: string }> = {
+    LIST: { load: (id) => quizzManager.getListFamilyQuizz(id), label: "quizz" },
+    DUEL: { load: (id) => quizzManager.getListFamilyQuizz(id), label: "quizz" },
+    GRID: { load: (id) => quizzManager.getGridQuizz(id), label: "quizz Grid" },
+    PICKANDBAN: { load: (id) => quizzManager.getPickAndBanQuizz(id), label: "quizz Pick & Ban" },
+    TIMER: { load: (id) => quizzManager.getTimerOrFourInARowQuizz(id), label: "quizz Timer" },
+};
+
 /**
  * Chef d'orchestre d'une partie. L'émission fournie par le client est un objet
  * JSON simple ({title, steps:[{mode, quizz, ...}]}) : on la lit défensivement.
@@ -688,9 +697,18 @@ export default class Thread {
             if (this.stepRunner.playingPlayerNames().length < 2) return "Il faut au moins 2 joueurs pour Joker en folie.";
             return this.drawJokerQuestions(step);
         }
-        if (step.mode !== "LIST") return null;
-        const quizz: any = await this.stepQuizz(step, (id) => quizzManager.getListFamilyQuizz(id));
-        if (quizz?.mode !== "JOKER") return null;
+        // Étape qui joue un quizz de la bibliothèque : sans ce contrôle, le refus
+        // ne partait qu'après "Starting game", sur `<mode>:error`, et le plateau
+        // encore sans état restait bloqué sur son écran d'attente (émission
+        // enregistrée avec une étape Grid sans quizz, quizz supprimé ou devenu privé).
+        const needed = STEP_QUIZZ[step.mode];
+        if (!needed || this.stepRunner.isDynamicThemeStep(step)) return null;
+        const quizz: any = await this.stepQuizz(step, needed.load);
+        if (!quizz) {
+            const name = step.title || step.name;
+            return `${name ? `Épreuve « ${name} » : ` : ""}${needed.label} introuvable. Choisis-en un dans l'émission (ou vérifie qu'il est toujours accessible).`;
+        }
+        if (step.mode !== "LIST" || quizz.mode !== "JOKER") return null;
         const playabilityError = await quizzManager.jokerQuizzPlayabilityError(quizz);
         if (playabilityError) return playabilityError;
         if (this.stepRunner.playingPlayerNames().length < 2) return "Il faut au moins 2 joueurs pour Joker en folie.";

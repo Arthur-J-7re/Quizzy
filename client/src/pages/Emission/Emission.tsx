@@ -178,6 +178,19 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
       toast.warning("L'option « thème associé au joueur » nécessite au moins une étape Grid ou Timer réglée en « étape dynamique ».");
       return false;
     }
+    // Une émission sauvée avec une étape Grid sans quizz partait en partie
+    // puis restait bloquée sur « La grille se prépare » (le serveur la refuse
+    // aussi dès le lobby, cf. Thread.preflightError).
+    const missingQuizz = steps.findIndex((s) =>
+      ["LIST", "GRID", "PICKANDBAN", "TIMER", "DUEL"].includes(s.mode)
+      && !s.dynamicThemeStep
+      && (s.quizz === "" || s.quizz === null || s.quizz === undefined)
+    );
+    if (missingQuizz !== -1) {
+      const s = steps[missingQuizz];
+      toast.warning(`L'épreuve ${missingQuizz + 1}${s.name ? ` « ${s.name} »` : ""} n'a pas de quizz : choisis-en un.`);
+      return false;
+    }
     const needsHost = steps.some((s) => {
       if (s.mode !== "TIMER") return false;
       const quizz = quizzList.find((q) => String(q.quizz_id) === String(s.quizz));
