@@ -116,6 +116,18 @@ Les 9 plateaux (List, Points, BR, Grid, Pick & Ban, Timer, Duel, Face à face, 9
 - Les plateaux à buzzer (9 points, Face à face, Joker) se buzzent au clavier avec `Espace` ou `B`.
 - List et Timer n'ont volontairement **pas** de classement en direct (suspense jusqu'au récap d'étape) : ne pas en ajouter.
 
+### Hank, l'animateur automatique (`component/Host/`)
+
+- **Quand** : monté par `Room` (dans `fxLayer`) si le salon joue **sans présentateur humain** (`!room.withPresentator`). En jeu, il se place au-dessus de l'arène (`raised`). Dans le lobby, il est en bas à gauche.
+- **Qui** : `HankCharacter.tsx`, un Texan caricatural dessiné dans le style des avatars (SVG, trait `#1f2937`, reflet, joues). Il a un chapeau plus large que lui, un bouc tressé énorme qui se balance, un nez rougi, un brin de paille et une dent en or. Props : `talking` (la bouche s'anime) et `mood` (`neutral`, `happy` qui soulève le chapeau, `shocked` qui le fait sauter).
+- **Répliques** : `component/Host/repliques.txt`, **complété à la main**. Il contient une section `[situation]`, puis une réplique par ligne ; `#` sert aux commentaires. Les variables sont `{joueur}`, `{points}`, `{serie}` et `{gagnant}`. `hostLines.ts` le lit via `?raw` et le parse ; une section inconnue produit un avertissement en dev. Situations : `debut_partie`, `nouvelle_question`, `bonne_reponse`, `mauvaise_reponse`, `pas_de_reponse`, `tout_le_monde_juste`, `personne_juste`, `serie`, `elimination`, `taunt`, `fin_partie`. **Une nouvelle situation = l'ajouter à `SITUATIONS`, puis la brancher dans `HankHost`.**
+- **Logique** (`HankHost.tsx`) :
+  - Il écoute « Starting game », les `*:question`, `onOutcomes`, les taunts et les `*:finished`. `fin_partie` n'est dit qu'après la cérémonie du podium.
+  - Chaque situation a une priorité : une réplique importante coupe la parole à une moins importante, jamais l'inverse. Les situations fréquentes ont une probabilité (`CHANCE`).
+  - Il ne répète jamais deux fois de suite la même réplique, et il se tait sur le Timer (réponses à la chaîne).
+- **Voix** : le texte s'affiche à la machine dans une bulle, et la synthèse vocale le lit avec une **voix anglaise** (`speechSynthesis`, en-US de préférence masculine), d'où l'accent américain. Sans voix disponible, il fait un marmonnement synthétisé (`mumble`). Cliquer sur Hank coupe ou rétablit sa voix (localStorage `quizzy:hankVoice`), et le mute global coupe tout.
+- **`fxLayer` doit rester le 1er enfant du `GamePlayersProvider` dans toutes les branches de `Room`** (lobby, jeu, échec de démarrage). Sinon React démonte GameFx et Hank à chaque « Starting game » ou fin d'étape, et leurs minuteurs sont perdus.
+
 ### Pistes pour la suite de l'upgrade
 
 - Bibliothèque : squelettes de chargement, états vides illustrés, actions optimistes, raccourcis de liste (`J`/`K`, `E` éditer, `N` nouveau).

@@ -1,0 +1,94 @@
+# ============================================================================
+#  RÉPLIQUES DE HANK, L'ANIMATEUR TEXAN
+# ============================================================================
+#
+#  Hank prend le micro quand le salon joue SANS présentateur humain.
+#  Ce fichier est lu tel quel par le jeu : pas besoin de toucher au code.
+#
+#  COMMENT ÇA MARCHE
+#  - Chaque situation commence par son nom entre crochets : [debut_partie]
+#  - En dessous, UNE réplique PAR LIGNE. Ajoutez-en autant que vous voulez :
+#    Hank en tire une au hasard (jamais deux fois la même d'affilée).
+#  - Les lignes vides et celles qui commencent par # sont ignorées.
+#  - Des mots entre accolades sont remplacés en jeu (voir chaque situation) :
+#      {joueur}   le pseudo du joueur concerné
+#      {points}   les points gagnés
+#      {serie}    le nombre de bonnes réponses d'affilée
+#      {gagnant}  le vainqueur de la partie
+#  - Une situation laissée vide = Hank se tait dans ce cas-là.
+#  - Ne renommez pas les [situations] : le jeu les cherche par leur nom.
+#
+#  Astuce : Hank est lu par une voix anglaise, donc le texte français sort
+#  avec un gros accent américain. Les « Yeehaw » et « partner » passent
+#  très bien, les phrases courtes aussi.
+# ============================================================================
+
+
+[debut_partie]
+# Au lancement de la partie (et de chaque étape d'une émission).
+Howdy les cow-boys ! Attachez vos éperons, la partie commence !
+Yeehaw ! Bienvenue au rodéo des cerveaux, partner !
+Moi c'est Hank, et ici on répond vite ou on retourne garder les vaches !
+
+
+[nouvelle_question]
+# Avant une question (pas à chaque fois, pour ne pas saouler tout le monde).
+Question suivante, et elle pique comme un cactus !
+Ouvrez grand vos oreilles, partner !
+Celle-là, même mon cheval la connaît.
+
+
+[bonne_reponse]
+# Un joueur trouve la bonne réponse (modes où l'on joue chacun son tour).
+# Variables : {joueur}, {points}
+Bien visé, {joueur} ! Plus rapide que Billy the Kid !
+{joueur} empoche {points} points, yeehaw !
+
+
+[mauvaise_reponse]
+# Un joueur se trompe. Variables : {joueur}
+Aïe aïe aïe, {joueur}... retourne au ranch, partner.
+{joueur}, même mon bouc aurait trouvé, et il est très bête.
+Oh {joueur}, ça c'est une réponse de touriste !
+
+
+[pas_de_reponse]
+# Un joueur n'a pas répondu à temps. Variables : {joueur}
+{joueur} dort sur sa selle !
+Hé {joueur}, c'est pas l'heure de la sieste !
+
+
+[tout_le_monde_juste]
+# Tous les joueurs ont trouvé.
+Tout le monde a juste ! Vous trichez ou quoi ?
+Un sans-faute général, je retire mon chapeau !
+
+
+[personne_juste]
+# Personne n'a trouvé.
+Personne ? Vraiment personne ? Bande de coyotes !
+Zéro sur toute la ligne. Même le shérif a honte.
+
+
+[serie]
+# Un joueur enchaîne les bonnes réponses (3, 5, 7…). Variables : {joueur}, {serie}
+{joueur} enchaîne {serie} bonnes réponses ! Quelqu'un arrête ce mustang !
+{serie} d'affilée pour {joueur} ! On va devoir l'attacher !
+
+
+[elimination]
+# Battle Royale : un joueur perd sa dernière vie. Variables : {joueur}
+Et {joueur} mord la poussière !
+Adieu {joueur}, on gardera ton chapeau.
+
+
+[taunt]
+# Réaction quand un joueur chambre les autres. Variables : {joueur}
+Ho ho, {joueur} fait le malin !
+Calme-toi {joueur}, la partie n'est pas finie.
+
+
+[fin_partie]
+# Après la remise des prix. Variables : {gagnant}
+Et le roi du rodéo, c'est {gagnant} ! Yeehaw !
+{gagnant} gagne, et repart avec mon respect éternel. Et c'est tout.

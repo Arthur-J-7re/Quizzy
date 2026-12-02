@@ -30,6 +30,8 @@ export type SoundName =
     | "wahwah"
     // Taunt d'un joueur (comptine moqueuse « na-na-nère »).
     | "taunt"
+    // Marmonnement de Hank, l'animateur, quand la synthèse vocale est indisponible.
+    | "mumble"
     // Mise en scène du classement final.
     | "drumroll"
     | "crash"
@@ -294,6 +296,12 @@ const SOUNDS: Record<SoundName, (c: AudioContext, out: AudioNode, opts: { pitch:
             [NOTE.G5, 0, 0.16], [NOTE.E5, 0.18, 0.12], [NOTE.A5, 0.32, 0.12], [NOTE.G5, 0.46, 0.12], [NOTE.E5, 0.6, 0.24],
         ];
         seq.forEach(([f, s, d]) => wobble(c, o, { freq: f * pitch, start: s, duration: d, rate: 9, depth: 6, type: "square", gain: 0.18 }));
+    },
+
+    // Syllabe grave et nasillarde (façon « blabla » de jeu vidéo), hauteur variée par `pitch`.
+    mumble: (c, o, { pitch }) => {
+        tone(c, o, { freq: 150 * pitch, to: 120 * pitch, duration: 0.07, type: "sawtooth", gain: 0.22 });
+        tone(c, o, { freq: 300 * pitch, duration: 0.05, type: "triangle", gain: 0.25 });
     },
 
     // --- Classement final ---

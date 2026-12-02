@@ -27,6 +27,7 @@ import FinalRanking from "../../../component/FinalRanking/FinalRanking";
 import { GamePlayersProvider, PlayerTag, type GamePlayersValue } from "../../../component/GameUI/gamePlayers";
 import { PlayersArena } from "../../../component/GameUI/PlayersArena";
 import { BodyPortal } from "../../../fx/BodyPortal";
+import { HankHost } from "../../../component/Host/HankHost";
 import { confirmDialog, toast } from "../../../fx/toast";
 import { Avatar } from "../../../component/Avatar/Avatar";
 import { AvatarEditor } from "../../../component/Avatar/AvatarEditor";
@@ -653,6 +654,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         <>
             <GameFx socket={socket} aliases={[username, myTeamId]} />
             <BodyPortal><SoundToggle className="fxFloatingSound" /></BodyPortal>
+            {/* Animateur automatique quand aucun présentateur humain ne mène la partie. */}
+            <HankHost socket={socket} enabled={!room.withPresentator} raised={inGame && !emissionFinished} />
         </>
     );
     const gamePlayers: GamePlayersValue = {
