@@ -4,12 +4,11 @@ import AnswerListEditor from './AnswerListEditor';
 import QuestionSendButtons from './QuestionSendButtons';
 import submitQuestion from './submitQuestion';
 import validateBase from './validateBase';
+import { toast } from "../../fx/toast";
 
 interface CreatefreeFormProps {
     question_id: number,
     endTask : () => void;
-    setMessageInfo : (message : string) => void;
-    setShowMessage : (bool : boolean) => void;
     tags: string[];
     addTag: (tag: string) => void;
     removeTag: (tag: string) => void;
@@ -24,8 +23,6 @@ interface CreatefreeFormProps {
 export function CreateFreeForm({
     question_id,
     endTask,
-    setMessageInfo,
-    setShowMessage,
     tags,
     addTag,
     removeTag,
@@ -38,19 +35,17 @@ export function CreateFreeForm({
   }: CreatefreeFormProps)  {
 
     const validateFree = () => {
-        if (!validateBase(freeData.title, tags, setMessageInfo, setShowMessage)) {
+        if (!validateBase(freeData.title, tags)) {
             return false;
         }
 
         if (freeData.answers.length === 0) {
-            setMessageInfo("Il faut au moins une réponse !");
-            setShowMessage(true);
+            toast.warning("Il faut au moins une réponse !");
             return false;
         }
 
         if (freeData.answers.some(answer => answer.trim() === "")) {
-            setMessageInfo("Toutes les réponses doivent être remplies !");
-            setShowMessage(true)
+            toast.warning("Toutes les réponses doivent être remplies !");
             return false;
         }
 

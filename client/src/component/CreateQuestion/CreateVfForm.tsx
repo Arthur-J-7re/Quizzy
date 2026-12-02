@@ -8,8 +8,6 @@ import { ToggleButton, ToggleButtonGroup } from '@mui/material';
 interface CreateVfFormProps {
     question_id: number,
     endTask : ()=>void;
-    setMessageInfo : (message : string) => void;
-    setShowMessage : (bool : boolean) => void;
     tags: string[];
     addTag: (tag: string) => void;
     removeTag: (tag: string) => void;
@@ -24,8 +22,6 @@ interface CreateVfFormProps {
 export function CreateVfForm({
     question_id,
     endTask,
-    setMessageInfo,
-    setShowMessage,
     tags,
     addTag,
     removeTag,
@@ -36,7 +32,7 @@ export function CreateVfForm({
     vfData,
   }: CreateVfFormProps) {
 
-    const validateVf = () => validateBase(vfData.title, tags, setMessageInfo, setShowMessage);
+    const validateVf = () => validateBase(vfData.title, tags);
 
     const sendVF = (publish: boolean) => {
         if (validateVf()) {

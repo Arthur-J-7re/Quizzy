@@ -5,6 +5,7 @@ import AnswerListEditor from './AnswerListEditor';
 import QuestionSendButtons from './QuestionSendButtons';
 import submitQuestion from './submitQuestion';
 import validateBase from './validateBase';
+import { toast } from "../../fx/toast";
 
 const CLUE_COUNT = 4;
 const CLUE_LABELS = ["Indice 1 (le plus difficile)", "Indice 2", "Indice 3", "Indice 4 (le plus facile)"];
@@ -12,8 +13,6 @@ const CLUE_LABELS = ["Indice 1 (le plus difficile)", "Indice 2", "Indice 3", "In
 interface CreateFaceAFaceFormProps {
     question_id: number,
     endTask : () => void;
-    setMessageInfo : (message : string) => void;
-    setShowMessage : (bool : boolean) => void;
     tags: string[];
     addTag: (tag: string) => void;
     removeTag: (tag: string) => void;
@@ -38,8 +37,6 @@ interface CreateFaceAFaceFormProps {
 export function CreateFaceAFaceForm({
     question_id,
     endTask,
-    setMessageInfo,
-    setShowMessage,
     tags,
     addTag,
     removeTag,
@@ -54,25 +51,22 @@ export function CreateFaceAFaceForm({
   }: CreateFaceAFaceFormProps)  {
 
     const validateFaceAFace = () => {
-        if (!validateBase(faceAFaceData.title, tags, setMessageInfo, setShowMessage)) {
+        if (!validateBase(faceAFaceData.title, tags)) {
             return false;
         }
 
         if (faceAFaceData.clues.some(clue => !clue.trim())) {
-            setMessageInfo("Les 4 indices doivent tous être remplis !");
-            setShowMessage(true);
+            toast.warning("Les 4 indices doivent tous être remplis !");
             return false;
         }
 
         if (faceAFaceData.answers.length === 0) {
-            setMessageInfo("Il faut au moins une réponse !");
-            setShowMessage(true);
+            toast.warning("Il faut au moins une réponse !");
             return false;
         }
 
         if (faceAFaceData.answers.some(answer => answer.trim() === "")) {
-            setMessageInfo("Toutes les réponses doivent être remplies !");
-            setShowMessage(true)
+            toast.warning("Toutes les réponses doivent être remplies !");
             return false;
         }
 

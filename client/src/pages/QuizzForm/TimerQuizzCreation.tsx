@@ -5,7 +5,6 @@ import { Banner } from "../../component/Banner/Banner";
 import { QuizzModeNav } from "../../component/QuizzModeNav/QuizzModeNav";
 import { AuthContext } from "../../context/authentContext";
 import makeRequest, { tryRequest } from "../../tools/requestScheme";
-import Toast from "../../tools/toast/toast";
 import { getForcedQuestionTypeOptions } from "../../tools/props/Props";
 import { useEntityByIdResolver } from "../../tools/hooks/useEntityByIdResolver";
 import PublicationBlockedNotice from "../../component/PublicationStatus/PublicationBlockedNotice";
@@ -14,6 +13,7 @@ import ThemeAutoFillPanel from "../../component/AutoFill/ThemeAutoFillPanel";
 import "../CommonCss.css";
 import "./TimerQuizzForm.css";
 import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
+import { confirmDialog, toast } from "../../fx/toast";
 
 interface ThemeSummary {
     theme_id: number;
@@ -91,9 +91,6 @@ function TimerQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz:
         existingQuizz?.themes?.map((t: ThemeSummary) => t.theme_id) || []
     );
     const [themeSearch, setThemeSearch] = useState("");
-
-    const [messageInfo, setMessageInfo] = useState("");
-    const [showMessage, setShowMessage] = useState(false);
     const [error, setError] = useState("");
 
     useEffect(() => {
@@ -154,22 +151,23 @@ function TimerQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz:
             };
             if (isModifying) {
                 await makeRequest("/quizz/update", "PUT", { ...data, quizz_id: existingQuizz.quizz_id });
-                setMessageInfo("Quizz Timer mis à jour avec succès");
+                toast.success("Quizz Timer mis à jour");
             } else {
                 await makeRequest("/quizz/create", "POST", data);
-                setMessageInfo("Quizz Timer créé avec succès");
+                toast.success("Quizz Timer créé !", { celebrate: true });
             }
-            setShowMessage(true);
+            navigate(-1);
         } catch (err) {
             setError(err instanceof Error ? err.message : "La sauvegarde a échoué.");
         }
     };
 
     const deleteQuizzHandler = async () => {
-        const confirmation = window.confirm("Êtes-vous sûr de vouloir supprimer définitivement ce quizz ?");
+        const confirmation = await confirmDialog({ title: "Supprimer ce quizz ?", message: "Cette action est définitive.", danger: true });
         if (confirmation) {
             const retour = await makeRequest("/quizz", "DELETE", { quizz_id: existingQuizz.quizz_id });
             if (retour.success) {
+                toast.success("Quizz supprimé");
                 navigate(-1);
             }
         }
@@ -333,10 +331,6 @@ function TimerQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz:
                     </Button>
                 </div>
             </div>
-
-            {showMessage && (
-                <Toast message={messageInfo} onClose={() => { setShowMessage(false); navigate(-1); }} />
-            )}
         </div>
     );
 }

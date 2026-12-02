@@ -4,12 +4,11 @@ import QcmChoiceGrid from './QcmChoiceGrid';
 import QuestionSendButtons from './QuestionSendButtons';
 import submitQuestion from './submitQuestion';
 import validateBase from './validateBase';
+import { toast } from "../../fx/toast";
 
 interface CreateQCMFormProps {
     question_id: number,
     endTask : () => void;
-    setMessageInfo : (message : string) => void;
-    setShowMessage : (bool : boolean) => void;
     tags: string[];
     addTag: (tag: string) => void;
     removeTag: (tag: string) => void;
@@ -25,8 +24,6 @@ interface CreateQCMFormProps {
 export function CreateQCMForm({
     question_id,
     endTask,
-    setMessageInfo,
-    setShowMessage,
     tags,
     addTag,
     removeTag,
@@ -39,7 +36,7 @@ export function CreateQCMForm({
   }: CreateQCMFormProps) {
 
     const validateQcm = () => {
-        if (!validateBase(qcmData.title, tags, setMessageInfo, setShowMessage)) {
+        if (!validateBase(qcmData.title, tags)) {
             return false;
         }
 
@@ -47,8 +44,7 @@ export function CreateQCMForm({
             !qcmData.choices.ans2.trim() ||
             !qcmData.choices.ans3.trim() ||
             !qcmData.choices.ans4.trim()) {
-            setMessageInfo("Toutes les réponses doivent être remplies !");
-            setShowMessage(true);
+            toast.warning("Toutes les réponses doivent être remplies !");
             return false;
         }
 

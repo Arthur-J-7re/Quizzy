@@ -21,7 +21,9 @@ export type SoundName =
     | "eliminated"
     | "fanfare"
     | "victory"
-    | "pop";
+    | "pop"
+    | "notify"
+    | "errorSoft";
 
 const STORAGE_KEY = "quizzy:muted";
 const MASTER_VOLUME = 0.22;
@@ -203,6 +205,15 @@ const SOUNDS: Record<SoundName, (c: AudioContext, out: AudioNode, opts: { pitch:
             tone(c, o, { freq: f / 2, start: s, duration: d, type: "triangle", gain: 0.3 });
         });
         [NOTE.E6, NOTE.G6].forEach((f) => tone(c, o, { freq: f, start: 0.36, duration: 0.6, type: "sine", gain: 0.12 }));
+    },
+    // Notifications d'interface (toasts) : plus discrètes que les sons de jeu.
+    notify: (c, o) => {
+        tone(c, o, { freq: NOTE.E5, duration: 0.09, type: "sine", gain: 0.45 });
+        tone(c, o, { freq: NOTE.A5, start: 0.08, duration: 0.18, type: "sine", gain: 0.45 });
+    },
+    errorSoft: (c, o) => {
+        tone(c, o, { freq: NOTE.E4, duration: 0.12, type: "triangle", gain: 0.5 });
+        tone(c, o, { freq: NOTE.C4, start: 0.1, duration: 0.2, type: "triangle", gain: 0.5 });
     },
     victory: (c, o) => {
         const seq: [number, number, number][] = [

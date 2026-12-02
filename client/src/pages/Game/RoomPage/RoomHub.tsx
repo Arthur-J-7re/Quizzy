@@ -9,6 +9,7 @@ import Room from "./Room";
 import { UsernameContext } from "../../../context/usernameContext";
 import "./Room.css";
 import { roomTokenKey, roomUsernameKey } from "../../../tools/roomStorage";
+import { toast } from "../../../fx/toast";
 
 
 
@@ -67,7 +68,7 @@ export default function RoomHub (){
                     console.log("on set le ingame");
                     setInGame(true)
                 } else {
-                    alert(data.message)
+                    toast.error(data.message)
                 }
             })
         }

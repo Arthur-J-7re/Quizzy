@@ -12,7 +12,6 @@ import { Banner } from '../../component/Banner/Banner';
 import { useContext } from "react";
 import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import { AuthContext } from "../../context/authentContext";
-import Toast from '../../tools/toast/toast';
 import "../CommonCss.css";
 import "./QuestionForm.css"
 import makeRequest from '../../tools/requestScheme';
@@ -20,6 +19,7 @@ import { ModeTabs } from '../../component/QuizzModeNav/QuizzModeNav';
 import { levelColor } from 'shared-types';
 import { DUPLICATE_STATE_KEY } from "shared-types";
 import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
+import { confirmDialog, toast } from "../../fx/toast";
 
 const LEVEL_LABELS = { green: "Facile", orange: "Moyen", red: "Difficile" } as const;
 
@@ -76,7 +76,6 @@ export function QuestionCreationForm () {
     const [mode , setMode] = useState(seed?.mode ||"QCM");
     const [title, setTitle] = useState(seed?.title || "");
     const [level,setLevel] = useState(seed?.level || 1);
-    const [goodNews, setGoodNews] = useState(false);
     const [tags, setTags] = useState<string[]>(seed?.tags || []);
     // Statut de modération (cf. ROADMAP.md, Phase 2) : jamais choisi ici, une
     // question démarre toujours "private" et ne devient publique qu'après
@@ -122,9 +121,6 @@ export function QuestionCreationForm () {
     const [vfData, setVfData] = useState({creator : user_id,mode : "VF",title: title, level:level,tags: tags, truth: truth});
     const [intrusData, setIntrusData] = useState({creator : user_id,mode : "INTRUS",title: title,level:level, tags: tags, entries: entries, intrusIndex: intrusIndex, qcmTitle: qcmTitle});
     const [faceAFaceData, setFaceAFaceData] = useState({creator : user_id,mode : "FACE_A_FACE",title: title,level:level, tags: tags, clues: clues, answers: answers});
-
-    const [messageInfo, setMessageInfo] = useState("");
-    const [showMessage, setShowMessage] = useState(false);
     const navigate = useNavigate();
     //const socketRef = useRef(null);
 
@@ -275,10 +271,11 @@ export function QuestionCreationForm () {
     }, [truth]);
 
     const deleteQuestion = async () => {
-        const confirmation = window.confirm("Êtes-vous sûr de vouloir supprimer définitivement la question ?");
+        const confirmation = await confirmDialog({ title: "Supprimer cette question ?", message: "Elle sera aussi retirée des quizz et thèmes qui l'utilisent. Cette action est définitive.", danger: true });
         if (confirmation) {
             const response = await makeRequest("/question?question_id=" + _question.question_id, "DELETE");
             if (response.success){
+                toast.success("Question supprimée");
                 navigate(-1)
             }
         }
@@ -290,7 +287,6 @@ export function QuestionCreationForm () {
                 return <CreateQCMForm
                 question_id={questionId}
                 endTask={endTask}
-                setMessageInfo={setMessageInfo} setShowMessage={setShowMessage}
                 tags={tags} addTag={addTag} removeTag={removeTag}
                 carre={carre} setCarre={setCarre}
                 themeIds={themeIds} quizzListIds={quizzListIds}
@@ -299,7 +295,6 @@ export function QuestionCreationForm () {
                 return <CreateFreeForm
                 question_id={questionId}
                 endTask={endTask}
-                setMessageInfo={setMessageInfo} setShowMessage={setShowMessage}
                 tags={tags} addTag={addTag} removeTag={removeTag}
                 answers={answers} addAnswer={addAnswer} removeAnswer={removeAnswer}
                 themeIds={themeIds} quizzListIds={quizzListIds}
@@ -308,7 +303,6 @@ export function QuestionCreationForm () {
                 return <CreateDCCForm
                 question_id={questionId}
                 endTask={endTask}
-                setMessageInfo={setMessageInfo} setShowMessage={setShowMessage}
                 tags={tags} addTag={addTag} removeTag={removeTag}
                 answers={answers} addAnswer={addAnswer} removeAnswer={removeAnswer}
                 carre={carre} setCarre={setCarre}
@@ -319,7 +313,6 @@ export function QuestionCreationForm () {
                 return <CreateVfForm
                 question_id={questionId}
                 endTask={endTask}
-                setMessageInfo={setMessageInfo} setShowMessage={setShowMessage}
                 tags={tags} addTag={addTag} removeTag={removeTag}
                 truth={truth} setTruth={setTruth}
                 themeIds={themeIds} quizzListIds={quizzListIds}
@@ -328,7 +321,6 @@ export function QuestionCreationForm () {
                 return <CreateIntrusForm
                 question_id={questionId}
                 endTask={endTask}
-                setMessageInfo={setMessageInfo} setShowMessage={setShowMessage}
                 tags={tags} addTag={addTag} removeTag={removeTag}
                 entries={entries} setEntry={setEntry}
                 intrusIndex={intrusIndex} setIntrusIndex={setIntrusIndex}
@@ -339,7 +331,6 @@ export function QuestionCreationForm () {
                 return <CreateFaceAFaceForm
                 question_id={questionId}
                 endTask={endTask}
-                setMessageInfo={setMessageInfo} setShowMessage={setShowMessage}
                 tags={tags} addTag={addTag} removeTag={removeTag}
                 answers={answers} addAnswer={addAnswer} removeAnswer={removeAnswer}
                 clues={clues} setClue={setClue}
@@ -349,7 +340,6 @@ export function QuestionCreationForm () {
                 return <CreateQCMForm
                 question_id={questionId}
                 endTask={endTask}
-                setMessageInfo={setMessageInfo} setShowMessage={setShowMessage}
                 tags={tags} addTag={addTag} removeTag={removeTag}
                 carre={carre} setCarre={setCarre}
                 themeIds={themeIds} quizzListIds={quizzListIds}
@@ -441,10 +431,6 @@ export function QuestionCreationForm () {
                     <DuplicateButton source={_question} idKey="question_id" createRoute="/create-a-question" />
                     <Button className="Button destructive" onClick={() => deleteQuestion()}>Supprimer la question</Button>
                 </div> : ""}
-                <div className={goodNews ? 'GreenText' : 'RedText'}>{
-                    showMessage &&
-                    <Toast message={messageInfo} onClose={()=>{setShowMessage(false); setGoodNews(false)}} />}
-                </div>
 
             </div>
             </div>

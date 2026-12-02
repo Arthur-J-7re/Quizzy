@@ -6,12 +6,11 @@ import QuestionSendButtons from './QuestionSendButtons';
 import submitQuestion from './submitQuestion';
 import validateBase from './validateBase';
 import { Checkbox, FormControlLabel } from '@mui/material';
+import { toast } from "../../fx/toast";
 
 interface CreateDccFormProps {
     question_id : number;
     endTask : () => void;
-    setMessageInfo : (message : string) => void;
-    setShowMessage : (bool : boolean) => void;
     tags: string[];
     addTag: (tag: string) => void;
     removeTag: (tag: string) => void;
@@ -31,8 +30,6 @@ interface CreateDccFormProps {
 export function CreateDCCForm({
     question_id,
     endTask,
-    setMessageInfo,
-    setShowMessage,
     tags,
     addTag,
     removeTag,
@@ -50,19 +47,17 @@ export function CreateDCCForm({
   }: CreateDccFormProps)   {
 
     const validateDcc = () => {
-        if (!validateBase(dccData.title, tags, setMessageInfo, setShowMessage)) {
+        if (!validateBase(dccData.title, tags)) {
             return false;
         }
 
         if (answers.length === 0) {
-            setMessageInfo("Il faut au moins une réponse !");
-            setShowMessage(true);
+            toast.warning("Il faut au moins une réponse !");
             return false;
         }
 
         if (dccData.cash.some(answer => answer.trim() === "")) {
-            setMessageInfo("Toutes les réponses Cash doivent être remplies !");
-            setShowMessage(true);
+            toast.warning("Toutes les réponses Cash doivent être remplies !");
             return false;
         }
 
@@ -70,8 +65,7 @@ export function CreateDCCForm({
             !dccData.carre.ans2.trim() ||
             !dccData.carre.ans3.trim() ||
             !dccData.carre.ans4.trim()) {
-            setMessageInfo("Toutes les réponses Carre doivent être remplies !");
-            setShowMessage(true);
+            toast.warning("Toutes les réponses Carre doivent être remplies !");
             return false;
         }
         return true;

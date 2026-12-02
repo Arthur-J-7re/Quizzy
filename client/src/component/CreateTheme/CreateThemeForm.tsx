@@ -4,7 +4,6 @@ import PublicationBlockedNotice from "../PublicationStatus/PublicationBlockedNot
 import { Button, FormControl, InputLabel, MenuItem, Select, TextField } from "@mui/material";
 import { useEffect, useState } from "react";
 import { Banner } from "../Banner/Banner";
-import Toast from "../../tools/toast/toast";
 import { getThemeFolderOptions } from "../../tools/props/Props";
 import { getQuestionModeLabel } from "../../tools/text/text";
 import { useQuestionPicker, useSelectedQuestionsCache } from "../../tools/hooks/useQuestionPicker";
@@ -23,17 +22,11 @@ export default function CreateThemeForm(
         setTheme,
         saveData,
         deleteTheme = null,
-        messageInfo,
-        showMessage,
-        onCloseToast,
     } : {
         theme:any,
         setTheme:any,
         saveData:(theme : any) => void,
         deleteTheme:(() => void) | null,
-        messageInfo: string,
-        showMessage: boolean,
-        onCloseToast: () => void,
     }
 ) {
     const isModifying = deleteTheme != null;
@@ -166,9 +159,6 @@ export default function CreateThemeForm(
                     <Button className="Button" onClick={()=>saveData(theme)}>{isModifying ? "Sauvegarder" : "Créer"} le thème</Button>
                 </div>
             </div>
-            {showMessage && (
-                <Toast message={messageInfo} onClose={onCloseToast} />
-            )}
         </div>
     )
 }

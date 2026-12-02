@@ -4,7 +4,6 @@ import { QuizzModeNav } from "../../component/QuizzModeNav/QuizzModeNav"
 import { useNavigate, useLocation, useParams } from "react-router-dom"
 import { useContext, useEffect, useState, useCallback } from "react";
 import { AuthContext } from "../../context/authentContext";
-import Toast from "../../tools/toast/toast";
 import "../CommonCss.css";
 import "../../component/Card/Card.css";
 import "./QuizzForm.css";
@@ -20,6 +19,7 @@ import PublicationBlockedNotice from "../../component/PublicationStatus/Publicat
 import CloseRounded from "@mui/icons-material/CloseRounded";
 import { DUPLICATE_STATE_KEY } from "shared-types";
 import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
+import { confirmDialog, toast } from "../../fx/toast";
 export function QuizzCreation () {
     const navigate = useNavigate();
     const location = useLocation();
@@ -84,9 +84,6 @@ export function QuizzCreation () {
     const [wrongPoints, setWrongPoints] = useState(quizz?.scoring?.wrongPoints ?? 0);
     const [selectedQuestions, setSelectedQuestions] = useState<any[]>([]);
     const [tags, setTags] = useState<string[]>(quizz?.tags || []);
-    const [messageInfo, setMessageInfo] = useState("");
-    const [showMessage, setShowMessage] = useState(false);
-    const [endTaskToast, setEndTaskToast] = useState<() => void>(() => () => {});
 
     const handleDragStart = (event: React.DragEvent<HTMLDivElement>, index: number) => {
         event.dataTransfer.setData("index", index.toString());
@@ -182,14 +179,12 @@ export function QuizzCreation () {
 
     const validateQuizz = () => {
         if (!title.trim()) {
-            setMessageInfo("Il faut un nom pour le Quizz !");
-            setShowMessage(true);
+            toast.warning("Il faut un nom pour le quizz !");
             return false;
         }
 
         if (selectedQuestions.length === 0) {
-            setMessageInfo("Il faut au moins une question !");
-            setShowMessage(true);
+            toast.warning("Il faut au moins une question !");
             return false;
         }
 
@@ -198,19 +193,20 @@ export function QuizzCreation () {
     }
 
     const deleteQuizz = async () => {
-        const confirmation = window.confirm("Êtes-vous sûr de vouloir supprimer définitivement la question ?");
+        const confirmation = await confirmDialog({ title: "Supprimer ce quizz ?", message: "Cette action est définitive.", danger: true });
         if (confirmation) {
             const response = await makeRequest("/quizz", "DELETE", {quizz_id : quizz.quizz_id});
             if (response.success){
+                toast.success("Quizz supprimé");
                 navigate(-1)
             }
         }
     };
 
     const endTask = () =>{
-        setMessageInfo("quizz créé avec succès");
-        setShowMessage(true);
-        setEndTaskToast(() => () => navigate(-1));
+        if (creating) toast.success("Quizz créé !", { celebrate: true });
+        else toast.success("Quizz mis à jour");
+        navigate(-1);
     }
 
     const sendData = async () => {
@@ -413,9 +409,6 @@ export function QuizzCreation () {
                 <Button className="Button" onClick={() => sendData()}>{creating ? "Créer le quizz" : "Sauvegarder le quizz"}</Button>
             </div>
         </div>
-
-        {showMessage &&
-            <Toast message={messageInfo} onClose={()=>{setShowMessage(false); endTaskToast();}} />}
     </div>
     :
     <div className="quizzCreationPage">

@@ -24,6 +24,7 @@ import { SoundToggle } from "../../../fx/SoundToggle";
 import { useHotkey } from "../../../fx/hooks";
 import { play } from "../../../fx/sound";
 import FinalRanking from "../../../component/FinalRanking/FinalRanking";
+import { confirmDialog } from "../../../fx/toast";
 
 interface PlayerInfo {
     name: string;
@@ -258,9 +259,9 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
 
     // Filet de rattrapage manuel : le présentateur peut remettre les scores à
     // zéro même quand ce n'était pas prévu par l'option resetPoint de l'étape.
-    const resetScores = () => {
+    const resetScores = async () => {
         if (!socket) return;
-        if (!window.confirm("Remettre tous les scores à zéro ?")) return;
+        if (!(await confirmDialog({ title: "Remettre tous les scores à zéro ?", message: "Les points de tous les joueurs repartent de 0.", confirmLabel: "Réinitialiser", danger: true }))) return;
         socket.emit("emission:resetScores");
     }
 

@@ -8,13 +8,13 @@ import QuestionPicker from "../../component/QuestionPicker/QuestionPicker";
 import AutoFillPanel from "../../component/AutoFill/AutoFillPanel";
 import { AuthContext } from "../../context/authentContext";
 import makeRequest from "../../tools/requestScheme";
-import Toast from "../../tools/toast/toast";
 import { useEntityByIdResolver } from "../../tools/hooks/useEntityByIdResolver";
 import { useQuestionPicker } from "../../tools/hooks/useQuestionPicker";
 import PublicationBlockedNotice from "../../component/PublicationStatus/PublicationBlockedNotice";
 import "../CommonCss.css";
 import "./TimerQuizzForm.css";
 import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
+import { confirmDialog, toast } from "../../fx/toast";
 
 interface QuestionSummary {
     question_id: number;
@@ -118,8 +118,6 @@ function JokerQuizzForm({ existingQuizz, isModifying }: { existingQuizz: Existin
     const [blockedCount, setBlockedCount] = useState(0);
     const [choice, setChoice] = useState<QuestionSummary[]>([]);
     const [free, setFree] = useState<QuestionSummary[]>([]);
-    const [messageInfo, setMessageInfo] = useState("");
-    const [showMessage, setShowMessage] = useState(false);
     const [error, setError] = useState("");
 
     useEffect(() => {
@@ -177,17 +175,21 @@ function JokerQuizzForm({ existingQuizz, isModifying }: { existingQuizz: Existin
                 setError(retour.error ?? "La sauvegarde a échoué.");
                 return;
             }
-            setMessageInfo(isModifying ? "Quizz Joker en folie mis à jour avec succès" : "Quizz Joker en folie créé avec succès");
-            setShowMessage(true);
+            if (isModifying) toast.success("Quizz « Joker en folie » mis à jour");
+            else toast.success("Quizz « Joker en folie » créé !", { celebrate: true });
+            navigate(-1);
         } catch (err) {
             setError(err instanceof Error ? err.message : "La sauvegarde a échoué.");
         }
     };
 
     const deleteQuizzHandler = async () => {
-        if (!window.confirm("Êtes-vous sûr de vouloir supprimer définitivement ce quizz ?")) return;
+        if (!(await confirmDialog({ title: "Supprimer ce quizz ?", message: "Cette action est définitive.", danger: true }))) return;
         const retour = await makeRequest("/quizz", "DELETE", { quizz_id: existingQuizz?.quizz_id });
-        if (retour.success) navigate(-1);
+        if (retour.success) {
+            toast.success("Quizz supprimé");
+            navigate(-1);
+        }
     };
 
     return (
@@ -255,8 +257,6 @@ function JokerQuizzForm({ existingQuizz, isModifying }: { existingQuizz: Existin
                     </Button>
                 </div>
             </div>
-
-            {showMessage && <Toast message={messageInfo} onClose={() => { setShowMessage(false); navigate(-1); }} />}
         </div>
     );
 }

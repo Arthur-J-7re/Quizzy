@@ -4,6 +4,7 @@ import makeRequest from "../../tools/requestScheme";
 import CreateThemeForm from "../../component/CreateTheme/CreateThemeForm"
 import { Banner } from "../../component/Banner/Banner";
 import { DUPLICATE_STATE_KEY } from "shared-types";
+import { confirmDialog, errorMessage, toast } from "../../fx/toast";
 
 export function ThemeCreation () {
     const navigate = useNavigate();
@@ -73,10 +74,6 @@ export function ThemeCreation () {
         });
     }, [existingTheme]);
 
-    const [messageInfo, setMessageInfo] = useState("");
-    const [showMessage, setShowMessage] = useState(false);
-    const [endTaskToast, setEndTaskToast] = useState<() => void>(() => () => {});
-
     const createTheme = async (newTheme : any) => {
         return await makeRequest("/theme/create", "POST", newTheme)
     }
@@ -89,42 +86,42 @@ export function ThemeCreation () {
     // cliquer "Sauvegarder" ne donnait aucun signe (succès ou échec) à l'utilisateur.
     const saveData = useCallback(async (newTheme : any) => {
         if (!newTheme.title?.trim()) {
-            setMessageInfo("Il faut un titre pour le thème.");
-            setShowMessage(true);
+            toast.warning("Il faut un titre pour le thème.");
             return;
         }
         try {
             const response = isModifying ? await updateTheme(newTheme) : await createTheme(newTheme);
             if (response?.success) {
-                setMessageInfo(isModifying ? "Thème mis à jour avec succès" : "Thème créé avec succès");
-                setEndTaskToast(() => () => navigate(-1));
+                if (isModifying) toast.success("Thème mis à jour");
+                else toast.success("Thème créé !", { celebrate: true });
+                navigate(-1);
             } else {
-                setMessageInfo("La sauvegarde du thème a échoué.");
-                setEndTaskToast(() => () => {});
+                toast.error("La sauvegarde du thème a échoué.");
             }
         } catch (err) {
-            setMessageInfo(err instanceof Error ? err.message : "Erreur réseau.");
-            setEndTaskToast(() => () => {});
+            toast.error(errorMessage(err, "Erreur réseau."));
         }
-        setShowMessage(true);
     },[isModifying, navigate]);
 
     const deleteTheme = useCallback(async () => {
         if (!existingTheme?.theme_id) return;
+        const ok = await confirmDialog({
+            title: "Supprimer ce thème ?",
+            message: "Les quizz qui l'embarquent déjà en gardent une copie. Cette action est définitive.",
+            danger: true,
+        });
+        if (!ok) return;
         try {
             const response = await makeRequest("/theme/delete", "DELETE", {theme_id : existingTheme.theme_id});
             if (response?.success) {
-                setMessageInfo("Thème supprimé");
-                setEndTaskToast(() => () => navigate(-1));
+                toast.success("Thème supprimé");
+                navigate(-1);
             } else {
-                setMessageInfo("La suppression a échoué.");
-                setEndTaskToast(() => () => {});
+                toast.error("La suppression a échoué.");
             }
         } catch (err) {
-            setMessageInfo(err instanceof Error ? err.message : "Erreur réseau.");
-            setEndTaskToast(() => () => {});
+            toast.error(errorMessage(err, "Erreur réseau."));
         }
-        setShowMessage(true);
     },[existingTheme, navigate]);
 
     if (isModifying && themeIdParam && !existingTheme) {
@@ -146,9 +143,6 @@ export function ThemeCreation () {
             setTheme={setTheme}
             saveData={saveData}
             deleteTheme={existingTheme ? deleteTheme : null}
-            messageInfo={messageInfo}
-            showMessage={showMessage}
-            onCloseToast={() => { setShowMessage(false); endTaskToast(); }}
         />
     )
 }

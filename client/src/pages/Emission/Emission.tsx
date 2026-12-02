@@ -4,7 +4,7 @@ import { Banner } from "../../component/Banner/Banner";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useContext, useEffect, useMemo, useState, useRef } from "react";
 import { AuthContext } from "../../context/authentContext";
-import Toast from "../../tools/toast/toast";
+import { confirmDialog, errorMessage, toast } from "../../fx/toast";
 import { StepForm } from "../../component/StepForm/StepForm";
 import makeRequest from "../../tools/requestScheme";
 import { useEntityByIdResolver } from "../../tools/hooks/useEntityByIdResolver";
@@ -142,10 +142,6 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
     });
     return result;
   }, [steps]);
-
-  const [messageInfo, setMessageInfo] = useState("");
-  const [showMessage, setShowMessage] = useState(false);
-  const [endTaskToast, setEndTaskToast] = useState<() => void>(() => () => {});
   const fetched = useRef(false);
 
   useEffect(() => {
@@ -177,13 +173,11 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
 
   const validateEmission = () => {
     if (!title.trim()) {
-      setMessageInfo("Il faut un nom pour l'Émission !");
-      setShowMessage(true);
+      toast.warning("Il faut un nom pour l'Émission !");
       return false;
     }
     if (playerThemeEnabled && !steps.some((s) => s.dynamicThemeStep && (s.mode === "GRID" || s.mode === "TIMER"))) {
-      setMessageInfo("L'option « thème associé au joueur » nécessite au moins une étape Grid ou Timer réglée en « étape dynamique ».");
-      setShowMessage(true);
+      toast.warning("L'option « thème associé au joueur » nécessite au moins une étape Grid ou Timer réglée en « étape dynamique ».");
       return false;
     }
     const needsHost = steps.some((s) => {
@@ -192,41 +186,40 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
       return Boolean(quizz?.hostModeEnabled);
     });
     if (needsHost && !hostModeEnabled) {
-      setMessageInfo("Une épreuve Timer « avec un présentateur » nécessite l'option « avec un présentateur » sur l'émission.");
-      setShowMessage(true);
+      toast.warning("Une épreuve Timer « avec un présentateur » nécessite l'option « avec un présentateur » sur l'émission.");
       return false;
     }
     return true;
   };
 
   const deleteEmission = async () => {
-    const confirmation = window.confirm(
-      "Êtes-vous sûr de vouloir supprimer définitivement l'émission ?"
-    );
+    const confirmation = await confirmDialog({
+      title: "Supprimer cette émission ?",
+      message: "Cette action est définitive.",
+      danger: true,
+    });
     if (confirmation) {
       try {
         const response = await makeRequest("/emission", "DELETE", {
           emission_id: emission.emission_id,
         });
         if (response.success) {
+          toast.success("Émission supprimée");
           navigate(-1);
         } else {
-          setMessageInfo("Erreur lors de la suppression");
-          setShowMessage(true);
+          toast.error("Erreur lors de la suppression");
         }
       } catch (err) {
         // makeRequest lève sur toute réponse non-2xx : sans ce catch, le clic
         // ne faisait rigoureusement rien de visible pour l'utilisateur.
-        setMessageInfo(err instanceof Error ? err.message : "Erreur réseau");
-        setShowMessage(true);
+        toast.error(errorMessage(err, "Erreur réseau"));
       }
     }
   };
 
-  const endTask = (message: string) => {
-    setMessageInfo(message);
-    setShowMessage(true);
-    setEndTaskToast(() => () => navigate(-1));
+  const endTask = (message: string, celebrate = false) => {
+    toast.success(message, { celebrate });
+    navigate(-1);
   };
 
   const setStep = (index: number, field: keyof Step, value: any) => {
@@ -249,10 +242,9 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
           data: { title, steps, options, private: isPrivate },
         });
         if (response.success) {
-          endTask("Émission mise à jour avec succès");
+          endTask("Émission mise à jour");
         } else {
-          setMessageInfo("Erreur lors de la mise à jour");
-          setShowMessage(true);
+          toast.error("Erreur lors de la mise à jour");
         }
       } else {
         // Postait sur /emission (404, "Cannot POST /emission") au lieu de
@@ -264,15 +256,13 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
           private: isPrivate,
         });
         if (response.success) {
-          endTask("Émission créée avec succès");
+          endTask("Émission créée !", true);
         } else {
-          setMessageInfo("Erreur lors de la création");
-          setShowMessage(true);
+          toast.error("Erreur lors de la création");
         }
       }
     } catch (err) {
-      setMessageInfo(err instanceof Error ? err.message : "Erreur réseau");
-      setShowMessage(true);
+      toast.error(errorMessage(err, "Erreur réseau"));
     }
   };
 
@@ -408,8 +398,7 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
                       setSteps(recalcStepCounts(updatedSteps, numberOfPlayers));
                       setBlueprintLockedCount((c) => (i < c ? c - 1 : c));
                   } else {
-                      setMessageInfo("Il doit y avoir au moins une étape.");
-                      setShowMessage(true);
+                      toast.warning("Il doit y avoir au moins une étape.");
                   }
                   }}
                 isFirst={index === 0}
@@ -439,8 +428,7 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
                       const newStep = { ...DEFAULT_STEP, outputCount: Math.max(1, prevStep.outputCount - 1) };
                       setSteps(recalcStepCounts([...steps, newStep], numberOfPlayers));
                       } else {
-                          setMessageInfo("vous avez une étape final dans vos étapes")
-                          setShowMessage(true)
+                          toast.warning("Vous avez déjà une étape finale dans vos étapes.");
                       }
                   }}
               >
@@ -461,16 +449,6 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
             {isModifying ? "Sauvegarder l'émission" : "Créer l'émission"}
           </Button>
         </div>
-
-        {showMessage && (
-          <Toast
-            message={messageInfo}
-            onClose={() => {
-              setShowMessage(false);
-              endTaskToast();
-            }}
-          />
-        )}
       </div>
     </div>
   );

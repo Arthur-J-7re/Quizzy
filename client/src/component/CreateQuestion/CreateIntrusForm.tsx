@@ -4,14 +4,13 @@ import TagEditor from './TagEditor';
 import QuestionSendButtons from './QuestionSendButtons';
 import submitQuestion from './submitQuestion';
 import validateBase from './validateBase';
+import { toast } from "../../fx/toast";
 
 const ENTRY_COUNT = 7;
 
 interface CreateIntrusFormProps {
     question_id: number,
     endTask : () => void;
-    setMessageInfo : (message : string) => void;
-    setShowMessage : (bool : boolean) => void;
     tags: string[];
     addTag: (tag: string) => void;
     removeTag: (tag: string) => void;
@@ -37,8 +36,6 @@ interface CreateIntrusFormProps {
 export function CreateIntrusForm({
     question_id,
     endTask,
-    setMessageInfo,
-    setShowMessage,
     tags,
     addTag,
     removeTag,
@@ -54,19 +51,17 @@ export function CreateIntrusForm({
   }: CreateIntrusFormProps) {
 
     const validateIntrus = () => {
-        if (!validateBase(intrusData.title, tags, setMessageInfo, setShowMessage)) {
+        if (!validateBase(intrusData.title, tags)) {
             return false;
         }
 
         if (!intrusData.qcmTitle.trim()) {
-            setMessageInfo("Il faut un intitulé pour l'utilisation en QCM !");
-            setShowMessage(true);
+            toast.warning("Il faut un intitulé pour l'utilisation en QCM !");
             return false;
         }
 
         if (intrusData.entries.some(entry => !entry.trim())) {
-            setMessageInfo("Les 7 entrées doivent toutes être remplies !");
-            setShowMessage(true);
+            toast.warning("Les 7 entrées doivent toutes être remplies !");
             return false;
         }
 

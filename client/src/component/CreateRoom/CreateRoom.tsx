@@ -11,6 +11,7 @@ import TagFilterPicker from "../TagPicker/TagFilterPicker";
 import BaremeSelector, { type ScoringMode } from "../Bareme/BaremeSelector";
 import AutoEmissionForm, { DEFAULT_AUTO_EMISSION, autoEmissionProblems, type AutoEmissionValue } from "../AutoEmission/AutoEmissionForm";
 import "./createRoom.css"
+import { toast } from "../../fx/toast";
 
 
 
@@ -65,7 +66,7 @@ export default function CreateRoom () {
                 // Le serveur renvoie maintenant success:false quand aucune room
                 // n'a pu être créée, au lieu d'un roomId vers un salon fantôme.
                 if (!data?.success || !data.roomId){
-                    alert(data?.message ?? "La création du salon a échoué.");
+                    toast.error(data?.message ?? "La création du salon a échoué.");
                     return;
                 }
                 navigate(`/play/room/${data.roomId}`);
@@ -215,7 +216,7 @@ export default function CreateRoom () {
 
     const handleCreate = async () =>{
         if (mode === "Personalise" && !selectedEmissionId){
-            alert("Choisissez une émission.");
+            toast.warning("Choisissez une émission.");
             return;
         }
         if (socket){
@@ -234,7 +235,7 @@ export default function CreateRoom () {
                 emission,
             })
             } else {
-                alert("il faut un nom pour le salon");
+                toast.warning("Il faut un nom pour le salon.");
             }
         }
     }

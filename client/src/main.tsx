@@ -5,6 +5,7 @@ import './pages/CommonCss.css'
 import './fx/fx.css'
 import { installAudioUnlock } from './fx/sound'
 import { GlobalShortcuts } from './fx/GlobalShortcuts'
+import { ConfirmHost, Toaster } from './fx/Toaster'
 import { ThemeProvider, CssBaseline } from '@mui/material'
 import { quizzyTheme } from './theme'
 import { AuthProvider } from './context/authentContext.tsx'
@@ -67,6 +68,8 @@ createRoot(document.getElementById('root')!).render(
   <AuthProvider>
     <Router>
       <GlobalShortcuts />
+      <Toaster />
+      <ConfirmHost />
       <KeyedRoutes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
