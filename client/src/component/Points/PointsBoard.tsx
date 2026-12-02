@@ -1,8 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { CountdownBadge } from "../../fx/CountdownBadge";
+import { useEffect, useRef, useState } from "react";
 import { useHotkey } from "../../fx/hooks";
-import { AnimatedNumber } from "../../fx/AnimatedNumber";
-import { motion } from "framer-motion";
 import { Socket } from "socket.io-client";
 import {
     POINTS_ACTIONS,
@@ -18,6 +15,11 @@ import FinalRanking from "../FinalRanking/FinalRanking";
 import GameQuestionAnswer from "../GameQuestionAnswer/GameQuestionAnswer";
 import { formatGivenAnswer } from "../List/formatGivenAnswer";
 import RefereeOverrideButton, { isRefereeEligible } from "../Referee/RefereeOverrideButton";
+import { GameHud } from "../GameUI/GameHud";
+import { GameWaiting } from "../GameUI/GameWaiting";
+import { HostBar } from "../GameUI/HostBar";
+import { LiveScoreboard } from "../GameUI/LiveScoreboard";
+import { ResultReveal } from "../GameUI/ResultReveal";
 import "./PointsBoard.css";
 
 /**
@@ -120,94 +122,96 @@ export default function PointsBoard({
 
     if (!state) {
         return (
-            <div className="pointsBoardWaiting">
-                {error ? <div className="pointsBoardError">{error}</div> : "En attente du lancement de la partie…"}
+            <div className="gBoard">
+                {error && <div className="gError">{error}</div>}
+                {!error && (
+                    <div className="gStage">
+                        <GameWaiting username={username} title="La partie va commencer" hint="Les questions sont tirées au sort, sois rapide !" />
+                    </div>
+                )}
             </div>
         );
     }
 
     const hasAnswered = state.answeredNames.includes(username);
+    const finished = state.phase === "finished";
+    const points = (n: number) => (n > 0 ? `+${n} pts` : n < 0 ? `${n} pts` : undefined);
 
     return (
-        <div className="pointsBoardContainer">
-            <header className="pointsBoardHeader">
-                <div className="pointsPhase">
-                    {state.phase === "finished"
-                        ? "Partie terminée"
-                        : `Question ${state.index + 1} / ${state.total}`}
-                    <CountdownBadge seconds={countdown} className="pointsCountdown" />
-                </div>
-            </header>
+        <div className="gBoard">
+            <GameHud
+                mode="Points"
+                title="Points"
+                subtitle={finished ? "Partie terminée" : `Question ${state.index + 1} / ${state.total}`}
+                progress={{ index: finished ? state.total : state.index, total: state.total }}
+                countdown={countdown}
+            />
 
-            {error && <div className="pointsBoardError">{error}</div>}
+            {error && <div className="gError">{error}</div>}
 
-            {isPresentator && state.phase === "reveal" && (
-                <div className="pointsHostControls">
-                    <button type="button" className="pointsHostAdvanceButton fxPulse" onClick={() => hostAdvance()}>
-                        Question suivante ▶ <kbd className="fxKbd">Espace</kbd>
-                    </button>
-                </div>
+            {isPresentator && (
+                <HostBar>
+                    {state.phase === "reveal" ? (
+                        <button type="button" className="primary fxPulse" onClick={() => hostAdvance()}>
+                            Question suivante ▶ <kbd className="fxKbd">Espace</kbd>
+                        </button>
+                    ) : (
+                        <span className="gHostNext">Les joueurs répondent…</span>
+                    )}
+                </HostBar>
             )}
 
-            <div className="pointsBoardLayout">
-                <div className="pointsQuestionZone">
-                    {active?.difficultyScoring && active.question && (
-                        <div className="pointsLevelBanner" style={{ backgroundColor: levelColor(active.question.level) }}>
-                            Niveau {active.question.level ?? 1} — {pointsForLevel(active.question.level)} pt{pointsForLevel(active.question.level) > 1 ? "s" : ""}
+            <div className="gLayout withSide">
+                <div className="gMainColumn">
+                    {!finished && (
+                        <div className="gStage">
+                            {active?.difficultyScoring && active.question && (
+                                <span className="gChip" style={{ backgroundColor: levelColor(active.question.level) }}>
+                                    Niveau {active.question.level ?? 1} · {pointsForLevel(active.question.level)} pt{pointsForLevel(active.question.level) > 1 ? "s" : ""}
+                                </span>
+                            )}
+                            {active?.question && !hasAnswered && (
+                                <GameQuestionAnswer
+                                    question={active.question}
+                                    socket={socket}
+                                    room_id=""
+                                    username={username}
+                                    canAnswer={true}
+                                    answerEvent={POINTS_ACTIONS.answer}
+                                />
+                            )}
+                            {active && hasAnswered && (
+                                <GameWaiting
+                                    username={username}
+                                    tone="success"
+                                    title="Réponse verrouillée !"
+                                    hint={`${state.answeredNames.length} joueur${state.answeredNames.length > 1 ? "s ont" : " a"} répondu`}
+                                />
+                            )}
+                            {!active && (
+                                <GameWaiting
+                                    username={username}
+                                    compact={Boolean(lastResult)}
+                                    title={isPresentator
+                                        ? "Lance la question suivante quand tu es prêt"
+                                        : withPresentator
+                                            ? "Le présentateur prépare la suite"
+                                            : "Question suivante"}
+                                />
+                            )}
                         </div>
                     )}
-                    {active?.question && !hasAnswered && (
-                        <GameQuestionAnswer
-                            question={active.question}
-                            socket={socket}
-                            room_id=""
+
+                    {lastResult && (
+                        <ResultReveal
+                            question={lastResult.question}
                             username={username}
-                            canAnswer={true}
-                            answerEvent={POINTS_ACTIONS.answer}
-                        />
-                    )}
-                    {active && hasAnswered && (
-                        <p className="pointsWaiting">Réponse envoyée, en attente des autres joueurs…</p>
-                    )}
-                    {!active && state.phase !== "finished" && (
-                        <p className="pointsWaiting">
-                            {isPresentator
-                                ? "Lancez la question suivante quand vous êtes prêt."
-                                : withPresentator
-                                    ? "Le présentateur va lancer la question suivante…"
-                                    : "Préparation de la question suivante…"}
-                        </p>
-                    )}
-                </div>
-
-                <div className="pointsScoreboard">
-                    <h3>Scores</h3>
-                    <ul>
-                        {[...state.players].sort((a, b) => b.score - a.score).map((p) => (
-                            <motion.li layout transition={{ type: "spring", stiffness: 500, damping: 38 }} key={p.name} className={p.name === username ? "self" : undefined}>
-                                <span>{p.name}{p.name === username ? " (vous)" : ""}</span>
-                                <strong><AnimatedNumber value={p.score} from={p.score} suffix=" pts" /></strong>
-                            </motion.li>
-                        ))}
-                    </ul>
-                </div>
-            </div>
-
-            {lastResult && (
-                <div className="pointsResult">
-                    <h3>{lastResult.question.title}</h3>
-                    <ul className="fxStagger">
-                        {lastResult.answers.map((a, i) => {
-                            const hasAnswer = a.given !== null && a.given !== undefined && a.given !== "";
-                            return (
-                                <li key={a.player} className={!hasAnswer ? "neutral" : a.correct ? "ok" : "ko"} style={{ "--i": i } as CSSProperties}>
-                                    <span className="pointsPlayerName">
-                                        {a.player}{a.player === username ? " (vous)" : ""}
-                                    </span>
-                                    <span className="pointsPlayerAnswer">
-                                        {hasAnswer ? formatGivenAnswer(lastResult.question, a.given) : "Pas de réponse"}
-                                    </span>
-                                    {hasAnswer && a.correct && <span className="pointsPlayerPoints">+{a.pointsEarned} pts</span>}
+                            rows={lastResult.answers.map((a) => ({
+                                player: a.player,
+                                given: formatGivenAnswer(lastResult.question, a.given),
+                                correct: a.correct,
+                                badge: points(a.pointsEarned),
+                                action: (
                                     <RefereeOverrideButton
                                         socket={socket}
                                         isReferee={isReferee}
@@ -215,12 +219,17 @@ export default function PointsBoard({
                                         playerName={a.player}
                                         currentCorrect={a.correct}
                                     />
-                                </li>
-                            );
-                        })}
-                    </ul>
+                                ),
+                            }))}
+                        />
+                    )}
                 </div>
-            )}
+
+                <LiveScoreboard
+                    username={username}
+                    entries={[...state.players].sort((a, b) => b.score - a.score).map((p) => ({ name: p.name, value: p.score }))}
+                />
+            </div>
 
             {ranking && <FinalRanking ranking={ranking} currentUsername={username} />}
         </div>

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { CountdownBadge } from "../../fx/CountdownBadge";
 import { Socket } from "socket.io-client";
 import {
     TIMER_ACTIONS,
@@ -16,6 +15,9 @@ import {
 import FinalRanking from "../FinalRanking/FinalRanking";
 import GameQuestionAnswer from "../GameQuestionAnswer/GameQuestionAnswer";
 import TimerHostView from "./TimerHostView";
+import { GameHud } from "../GameUI/GameHud";
+import { GameWaiting } from "../GameUI/GameWaiting";
+import { PlayerTag } from "../GameUI/gamePlayers";
 import "./TimerBoard.css";
 
 /**
@@ -135,7 +137,13 @@ export default function TimerBoard({
     };
 
     if (!state) {
-        return <div className="timerBoardWaiting">En attente du lancement de la partie…</div>;
+        return (
+            <div className="gBoard">
+                <div className="gStage">
+                    <GameWaiting username={username} title="Le chrono va démarrer" hint="Enchaîne un maximum de bonnes réponses pendant ton tour." />
+                </div>
+            </div>
+        );
     }
 
     const myTurn = state.currentPlayer === username;
@@ -149,38 +157,49 @@ export default function TimerBoard({
         socket.emit(TIMER_ACTIONS.pickTheme, { theme_id });
     };
 
-    return (
-        <div className="timerBoardContainer">
-            <header className="timerBoardHeader">
-                <div className="timerPhase">
-                    {state.phase === "finished"
-                        ? "Partie terminée"
-                        : isThemeChoice
-                            ? (isMyThemeChoice ? "À vous de choisir votre thème !" : `${state.themeChoice?.picker} choisit son thème…`)
-                            : awaitingDuoChoice
-                            ? (canClaimTurn ? "À votre duo : qui commence ?" : "Un duo choisit qui commence…")
-                            : myTurn
-                                ? "À vous de jouer !"
-                                : state.currentPlayer
-                                    ? `Au tour de ${state.currentPlayer}`
-                                    : "En attente…"}
-                    <CountdownBadge seconds={countdown} className="timerCountdown" />
-                </div>
-                {turnInfo && state.phase === "turn" && (
-                    <div className="timerTheme">
-                        Thème : <span className="timerThemeBadge">{turnInfo.themeTitle}</span>
-                        <span className="timerCorrectCount">{state.currentTurnCorrectCount} bonne(s) réponse(s)</span>
-                    </div>
-                )}
-            </header>
+    const phaseLabel = state.phase === "finished"
+        ? "Partie terminée"
+        : isThemeChoice
+            ? (isMyThemeChoice ? "À toi de choisir ton thème !" : `${state.themeChoice?.picker} choisit son thème…`)
+            : awaitingDuoChoice
+                ? (canClaimTurn ? "À ton duo : qui commence ?" : "Un duo choisit qui commence…")
+                : myTurn
+                    ? "À toi de jouer !"
+                    : state.currentPlayer
+                        ? `Au tour de ${state.currentPlayer}`
+                        : "En attente…";
 
-            {error && <div className="timerBoardError">{error}</div>}
+    return (
+        <div className="gBoard">
+            <GameHud
+                mode="Timer"
+                title="Timer"
+                subtitle={phaseLabel}
+                countdown={countdown}
+                right={turnInfo && state.phase === "turn" ? (
+                    <>
+                        <span className="timerThemeBadge">{turnInfo.themeTitle}</span>
+                        <span key={state.currentTurnCorrectCount} className="timerCorrectCount">
+                            {state.currentTurnCorrectCount} ✓
+                        </span>
+                    </>
+                ) : undefined}
+            />
+
+            {error && <div className="gError">{error}</div>}
+
+            {state.phase === "turn" && state.currentPlayer && (
+                <div className={`gTurn${myTurn ? " mine" : ""}`}>
+                    <PlayerTag name={state.currentPlayer} size={44} you={myTurn} />
+                    <strong>{myTurn ? "C'est ton tour, enchaîne !" : "est au chrono"}</strong>
+                </div>
+            )}
 
             {/* Pas de scoreboard en direct pour ce mode : les scores restent
                 secrets jusqu'au récap affiché entre chaque étape (cf.
                 Room.renderStepBanner). */}
             <div className="timerBoardLayout">
-                <div className="timerQuestionZone">
+                <div className="gStage">
                     {awaitingDuoChoice && (
                         canClaimTurn ? (
                             <div className="timerDuoChoice">
@@ -190,9 +209,7 @@ export default function TimerBoard({
                                 </button>
                             </div>
                         ) : (
-                            <p className="timerWaiting">
-                                {state.awaitingDuoMembers?.join(" ou ")} décide qui commence pour son duo…
-                            </p>
+                            <GameWaiting compact title={`${state.awaitingDuoMembers?.join(" ou ")} décide qui commence`} />
                         )
                     )}
                     {isThemeChoice && (
@@ -213,9 +230,12 @@ export default function TimerBoard({
                                 </div>
                             </div>
                         ) : (
-                            <p className="timerWaiting">
-                                {state.themeChoice?.picker} choisit son thème parmi {state.themeChoice?.options.length} restants…
-                            </p>
+                            <GameWaiting
+                                compact
+                                username={state.themeChoice?.picker ?? ""}
+                                title={`${state.themeChoice?.picker} choisit son thème`}
+                                hint={`${state.themeChoice?.options.length} thèmes restants`}
+                            />
                         )
                     )}
                     {isPresentator && state.phase === "turn" && (
@@ -251,9 +271,12 @@ export default function TimerBoard({
                                 canAnswer={false}
                             />
                         ) : (
-                            <p className="timerWaiting">
-                                {state.currentPlayer} répond aux questions de son thème…
-                            </p>
+                            <GameWaiting
+                                compact
+                                username={state.currentPlayer ?? ""}
+                                title={`${state.currentPlayer} répond`}
+                                hint="Les questions de son thème défilent…"
+                            />
                         )
                     )}
                     {!isPresentator && lastResult && (
@@ -266,8 +289,11 @@ export default function TimerBoard({
 
             {turnResult && (
                 <div className="timerTurnRecap">
-                    <strong>{turnResult.player}</strong> a trouvé {turnResult.correctCount} bonne(s) réponse(s)
-                    sur {turnResult.questionsAnswered} tentée(s) (+{turnResult.pointsEarned} pts).
+                    <PlayerTag name={turnResult.player} size={44} you={turnResult.player === username} />
+                    <span className="timerTurnScore">
+                        <strong>{turnResult.correctCount}</strong> / {turnResult.questionsAnswered} bonne{turnResult.correctCount > 1 ? "s" : ""} réponse{turnResult.correctCount > 1 ? "s" : ""}
+                    </span>
+                    <span className="timerTurnPoints">+{turnResult.pointsEarned} pts</span>
                 </div>
             )}
 

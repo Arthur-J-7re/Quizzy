@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { CountdownBadge } from "../../fx/CountdownBadge";
 import { Socket } from "socket.io-client";
 import {
     PICKBAN_ACTIONS,
@@ -13,6 +12,12 @@ import {
 import FinalRanking from "../FinalRanking/FinalRanking";
 import GameQuestionAnswer from "../GameQuestionAnswer/GameQuestionAnswer";
 import RefereeOverrideButton, { isRefereeEligible } from "../Referee/RefereeOverrideButton";
+import { formatGivenAnswer } from "../List/formatGivenAnswer";
+import { GameHud } from "../GameUI/GameHud";
+import { GameWaiting } from "../GameUI/GameWaiting";
+import { LiveScoreboard } from "../GameUI/LiveScoreboard";
+import { ResultReveal } from "../GameUI/ResultReveal";
+import { PlayerTag } from "../GameUI/gamePlayers";
 import "./PickBanBoard.css";
 
 /**
@@ -150,7 +155,13 @@ export default function PickBanBoard({
     };
 
     if (!state) {
-        return <div className="pbBoardWaiting">En attente du lancement de la partie…</div>;
+        return (
+            <div className="gBoard">
+                <div className="gStage">
+                    <GameWaiting username={myIdentity} title="La draft va commencer" hint="Prends tes thèmes favoris, bannis ceux des autres." />
+                </div>
+            </div>
+        );
     }
 
     const draftActionLabel = (action: typeof state.draftAction) => {
@@ -183,24 +194,26 @@ export default function PickBanBoard({
     const draftDone = state.phase !== "draft";
 
     return (
-        <div className="pbBoardContainer">
-            <header className="pbBoardHeader">
-                <div className="pbPhase">
-                    {phaseLabel()}
-                    <CountdownBadge seconds={countdown} className="pbCountdown" />
-                </div>
-            </header>
+        <div className="gBoard pbBoardContainer">
+            <GameHud
+                mode="PickBan"
+                title="Pick & Ban"
+                subtitle={phaseLabel()}
+                countdown={countdown}
+                right={state.phase === "draft" && state.draftAction ? (
+                    <span className={`pbActionPill ${state.draftAction}`}>
+                        {state.draftAction === "pick" ? "Pick" : state.draftAction === "ban" ? "Ban" : "Don"}
+                    </span>
+                ) : undefined}
+            />
 
-            {error && <div className="pbBoardError">{error}</div>}
+            {error && <div className="gError">{error}</div>}
 
             {draftDone ? (
                 <div className="pbTeamColumn">
                     {[...state.players].sort((a, b) => b.score - a.score).map((p) => (
                         <div key={p.name} className={p.name === state.currentPlayer ? "pbTeamColumnRow current" : "pbTeamColumnRow"}>
-                            <span className="pbPlayerDot" style={{ backgroundColor: colorFor(p.name) }} />
-                            <span className="pbTeamColumnName">
-                                {displayName(p.name)}{p.name === myIdentity ? " (vous)" : ""}
-                            </span>
+                            <PlayerTag name={p.name} size={36} ring={colorFor(p.name)} you={p.name === myIdentity} className="pbTeamColumnName" />
                             <strong className="pbTeamColumnScore">{p.score} pts</strong>
                             <div className="pbTeamThemes">
                                 {state.themes.filter((t) => t.owner === p.name).map((t) => {
@@ -298,27 +311,26 @@ export default function PickBanBoard({
                     })}
                 </div>
 
-                <aside className="pbScoreboard">
-                    <h3>Scores</h3>
-                    <ul>
-                        {[...state.players].sort((a, b) => b.score - a.score).map((p) => (
-                            <li key={p.name} className={p.name === state.currentPlayer ? "current" : ""}>
-                                <span className="pbPlayerDot" style={{ backgroundColor: colorFor(p.name) }} />
-                                <span className="pbPlayerName">{displayName(p.name)}{p.name === myIdentity ? " (vous)" : ""}</span>
-                                <span className="pbOwnedCount">{p.ownedThemeIds.length} thème{p.ownedThemeIds.length !== 1 ? "s" : ""}</span>
-                                <strong>{p.score}</strong>
-                            </li>
-                        ))}
-                    </ul>
-                </aside>
+                <LiveScoreboard
+                    title="Thèmes pris"
+                    username={myIdentity}
+                    entries={[...state.players]
+                        .sort((a, b) => b.ownedThemeIds.length - a.ownedThemeIds.length || b.score - a.score)
+                        .map((p) => ({
+                            name: p.name,
+                            color: colorFor(p.name),
+                            highlight: p.name === state.currentPlayer,
+                            value: <span className="pbOwnedCount">{p.ownedThemeIds.length} thème{p.ownedThemeIds.length !== 1 ? "s" : ""}</span>,
+                        }))}
+                />
             </div>
             )}
 
             {activeQuestion?.question && activeQuestion.player === myIdentity && (
-                <div className="pbQuestionZone">
-                    <div className="pbQuestionProgress">
+                <div className="gStage">
+                    <span className="gChip pbQuestionChip">
                         Question {activeQuestion.questionIndex + 1} / {activeQuestion.questionsTotal}
-                    </div>
+                    </span>
                     <GameQuestionAnswer
                         question={activeQuestion.question}
                         socket={socket}
@@ -331,32 +343,45 @@ export default function PickBanBoard({
             )}
 
             {activeQuestion && !activeQuestion.question && activeQuestion.player !== myIdentity && (
-                <div className="pbQuestionZone waiting">
-                    <p>
-                        {displayName(activeQuestion.player ?? "")} répond à la question {activeQuestion.questionIndex + 1} / {activeQuestion.questionsTotal}…
-                    </p>
-                </div>
-            )}
-
-            {lastResult && !themeComplete && (
-                <div className={`pbQuestionResult ${lastResult.correct ? "ok" : "ko"}`}>
-                    <strong>{displayName(lastResult.player)}</strong>
-                    {lastResult.correct ? ` a trouvé (+${lastResult.pointsEarned} pts)` : " s'est trompé"}
-                    <RefereeOverrideButton
-                        socket={socket}
-                        isReferee={isReferee}
-                        eligible={isRefereeEligible(lastResult.question?.mode, lastResult.givenAnswer)}
-                        playerName={lastResult.player}
-                        currentCorrect={lastResult.correct}
+                <div className="gStage">
+                    <GameWaiting
+                        username={activeQuestion.player ?? ""}
+                        compact
+                        title={`${displayName(activeQuestion.player ?? "")} répond`}
+                        hint={`Question ${activeQuestion.questionIndex + 1} / ${activeQuestion.questionsTotal}`}
                     />
                 </div>
             )}
 
+            {lastResult && !themeComplete && (
+                <ResultReveal
+                    question={lastResult.question}
+                    username={myIdentity}
+                    rows={[{
+                        player: lastResult.player,
+                        given: lastResult.question ? formatGivenAnswer(lastResult.question, lastResult.givenAnswer) : "",
+                        correct: lastResult.correct,
+                        badge: lastResult.correct && lastResult.pointsEarned ? `+${lastResult.pointsEarned} pts` : undefined,
+                        action: (
+                            <RefereeOverrideButton
+                                socket={socket}
+                                isReferee={isReferee}
+                                eligible={isRefereeEligible(lastResult.question?.mode, lastResult.givenAnswer)}
+                                playerName={lastResult.player}
+                                currentCorrect={lastResult.correct}
+                            />
+                        ),
+                    }]}
+                />
+            )}
+
             {themeComplete && (
                 <div className="pbThemeResult">
-                    <strong>{displayName(themeComplete.player)}</strong> a répondu juste à{" "}
-                    {themeComplete.correctCount} / {themeComplete.totalQuestions} question(s)
-                    (+{themeComplete.pointsEarned} pts)
+                    <PlayerTag name={themeComplete.player} size={44} ring={colorFor(themeComplete.player)} you={themeComplete.player === myIdentity} />
+                    <span className="pbThemeResultScore">
+                        <strong>{themeComplete.correctCount} / {themeComplete.totalQuestions}</strong> bonne{themeComplete.correctCount > 1 ? "s" : ""} réponse{themeComplete.correctCount > 1 ? "s" : ""}
+                    </span>
+                    <span className="pbThemeResultPoints">+{themeComplete.pointsEarned} pts</span>
                 </div>
             )}
 

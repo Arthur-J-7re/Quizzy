@@ -99,7 +99,67 @@ function Emission() {
     );
 }
 
+function List() {
+    return (
+        <svg viewBox="0 0 64 64" aria-hidden>
+            <rect x="12" y="8" width="40" height="50" rx="7" fill="#fff" stroke="#22c55e" strokeWidth="3" />
+            <rect x="22" y="4" width="20" height="9" rx="4" fill="#22c55e" />
+            {[20, 31, 42].map((y, i) => (
+                <g key={y}>
+                    <rect x="19" y={y} width="8" height="8" rx="2" fill={i < 2 ? "#22c55e" : "#e2e8f0"} />
+                    {i < 2 && <path d={`M20.5 ${y + 4} l2 2 3.5 -4`} stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />}
+                    <rect x="31" y={y + 2} width="15" height="4" rx="2" fill="#cbd5e1" />
+                </g>
+            ))}
+        </svg>
+    );
+}
+
+function Timer() {
+    return (
+        <svg viewBox="0 0 64 64" aria-hidden>
+            <rect x="26" y="4" width="12" height="7" rx="2.5" fill={INK} />
+            <path d="M48 16 L52 12" stroke={INK} strokeWidth="4" strokeLinecap="round" />
+            <circle cx="32" cy="37" r="23" fill="#fff7ed" stroke="#f97316" strokeWidth="4" />
+            <path d="M32 37 L32 37 A15 15 0 0 1 47 37 Z" fill="#fed7aa" />
+            <path d="M32 37 L32 22" stroke={INK} strokeWidth="3.5" strokeLinecap="round" />
+            <path d="M32 37 L42 43" stroke="#ef4444" strokeWidth="3" strokeLinecap="round" />
+            <circle cx="32" cy="37" r="3" fill={INK} />
+        </svg>
+    );
+}
+
+function Duel() {
+    return (
+        <svg viewBox="0 0 64 64" aria-hidden>
+            <path d="M10 54 L40 14 L46 10 L44 17 Z" fill="#cbd5e1" stroke="#64748b" strokeWidth="2" strokeLinejoin="round" />
+            <path d="M54 54 L24 14 L18 10 L20 17 Z" fill="#cbd5e1" stroke="#64748b" strokeWidth="2" strokeLinejoin="round" />
+            <path d="M14 42 L24 50 M50 42 L40 50" stroke="#6366f1" strokeWidth="5" strokeLinecap="round" />
+            <circle cx="32" cy="34" r="9" fill="#facc15" stroke="#ca8a04" strokeWidth="2" />
+            <text x="32" y="38" textAnchor="middle" fontSize="9" fontWeight="900" fill={INK}>VS</text>
+        </svg>
+    );
+}
+
+function NinePoints() {
+    return (
+        <svg viewBox="0 0 64 64" aria-hidden>
+            <ellipse cx="32" cy="50" rx="24" ry="8" fill={INK} />
+            <rect x="8" y="40" width="48" height="10" fill={INK} />
+            <ellipse cx="32" cy="40" rx="24" ry="8" fill="#334155" />
+            <path d="M14 36 Q14 18 32 18 Q50 18 50 36 Q50 42 32 42 Q14 42 14 36 Z" fill="#ef4444" />
+            <ellipse cx="26" cy="26" rx="6" ry="3" fill="#fff" opacity="0.35" />
+            <circle cx="32" cy="10" r="7" fill="#facc15" stroke="#ca8a04" strokeWidth="1.5" />
+            <text x="32" y="13.5" textAnchor="middle" fontSize="9" fontWeight="900" fill={INK}>9</text>
+        </svg>
+    );
+}
+
 export const MODE_ART: Record<string, () => JSX.Element> = {
+    List,
+    Timer,
+    Duel,
+    NinePoints,
     Points,
     BR: BattleRoyale,
     Grid,

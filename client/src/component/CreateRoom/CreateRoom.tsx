@@ -17,7 +17,7 @@ import { getForcedQuestionTypeOptions } from "../../tools/props/Props";
 import TagFilterPicker from "../TagPicker/TagFilterPicker";
 import BaremeSelector, { type ScoringMode } from "../Bareme/BaremeSelector";
 import AutoEmissionForm, { DEFAULT_AUTO_EMISSION, autoEmissionProblems, type AutoEmissionValue } from "../AutoEmission/AutoEmissionForm";
-import { MODE_ART } from "./ModeArt";
+import { MODE_ART } from "../GameUI/ModeArt";
 import { toast } from "../../fx/toast";
 import { play } from "../../fx/sound";
 import { useHotkey } from "../../fx/hooks";

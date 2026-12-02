@@ -167,3 +167,38 @@
     margin-left: auto;
     color: var(--primary-deep);
 }
+
+/* ---------- Habillage GameUI ---------- */
+
+.brHearts {
+    display: inline-flex;
+    gap: 1px;
+    color: #ef4444;
+    font-size: 1rem;
+}
+
+.brAlive {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: #fee2e2;
+    color: #b91c1c;
+    font-weight: 800;
+    font-size: 0.9rem;
+    white-space: nowrap;
+}
+
+.brOut {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #b91c1c;
+}
+
+.brOutLabel {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--muted-foreground);
+}

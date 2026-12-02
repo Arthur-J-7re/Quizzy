@@ -24,6 +24,7 @@ import { SoundToggle } from "../../../fx/SoundToggle";
 import { useHotkey } from "../../../fx/hooks";
 import { play } from "../../../fx/sound";
 import FinalRanking from "../../../component/FinalRanking/FinalRanking";
+import { GamePlayersProvider, PlayerTag, type GamePlayersValue } from "../../../component/GameUI/gamePlayers";
 import { confirmDialog, toast } from "../../../fx/toast";
 import { Avatar } from "../../../component/Avatar/Avatar";
 import { AvatarEditor } from "../../../component/Avatar/AvatarEditor";
@@ -481,15 +482,22 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     const renderStepBanner = () => {
         if (!stepBanner) return null;
         return (
-            <div className="emissionLobbyThemes">
-                <h3>Étape terminée : {stepBanner.nextStepName ? "en route vers " + stepBanner.nextStepName : "suivante"}</h3>
-                <ol className="fxStagger">
-                    {[...stepBanner.ranking].sort((a,b)=>b.score-a.score).map((r:any, i: number) => (
-                        <li key={r.name} style={{ "--i": i } as CSSProperties}>{displayName(r.name)} — <strong>{r.score} pts</strong> sur cette étape</li>
+            <section className="roomStepRecap">
+                <header>
+                    <span className="roomHeroKicker">Étape terminée</span>
+                    <h2>{stepBanner.nextStepName ? <>En route vers « {stepBanner.nextStepName} »</> : "Étape suivante"}</h2>
+                </header>
+                <ol className="roomStepRanking fxStagger">
+                    {[...stepBanner.ranking].sort((a, b) => b.score - a.score).map((r: { name: string; score: number }, i: number) => (
+                        <li key={r.name} className={r.name === username || r.name === myTeamId ? "me" : ""} style={{ "--i": i } as CSSProperties}>
+                            <span className={`gScoreRank r${i + 1}`}>{i + 1}</span>
+                            <PlayerTag name={r.name} size={34} you={r.name === username || r.name === myTeamId} />
+                            <strong>{r.score > 0 ? "+" : ""}{r.score} pts</strong>
+                        </li>
                     ))}
                 </ol>
-                {isCreator && <p className="emissionHint">Lancez l’étape suivante quand tout le monde est prêt ({stepBanner.nextStepMode}).</p>}
-            </div>
+                {isCreator && <p className="roomStepHint">Lance l’étape suivante quand tout le monde est prêt ({stepBanner.nextStepMode}).</p>}
+            </section>
         );
     }
 
@@ -610,11 +618,16 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
             <SoundToggle className="fxFloatingSound" />
         </>
     );
+    const gamePlayers: GamePlayersValue = {
+        avatars: Object.fromEntries(player.map((name) => [name, players[name]?.avatar ?? null])),
+        displayName,
+    };
     if (roomName){
         if (!inGame){
-            return <>{fxLayer}{renderPage()}</>;
+            return <GamePlayersProvider value={gamePlayers}>{fxLayer}{renderPage()}</GamePlayersProvider>;
         }
         return (
+            <GamePlayersProvider value={gamePlayers}>
             <div>
                 {fxLayer}
                 {mode === "GRID" && socket ? (
@@ -651,6 +664,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                     <QuestionReceiver socket={socket} room_id={room_id} username={username}/>
                 )}
             </div>
+            </GamePlayersProvider>
         )
     } else {
         return (<div className="roomMissingPage">Il n'y a pas de salon avec cette id</div>)

@@ -214,3 +214,100 @@
         flex: 1 1 100%;
     }
 }
+
+/* ============================================================
+   Habillage GameUI : cases en relief, bascule animée, bandeau de tour.
+   ============================================================ */
+
+.gBoard .gridBoard {
+    gap: clamp(6px, 1vw, 12px);
+    padding: clamp(10px, 2vw, 18px);
+    border-radius: 24px;
+    background: #f1f5f9;
+    border: 1px solid var(--border);
+    box-shadow: inset 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+.gBoard .gridCell {
+    border: none;
+    border-radius: 14px;
+    background: #fff;
+    color: #cbd5e1;
+    font-size: clamp(0.9rem, 1.6vw, 1.2rem);
+    font-weight: 900;
+    box-shadow: 0 5px 0 #cbd5e1;
+    transition: background-color 0.6s ease, transform 0.18s var(--fx-spring, ease), box-shadow 0.18s ease;
+}
+
+.gBoard .gridCell.pickable {
+    color: var(--primary-ink);
+    box-shadow: 0 5px 0 #86efac;
+    animation: gridInvite 1.6s ease-in-out infinite;
+}
+
+.gBoard .gridCell.pickable:hover {
+    transform: translateY(-4px) scale(1.04);
+    box-shadow: 0 9px 0 #4ade80;
+    animation: none;
+}
+
+.gBoard .gridCell.pickable:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #4ade80;
+}
+
+@keyframes gridInvite {
+    50% { box-shadow: 0 5px 0 #86efac, 0 0 0 4px rgba(34, 197, 94, 0.25); }
+}
+
+.gBoard .gridCell.revealed {
+    color: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18);
+}
+
+.gBoard .gridCell.taken {
+    animation: gridFlip 0.55s var(--fx-out, ease) both;
+}
+
+@keyframes gridFlip {
+    0% { transform: rotateY(90deg) scale(0.9); }
+    100% { transform: rotateY(0) scale(1); }
+}
+
+.gBoard .gridCell.taken.correct {
+    box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18), inset 0 0 0 4px rgba(255, 255, 255, 0.85);
+}
+
+.gBoard .gridCell.taken.wrong {
+    opacity: 0.6;
+    filter: saturate(0.5);
+}
+
+.gBoard .gridCell.active {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 4px #f59e0b, 0 10px 24px -8px rgba(245, 158, 11, 0.7);
+    z-index: 1;
+}
+
+.gBoard .gridCellMark {
+    display: inline-flex;
+    font-size: clamp(1.4rem, 3vw, 2.2rem);
+    filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.2));
+}
+
+.gHud .gridThemeBadge {
+    padding: 6px 14px;
+    border-radius: 999px;
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gBoard .gridCell.pickable,
+    .gBoard .gridCell.taken {
+        animation: none;
+    }
+}

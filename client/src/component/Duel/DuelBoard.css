@@ -182,3 +182,124 @@
     gap: 6px;
     align-self: stretch;
 }
+
+/* ============================================================
+   Arène du duel (habillage GameUI)
+   ============================================================ */
+
+.duelArena {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+}
+
+.duelFighter {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 20px 14px 18px;
+    border-radius: 24px;
+    background: var(--background);
+    border: 2px solid var(--border);
+    box-shadow: 0 16px 36px -28px rgba(0, 0, 0, 0.45);
+    transition: transform 0.3s var(--fx-spring, ease), border-color 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease;
+    opacity: 0.75;
+}
+
+.duelFighter.active {
+    opacity: 1;
+    transform: scale(1.03);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.2), 0 20px 40px -24px rgba(22, 163, 74, 0.6);
+}
+
+.duelFighter.me {
+    background: var(--accent-soft);
+}
+
+.duelFighterName {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 800;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.duelFighter .duelClockTime {
+    font-size: clamp(1.8rem, 5vw, 2.8rem);
+    font-weight: 900;
+    color: var(--foreground);
+    letter-spacing: -0.02em;
+}
+
+.duelFighter.low .duelClockTime {
+    color: var(--destructive);
+    animation: fxUrgent 1s ease-in-out infinite;
+}
+
+.duelHand {
+    position: absolute;
+    top: -12px;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 0.75rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    animation: gaPop 0.35s var(--fx-spring, ease);
+}
+
+.duelVs {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #facc15;
+    color: #1f2937;
+    font-weight: 900;
+    font-size: 1.1rem;
+    box-shadow: 0 5px 0 #ca8a04;
+    transform: rotate(-8deg);
+}
+
+.gBoard .duelLastResult {
+    align-self: center;
+    padding: 8px 16px;
+    border-radius: 999px;
+    animation: gaPop 0.35s var(--fx-spring, ease);
+}
+
+.gBoard .duelLastResult.ok { background: var(--accent-soft); }
+.gBoard .duelLastResult.ko { background: #fee2e2; }
+
+@media (max-width: 560px) {
+    .duelArena {
+        gap: 8px;
+    }
+    .duelFighter {
+        padding: 16px 8px 12px;
+    }
+    .duelVs {
+        width: 38px;
+        height: 38px;
+        font-size: 0.85rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .duelFighter.low .duelClockTime,
+    .duelHand,
+    .gBoard .duelLastResult {
+        animation: none;
+    }
+}

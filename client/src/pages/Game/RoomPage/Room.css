@@ -696,3 +696,65 @@
         animation: none;
     }
 }
+
+/* ---------- Récap entre deux étapes d'émission ---------- */
+
+.roomStepRecap {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 22px clamp(14px, 3vw, 28px);
+    border-radius: 24px;
+    background: var(--background);
+    border: 2px solid #86efac;
+    box-shadow: 0 20px 44px -30px rgba(22, 101, 52, 0.6);
+    animation: fxRise 0.45s var(--fx-out, ease-out);
+}
+
+.roomStepRecap header {
+    text-align: center;
+}
+
+.roomStepRecap h2 {
+    margin-top: 8px;
+    font-size: clamp(1.2rem, 3vw, 1.6rem);
+    font-weight: 900;
+}
+
+.roomStepRanking {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 560px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.roomStepRanking li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 14px;
+    background: var(--muted);
+}
+
+.roomStepRanking li.me {
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 2px #86efac;
+}
+
+.roomStepRanking .gPlayer {
+    flex: 1;
+}
+
+.roomStepRanking strong {
+    font-variant-numeric: tabular-nums;
+}
+
+.roomStepHint {
+    text-align: center;
+    color: var(--muted-foreground);
+    font-size: 0.9rem;
+}

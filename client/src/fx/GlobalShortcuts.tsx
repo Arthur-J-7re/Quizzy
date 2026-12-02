@@ -155,6 +155,8 @@ export function GlobalShortcuts() {
                         <span className="fxShortcutsKeys"><Kbd>1</Kbd>…<Kbd>9</Kbd></span><span>Choisir une réponse</span>
                         <span className="fxShortcutsKeys"><Kbd>A</Kbd>…<Kbd>D</Kbd></span><span>Choisir une réponse (QCM)</span>
                         <span className="fxShortcutsKeys"><Kbd>Entrée</Kbd></span><span>Valider sa réponse</span>
+                        <span className="fxShortcutsKeys"><Kbd>Espace</Kbd><Kbd>B</Kbd></span><span>Buzzer (9 points, Face à face, Joker)</span>
+                        <span className="fxShortcutsKeys"><Kbd>←</Kbd><Kbd>→</Kbd></span><span>Avatar : option précédente / suivante</span>
                         <span className="fxShortcutsKeys"><Kbd>Espace</Kbd></span><span>Hôte : question suivante</span>
 
                         <h4>Salon</h4>
