@@ -6,7 +6,8 @@ import "./Hank.css";
  * style que les avatars des joueurs (aplats, trait #1f2937, reflet « jouet »).
  * Chapeau de cow-boy comiquement démesuré (4 fois sa tête), gros bouc de
  * barbe — moustache soudée à une barbe qui encadre la bouche et pend très
- * bas —, nez anguleux, brin de paille et dent en or.
+ * bas —, sourcils froncés, jamais de sourire, nez anguleux, brin de paille
+ * et dent en or.
  *
  * Repère : viewBox 240 × 300 (le chapeau occupe toute la largeur).
  * Purement visuel : `talking` anime la bouche, `mood` change le regard
@@ -104,19 +105,20 @@ export const HankCharacter = memo(function HankCharacter({
             <path d="M117 150 L136 180 Q131 186 118 184 Q112 183 113 178 Z" fill={SKIN_SHADE} />
             <path d="M119 156 L130 174" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.4" />
 
-            {/* Bouche dans la barbe : fermée (sourire en coin + dent en or) / ouverte quand il parle */}
+            {/* Bouche dans la barbe, jamais de sourire : un dur. Fermée, un trait
+                serré qui tombe d'un côté ; ouverte, une gueule carrée aux dents serrées. */}
             <g className="hankMouthClosed">
-                <path d="M102 198 Q120 210 140 196" stroke={INK} strokeWidth="4.5" fill="none" strokeLinecap="round" />
-                <rect x="124" y="200" width="7" height="7" rx="1.5" fill="#facc15" stroke="#ca8a04" strokeWidth="1" />
+                <path d="M103 201 Q118 198 139 204" stroke={INK} strokeWidth="5" fill="none" strokeLinecap="round" />
+                <rect x="124" y="202" width="6" height="6" rx="1.5" fill="#facc15" stroke="#ca8a04" strokeWidth="1" />
             </g>
             <g className="hankMouthOpen">
-                <path d="M102 196 Q120 224 140 194 Q120 202 102 196 Z" fill={INK} />
-                <path d="M111 207 Q121 218 131 206 Q121 210 111 207 Z" fill="#f472b6" />
-                <rect x="124" y="199" width="7" height="6" rx="1.5" fill="#facc15" />
+                <path d="M104 197 Q120 194 138 199 L136 214 Q120 217 106 213 Z" fill={INK} />
+                <path d="M107 198.5 Q120 196 135 200.5 L135 204 Q120 200.5 107 202 Z" fill="#fff" />
+                <rect x="123" y="199" width="6" height="5" rx="1" fill="#facc15" />
             </g>
             {/* Brin de paille au coin de la bouche */}
-            <path d="M140 196 L176 182" stroke="#fde68a" strokeWidth="4" strokeLinecap="round" />
-            <path d="M170 184 L180 176 M171 185 L182 183" stroke="#eab308" strokeWidth="2" strokeLinecap="round" />
+            <path d="M139 203 L176 190" stroke="#fde68a" strokeWidth="4" strokeLinecap="round" />
+            <path d="M170 192 L180 184 M171 193 L182 191" stroke="#eab308" strokeWidth="2" strokeLinecap="round" />
 
             {/* Chapeau de cow-boy comiquement démesuré, sans étoile */}
             <g className="hankHat">
