@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Button, TextField } from "@mui/material";
-import { Delete, Edit, Check, Close } from "@mui/icons-material";
+import Delete from "@mui/icons-material/Delete";
+import Edit from "@mui/icons-material/Edit";
+import Check from "@mui/icons-material/Check";
+import Close from "@mui/icons-material/Close";
 import makeRequest from "../../tools/requestScheme";
 import "./FolderManager.css";
 

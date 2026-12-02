@@ -1,7 +1,7 @@
 import { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { IconButton, Menu, MenuItem, Badge, Button } from "@mui/material";
-import { Notifications } from "@mui/icons-material";
+import Notifications from "@mui/icons-material/Notifications";
 import { AuthContext } from "../../context/authentContext";
 import makeRequest from "../../tools/requestScheme";
 import "./NotificationBell.css";

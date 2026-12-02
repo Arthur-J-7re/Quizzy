@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Folder, FolderOpen } from "@mui/icons-material";
+import Folder from "@mui/icons-material/Folder";
+import FolderOpen from "@mui/icons-material/FolderOpen";
 import "./FolderGrid.css";
 
 export interface FolderGridOption {

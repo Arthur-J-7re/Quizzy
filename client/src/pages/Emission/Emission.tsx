@@ -1,5 +1,5 @@
 import { Button, MenuItem, Select, Slider, Switch, TextField } from "@mui/material";
-import { Add } from "@mui/icons-material";
+import Add from "@mui/icons-material/Add";
 import { Banner } from "../../component/Banner/Banner";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useContext, useEffect, useMemo, useState, useRef } from "react";

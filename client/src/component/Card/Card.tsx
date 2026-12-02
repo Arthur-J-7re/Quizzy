@@ -1,4 +1,5 @@
-import {Https, Public} from "@mui/icons-material"
+import Https from "@mui/icons-material/Https";
+import Public from "@mui/icons-material/Public";
 import "./Card.css";
 
 class Card {

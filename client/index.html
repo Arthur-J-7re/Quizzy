@@ -32,9 +32,14 @@
         window.addEventListener('unhandledrejection', function (e) {
           showFatal('Promise rejetée : ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
         });
+        // En dev, le premier chargement attend que Vite pré-optimise les
+        // dépendances (10-20 s à froid) : on patiente plus longtemps avant
+        // de conclure à un échec.
+        var isDev = !!document.querySelector('script[src="/@vite/client"]');
+        var delay = isDev ? 30000 : 6000;
         setTimeout(function () {
-          showFatal('Rien ne s\'est affiché après 6s (script non chargé ou bloqué).');
-        }, 6000);
+          showFatal('Rien ne s\'est affiché après ' + delay / 1000 + 's (script non chargé ou bloqué).');
+        }, delay);
       })();
     </script>
     <script type="module" src="/src/main.tsx"></script>
