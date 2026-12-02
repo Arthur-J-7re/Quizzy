@@ -1,9 +1,13 @@
 import { useState, useEffect, useContext, useRef } from "react";
 import { useParams } from "react-router-dom";
-import RoomLink from "../../../tools/RoomLink";
 import { useSocket } from "../../../context/socketContext";
 import { AuthContext } from "../../../context/authentContext";
 import { Button, TextField } from "@mui/material";
+import LoginRounded from "@mui/icons-material/LoginRounded";
+import { defaultAvatar } from "shared-types";
+import { Avatar } from "../../../component/Avatar/Avatar";
+import { AvatarEditor } from "../../../component/Avatar/AvatarEditor";
+import { getMyAvatar, setMyAvatar, useMyAvatar } from "../../../component/Avatar/avatarStore";
 import Room from "./Room";
 //import { Clock } from "../../../component/Clock/Clock";
 import { UsernameContext } from "../../../context/usernameContext";
@@ -86,15 +90,23 @@ export default function RoomHub (){
 
     console.log("roomHub montée");
 
+    const myAvatar = useMyAvatar();
+
     const joinRoom = () => {
+        if (!name.trim()) {
+            toast.warning("Choisis un pseudo pour entrer dans le salon.");
+            return;
+        }
         if (!auth?.user && room_id && name){
             localStorage.setItem(roomUsernameKey(room_id), name);
         }
         if (socket){
             socket.emit("tryConnect", ({
                 room_id: room_id,
-                player : name,
+                player : name.trim(),
                 password: password,
+                // null = avatar par défaut dérivé du pseudo (identique chez tout le monde).
+                avatar: getMyAvatar(),
                 resumeToken: room_id ? localStorage.getItem(roomTokenKey(room_id)) : null,
             }))
         }
@@ -117,11 +129,49 @@ export default function RoomHub (){
         if (roomName){
             if (!inGame) {
                 return (
-                    <div className="roomPage">
-                        <div className="roomContent">
-                            <div className="roomJoinGrid">
-                                <div className="roomJoinCard">
-                                    <h1>{roomName}</h1>
+                    <div className="roomPage roomJoinPage">
+                        <form
+                            className="roomJoinCard"
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                joinRoom();
+                            }}
+                        >
+                            <header className="roomJoinHeader">
+                                <span className="roomJoinKicker">{roomInfo?.isCreator ? "Ton salon est prêt" : "Tu es invité·e dans"}</span>
+                                <h1>{roomName}</h1>
+                            </header>
+                            <div className="roomJoinBody">
+                                <section className="roomJoinAvatar">
+                                    <h2>Ton avatar</h2>
+                                    <AvatarEditor
+                                        value={myAvatar ?? defaultAvatar(name)}
+                                        onChange={setMyAvatar}
+                                        name={name}
+                                        compact
+                                    />
+                                </section>
+                                <section className="roomJoinForm">
+                                    <div className="roomJoinIdentity">
+                                        <Avatar config={myAvatar} name={name} size={56} bounce />
+                                        <div>
+                                            <span className="roomJoinIdentityLabel">Tu joues en tant que</span>
+                                            <strong>{name.trim() || "…"}</strong>
+                                        </div>
+                                    </div>
+                                    {auth?.user ? (
+                                        <p className="roomJoinName">Pseudo de ton compte : <strong>{auth.user?.Username}</strong></p>
+                                    ) : (
+                                        <TextField
+                                            type="text"
+                                            label="Ton pseudo"
+                                            value={name}
+                                            autoFocus
+                                            autoComplete="off"
+                                            inputProps={{ maxLength: 30 }}
+                                            onChange={(e) => setName(e.target.value)}
+                                        />
+                                    )}
                                     {roomPrivate && !roomInfo?.isCreator && (
                                         <TextField
                                             type="password"
@@ -130,21 +180,13 @@ export default function RoomHub (){
                                             onChange={(e) => setPassword(e.target.value)}
                                         />
                                     )}
-                                    {auth?.user ? (
-                                        <p className="roomJoinName">Votre nom dans la partie : <strong>{auth.user?.Username}</strong></p>
-                                    ) : (
-                                        <TextField
-                                            type="text"
-                                            label="Choisissez votre nom"
-                                            value={name}
-                                            onChange={(e) => setName(e.target.value)}
-                                        />
-                                    )}
-                                    <Button className="roomJoinButton" onClick={() => joinRoom()}>Rejoindre la partie</Button>
-                                </div>
-                                <RoomLink roomId={room_id} />
+                                    <Button type="submit" className="roomJoinButton fxPulse" disabled={!name.trim()} data-sfx="off">
+                                        <LoginRounded fontSize="small" /> C'est parti !
+                                        <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">Entrée</kbd></span>
+                                    </Button>
+                                </section>
                             </div>
-                        </div>
+                        </form>
                     </div>
                 )
             } else {

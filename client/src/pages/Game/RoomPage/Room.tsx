@@ -12,7 +12,7 @@ import TimerBoard from "../../../component/Timer/TimerBoard";
 import DuelBoard from "../../../component/Duel/DuelBoard";
 import NinePointsBoard from "../../../component/NinePoints/NinePointsBoard";
 import JokerBoard from "../../../component/Joker/JokerBoard";
-import { JOKER_EVENTS, NINE_POINTS_EVENTS, type JokerState, type NinePointsQuestionPayload, type NinePointsState } from "shared-types";
+import { AVATAR_ACTIONS, JOKER_EVENTS, NINE_POINTS_EVENTS, defaultAvatar, type AvatarConfig, type JokerState, type NinePointsQuestionPayload, type NinePointsState } from "shared-types";
 import PointsBoard from "../../../component/Points/PointsBoard";
 import BrBoard from "../../../component/BR/BrBoard";
 import "../../Emission/emission.css";
@@ -24,7 +24,20 @@ import { SoundToggle } from "../../../fx/SoundToggle";
 import { useHotkey } from "../../../fx/hooks";
 import { play } from "../../../fx/sound";
 import FinalRanking from "../../../component/FinalRanking/FinalRanking";
-import { confirmDialog } from "../../../fx/toast";
+import { confirmDialog, toast } from "../../../fx/toast";
+import { Avatar } from "../../../component/Avatar/Avatar";
+import { AvatarEditor } from "../../../component/Avatar/AvatarEditor";
+import { setMyAvatar } from "../../../component/Avatar/avatarStore";
+import { Dialog } from "@mui/material";
+import EditRounded from "@mui/icons-material/EditRounded";
+import WorkspacePremiumRounded from "@mui/icons-material/WorkspacePremiumRounded";
+import PlayArrowRounded from "@mui/icons-material/PlayArrowRounded";
+import LiveTvRounded from "@mui/icons-material/LiveTvRounded";
+import RestartAltRounded from "@mui/icons-material/RestartAltRounded";
+import LockRounded from "@mui/icons-material/LockRounded";
+import GroupsRounded from "@mui/icons-material/GroupsRounded";
+import CampaignRounded from "@mui/icons-material/CampaignRounded";
+import GavelRounded from "@mui/icons-material/GavelRounded";
 
 interface PlayerInfo {
     name: string;
@@ -35,6 +48,7 @@ interface PlayerInfo {
     themes: Record<number, { theme_id: number; title: string }>;
     eliminated: boolean;
     teamId: string | null;
+    avatar?: AvatarConfig | null;
 }
 
 interface TeamInfo {
@@ -188,6 +202,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                 setStepBanner(null);
             })
             socket.on("emission:error", ({ message }: { message: string }) => {
+                toast.error(message);
                 setLobbyError(message);
                 setTimeout(() => setLobbyError(""), 5000);
             })
@@ -224,6 +239,13 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         };
         load();
     }, [isCreator, dynamicSteps.length]);
+
+    // Édition de son avatar depuis le lobby : mémorisé localement et diffusé au salon.
+    const [editingAvatar, setEditingAvatar] = useState(false);
+    const changeMyAvatar = (next: AvatarConfig) => {
+        setMyAvatar(next);
+        socket?.emit(AVATAR_ACTIONS.set, { avatar: next });
+    };
 
     // Hôte : Entrée lance la partie depuis le lobby. Déclaré avant tout return
     // anticipé (règle des hooks) ; la vérification « peut-on lancer » se fait
@@ -265,30 +287,71 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         socket.emit("emission:resetScores");
     }
 
+    const hostName = player.find((name) => players[name]?.role === "creator");
+
+    const roleLabel = (name: string) => {
+        if (players[name]?.role !== "creator") return null;
+        if (room.withPresentator) return { icon: <CampaignRounded fontSize="inherit" />, text: "Présentateur" };
+        if (room.withRef) return { icon: <GavelRounded fontSize="inherit" />, text: "Arbitre" };
+        return { icon: <WorkspacePremiumRounded fontSize="inherit" />, text: "Hôte" };
+    };
+
     const renderPlayerList = () => {
-        return(
-            <div className="roomPlayerList">
+        const max = room.numberOfParticipantMax || 0;
+        const freeSlots = Math.max(0, Math.min(max - player.length, 4));
+        return (
+            <div className="roomPlayers">
                 <AnimatePresence initial={false}>
-                {player.map((name : string)=>{
-                    const connected = players[name]?.connected ?? true;
+                {player.map((name : string) => {
+                    const info = players[name];
+                    const connected = info?.connected ?? true;
+                    const isMe = name === username;
+                    const role = roleLabel(name);
                     return (
                         <motion.div
                             layout
                             key={name}
-                            className={connected ? "roomPlayerRow" : "roomPlayerRow disconnected"}
-                            initial={{ opacity: 0, scale: 0.6, y: 12 }}
+                            className={`roomPlayerCard${isMe ? " me" : ""}${connected ? "" : " disconnected"}`}
+                            initial={{ opacity: 0, scale: 0.4, y: 24 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.6 }}
-                            transition={{ type: "spring", stiffness: 520, damping: 26 }}
+                            exit={{ opacity: 0, scale: 0.4 }}
+                            transition={{ type: "spring", stiffness: 460, damping: 22 }}
                         >
-                            <span className="roomPlayerDot" />
-                            <span className={name === username ? "roomPlayerName you" : "roomPlayerName"}>
-                                {name}{name === username ? " (vous)" : ""}
+                            <Avatar
+                                config={info?.avatar}
+                                name={name}
+                                size={76}
+                                bounce={connected}
+                                ring={isMe ? "var(--primary)" : undefined}
+                                badge={role ? <span className="roomRoleBadge" title={role.text}>{role.icon}</span> : undefined}
+                            />
+                            <span className="roomPlayerCardName" title={name}>{name}</span>
+                            <span className="roomPlayerCardTags">
+                                {isMe && <span className="roomTag me">Toi</span>}
+                                {role && <span className="roomTag">{role.text}</span>}
+                                {!connected && <span className="roomTag off">Hors ligne</span>}
                             </span>
+                            {isMe && (
+                                <button
+                                    type="button"
+                                    className="roomEditAvatar"
+                                    onClick={() => setEditingAvatar(true)}
+                                    aria-label="Modifier mon avatar"
+                                    title="Modifier mon avatar"
+                                >
+                                    <EditRounded fontSize="inherit" />
+                                </button>
+                            )}
                         </motion.div>
                     )
                 })}
                 </AnimatePresence>
+                {Array.from({ length: freeSlots }, (_, i) => (
+                    <div key={`free-${i}`} className="roomPlayerCard free" aria-hidden>
+                        <span className="roomFreeAvatar">?</span>
+                        <span className="roomPlayerCardName">Place libre</span>
+                    </div>
+                ))}
             </div>
         )
     }
@@ -425,7 +488,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                         <li key={r.name} style={{ "--i": i } as CSSProperties}>{displayName(r.name)} — <strong>{r.score} pts</strong> sur cette étape</li>
                     ))}
                 </ol>
-                {isCreator && <p className="emissionHint">Cliquez sur « Commencer la partie » pour lancer l'étape suivante ({stepBanner.nextStepMode}).</p>}
+                {isCreator && <p className="emissionHint">Lancez l’étape suivante quand tout le monde est prêt ({stepBanner.nextStepMode}).</p>}
             </div>
         );
     }
@@ -454,30 +517,37 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                 <div className="roomContent">{renderBonusMalus()}</div>
             </div>
         );
+        const me = players[username];
         return (
-        <div className="roomPage">
+        <div className="roomPage roomLobby">
             <div className="roomContent">
-                <header className="roomHeaderCard">
+                <header className="roomHero">
+                    <span className="roomHeroKicker">{room.emission?.title || "Salon de jeu"}</span>
                     <h1>{roomName}</h1>
-                    {room.emission?.title && <p className="roomEmissionTitle">{room.emission.title}</p>}
-                    {stepProgress.totalSteps > 1 && (
-                        <div className="roomStepProgress">
-                            Étape {Math.min(stepProgress.currentStep + 1, stepProgress.totalSteps)} / {stepProgress.totalSteps}
-                        </div>
-                    )}
+                    <div className="roomHeroChips">
+                        <span className="roomChip"><GroupsRounded fontSize="inherit" /> {player.length} / {room.numberOfParticipantMax} joueurs</span>
+                        {stepProgress.totalSteps > 1 && (
+                            <span className="roomChip accent">
+                                Étape {Math.min(stepProgress.currentStep + 1, stepProgress.totalSteps)} / {stepProgress.totalSteps}
+                            </span>
+                        )}
+                        {roomPassword && <span className="roomChip"><LockRounded fontSize="inherit" /> Privé</span>}
+                        {room.withPresentator && <span className="roomChip"><CampaignRounded fontSize="inherit" /> Présentateur</span>}
+                        {room.withRef && <span className="roomChip"><GavelRounded fontSize="inherit" /> Arbitre</span>}
+                    </div>
                     {isPresentator && (
                         <div className="roomPresentatorTools">
                             <a
-                                className="roomShowLink"
+                                className="roomToolButton"
                                 href={`${window.location.origin}/play/show/${room_id}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
                             >
-                                Ouvrir l'écran /show
+                                <LiveTvRounded fontSize="small" /> Ouvrir le grand écran
                             </a>
-                            <Button className="roomResetScoresButton" onClick={() => resetScores()}>
-                                Réinitialiser les scores
-                            </Button>
+                            <button type="button" className="roomToolButton danger" onClick={() => resetScores()}>
+                                <RestartAltRounded fontSize="small" /> Remettre les scores à zéro
+                            </button>
                         </div>
                     )}
                 </header>
@@ -486,33 +556,51 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
 
                 <div className="roomLobbyGrid">
                     <div className="roomLobbyMain">
-                        <div className="emissionLobbyThemes">
-                            <h3>Joueurs <motion.span key={player.length} className="roomPlayerCount" initial={{ scale: 1.6 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 14 }}>{player.length}</motion.span></h3>
-                            <p className="roomYourName">Votre pseudo dans la partie : <strong>{username}</strong></p>
+                        <section className="roomStage">
+                            <div className="roomStageHead">
+                                <h2>
+                                    Joueurs <motion.span key={player.length} className="roomPlayerCount" initial={{ scale: 1.6 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 14 }}>{player.length}</motion.span>
+                                </h2>
+                            </div>
                             {renderPlayerList()}
-                        </div>
-                        {renderTeams()}
-                        {renderThemeAssignment()}
-                        {isCreator && (
-                            <div className="roomStartRow">
-                                <Button className={`roomStartButton${canStart ? " fxPulse" : ""}`} disabled={!canStart} onClick={()=>startGame()} data-sfx="off">
-                                    Commencer la partie
-                                    {canStart && <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">Entrée</kbd></span>}
-                                </Button>
-                                {lobbyError && <div className="emissionStartHint">{lobbyError}</div>}
-                                {!canStart && (
-                                    <div className="emissionStartHint">
-                                        Il manque un thème pour : {missingTheme.join(", ")}
-                                    </div>
+                            <div className="roomStageFoot">
+                                {isCreator ? (
+                                    <>
+                                        <Button className={`roomStartButton${canStart ? " fxPulse" : ""}`} disabled={!canStart} onClick={()=>startGame()} data-sfx="off">
+                                            <PlayArrowRounded /> {stepBanner ? "Lancer l'étape suivante" : "Lancer la partie"}
+                                            {canStart && <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">Entrée</kbd></span>}
+                                        </Button>
+                                        {lobbyError && <div className="emissionStartHint">{lobbyError}</div>}
+                                        {!canStart && (
+                                            <div className="emissionStartHint">
+                                                Il manque un thème pour : {missingTheme.join(", ")}
+                                            </div>
+                                        )}
+                                    </>
+                                ) : (
+                                    <p className="roomWaiting">
+                                        En attente que <strong>{hostName ?? "l'hôte"}</strong> lance la partie
+                                        <span className="roomWaitingDots" aria-hidden><i /><i /><i /></span>
+                                    </p>
                                 )}
                             </div>
-                        )}
+                        </section>
+                        {renderTeams()}
+                        {renderThemeAssignment()}
                     </div>
-                    <div className="roomLobbySide">
+                    <aside className="roomLobbySide">
                         <RoomLink roomId={room_id} password={roomPassword} />
-                    </div>
+                    </aside>
                 </div>
             </div>
+
+            <Dialog open={editingAvatar} onClose={() => setEditingAvatar(false)} maxWidth="sm" fullWidth PaperProps={{ className: "roomAvatarDialog" }}>
+                <div className="roomAvatarDialogBody">
+                    <h2>Ton avatar</h2>
+                    <AvatarEditor value={me?.avatar ?? defaultAvatar(username)} onChange={changeMyAvatar} name={username} />
+                    <Button className="Button" onClick={() => setEditingAvatar(false)}>C'est tout bon !</Button>
+                </div>
+            </Dialog>
         </div> )
     }
     const myTeamId = teams.find((t) => t.members.includes(username))?.id ?? null;
