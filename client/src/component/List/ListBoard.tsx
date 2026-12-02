@@ -62,6 +62,18 @@ export default function ListBoard({
         }, 250);
     };
 
+    /**
+     * Arrête VRAIMENT le décompte : un simple setCountdown(null) laissait
+     * tourner l'intervalle, qui réaffichait le chrono pendant la révélation
+     * puis jouait le buzzer « temps écoulé » à zéro (alors que le joueur
+     * avait répondu juste).
+     */
+    const stopCountdown = () => {
+        if (countdownTimer.current) clearInterval(countdownTimer.current);
+        countdownTimer.current = null;
+        setCountdown(null);
+    };
+
     useEffect(() => {
         const onState = (next: ListState) => setState(next);
         const onQuestion = (payload: ListQuestionPayload) => {
@@ -72,12 +84,12 @@ export default function ListBoard({
         const onResult = (result: ListQuestionResult) => {
             setLastResult(result);
             setActive(null);
-            setCountdown(null);
+            stopCountdown();
         };
         const onFinished = ({ ranking: r }: { ranking: ListRanking[] }) => {
             setRanking(r);
             setActive(null);
-            setCountdown(null);
+            stopCountdown();
         };
         const onError = ({ message }: { message: string }) => {
             setError(message);
