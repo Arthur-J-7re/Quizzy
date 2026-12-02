@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { CountdownBadge } from "../../fx/CountdownBadge";
+import { useHotkey } from "../../fx/hooks";
 import { Socket } from "socket.io-client";
 import {
     LIST_ACTIONS,
@@ -102,6 +104,12 @@ export default function ListBoard({
         socket.emit(SHOW_ACTIONS.setView, { view });
     };
 
+    // Présentateur : Espace ou → pour enchaîner sans viser le bouton.
+    useHotkey([" ", "ArrowRight"], (e) => {
+        e.preventDefault();
+        hostAdvance();
+    }, { enabled: isPresentator && state?.phase === "reveal" });
+
     if (!state) {
         return <div className="listBoardWaiting">En attente du lancement de la partie…</div>;
     }
@@ -115,9 +123,7 @@ export default function ListBoard({
                     {state.phase === "finished"
                         ? "Partie terminée"
                         : `Question ${state.index + 1} / ${state.total}`}
-                    {countdown !== null && countdown > 0 && (
-                        <span className="listCountdown">{countdown}s</span>
-                    )}
+                    <CountdownBadge seconds={countdown} className="listCountdown" />
                 </div>
             </header>
 
@@ -130,8 +136,8 @@ export default function ListBoard({
                             {lastResult?.nextQuestionTitle && (
                                 <span className="listHostNextTitle">Suivante : « {lastResult.nextQuestionTitle} »</span>
                             )}
-                            <button type="button" className="listHostAdvanceButton" onClick={() => hostAdvance()}>
-                                Question suivante ▶
+                            <button type="button" className="listHostAdvanceButton fxPulse" onClick={() => hostAdvance()}>
+                                Question suivante ▶ <kbd className="fxKbd">Espace</kbd>
                             </button>
                         </div>
                     )}
@@ -178,11 +184,11 @@ export default function ListBoard({
             {lastResult && (
                 <div className="listResult">
                     <h3>{lastResult.question.title}</h3>
-                    <ul>
-                        {lastResult.answers.map((a) => {
+                    <ul className="fxStagger">
+                        {lastResult.answers.map((a, i) => {
                             const hasAnswer = a.given !== null && a.given !== undefined && a.given !== "";
                             return (
-                                <li key={a.player} className={!hasAnswer ? "neutral" : a.correct ? "ok" : "ko"}>
+                                <li key={a.player} className={!hasAnswer ? "neutral" : a.correct ? "ok" : "ko"} style={{ "--i": i } as CSSProperties}>
                                     <span className="listPlayerName">
                                         {a.player}{a.player === username ? " (vous)" : ""}
                                     </span>

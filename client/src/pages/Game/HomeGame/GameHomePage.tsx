@@ -30,11 +30,12 @@ export function GameHome () {
                 <div className="card-actions">
                     <Button variant="contained" className="card-button primary-button" onClick={() => {navigate("/play/test")}}>
                         Créer un salon
+                        <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">G</kbd><kbd className="fxKbd">S</kbd></span>
                     </Button>
                 </div>
             </div>
 
-            <div className="feature-card play-card">
+            <div className="feature-card play-card" style={{ animationDelay: "120ms" }}>
                 <div className="card-icon"><VpnKeyOutlined fontSize="inherit" /></div>
                 <h2 className="card-title">Rejoindre un salon</h2>
                 <p className="card-description">
@@ -43,6 +44,7 @@ export function GameHome () {
                 <div className="card-actions">
                     <Button variant="contained" className="card-button secondary-button" onClick={() => {navigate("/play/join")}}>
                         Rejoindre un salon
+                        <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">G</kbd><kbd className="fxKbd">J</kbd></span>
                     </Button>
                 </div>
             </div>

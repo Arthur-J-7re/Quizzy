@@ -34,12 +34,14 @@ function PlayRoutesContent (){
     const location = useLocation();
     return (
         // Une page = une instance neuve (cf. KeyedRoutes dans main.tsx), sans toucher au socket.
-        <Routes key={location.pathname}>
-            <Route path="/" element={<GameHome />} />
-            <Route path='/test' element={<Test />} />
-            <Route path='/room/:room_id' element={<RoomHub/>} />
-            <Route path='/join' element={<Joiner/>}/>
-            <Route path='/show/:room_id' element={<ShowPage/>}/>
-        </Routes>
+        <div key={location.pathname} className="fxPage">
+            <Routes>
+                <Route path="/" element={<GameHome />} />
+                <Route path='/test' element={<Test />} />
+                <Route path='/room/:room_id' element={<RoomHub/>} />
+                <Route path='/join' element={<Joiner/>}/>
+                <Route path='/show/:room_id' element={<ShowPage/>}/>
+            </Routes>
+        </div>
     )
 }

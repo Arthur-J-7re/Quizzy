@@ -286,3 +286,42 @@
     text-align: center;
     padding: var(--spacing-md, 20px);
 }
+
+/* ---------- Upgrade « dopamine » ---------- */
+
+.roomPlayerCount {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.7em;
+    height: 1.7em;
+    margin-left: 6px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 0.8em;
+    font-weight: 800;
+    vertical-align: middle;
+}
+
+.roomPlayerRow:not(.disconnected) .roomPlayerDot {
+    animation: roomDotPulse 2s ease-in-out infinite;
+}
+
+@keyframes roomDotPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.5); }
+    50% { box-shadow: 0 0 0 5px rgba(34, 197, 94, 0); }
+}
+
+.roomStartButton .fxKbd {
+    background: rgba(255, 255, 255, 0.55);
+    border-color: rgba(5, 46, 22, 0.25);
+    color: var(--primary-foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .roomPlayerRow .roomPlayerDot {
+        animation: none;
+    }
+}

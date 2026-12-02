@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CountdownBadge } from "../../fx/CountdownBadge";
 import { Socket } from "socket.io-client";
 import { Button } from "@mui/material";
 import {
@@ -222,7 +223,7 @@ export default function JokerBoard({
             <header className="npHeader">
                 <div className="npPhase">
                     {state.phase === "finished" ? "Partie terminée" : `Manche ${state.round}/3 — ${ROUND_LABELS[state.round]} · Question ${state.index + 1} / ${state.total}`}
-                    {countdown !== null && countdown > 0 && <span className="npCountdown">{countdown}s</span>}
+                    <CountdownBadge seconds={countdown} className="npCountdown" />
                 </div>
                 {state.phase !== "finished" && <div className="jkScale">{ROUND_SCALES[state.round]}</div>}
             </header>

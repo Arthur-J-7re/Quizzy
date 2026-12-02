@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useParams } from "react-router-dom";
 import RoomLink from "../../../tools/RoomLink";
 import { useSocket } from "../../../context/socketContext";
@@ -18,6 +18,12 @@ import BrBoard from "../../../component/BR/BrBoard";
 import "../../Emission/emission.css";
 import "./Room.css";
 import { finalRankingLabel } from "../../../tools/finalRankingLabel";
+import { AnimatePresence, motion } from "framer-motion";
+import { GameFx } from "../../../fx/GameFx";
+import { SoundToggle } from "../../../fx/SoundToggle";
+import { useHotkey } from "../../../fx/hooks";
+import { play } from "../../../fx/sound";
+import FinalRanking from "../../../component/FinalRanking/FinalRanking";
 
 interface PlayerInfo {
     name: string;
@@ -70,6 +76,12 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     const [teams, setTeams] = useState<TeamInfo[]>(roomInfo.teams ?? []);
 
     const player = useMemo(() => Object.keys(players), [players]);
+    // Petit « ding » à chaque arrivée dans le lobby (pas au premier affichage).
+    const playerCount = useRef(player.length);
+    useEffect(() => {
+        if (player.length > playerCount.current) play("join");
+        playerCount.current = player.length;
+    }, [player.length]);
     // Étapes Grid/Timer "dynamiques" (thème par joueur) du déroulé : chacune a
     // besoin de son propre panneau d'assignation dans le lobby, puisqu'un même
     // joueur peut avoir un thème différent d'une étape dynamique à l'autre.
@@ -212,9 +224,19 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         load();
     }, [isCreator, dynamicSteps.length]);
 
+    // Hôte : Entrée lance la partie depuis le lobby. Déclaré avant tout return
+    // anticipé (règle des hooks) ; la vérification « peut-on lancer » se fait
+    // au moment de l'appui via la ref, renseignée plus bas.
+    const tryStartRef = useRef<() => void>(() => {});
+    useHotkey("Enter", (e) => {
+        e.preventDefault();
+        tryStartRef.current();
+    }, { enabled: isCreator && !inGame && !bonusMalus && !emissionFinished });
+
     if (!room_id){
         return (<div className="roomMissingPage">Cette page n'existe pas</div>)
     }
+
 
     const startGame = () => {
         if (socket){
@@ -245,17 +267,27 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     const renderPlayerList = () => {
         return(
             <div className="roomPlayerList">
+                <AnimatePresence initial={false}>
                 {player.map((name : string)=>{
                     const connected = players[name]?.connected ?? true;
                     return (
-                        <div key={name} className={connected ? "roomPlayerRow" : "roomPlayerRow disconnected"}>
+                        <motion.div
+                            layout
+                            key={name}
+                            className={connected ? "roomPlayerRow" : "roomPlayerRow disconnected"}
+                            initial={{ opacity: 0, scale: 0.6, y: 12 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.6 }}
+                            transition={{ type: "spring", stiffness: 520, damping: 26 }}
+                        >
                             <span className="roomPlayerDot" />
                             <span className={name === username ? "roomPlayerName you" : "roomPlayerName"}>
                                 {name}{name === username ? " (vous)" : ""}
                             </span>
-                        </div>
+                        </motion.div>
                     )
                 })}
+                </AnimatePresence>
             </div>
         )
     }
@@ -268,6 +300,10 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
             .map((name) => `${name} (étape ${s.index + 1})`)
     );
     const canStart = missingTheme.length === 0;
+    tryStartRef.current = () => {
+        if (canStart) startGame();
+        else play("wrong");
+    };
 
     const renderThemeAssignment = () => {
         if (dynamicSteps.length === 0) return null;
@@ -383,9 +419,9 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         return (
             <div className="emissionLobbyThemes">
                 <h3>Étape terminée : {stepBanner.nextStepName ? "en route vers " + stepBanner.nextStepName : "suivante"}</h3>
-                <ol>
-                    {[...stepBanner.ranking].sort((a,b)=>b.score-a.score).map((r:any) => (
-                        <li key={r.name}>{displayName(r.name)} — {r.score} pts sur cette étape</li>
+                <ol className="fxStagger">
+                    {[...stepBanner.ranking].sort((a,b)=>b.score-a.score).map((r:any, i: number) => (
+                        <li key={r.name} style={{ "--i": i } as CSSProperties}>{displayName(r.name)} — <strong>{r.score} pts</strong> sur cette étape</li>
                     ))}
                 </ol>
                 {isCreator && <p className="emissionHint">Cliquez sur « Commencer la partie » pour lancer l'étape suivante ({stepBanner.nextStepMode}).</p>}
@@ -396,14 +432,13 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     const renderFinalRanking = () => {
         if (!emissionFinished) return null;
         return (
-            <div className="emissionLobbyThemes">
-                <h2>Émission terminée !</h2>
-                <ol>
-                    {emissionFinished.ranking.map((r:any) => (
-                        <li key={r.name}>#{r.rank} {displayName(r.name)} — {finalRankingLabel(r, emissionFinished.ranking)}</li>
-                    ))}
-                </ol>
-            </div>
+            <FinalRanking
+                title="Émission terminée !"
+                ranking={emissionFinished.ranking}
+                currentUsername={teams.find((t) => t.members.includes(username))?.id ?? username}
+                getDisplayName={displayName}
+                renderScore={(r) => finalRankingLabel(r, emissionFinished.ranking)}
+            />
         );
     }
 
@@ -451,7 +486,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                 <div className="roomLobbyGrid">
                     <div className="roomLobbyMain">
                         <div className="emissionLobbyThemes">
-                            <h3>Joueurs</h3>
+                            <h3>Joueurs <motion.span key={player.length} className="roomPlayerCount" initial={{ scale: 1.6 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 14 }}>{player.length}</motion.span></h3>
                             <p className="roomYourName">Votre pseudo dans la partie : <strong>{username}</strong></p>
                             {renderPlayerList()}
                         </div>
@@ -459,7 +494,10 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                         {renderThemeAssignment()}
                         {isCreator && (
                             <div className="roomStartRow">
-                                <Button className="roomStartButton" disabled={!canStart} onClick={()=>startGame()}>Commencer la partie</Button>
+                                <Button className={`roomStartButton${canStart ? " fxPulse" : ""}`} disabled={!canStart} onClick={()=>startGame()} data-sfx="off">
+                                    Commencer la partie
+                                    {canStart && <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">Entrée</kbd></span>}
+                                </Button>
                                 {lobbyError && <div className="emissionStartHint">{lobbyError}</div>}
                                 {!canStart && (
                                     <div className="emissionStartHint">
@@ -476,12 +514,20 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
             </div>
         </div> )
     }
+    const myTeamId = teams.find((t) => t.members.includes(username))?.id ?? null;
+    const fxLayer = (
+        <>
+            <GameFx socket={socket} aliases={[username, myTeamId]} />
+            <SoundToggle className="fxFloatingSound" />
+        </>
+    );
     if (roomName){
         if (!inGame){
-            return renderPage();
+            return <>{fxLayer}{renderPage()}</>;
         }
         return (
             <div>
+                {fxLayer}
                 {mode === "GRID" && socket ? (
                     <GridBoard socket={socket} username={username} isReferee={isReferee} />
                 ) : mode === "PICKANDBAN" && socket ? (

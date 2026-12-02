@@ -1,0 +1,241 @@
+/**
+ * Effets sonores synthétisés en Web Audio : aucun fichier à héberger ni à
+ * précharger. Chaque son est une petite partition (oscillateurs + enveloppes)
+ * jouée à la volée. Le son est coupé/rétabli par l'utilisateur (préférence
+ * mémorisée par navigateur, cf. useMuted / SoundToggle).
+ */
+
+export type SoundName =
+    | "tap"
+    | "select"
+    | "submit"
+    | "correct"
+    | "wrong"
+    | "tick"
+    | "tickUrgent"
+    | "timeUp"
+    | "whoosh"
+    | "join"
+    | "go"
+    | "streak"
+    | "eliminated"
+    | "fanfare"
+    | "victory"
+    | "pop";
+
+const STORAGE_KEY = "quizzy:muted";
+const MASTER_VOLUME = 0.22;
+
+let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
+let muted = readMuted();
+const listeners = new Set<() => void>();
+
+function readMuted(): boolean {
+    try {
+        return localStorage.getItem(STORAGE_KEY) === "1";
+    } catch {
+        return false;
+    }
+}
+
+function getCtx(): AudioContext | null {
+    if (typeof window === "undefined") return null;
+    if (!ctx) {
+        const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!Ctor) return null;
+        ctx = new Ctor();
+        master = ctx.createGain();
+        master.gain.value = MASTER_VOLUME;
+        master.connect(ctx.destination);
+    }
+    if (ctx.state === "suspended") void ctx.resume();
+    return ctx;
+}
+
+/**
+ * Les navigateurs bloquent l'audio tant que la page n'a pas reçu de geste
+ * utilisateur : on crée/réveille le contexte au premier clic ou touche, pour
+ * que les sons déclenchés ensuite par le serveur (résultats, questions)
+ * puissent jouer sans clic préalable.
+ */
+export function installAudioUnlock() {
+    if (typeof window === "undefined") return;
+    const unlock = () => {
+        getCtx();
+        window.removeEventListener("pointerdown", unlock);
+        window.removeEventListener("keydown", unlock);
+    };
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
+}
+
+export function isMuted() {
+    return muted;
+}
+
+export function setMuted(value: boolean) {
+    muted = value;
+    try {
+        localStorage.setItem(STORAGE_KEY, value ? "1" : "0");
+    } catch {
+        /* navigation privée : préférence non persistée */
+    }
+    listeners.forEach((l) => l());
+}
+
+export function toggleMuted() {
+    setMuted(!muted);
+    if (!muted) play("pop");
+}
+
+export function subscribeMuted(listener: () => void) {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+}
+
+interface ToneOpts {
+    freq: number;
+    /** Fréquence d'arrivée (glissando), optionnelle. */
+    to?: number;
+    start?: number;
+    duration: number;
+    type?: OscillatorType;
+    gain?: number;
+    attack?: number;
+}
+
+function tone(c: AudioContext, out: AudioNode, { freq, to, start = 0, duration, type = "sine", gain = 1, attack = 0.005 }: ToneOpts) {
+    const t0 = c.currentTime + start;
+    const osc = c.createOscillator();
+    const env = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if (to) osc.frequency.exponentialRampToValueAtTime(to, t0 + duration);
+    env.gain.setValueAtTime(0.0001, t0);
+    env.gain.exponentialRampToValueAtTime(gain, t0 + attack);
+    env.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    osc.connect(env).connect(out);
+    osc.start(t0);
+    osc.stop(t0 + duration + 0.02);
+}
+
+function noise(c: AudioContext, out: AudioNode, { start = 0, duration, from, to, gain = 0.6 }: { start?: number; duration: number; from: number; to: number; gain?: number }) {
+    const t0 = c.currentTime + start;
+    const buffer = c.createBuffer(1, Math.ceil(c.sampleRate * duration), c.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource();
+    src.buffer = buffer;
+    const filter = c.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.Q.value = 1.2;
+    filter.frequency.setValueAtTime(from, t0);
+    filter.frequency.exponentialRampToValueAtTime(to, t0 + duration);
+    const env = c.createGain();
+    env.gain.setValueAtTime(0.0001, t0);
+    env.gain.exponentialRampToValueAtTime(gain, t0 + duration * 0.3);
+    env.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    src.connect(filter).connect(env).connect(out);
+    src.start(t0);
+    src.stop(t0 + duration + 0.02);
+}
+
+const NOTE = {
+    C4: 261.63, E4: 329.63, G4: 392.0, A4: 440.0,
+    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.0, B5: 987.77,
+    C6: 1046.5, E6: 1318.5, G6: 1568.0,
+};
+
+const SOUNDS: Record<SoundName, (c: AudioContext, out: AudioNode, opts: { pitch: number }) => void> = {
+    tap: (c, o) => tone(c, o, { freq: 520, to: 600, duration: 0.05, type: "sine", gain: 0.35 }),
+    pop: (c, o) => tone(c, o, { freq: 400, to: 900, duration: 0.09, type: "sine", gain: 0.6 }),
+    select: (c, o, { pitch }) => tone(c, o, { freq: 660 * pitch, to: 880 * pitch, duration: 0.08, type: "triangle", gain: 0.6 }),
+    submit: (c, o) => {
+        tone(c, o, { freq: NOTE.C5, duration: 0.09, type: "triangle", gain: 0.6 });
+        tone(c, o, { freq: NOTE.G5, start: 0.07, duration: 0.14, type: "triangle", gain: 0.6 });
+    },
+    correct: (c, o, { pitch }) => {
+        [NOTE.C5, NOTE.E5, NOTE.G5, NOTE.C6].forEach((f, i) =>
+            tone(c, o, { freq: f * pitch, start: i * 0.06, duration: 0.22, type: "triangle", gain: 0.7 })
+        );
+        tone(c, o, { freq: NOTE.C6 * 2 * pitch, start: 0.24, duration: 0.3, type: "sine", gain: 0.25 });
+    },
+    wrong: (c, o) => {
+        tone(c, o, { freq: 220, to: 150, duration: 0.18, type: "square", gain: 0.25 });
+        tone(c, o, { freq: 185, to: 110, start: 0.14, duration: 0.3, type: "square", gain: 0.25 });
+    },
+    tick: (c, o) => tone(c, o, { freq: 1200, duration: 0.03, type: "square", gain: 0.12 }),
+    tickUrgent: (c, o) => {
+        tone(c, o, { freq: 1600, duration: 0.05, type: "square", gain: 0.2 });
+        tone(c, o, { freq: 800, start: 0.02, duration: 0.06, type: "sine", gain: 0.3 });
+    },
+    timeUp: (c, o) => {
+        tone(c, o, { freq: 330, duration: 0.35, type: "sawtooth", gain: 0.18 });
+        tone(c, o, { freq: 311, duration: 0.35, type: "sawtooth", gain: 0.18 });
+    },
+    whoosh: (c, o) => noise(c, o, { duration: 0.35, from: 300, to: 3000, gain: 0.35 }),
+    join: (c, o) => {
+        tone(c, o, { freq: NOTE.G5, duration: 0.08, type: "sine", gain: 0.5 });
+        tone(c, o, { freq: NOTE.C6, start: 0.07, duration: 0.14, type: "sine", gain: 0.5 });
+    },
+    go: (c, o) => {
+        [NOTE.C5, NOTE.C5, NOTE.C5].forEach((f, i) => tone(c, o, { freq: f, start: i * 0.16, duration: 0.1, type: "square", gain: 0.2 }));
+        tone(c, o, { freq: NOTE.C6, start: 0.48, duration: 0.4, type: "square", gain: 0.25 });
+        noise(c, o, { start: 0.45, duration: 0.4, from: 800, to: 5000, gain: 0.2 });
+    },
+    streak: (c, o, { pitch }) => {
+        [NOTE.E5, NOTE.G5, NOTE.B5, NOTE.E6].forEach((f, i) =>
+            tone(c, o, { freq: f * pitch, start: i * 0.045, duration: 0.16, type: "square", gain: 0.18 })
+        );
+    },
+    eliminated: (c, o) => {
+        tone(c, o, { freq: 392, to: 98, duration: 0.9, type: "sawtooth", gain: 0.2 });
+        noise(c, o, { duration: 0.6, from: 2000, to: 200, gain: 0.25 });
+    },
+    fanfare: (c, o) => {
+        const seq: [number, number, number][] = [
+            [NOTE.C5, 0, 0.12], [NOTE.E5, 0.12, 0.12], [NOTE.G5, 0.24, 0.12],
+            [NOTE.C6, 0.36, 0.5],
+        ];
+        seq.forEach(([f, s, d]) => {
+            tone(c, o, { freq: f, start: s, duration: d, type: "sawtooth", gain: 0.15 });
+            tone(c, o, { freq: f / 2, start: s, duration: d, type: "triangle", gain: 0.3 });
+        });
+        [NOTE.E6, NOTE.G6].forEach((f) => tone(c, o, { freq: f, start: 0.36, duration: 0.6, type: "sine", gain: 0.12 }));
+    },
+    victory: (c, o) => {
+        const seq: [number, number, number][] = [
+            [NOTE.G4, 0, 0.1], [NOTE.C5, 0.1, 0.1], [NOTE.E5, 0.2, 0.1], [NOTE.G5, 0.3, 0.25],
+            [NOTE.E5, 0.55, 0.1], [NOTE.G5, 0.65, 0.7],
+        ];
+        seq.forEach(([f, s, d]) => {
+            tone(c, o, { freq: f, start: s, duration: d, type: "square", gain: 0.14 });
+            tone(c, o, { freq: f * 2, start: s, duration: d, type: "sine", gain: 0.12 });
+        });
+        [NOTE.C4, NOTE.E4, NOTE.G4].forEach((f) => tone(c, o, { freq: f, start: 0.65, duration: 0.9, type: "triangle", gain: 0.25 }));
+        noise(c, o, { start: 0.6, duration: 0.8, from: 6000, to: 1500, gain: 0.12 });
+    },
+};
+
+let lastPlayed: Partial<Record<SoundName, number>> = {};
+
+/**
+ * Joue un son. `pitch` (1 = normal) permet de monter d'un cran à chaque
+ * bonne réponse consécutive (série). Anti-rafale : un même son n'est pas
+ * rejoué à moins de 40 ms d'intervalle (plusieurs écouteurs du même
+ * événement, double clic…).
+ */
+export function play(name: SoundName, { pitch = 1 }: { pitch?: number } = {}) {
+    if (muted) return;
+    const now = performance.now();
+    if ((lastPlayed[name] ?? 0) > now - 40) return;
+    lastPlayed = { ...lastPlayed, [name]: now };
+    const c = getCtx();
+    if (!c || !master) return;
+    try {
+        SOUNDS[name](c, master, { pitch });
+    } catch {
+        /* un son raté ne doit jamais casser le jeu */
+    }
+}

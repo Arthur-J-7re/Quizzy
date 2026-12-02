@@ -2,11 +2,14 @@
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import './pages/CommonCss.css'
+import './fx/fx.css'
+import { installAudioUnlock } from './fx/sound'
+import { GlobalShortcuts } from './fx/GlobalShortcuts'
 import { ThemeProvider, CssBaseline } from '@mui/material'
 import { quizzyTheme } from './theme'
 import { AuthProvider } from './context/authentContext.tsx'
 import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { QuestionCreationForm } from './pages/QuestionForm/QuestionCreationForm.tsx'
 import {Home} from './pages/Home/Home'
 import {Login} from './pages/Login/Login.tsx'
@@ -22,7 +25,6 @@ import { PickBanQuizzCreation } from './pages/QuizzForm/PickBanQuizzCreation.tsx
 import { TimerQuizzCreation } from './pages/QuizzForm/TimerQuizzCreation.tsx';
 import { JokerQuizzCreation } from './pages/QuizzForm/JokerQuizzCreation.tsx';
 import { ThemeCreation } from './pages/ThemeCreation/ThemeCreation.tsx';
-import PlayRoutes from './PlayRoutes.tsx'
 import { EmissionCreation } from './pages/Emission/Emission.tsx';
 import { QrShare } from './pages/QrShare/QrShare.tsx';
 import { ErrorBoundary } from './component/ErrorBoundary/ErrorBoundary.tsx';
@@ -30,6 +32,10 @@ import { QuestionBacklog } from './pages/Admin/QuestionBacklog.tsx';
 import { Messages } from './pages/Messages/Messages.tsx';
 import { Dashboard } from './pages/Admin/Dashboard.tsx';
 import { AdminUsers } from './pages/Admin/AdminUsers.tsx';
+
+// Le jeu (plateaux, socket, framer-motion) est chargé à la demande : la page
+// d'accueil et la bibliothèque n'embarquent pas tout le moteur d'animation.
+const PlayRoutes = lazy(() => import('./PlayRoutes.tsx'));
 
 
 /**
@@ -43,8 +49,15 @@ function KeyedRoutes({ children }: { children: ReactNode }) {
   // Sauf sous /play : y remonter le SocketProvider changerait de socket à
   // chaque navigation (l'hôte perdrait son salon). PlayRoutes remonte ses pages lui-même.
   const key = location.pathname.startsWith("/play/") ? "/play" : location.pathname;
-  return <Routes key={key}>{children}</Routes>;
+  // Le wrapper porte la clé (même remontage qu'avant) et l'animation d'entrée de page.
+  return (
+    <div key={key} className="fxPage">
+      <Routes>{children}</Routes>
+    </div>
+  );
 }
+
+installAudioUnlock();
 
 createRoot(document.getElementById('root')!).render(
 
@@ -53,6 +66,7 @@ createRoot(document.getElementById('root')!).render(
   <CssBaseline enableColorScheme />
   <AuthProvider>
     <Router>
+      <GlobalShortcuts />
       <KeyedRoutes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
@@ -91,7 +105,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/messages" element={<Messages/>}/>
         <Route path="/admin/dashboard" element={<Dashboard/>}/>
         <Route path="/admin/users" element={<AdminUsers/>}/>
-        <Route path="/play/*" element={<PlayRoutes/>}/>
+        <Route path="/play/*" element={<Suspense fallback={<div className="loading"><div className="spinner" /></div>}><PlayRoutes/></Suspense>}/>
       </KeyedRoutes>
     </Router>
   </AuthProvider>

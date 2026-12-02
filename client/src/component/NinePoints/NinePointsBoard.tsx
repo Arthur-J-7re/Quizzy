@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CountdownBadge } from "../../fx/CountdownBadge";
 import { Socket } from "socket.io-client";
 import {
     NINE_POINTS_ACTIONS,
@@ -137,7 +138,7 @@ export default function NinePointsBoard({
                 <div className="npPhase">
                     {state.phase === "finished" ? "Manche terminée" : `Question ${state.index + 1} / ${state.total}`}
                     {state.phase !== "finished" && <span className="npValue">{state.value} pt{state.value > 1 ? "s" : ""}</span>}
-                    {countdown !== null && countdown > 0 && <span className="npCountdown">{countdown}s</span>}
+                    <CountdownBadge seconds={countdown} className="npCountdown" />
                 </div>
             </header>
 

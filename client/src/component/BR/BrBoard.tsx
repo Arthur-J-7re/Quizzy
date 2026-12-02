@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { CountdownBadge } from "../../fx/CountdownBadge";
+import { useHotkey } from "../../fx/hooks";
+import { motion } from "framer-motion";
 import { Socket } from "socket.io-client";
 import {
     BR_ACTIONS,
@@ -108,6 +111,12 @@ export default function BrBoard({
         socket.emit(BR_ACTIONS.hostAdvance);
     };
 
+    // Présentateur : Espace ou → pour enchaîner sans viser le bouton.
+    useHotkey([" ", "ArrowRight"], (e) => {
+        e.preventDefault();
+        hostAdvance();
+    }, { enabled: isPresentator && state?.phase === "reveal" });
+
     if (!state) {
         return (
             <div className="brBoardWaiting">
@@ -125,9 +134,7 @@ export default function BrBoard({
             <header className="brBoardHeader">
                 <div className="brPhase">
                     {state.phase === "finished" ? "Partie terminée" : `Manche ${state.index + 1}`}
-                    {countdown !== null && countdown > 0 && (
-                        <span className="brCountdown">{countdown}s</span>
-                    )}
+                    <CountdownBadge seconds={countdown} className="brCountdown" />
                 </div>
             </header>
 
@@ -135,8 +142,8 @@ export default function BrBoard({
 
             {isPresentator && state.phase === "reveal" && (
                 <div className="brHostControls">
-                    <button type="button" className="brHostAdvanceButton" onClick={() => hostAdvance()}>
-                        Question suivante ▶
+                    <button type="button" className="brHostAdvanceButton fxPulse" onClick={() => hostAdvance()}>
+                        Question suivante ▶ <kbd className="fxKbd">Espace</kbd>
                     </button>
                 </div>
             )}
@@ -174,10 +181,10 @@ export default function BrBoard({
                     <h3>Joueurs</h3>
                     <ul>
                         {[...state.players].sort((a, b) => Number(b.alive) - Number(a.alive) || b.lives - a.lives).map((p) => (
-                            <li key={p.name} className={[p.name === username ? "self" : "", p.alive ? "" : "eliminated"].filter(Boolean).join(" ")}>
+                            <motion.li layout transition={{ type: "spring", stiffness: 500, damping: 38 }} key={p.name} className={[p.name === username ? "self" : "", p.alive ? "" : "eliminated"].filter(Boolean).join(" ")}>
                                 <span>{p.name}{p.name === username ? " (vous)" : ""}</span>
                                 <strong className="brLives" aria-label={p.alive ? `${p.lives} vie(s)` : "éliminé"}>{p.alive ? (p.lives > 0 ? Array.from({ length: p.lives }, (_, i) => <FavoriteRounded key={i} fontSize="inherit" style={{ color: "#ef4444" }} />) : "0") : "éliminé"}</strong>
-                            </li>
+                            </motion.li>
                         ))}
                     </ul>
                 </div>
@@ -186,11 +193,11 @@ export default function BrBoard({
             {lastResult && (
                 <div className="brResult">
                     <h3>{lastResult.question.title}</h3>
-                    <ul>
-                        {lastResult.answers.map((a) => {
+                    <ul className="fxStagger">
+                        {lastResult.answers.map((a, i) => {
                             const hasAnswer = a.given !== null && a.given !== undefined && a.given !== "";
                             return (
-                                <li key={a.player} className={!hasAnswer ? "neutral" : a.correct ? "ok" : "ko"}>
+                                <li key={a.player} className={!hasAnswer ? "neutral" : a.correct ? "ok" : "ko"} style={{ "--i": i } as CSSProperties}>
                                     <span className="brPlayerName">
                                         {a.player}{a.player === username ? " (vous)" : ""}
                                         {lastResult.eliminated.includes(a.player) && <> <HeartBrokenRounded fontSize="inherit" style={{ color: "#ef4444", verticalAlign: "-2px" }} /></>}

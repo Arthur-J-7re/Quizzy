@@ -236,3 +236,36 @@
     font-size: 3rem;
   }
 }
+/* Indication des raccourcis clavier (masquée sur écran tactile). */
+.homeShortcutTip {
+  margin-top: 18px;
+  font-size: 0.9rem;
+  color: var(--muted-foreground);
+  animation: fadeInUp 0.8s ease 0.3s backwards;
+}
+
+.feature-card {
+  animation-fill-mode: backwards;
+}
+
+.feature-card .card-icon {
+  transition: transform 0.35s var(--fx-spring, ease);
+}
+
+.feature-card:hover .card-icon {
+  animation-play-state: paused;
+  transform: scale(1.18) rotate(-8deg);
+}
+
+.card-button .fxKbd {
+  background: rgba(255, 255, 255, 0.55);
+  border-color: rgba(5, 46, 22, 0.25);
+  color: var(--primary-foreground);
+}
+
+@media (hover: none) {
+  .homeShortcutTip,
+  .card-button .fxKbdHint {
+    display: none;
+  }
+}

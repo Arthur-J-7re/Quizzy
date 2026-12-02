@@ -23,6 +23,9 @@ export function Home() {
         <p className="hero-subtitle">
           L'outil ultime pour créer et partager vos quizz
         </p>
+        <p className="homeShortcutTip">
+          Astuce : appuie sur <kbd className="fxKbd">?</kbd> pour voir les raccourcis clavier
+        </p>
       </div>
 
       <div className="cards-container">
@@ -40,6 +43,7 @@ export function Home() {
               onClick={() => navigate(isConnected ? "/create-a-question" : "/login")}
             >
               Créer une question
+              <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">G</kbd><kbd className="fxKbd">C</kbd></span>
             </Button>
             <Button
               variant="contained"
@@ -52,7 +56,7 @@ export function Home() {
         </div>
 
         {/* Bloc Jouer */}
-        <div className="feature-card play-card">
+        <div className="feature-card play-card" style={{ animationDelay: "120ms" }}>
           <div className="card-icon"><SportsEsportsOutlined fontSize="inherit" /></div>
           <h2 className="card-title">Jouer</h2>
           <p className="card-description">
@@ -65,13 +69,14 @@ export function Home() {
               onClick={() => navigate("/play")}
             >
               Commencer à jouer
+              <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">G</kbd><kbd className="fxKbd">P</kbd></span>
             </Button>
           </div>
         </div>
 
         {/* Bloc Connexion (si non connecté) */}
         {!isConnected && (
-          <div className="feature-card login-card">
+          <div className="feature-card login-card" style={{ animationDelay: "240ms" }}>
             <div className="card-icon"><LockOutlined fontSize="inherit" /></div>
             <h2 className="card-title">Se connecter</h2>
             <p className="card-description">

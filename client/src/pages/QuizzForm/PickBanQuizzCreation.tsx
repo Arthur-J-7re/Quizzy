@@ -1,9 +1,8 @@
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button, FormControl, InputLabel, MenuItem, Select, Slider, Switch, TextField } from "@mui/material";
 import { Banner } from "../../component/Banner/Banner";
 import { QuizzModeNav } from "../../component/QuizzModeNav/QuizzModeNav";
-import PickBanInGamePreview from "../../component/PickBan/PickBanInGamePreview";
 import SelectedThemesArea from "../../component/AutoFill/SelectedThemesArea";
 import ThemeAutoFillPanel from "../../component/AutoFill/ThemeAutoFillPanel";
 import { AuthContext } from "../../context/authentContext";
@@ -15,6 +14,9 @@ import PublicationBlockedNotice from "../../component/PublicationStatus/Publicat
 import "../CommonCss.css";
 import "./PickBanQuizzForm.css";
 import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
+
+// Aperçu « en jeu » : embarque le vrai plateau (et ses animations), chargé seulement à l'ouverture.
+const PickBanInGamePreview = lazy(() => import("../../component/PickBan/PickBanInGamePreview"));
 
 interface ThemeSummary {
     theme_id: number;
@@ -416,7 +418,7 @@ function PickBanQuizzCreationForm({ existingQuizz, isModifying }: { existingQuiz
                 <Toast message={messageInfo} onClose={() => { setShowMessage(false); navigate(-1); }} />
             )}
             {showImagePreview && (
-                <PickBanInGamePreview themes={previewThemes} columns={columns} onClose={() => setShowImagePreview(false)} />
+                <Suspense fallback={null}><PickBanInGamePreview themes={previewThemes} columns={columns} onClose={() => setShowImagePreview(false)} /></Suspense>
             )}
         </div>
     );

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CountdownBadge } from "../../fx/CountdownBadge";
 import { Socket } from "socket.io-client";
 import {
     GRID_ACTIONS,
@@ -155,9 +156,7 @@ export default function GridBoard({
             <header className="gridBoardHeader">
                 <div className="gridPhase">
                     {phaseLabel()}
-                    {countdown !== null && countdown > 0 && (
-                        <span className="gridCountdown">{countdown}s</span>
-                    )}
+                    <CountdownBadge seconds={countdown} className="gridCountdown" />
                 </div>
                 {me && (
                     <div className="gridMyTheme">

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CountdownBadge } from "../../fx/CountdownBadge";
 import { Socket } from "socket.io-client";
 import {
     PICKBAN_ACTIONS,
@@ -186,7 +187,7 @@ export default function PickBanBoard({
             <header className="pbBoardHeader">
                 <div className="pbPhase">
                     {phaseLabel()}
-                    {countdown !== null && countdown > 0 && <span className="pbCountdown">{countdown}s</span>}
+                    <CountdownBadge seconds={countdown} className="pbCountdown" />
                 </div>
             </header>
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CountdownBadge } from "../../fx/CountdownBadge";
 import { Socket } from "socket.io-client";
 import {
     TIMER_ACTIONS,
@@ -163,9 +164,7 @@ export default function TimerBoard({
                                 : state.currentPlayer
                                     ? `Au tour de ${state.currentPlayer}`
                                     : "En attente…"}
-                    {countdown !== null && countdown > 0 && (
-                        <span className="timerCountdown">{countdown}s</span>
-                    )}
+                    <CountdownBadge seconds={countdown} className="timerCountdown" />
                 </div>
                 {turnInfo && state.phase === "turn" && (
                     <div className="timerTheme">

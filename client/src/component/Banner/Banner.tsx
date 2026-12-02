@@ -7,6 +7,7 @@ import './Banner.css'
 import ProfileMenu from '../ProfilMenu/ProfilMenu';
 import CreateMenu from '../CreateMenu/CreateMenu';
 import NotificationBell from '../NotificationBell/NotificationBell';
+import { SoundToggle } from '../../fx/SoundToggle';
 
 
 
@@ -21,6 +22,7 @@ export function Banner () {
                 {/*<span className='brandName'>QUIZZY</span>*/}
             </div>
             <div className='menuButtonContainer'>
+                <SoundToggle />
                 <CreateMenu/>
                 {(auth && auth.user) ? (
                     <>
