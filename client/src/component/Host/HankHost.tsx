@@ -292,7 +292,7 @@ export function HankHost({
                     aria-pressed={!voiceOn}
                     data-sfx="off"
                 >
-                    <HankCharacter size={104} talking={typing || ttsTalking} mood={speech?.mood ?? "neutral"} />
+                    <HankCharacter size={210} talking={typing || ttsTalking} mood={speech?.mood ?? "neutral"} />
                     {!voiceOn && (
                         <span className="hankMuted" aria-hidden>
                             <VolumeOffRounded fontSize="inherit" />

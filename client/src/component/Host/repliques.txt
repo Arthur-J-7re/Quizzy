@@ -26,69 +26,69 @@
 
 [debut_partie]
 # Au lancement de la partie (et de chaque étape d'une émission).
-Howdy les cow-boys ! Attachez vos éperons, la partie commence !
-Yeehaw ! Bienvenue au rodéo des cerveaux, partner !
-Moi c'est Hank, et ici on répond vite ou on retourne garder les vaches !
+ICI CA QUIZZ j'AI PAS RAISON LA TEAM ????
+Yeehaw ! Bienvenue Emilien NIQUE TA RACE
+Moi c'est Hank, et ici on répond vite ou on se fait lyncher sur la place publique !
 
 
 [nouvelle_question]
 # Avant une question (pas à chaque fois, pour ne pas saouler tout le monde).
-Question suivante, et elle pique comme un cactus !
-Ouvrez grand vos oreilles, partner !
-Celle-là, même mon cheval la connaît.
+Question suivante, oh la la la vous êtes morts hein
+Les 2016 vous êtes dans la merde pour cette question.....
+J'adore les quizz hihihihi les petites questions la
 
 
 [bonne_reponse]
 # Un joueur trouve la bonne réponse (modes où l'on joue chacun son tour).
 # Variables : {joueur}, {points}
-Bien visé, {joueur} ! Plus rapide que Billy the Kid !
+T'ES UNE BETE {joueur} ! FAIT MOI L'AMOUR PAR PITIE
 {joueur} empoche {points} points, yeehaw !
 
 
 [mauvaise_reponse]
 # Un joueur se trompe. Variables : {joueur}
-Aïe aïe aïe, {joueur}... retourne au ranch, partner.
-{joueur}, même mon bouc aurait trouvé, et il est très bête.
-Oh {joueur}, ça c'est une réponse de touriste !
+Aïe aïe aïe, {joueur}... tu pues la merde hein
+{joueur} est le genre de fdp qui connait le gout des couleurs
+Oh {joueur}, répond encore comme un hmar et je t'humilie devant tout le monde
 
 
 [pas_de_reponse]
 # Un joueur n'a pas répondu à temps. Variables : {joueur}
-{joueur} dort sur sa selle !
-Hé {joueur}, c'est pas l'heure de la sieste !
+{joueur} se branle je pense....
+Frappez {joueur} tout de suite svp
 
 
 [tout_le_monde_juste]
 # Tous les joueurs ont trouvé.
-Tout le monde a juste ! Vous trichez ou quoi ?
-Un sans-faute général, je retire mon chapeau !
+La question était simple vous n'avez rien d'intelligents sachez le ok
+az
 
 
 [personne_juste]
 # Personne n'a trouvé.
-Personne ? Vraiment personne ? Bande de coyotes !
-Zéro sur toute la ligne. Même le shérif a honte.
+En 68 ans de carrière je n'ai jamais vu ca vous me cassez les couilles
+Je vais me flinguer
 
 
 [serie]
 # Un joueur enchaîne les bonnes réponses (3, 5, 7…). Variables : {joueur}, {serie}
-{joueur} enchaîne {serie} bonnes réponses ! Quelqu'un arrête ce mustang !
-{serie} d'affilée pour {joueur} ! On va devoir l'attacher !
+{joueur} est trop sexy avec {serie} bonnes réponses
+{serie} d'affilée pour {joueur}, vous me le sucez hein
 
 
 [elimination]
 # Battle Royale : un joueur perd sa dernière vie. Variables : {joueur}
-Et {joueur} mord la poussière !
-Adieu {joueur}, on gardera ton chapeau.
+{joueur} TU DEGAGES !!!!!!
+Adieu {joueur}, tu ne nous manqueras pas.
 
 
 [taunt]
 # Réaction quand un joueur chambre les autres. Variables : {joueur}
-Ho ho, {joueur} fait le malin !
+Ho ho, {joueur} fait le malin ! ARRETE OH
 Calme-toi {joueur}, la partie n'est pas finie.
 
 
 [fin_partie]
 # Après la remise des prix. Variables : {gagnant}
-Et le roi du rodéo, c'est {gagnant} ! Yeehaw !
-{gagnant} gagne, et repart avec mon respect éternel. Et c'est tout.
+Branlez moi ce connard de {gagnant} !
+{gagnant} est trop beau oh la la.... Donne le snap boloss

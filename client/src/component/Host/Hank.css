@@ -33,8 +33,8 @@
 
 .hankMuted {
     position: absolute;
-    right: 8px;
-    top: 34%;
+    right: 22%;
+    top: 46%;
     display: grid;
     place-items: center;
     width: 24px;
@@ -62,24 +62,24 @@
 .hank { overflow: visible; display: block; }
 .hank .hankBeard {
     transform-box: view-box;
-    transform-origin: 80px 138px;
+    transform-origin: 120px 178px;
     animation: hankBeard 2.4s ease-in-out infinite;
 }
 @keyframes hankBeard {
-    0%, 100% { transform: rotate(-5deg); }
-    50% { transform: rotate(6deg); }
+    0%, 100% { transform: rotate(-4deg); }
+    50% { transform: rotate(5deg); }
 }
 .hank .hankHat {
     transform-box: view-box;
-    transform-origin: 80px 80px;
+    transform-origin: 120px 120px;
     transition: transform 0.35s var(--fx-spring, ease-out);
 }
 /* Content : il soulève son chapeau. */
-.hank-happy .hankHat { transform: translateY(-9px) rotate(-7deg); }
+.hank-happy .hankHat { transform: translateY(-14px) rotate(-6deg); }
 /* Choqué : le chapeau saute. */
-.hank-shocked .hankHat { transform: translateY(-16px); }
-.hank .hankBrows { transition: transform 0.25s ease-out; transform-box: view-box; transform-origin: 80px 92px; }
-.hank-shocked .hankBrows { transform: translateY(-5px); }
+.hank-shocked .hankHat { transform: translateY(-26px); }
+.hank .hankBrows { transition: transform 0.25s ease-out; transform-box: view-box; transform-origin: 120px 140px; }
+.hank-shocked .hankBrows { transform: translateY(-6px); }
 
 .hank .hankMouthOpen { opacity: 0; }
 .hank.talking .hankMouthOpen { animation: hankTalk 0.24s steps(1, end) infinite; }
@@ -93,8 +93,9 @@
 
 .hankBubble {
     position: relative;
-    margin-bottom: 70px;
-    max-width: min(340px, calc(100vw - 150px));
+    /* À hauteur de sa bouche (≈ 35 % de la hauteur du dessin depuis le bas). */
+    margin-bottom: 96px;
+    max-width: min(360px, calc(100vw - 250px));
     padding: 10px 14px 12px;
     border-radius: 18px 18px 18px 6px;
     background: var(--background, #fff);
@@ -135,8 +136,8 @@
 @media (max-width: 640px) {
     .hankHost { left: 4px; }
     .hankHost.raised { bottom: 86px; }
-    .hankButton svg { width: 66px; height: 82px; }
-    .hankBubble { margin-bottom: 44px; font-size: 0.9rem; max-width: calc(100vw - 96px); }
+    .hankButton svg { width: 118px; height: 148px; }
+    .hankBubble { margin-bottom: 54px; font-size: 0.9rem; max-width: calc(100vw - 132px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

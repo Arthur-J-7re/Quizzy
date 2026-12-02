@@ -3,29 +3,33 @@ import "./Hank.css";
 
 /**
  * Hank, l'animateur automatique : un Texan caricatural dessiné dans le même
- * style que les avatars des joueurs (aplats, trait #1f2937, reflet « jouet »,
- * joues roses) — chapeau de cow-boy démesuré, bouc tressé énorme et ridicule,
- * nez rougi par le soleil, brin de paille au coin de la bouche.
+ * style que les avatars des joueurs (aplats, trait #1f2937, reflet « jouet »).
+ * Chapeau de cow-boy comiquement démesuré (4 fois sa tête), gros bouc de
+ * barbe — moustache soudée à une barbe qui encadre la bouche et pend très
+ * bas —, nez anguleux, brin de paille et dent en or.
  *
+ * Repère : viewBox 240 × 300 (le chapeau occupe toute la largeur).
  * Purement visuel : `talking` anime la bouche, `mood` change le regard
- * (`happy` soulève aussi le chapeau, `shocked` écarquille les yeux).
+ * (`happy` : yeux plissés et chapeau soulevé, `shocked` : le chapeau saute).
  * Le bouc se balance en permanence (CSS, désactivé en mouvement réduit).
  */
 export type HankMood = "neutral" | "happy" | "shocked";
 
 const INK = "#1f2937";
 const SKIN = "#fdba74";
+const SKIN_SHADE = "#f59e62";
 const HAT = "#a16207";
 const HAT_DARK = "#713f12";
 const BEARD = "#7c2d12";
 const BEARD_DARK = "#431407";
 
 export const HankCharacter = memo(function HankCharacter({
-    size = 120,
+    size = 200,
     talking = false,
     mood = "neutral",
     className,
 }: {
+    /** Largeur rendue en px (hauteur = 1,25 × largeur). */
     size?: number;
     talking?: boolean;
     mood?: HankMood;
@@ -34,104 +38,104 @@ export const HankCharacter = memo(function HankCharacter({
     return (
         <svg
             className={`hank hank-${mood}${talking ? " talking" : ""}${className ? " " + className : ""}`}
-            viewBox="0 0 160 200"
+            viewBox="0 0 240 300"
             width={size}
             height={size * 1.25}
             role="img"
             aria-label="Hank, l'animateur"
         >
             {/* Ombre au sol */}
-            <ellipse cx="80" cy="194" rx="44" ry="5" fill="#000" opacity="0.12" />
+            <ellipse cx="120" cy="294" rx="70" ry="6" fill="#000" opacity="0.12" />
 
-            {/* Corps-tête : la créature, comme les avatars */}
-            <circle cx="80" cy="110" r="46" fill={SKIN} />
-            <ellipse cx="60" cy="86" rx="11" ry="6" fill="#fff" opacity="0.3" transform="rotate(-25 60 86)" />
-            {/* Coup de soleil sur les joues */}
-            <circle cx="52" cy="122" r="8" fill="#ef4444" opacity="0.28" />
-            <circle cx="108" cy="122" r="8" fill="#ef4444" opacity="0.28" />
+            {/* Tête-corps : la créature, comme les avatars */}
+            <circle cx="120" cy="170" r="62" fill={SKIN} />
+            <ellipse cx="70" cy="176" rx="5" ry="11" fill="#fff" opacity="0.3" transform="rotate(20 70 176)" />
 
-            {/* Bouc énorme, tressé, qui pend sous le menton et se balance */}
+            {/* Gros bouc de barbe : moustache soudée à la barbe qui encadre la bouche et pend jusqu'au sol */}
             <g className="hankBeard">
                 <path
-                    d="M66 138 C64 150 72 152 70 162 C68 172 76 174 74 184 C73 190 78 196 80 198 C82 196 87 190 86 184 C84 174 92 172 90 162 C88 152 96 150 94 138 Z"
+                    d="M80 178 C90 164 108 166 120 173 C132 166 150 164 160 178 C170 194 168 214 160 228
+                       C152 246 146 266 132 282 C126 290 120 296 112 298 C114 288 108 282 102 272
+                       C92 256 84 240 80 226 C72 210 70 192 80 178 Z"
                     fill={BEARD}
                 />
-                <path d="M68 150 Q80 157 92 150 M70 166 Q80 172 90 166 M73 180 Q80 185 87 180" stroke={BEARD_DARK} strokeWidth="2.5" fill="none" strokeLinecap="round" />
-                {/* Ruban rouge au bout de la tresse */}
-                <path d="M74 190 L69 196 L76 195 Z M86 190 L91 196 L84 195 Z" fill="#dc2626" />
-                <circle cx="80" cy="191" r="3" fill="#dc2626" />
+                {/* Mèches */}
+                <g stroke={BEARD_DARK} strokeWidth="3" fill="none" strokeLinecap="round">
+                    <path d="M96 214 C100 236 106 254 112 270" />
+                    <path d="M120 218 C122 240 122 260 118 284" />
+                    <path d="M144 214 C140 236 134 254 128 270" />
+                    <path d="M86 196 C88 206 90 214 94 222" />
+                    <path d="M154 196 C152 206 150 214 146 222" />
+                </g>
+                {/* Pointe recourbée, comme un bouc de bouc */}
+                <path d="M112 298 C104 296 100 288 106 284" stroke={BEARD_DARK} strokeWidth="3" fill="none" strokeLinecap="round" />
             </g>
 
-            {/* Sourcils broussailleux (le droit, plus haut, se moque de vous) */}
+            {/* Sourcils de dur à cuire : épais, droits, froncés vers le nez */}
             <g className="hankBrows" fill={BEARD}>
-                <path d="M50 92 Q60 82 72 90 L70 95 Q61 89 52 97 Z" />
-                <path d="M88 87 Q100 78 111 88 L108 93 Q100 86 90 92 Z" />
+                <path d="M82 135 L115 144 L113 152 L83 144 Z" />
+                <path d="M127 144 L160 133 L160 142 L129 152 Z" />
             </g>
 
             {/* Yeux selon l'humeur */}
             {mood === "shocked" ? (
                 <g>
-                    <circle cx="62" cy="104" r="8" fill="#fff" />
-                    <circle cx="98" cy="104" r="8" fill="#fff" />
-                    <circle cx="62" cy="104" r="3.5" fill={INK} />
-                    <circle cx="98" cy="104" r="3.5" fill={INK} />
+                    <circle cx="100" cy="156" r="9" fill="#fff" />
+                    <circle cx="142" cy="154" r="9" fill="#fff" />
+                    <circle cx="100" cy="156" r="4" fill={INK} />
+                    <circle cx="142" cy="154" r="4" fill={INK} />
                 </g>
             ) : mood === "happy" ? (
-                <g stroke={INK} strokeWidth="3.5" strokeLinecap="round" fill="none">
-                    <path d="M56 105 Q62 98 68 105" />
-                    <path d="M92 105 Q98 98 104 105" />
+                // Content, mais à sa façon : il plisse les yeux, l'air satisfait.
+                <g stroke={INK} strokeWidth="4.5" strokeLinecap="round" fill="none">
+                    <path d="M92 157 Q100 154 108 157" />
+                    <path d="M134 155 Q142 152 150 155" />
                 </g>
             ) : (
                 <g fill={INK}>
-                    <circle cx="62" cy="104" r="4.5" />
-                    <circle cx="98" cy="104" r="4.5" />
-                    <circle cx="63.5" cy="102.5" r="1.3" fill="#fff" />
-                    <circle cx="99.5" cy="102.5" r="1.3" fill="#fff" />
+                    <circle cx="100" cy="156" r="5" />
+                    <circle cx="142" cy="154" r="5" />
+                    <circle cx="101.6" cy="154.4" r="1.5" fill="#fff" />
+                    <circle cx="143.6" cy="152.4" r="1.5" fill="#fff" />
                 </g>
             )}
 
-            {/* Gros nez rougi */}
-            <ellipse cx="80" cy="116" rx="9" ry="7.5" fill="#f87171" />
-            <ellipse cx="77" cy="113.5" rx="3" ry="2" fill="#fff" opacity="0.45" />
+            {/* Nez long et anguleux, qui pique vers le bas */}
+            <path d="M117 150 L136 180 Q131 186 118 184 Q112 183 113 178 Z" fill={SKIN_SHADE} />
+            <path d="M119 156 L130 174" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.4" />
 
-            {/* Bouche : fermée (sourire en coin + dent en or) / ouverte quand il parle */}
+            {/* Bouche dans la barbe : fermée (sourire en coin + dent en or) / ouverte quand il parle */}
             <g className="hankMouthClosed">
-                <path d="M64 128 Q80 140 96 127" stroke={INK} strokeWidth="3.5" fill="none" strokeLinecap="round" />
-                <rect x="82" y="129.5" width="5" height="5" rx="1" fill="#facc15" stroke="#ca8a04" strokeWidth="0.8" />
+                <path d="M102 198 Q120 210 140 196" stroke={INK} strokeWidth="4.5" fill="none" strokeLinecap="round" />
+                <rect x="124" y="200" width="7" height="7" rx="1.5" fill="#facc15" stroke="#ca8a04" strokeWidth="1" />
             </g>
             <g className="hankMouthOpen">
-                <path d="M64 127 Q80 146 96 126 Q80 131 64 127 Z" fill={INK} />
-                <path d="M71 134 Q80 141 89 133 Q80 136 71 134 Z" fill="#f472b6" />
-                <rect x="82" y="128" width="5" height="4.5" rx="1" fill="#facc15" />
+                <path d="M102 196 Q120 224 140 194 Q120 202 102 196 Z" fill={INK} />
+                <path d="M111 207 Q121 218 131 206 Q121 210 111 207 Z" fill="#f472b6" />
+                <rect x="124" y="199" width="7" height="6" rx="1.5" fill="#facc15" />
             </g>
             {/* Brin de paille au coin de la bouche */}
-            <path d="M96 127 L118 118" stroke="#fde68a" strokeWidth="3" strokeLinecap="round" />
-            <path d="M114 119.5 L121 114 M115 120 L122 119" stroke="#eab308" strokeWidth="1.6" strokeLinecap="round" />
+            <path d="M140 196 L176 182" stroke="#fde68a" strokeWidth="4" strokeLinecap="round" />
+            <path d="M170 184 L180 176 M171 185 L182 183" stroke="#eab308" strokeWidth="2" strokeLinecap="round" />
 
-            {/* Chapeau de cow-boy démesuré (plus large que lui) */}
+            {/* Chapeau de cow-boy comiquement démesuré, sans étoile */}
             <g className="hankHat">
-                {/* Bord relevé aux extrémités */}
+                {/* Dessous du bord, relevé aux extrémités */}
                 <path
-                    d="M2 70 C10 82 40 86 80 86 C120 86 150 82 158 70 C152 78 120 76 80 76 C40 76 8 78 2 70 Z"
+                    d="M0 98 C14 124 60 134 120 134 C180 134 226 124 240 98 C228 116 186 124 120 124 C54 124 12 116 0 98 Z"
                     fill={HAT_DARK}
                 />
                 <path
-                    d="M4 68 C14 78 44 80 80 80 C116 80 146 78 156 68 C150 74 118 72 80 72 C42 72 10 74 4 68 Z"
+                    d="M2 96 C18 118 62 126 120 126 C178 126 222 118 238 96 C226 110 182 116 120 116 C58 116 14 110 2 96 Z"
                     fill={HAT}
                 />
-                {/* Calotte avec le creux du dessus */}
-                <path d="M42 74 C40 50 44 24 56 14 C64 20 72 24 80 20 C88 24 96 20 104 14 C116 24 120 50 118 74 Z" fill={HAT} />
-                <path d="M56 14 C64 20 72 24 80 20 C88 24 96 20 104 14 C98 26 90 30 80 28 C70 30 62 26 56 14 Z" fill={HAT_DARK} opacity="0.55" />
-                <ellipse cx="62" cy="40" rx="5" ry="12" fill="#fff" opacity="0.18" />
-                {/* Bandeau et étoile de shérif */}
-                <path d="M42 62 C60 66 100 66 118 62 L118 72 C100 76 60 76 42 72 Z" fill={HAT_DARK} />
-                <polygon
-                    points="80,58 83,64.5 90,65 85,69.5 86.5,76 80,72.5 73.5,76 75,69.5 70,65 77,64.5"
-                    fill="#facc15"
-                    stroke="#ca8a04"
-                    strokeWidth="1"
-                    strokeLinejoin="round"
-                />
+                {/* Calotte très haute, pincée au sommet */}
+                <path d="M66 120 C60 80 64 32 84 6 C96 14 108 18 120 12 C132 18 144 14 156 6 C176 32 180 80 174 120 Z" fill={HAT} />
+                <path d="M84 6 C96 14 108 18 120 12 C132 18 144 14 156 6 C148 26 136 32 120 30 C104 32 92 26 84 6 Z" fill={HAT_DARK} opacity="0.5" />
+                <ellipse cx="86" cy="60" rx="6" ry="24" fill="#fff" opacity="0.16" />
+                {/* Bandeau uni */}
+                <path d="M65 100 C90 107 150 107 175 100 L175 117 C150 124 90 124 65 117 Z" fill={HAT_DARK} />
+                <path d="M65 103 C90 110 150 110 175 103" stroke="#fff" strokeWidth="1.5" opacity="0.15" fill="none" />
             </g>
         </svg>
     );
