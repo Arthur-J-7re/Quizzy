@@ -5,7 +5,7 @@ import CampaignRounded from "@mui/icons-material/CampaignRounded";
 import { Avatar } from "../Avatar/Avatar";
 import { useGamePlayers } from "./gamePlayers";
 import { isGood, onOutcomes, type Outcome, type Verdict } from "../../fx/outcomes";
-import { play, type SoundName } from "../../fx/sound";
+import { play, TAUNT_SOUNDS, type SoundName } from "../../fx/sound";
 import { useHotkey } from "../../fx/hooks";
 import { BodyPortal } from "../../fx/BodyPortal";
 import "./GameUI.css";
@@ -30,7 +30,7 @@ interface Taunt {
 }
 
 /** Durée de la bulle de taunt au-dessus de l'arène. */
-const TAUNT_MS = 2200;
+const TAUNT_MS = 3200;
 
 const BUBBLE: Partial<Record<Verdict, string>> = {
     wrong: "✗",
@@ -49,7 +49,8 @@ const BUBBLE: Partial<Record<Verdict, string>> = {
  * Bouton « Chambrer » (ou `T`) : envoie un taunt de la liste fixe TAUNTS,
  * relayé par le serveur à tout le salon. Tous les avatars sautillent, celui
  * du taunteur fait une pirouette, la phrase s'affiche au-dessus de l'arène et
- * une petite mélodie moqueuse joue chez chacun.
+ * un bruitage propre à la phrase (TAUNT_SOUNDS : kazoo, canard, klaxon…)
+ * joue chez chacun.
  *
  * Purement décoratif, comme GameFx : alimenté par `onOutcomes`.
  */
@@ -138,7 +139,7 @@ export function PlayersArena({
             const id = ++seq.current;
             setTaunt({ id, name, kind });
             const fromMe = ctx.current.aliases.includes(name);
-            play("taunt", { volume: fromMe ? 0.7 : 0.45 });
+            play(TAUNT_SOUNDS[kind % TAUNT_SOUNDS.length], { volume: fromMe ? 0.7 : 0.45 });
             // Les autres avatars sautillent en cascade : deux petits « pop » suffisent.
             later(260, () => play("pop", { volume: 0.25, pitch: 1.2 }));
             later(420, () => play("pop", { volume: 0.2, pitch: 1.4 }));

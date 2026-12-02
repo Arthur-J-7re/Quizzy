@@ -957,14 +957,17 @@
     align-items: center;
     gap: 8px;
     padding: 6px 14px 6px 6px;
-    border-radius: 999px;
     background: var(--foreground, #18181b);
     color: var(--background, #fff);
     font-weight: 700;
-    white-space: nowrap;
+    /* Phrases absurdes parfois longues : retour à la ligne, jamais plus large que l'écran. */
+    width: max-content;
+    max-width: min(420px, calc(100vw - 24px));
+    line-height: 1.25;
+    border-radius: 18px;
     box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.5);
     transform: translateX(-50%);
-    animation: gArenaTauntIn 2.2s ease-out forwards;
+    animation: gArenaTauntIn 3.2s ease-out forwards;
     pointer-events: none;
 }
 .gArenaTaunt::after {

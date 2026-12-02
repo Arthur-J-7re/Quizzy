@@ -30,6 +30,13 @@ export type SoundName =
     | "wahwah"
     // Taunt d'un joueur (comptine moqueuse « na-na-nère »).
     | "taunt"
+    | "tauntKazoo"
+    | "tauntSlide"
+    | "tauntQuack"
+    | "tauntHorn"
+    | "tauntRaspberry"
+    | "tauntCuckoo"
+    | "tauntCowbell"
     // Marmonnement de Hank, l'animateur, quand la synthèse vocale est indisponible.
     | "mumble"
     // Mise en scène du classement final.
@@ -291,6 +298,43 @@ const SOUNDS: Record<SoundName, (c: AudioContext, out: AudioNode, opts: { pitch:
         wobble(c, o, { freq: 262 * pitch, to: 247 * pitch, start: 0.6, duration: 0.6, rate: 6, depth: 10, type: "triangle", gain: 0.6 });
     },
 
+    // --- Taunts : un bruitage par phrase (cf. TAUNT_SOUNDS) ---
+    tauntKazoo: (c, o, { pitch }) => {
+        const seq: [number, number, number][] = [[NOTE.G4, 0, 0.11], [NOTE.G4, 0.13, 0.11], [NOTE.C5, 0.26, 0.11], [NOTE.E5, 0.39, 0.42]];
+        seq.forEach(([f, s, d]) => wobble(c, o, { freq: f * pitch, start: s, duration: d, rate: 7, depth: 9, type: "sawtooth", gain: 0.16 }));
+    },
+    tauntSlide: (c, o, { pitch }) => {
+        tone(c, o, { freq: 380 * pitch, to: 1700 * pitch, duration: 0.38, type: "sine", gain: 0.5, attack: 0.04 });
+        tone(c, o, { freq: 1700 * pitch, to: 520 * pitch, start: 0.4, duration: 0.34, type: "sine", gain: 0.45 });
+    },
+    tauntQuack: (c, o, { pitch }) => {
+        [0, 0.2].forEach((s) => {
+            tone(c, o, { freq: 560 * pitch, to: 330 * pitch, start: s, duration: 0.13, type: "sawtooth", gain: 0.22 });
+            tone(c, o, { freq: 1120 * pitch, to: 700 * pitch, start: s, duration: 0.1, type: "square", gain: 0.06 });
+        });
+    },
+    tauntHorn: (c, o, { pitch }) => {
+        [0, 0.24, 0.48].forEach((s, i) => {
+            const d = i === 2 ? 0.55 : 0.18;
+            [466, 587, 698].forEach((f) => tone(c, o, { freq: f * pitch, start: s, duration: d, type: "sawtooth", gain: 0.07, attack: 0.01 }));
+        });
+    },
+    tauntRaspberry: (c, o, { pitch }) => {
+        wobble(c, o, { freq: 95 * pitch, to: 75 * pitch, duration: 0.65, rate: 34, depth: 28, type: "sawtooth", gain: 0.35 });
+        noise(c, o, { duration: 0.6, from: 900, to: 300, gain: 0.25, attack: 0.1 });
+    },
+    tauntCuckoo: (c, o, { pitch }) => {
+        [0, 0.5].forEach((s) => {
+            tone(c, o, { freq: NOTE.E5 * pitch, start: s, duration: 0.16, type: "sine", gain: 0.55 });
+            tone(c, o, { freq: NOTE.C5 * pitch, start: s + 0.2, duration: 0.26, type: "sine", gain: 0.55 });
+        });
+    },
+    tauntCowbell: (c, o, { pitch }) => {
+        [0, 0.18, 0.36, 0.45].forEach((s) => {
+            tone(c, o, { freq: 545 * pitch, start: s, duration: 0.16, type: "square", gain: 0.12, attack: 0.002 });
+            tone(c, o, { freq: 815 * pitch, start: s, duration: 0.12, type: "square", gain: 0.1, attack: 0.002 });
+        });
+    },
     taunt: (c, o, { pitch }) => {
         const seq: [number, number, number][] = [
             [NOTE.G5, 0, 0.16], [NOTE.E5, 0.18, 0.12], [NOTE.A5, 0.32, 0.12], [NOTE.G5, 0.46, 0.12], [NOTE.E5, 0.6, 0.24],
@@ -332,6 +376,21 @@ const SOUNDS: Record<SoundName, (c: AudioContext, out: AudioNode, opts: { pitch:
         [NOTE.C4, NOTE.G4, NOTE.C5].forEach((f) => tone(c, o, { freq: f, duration: 0.7, type: "sawtooth", gain: 0.09 }));
     },
 };
+
+/**
+ * Bruitage de chaque phrase de taunt (index = `kind`, modulo la liste) :
+ * tous les joueurs entendent le même pour la même phrase.
+ */
+export const TAUNT_SOUNDS: SoundName[] = [
+    "taunt",
+    "tauntKazoo",
+    "tauntSlide",
+    "tauntQuack",
+    "tauntHorn",
+    "tauntRaspberry",
+    "tauntCuckoo",
+    "tauntCowbell",
+];
 
 let lastPlayed: Partial<Record<SoundName, number>> = {};
 

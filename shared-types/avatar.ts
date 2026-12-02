@@ -76,7 +76,22 @@ export function randomAvatar(): AvatarConfig {
  * Liste fixe — le client n'envoie qu'un index, jamais de texte libre, pour
  * qu'aucun message arbitraire ne soit diffusé à tout le salon.
  */
-export const TAUNTS = ["Trop facile !", "Hé hé hé", "Même pas peur", "C'est qui le patron ?", "Oups…", "GG !"] as const;
+export const TAUNTS = [
+  "Mon poisson rouge vote à droite.",
+  "J'ai échangé ma tante contre une tartiflette.",
+  "Les pigeons connaissent ton adresse.",
+  "Je suis allergique aux mardis.",
+  "Ton frigo me doit encore 40 balles.",
+  "Quelqu'un a vu mon canoë ?",
+  "Je mange des radiateurs au petit-déjeuner.",
+  "La lune est un fromage et j'ai des preuves.",
+  "J'ai un permis de pêche pour les nuages.",
+  "Les escargots, c'est juste des chiens très lents.",
+  "Mon horoscope dit que tu sens la soupe.",
+  "Je parle couramment le grille-pain.",
+  "Toc toc. Qui est là ? Un concombre.",
+  "J'ai déjà gagné, mais dans une autre dimension.",
+] as const;
 
 /** Délai minimal entre deux taunts d'un même joueur (côté serveur). */
 export const TAUNT_COOLDOWN_MS = 2500;
