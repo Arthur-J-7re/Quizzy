@@ -11,16 +11,6 @@ import {
     PICKBAN_EVENTS,
     POINTS_EVENTS,
     TIMER_EVENTS,
-    type BrQuestionResult,
-    type DuelAnswerResult,
-    type GridCellResult,
-    type JokerRevealPayload,
-    type ListQuestionResult,
-    type NinePointsRevealPayload,
-    type NinePointsState,
-    type PickBanQuestionResult,
-    type PointsQuestionResult,
-    type TimerAnswerResult,
 } from "shared-types";
 import CheckCircleRounded from "@mui/icons-material/CheckCircleRounded";
 import CancelRounded from "@mui/icons-material/CancelRounded";
@@ -30,9 +20,8 @@ import HourglassBottomRounded from "@mui/icons-material/HourglassBottomRounded";
 import { play } from "./sound";
 import { burst, shake, vibrate } from "./celebrate";
 import { AnimatedNumber } from "./AnimatedNumber";
+import { onOutcomes, type Verdict } from "./outcomes";
 import "./fx.css";
-
-type Verdict = "correct" | "wrong" | "late" | "eliminated" | "survived";
 
 interface Feedback {
     id: number;
@@ -72,7 +61,6 @@ export function GameFx({ socket, aliases }: { socket: Socket | null; aliases: (s
     const streak = useRef(0);
     const seq = useRef(0);
     const hideTimer = useRef<number | undefined>(undefined);
-    const lastWrongKey = useRef<string | null>(null);
 
     const me = useRef<Set<string>>(new Set());
     me.current = new Set(aliases.filter((a): a is string => Boolean(a)));
@@ -111,57 +99,16 @@ export function GameFx({ socket, aliases }: { socket: Socket | null; aliases: (s
             hideTimer.current = window.setTimeout(() => setFeedback(null), opts.compact ? 900 : 2000);
         };
 
-        const fromAnswers = (answers: { player: string; correct: boolean; given: unknown; pointsEarned?: number }[]) => {
-            const mine = answers.find((a) => isMe(a.player));
-            if (!mine) return;
-            const empty = mine.given === null || mine.given === undefined || mine.given === "";
-            if (mine.correct) show("correct", { points: mine.pointsEarned });
-            else show(empty ? "late" : "wrong");
-        };
-
         const onQuestion = () => play("whoosh");
         const onTimerQuestion = () => play("pop");
 
-        const onList = (r: ListQuestionResult) => fromAnswers(r.answers);
-        const onPoints = (r: PointsQuestionResult) => fromAnswers(r.answers);
-        const onBr = (r: BrQuestionResult) => {
-            const mine = r.answers.find((a) => isMe(a.player));
-            if (r.eliminated.some(isMe)) return show("eliminated");
-            if (!mine) return;
-            if (mine.correct) show("survived");
-            else show("wrong", { detail: mine.livesLost ? `-${mine.livesLost} vie${mine.livesLost > 1 ? "s" : ""}` : undefined });
-        };
-        const onGrid = (r: GridCellResult) => {
-            if (!isMe(r.player)) return play(r.correct ? "pop" : "tap");
-            show(r.correct ? "correct" : "wrong", { points: r.pointsEarned });
-        };
-        const onPickBan = (r: PickBanQuestionResult) => {
-            if (!isMe(r.player)) return play(r.correct ? "pop" : "tap");
-            show(r.correct ? "correct" : "wrong", { points: r.pointsEarned });
-        };
-        const onTimer = (r: TimerAnswerResult) => {
-            if (!isMe(r.player)) return;
-            show(r.correct ? "correct" : "wrong", { points: r.pointsEarned, compact: true });
-        };
-        const onDuel = (r: DuelAnswerResult) => {
-            if (!isMe(r.player)) return play(r.correct ? "pop" : "tap");
-            show(r.correct ? "correct" : "wrong", { points: r.points });
-        };
-        const onNineReveal = (r: NinePointsRevealPayload) => {
-            if (isMe(r.winner)) show("correct", { points: r.points });
-        };
-        const onNineState = (s: NinePointsState) => {
-            const key = s.lastWrong ? `${s.index}:${s.lastWrong.player}` : null;
-            if (key && key !== lastWrongKey.current && isMe(s.lastWrong?.player)) show("wrong");
-            lastWrongKey.current = key;
-        };
-        const onJoker = (r: JokerRevealPayload) => {
-            const mine = r.results.find((x) => isMe(x.name));
-            if (!mine) return;
-            const detail = mine.stolenBy ? `Volé par ${mine.stolenBy}` : mine.stoleFrom ? `Volé à ${mine.stoleFrom}` : undefined;
-            if (mine.raw > 0 || mine.total > 0) show("correct", { points: mine.total, detail });
-            else show("wrong", { detail });
-        };
+        // Seul le résultat du joueur courant (ou de son équipe) déclenche un
+        // retour ici ; ceux des autres sont joués par l'arène (PlayersArena).
+        const offOutcomes = onOutcomes(socket, (outcomes) => {
+            const mine = outcomes.find((o) => isMe(o.player));
+            if (mine) show(mine.verdict, { points: mine.points, detail: mine.detail, compact: mine.compact });
+        });
+
         const onStart = () => {
             const id = ++seq.current;
             play("go");
@@ -180,21 +127,12 @@ export function GameFx({ socket, aliases }: { socket: Socket | null; aliases: (s
             [NINE_POINTS_EVENTS.question, onQuestion],
             [JOKER_EVENTS.question, onQuestion],
             [TIMER_EVENTS.question, onTimerQuestion],
-            [LIST_EVENTS.result, onList],
-            [POINTS_EVENTS.result, onPoints],
-            [BR_EVENTS.result, onBr],
-            [GRID_EVENTS.result, onGrid],
-            [PICKBAN_EVENTS.result, onPickBan],
-            [TIMER_EVENTS.result, onTimer],
-            [DUEL_EVENTS.result, onDuel],
-            [NINE_POINTS_EVENTS.reveal, onNineReveal],
-            [NINE_POINTS_EVENTS.state, onNineState],
-            [JOKER_EVENTS.reveal, onJoker],
             ["Starting game", onStart],
         ];
         bindings.forEach(([ev, fn]) => socket.on(ev, fn as (...args: unknown[]) => void));
         return () => {
             bindings.forEach(([ev, fn]) => socket.off(ev, fn as (...args: unknown[]) => void));
+            offOutcomes();
             window.clearTimeout(hideTimer.current);
         };
         // isMe lit une ref : pas besoin de se réabonner quand les alias changent.

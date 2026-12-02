@@ -25,6 +25,7 @@ import { useHotkey } from "../../../fx/hooks";
 import { play } from "../../../fx/sound";
 import FinalRanking from "../../../component/FinalRanking/FinalRanking";
 import { GamePlayersProvider, PlayerTag, type GamePlayersValue } from "../../../component/GameUI/gamePlayers";
+import { PlayersArena } from "../../../component/GameUI/PlayersArena";
 import { confirmDialog, toast } from "../../../fx/toast";
 import { Avatar } from "../../../component/Avatar/Avatar";
 import { AvatarEditor } from "../../../component/Avatar/AvatarEditor";
@@ -667,10 +668,15 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                 </GamePlayersProvider>
             );
         }
+        // Le présentateur et l'arbitre (créateur) ne jouent pas : pas d'avatar dans l'arène.
+        const arenaPlayers = player.filter(
+            (name) => !players[name]?.eliminated && !(players[name]?.role === "creator" && (room.withPresentator || room.withRef))
+        );
         return (
             <GamePlayersProvider value={gamePlayers}>
-            <div>
+            <div className="roomInGame">
                 {fxLayer}
+                <PlayersArena socket={socket} players={arenaPlayers} aliases={[username, myTeamId]} teams={teams} />
                 {mode === "GRID" && socket ? (
                     <GridBoard socket={socket} username={username} isReferee={isReferee} />
                 ) : mode === "PICKANDBAN" && socket ? (

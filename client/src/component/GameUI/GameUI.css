@@ -657,3 +657,156 @@
         animation: none;
     }
 }
+
+/* ---------- Arène des joueurs (PlayersArena) ---------- */
+
+.gArena {
+    position: fixed;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%);
+    z-index: 1100;
+    max-width: min(calc(100vw - 96px), 980px);
+    padding: 8px 14px 6px;
+    background: color-mix(in srgb, var(--background) 88%, transparent);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.35);
+    animation: gArenaIn 0.45s var(--fx-spring, ease-out) both;
+}
+.gArenaList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    overflow-y: visible;
+    scrollbar-width: none;
+    /* Place pour les bulles « +3 / ✗ » qui sortent par le haut. */
+    padding-top: 18px;
+    margin-top: -18px;
+}
+.gArenaList::-webkit-scrollbar { display: none; }
+
+.gArenaPlayer {
+    position: relative;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    width: 58px;
+    transition: opacity 0.4s, filter 0.4s;
+}
+.gArenaName {
+    max-width: 100%;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--muted-foreground);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.gArenaPlayer.you .gArenaName { color: var(--primary-ink, var(--primary)); }
+
+.gArenaAura {
+    position: relative;
+    display: inline-flex;
+    border-radius: 50%;
+}
+
+/* Bonne réponse : aura verte et petit saut. */
+.gArenaPlayer.good .gArenaAura {
+    animation: gArenaJump 0.55s var(--fx-spring, ease-out), gArenaGlowGood 2.4s ease-out;
+}
+/* Raté : aura rouge, secousse, l'avatar pique du nez. */
+.gArenaPlayer.bad .gArenaAura {
+    animation: gArenaShake 0.5s ease-in-out, gArenaGlowBad 2.4s ease-out;
+}
+.gArenaPlayer.late .gArenaAura {
+    animation: gArenaGlowLate 2.4s ease-out;
+    filter: saturate(0.4);
+}
+/* Éliminé (BR) : reste grisé jusqu'à la fin de l'étape. */
+.gArenaPlayer.out { opacity: 0.4; filter: grayscale(1); }
+
+.gArenaBubble {
+    position: absolute;
+    left: 50%;
+    top: -6px;
+    transform: translate(-50%, -50%);
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 900;
+    white-space: nowrap;
+    pointer-events: none;
+    animation: gArenaBubble 2.4s ease-out forwards;
+}
+.gArenaPlayer.good .gArenaBubble { background: var(--primary); color: var(--primary-foreground, #fff); }
+.gArenaPlayer.bad .gArenaBubble { background: var(--destructive); color: var(--destructive-foreground, #fff); }
+.gArenaPlayer.late .gArenaBubble { background: var(--muted, #f4f4f5); color: var(--muted-foreground); }
+
+@keyframes gArenaIn { from { opacity: 0; transform: translate(-50%, 30px); } }
+@keyframes gArenaJump {
+    0% { transform: translateY(0) scale(1); }
+    35% { transform: translateY(-12px) scale(1.12); }
+    65% { transform: translateY(0) scale(0.96); }
+    100% { transform: translateY(0) scale(1); }
+}
+@keyframes gArenaShake {
+    0%, 100% { transform: translateX(0) rotate(0); }
+    20% { transform: translateX(-5px) rotate(-8deg); }
+    40% { transform: translateX(5px) rotate(8deg); }
+    60% { transform: translateX(-3px) rotate(-5deg); }
+    80% { transform: translateX(2px) rotate(3deg); }
+}
+@keyframes gArenaGlowGood {
+    0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    12% { box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.9), 0 0 22px 6px rgba(34, 197, 94, 0.6); }
+    100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+@keyframes gArenaGlowBad {
+    0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    12% { box-shadow: 0 0 0 5px rgba(220, 38, 38, 0.9), 0 0 22px 6px rgba(220, 38, 38, 0.55); }
+    100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+}
+@keyframes gArenaGlowLate {
+    12% { box-shadow: 0 0 0 4px rgba(113, 113, 122, 0.6); }
+    100% { box-shadow: 0 0 0 0 rgba(113, 113, 122, 0); }
+}
+@keyframes gArenaBubble {
+    0% { opacity: 0; transform: translate(-50%, -20%) scale(0.4); }
+    12% { opacity: 1; transform: translate(-50%, -60%) scale(1.15); }
+    25% { transform: translate(-50%, -60%) scale(1); }
+    80% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -110%); }
+}
+
+/* Place réservée sous le plateau pour que l'arène ne cache rien. */
+.roomInGame { padding-bottom: 96px; }
+
+@media (max-width: 640px) {
+    .gArena {
+        left: 8px;
+        right: 64px;
+        transform: none;
+        max-width: none;
+        border-radius: 18px;
+        padding: 6px 10px 4px;
+        animation: none;
+    }
+    .gArenaPlayer { width: 48px; }
+    .roomInGame { padding-bottom: 86px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gArena, .gArenaAura, .gArenaPlayer .gArenaAura, .gArenaBubble { animation-duration: 0.01s !important; }
+    .gArenaBubble { animation: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .gArenaPlayer.good .gArenaAura { box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.9); }
+    .gArenaPlayer.bad .gArenaAura { box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.9); }
+}

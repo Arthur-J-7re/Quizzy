@@ -23,7 +23,11 @@ export type SoundName =
     | "victory"
     | "pop"
     | "notify"
-    | "errorSoft";
+    | "errorSoft"
+    // Raté d'un AUTRE joueur : comique et discret (cf. PlayersArena, joués à volume réduit).
+    | "boing"
+    | "honk"
+    | "wahwah";
 
 const STORAGE_KEY = "quizzy:muted";
 const MASTER_VOLUME = 0.22;
@@ -122,7 +126,40 @@ function tone(c: AudioContext, out: AudioNode, { freq, to, start = 0, duration, 
     osc.stop(t0 + duration + 0.02);
 }
 
-function noise(c: AudioContext, out: AudioNode, { start = 0, duration, from, to, gain = 0.6 }: { start?: number; duration: number; from: number; to: number; gain?: number }) {
+/** Note avec vibrato (LFO sur la fréquence) : la base des sons « cartoon ». */
+function wobble(
+    c: AudioContext,
+    out: AudioNode,
+    { freq, to, start = 0, duration, rate = 7, depth = 12, type = "triangle", gain = 1 }:
+    { freq: number; to?: number; start?: number; duration: number; rate?: number; depth?: number; type?: OscillatorType; gain?: number }
+) {
+    const t0 = c.currentTime + start;
+    const osc = c.createOscillator();
+    const lfo = c.createOscillator();
+    const lfoGain = c.createGain();
+    const env = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if (to) osc.frequency.exponentialRampToValueAtTime(to, t0 + duration);
+    lfo.frequency.value = rate;
+    lfoGain.gain.value = depth;
+    lfo.connect(lfoGain).connect(osc.frequency);
+    env.gain.setValueAtTime(0.0001, t0);
+    env.gain.exponentialRampToValueAtTime(gain, t0 + 0.02);
+    env.gain.setValueAtTime(gain, t0 + duration * 0.7);
+    env.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    osc.connect(env).connect(out);
+    osc.start(t0);
+    lfo.start(t0);
+    osc.stop(t0 + duration + 0.02);
+    lfo.stop(t0 + duration + 0.02);
+}
+
+function noise(
+    c: AudioContext,
+    out: AudioNode,
+    { start = 0, duration, from, to, gain = 0.6, attack = 0.3 }: { start?: number; duration: number; from: number; to: number; gain?: number; attack?: number }
+) {
     const t0 = c.currentTime + start;
     const buffer = c.createBuffer(1, Math.ceil(c.sampleRate * duration), c.sampleRate);
     const data = buffer.getChannelData(0);
@@ -136,7 +173,7 @@ function noise(c: AudioContext, out: AudioNode, { start = 0, duration, from, to,
     filter.frequency.exponentialRampToValueAtTime(to, t0 + duration);
     const env = c.createGain();
     env.gain.setValueAtTime(0.0001, t0);
-    env.gain.exponentialRampToValueAtTime(gain, t0 + duration * 0.3);
+    env.gain.exponentialRampToValueAtTime(gain, t0 + duration * attack);
     env.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
     src.connect(filter).connect(env).connect(out);
     src.start(t0);
@@ -149,7 +186,7 @@ const NOTE = {
     C6: 1046.5, E6: 1318.5, G6: 1568.0,
 };
 
-const SOUNDS: Record<SoundName, (c: AudioContext, out: AudioNode, opts: { pitch: number }) => void> = {
+const SOUNDS: Record<SoundName, (c: AudioContext, out: AudioNode, opts: { pitch: number; duration: number }) => void> = {
     tap: (c, o) => tone(c, o, { freq: 520, to: 600, duration: 0.05, type: "sine", gain: 0.35 }),
     pop: (c, o) => tone(c, o, { freq: 400, to: 900, duration: 0.09, type: "sine", gain: 0.6 }),
     select: (c, o, { pitch }) => tone(c, o, { freq: 660 * pitch, to: 880 * pitch, duration: 0.08, type: "triangle", gain: 0.6 }),
@@ -227,6 +264,18 @@ const SOUNDS: Record<SoundName, (c: AudioContext, out: AudioNode, opts: { pitch:
         [NOTE.C4, NOTE.E4, NOTE.G4].forEach((f) => tone(c, o, { freq: f, start: 0.65, duration: 0.9, type: "triangle", gain: 0.25 }));
         noise(c, o, { start: 0.6, duration: 0.8, from: 6000, to: 1500, gain: 0.12 });
     },
+
+    // --- Ratés des autres joueurs (comiques, courts) ---
+    boing: (c, o, { pitch }) => wobble(c, o, { freq: 140 * pitch, to: 420 * pitch, duration: 0.32, rate: 18, depth: 40, type: "sine", gain: 0.7 }),
+    honk: (c, o, { pitch }) => {
+        wobble(c, o, { freq: 330 * pitch, duration: 0.11, rate: 30, depth: 8, type: "square", gain: 0.25 });
+        wobble(c, o, { freq: 247 * pitch, start: 0.13, duration: 0.2, rate: 30, depth: 8, type: "square", gain: 0.25 });
+    },
+    wahwah: (c, o, { pitch }) => {
+        [311, 294, 277].forEach((f, i) => wobble(c, o, { freq: f * pitch, start: i * 0.2, duration: 0.18, rate: 5, depth: 3, type: "triangle", gain: 0.6 }));
+        wobble(c, o, { freq: 262 * pitch, to: 247 * pitch, start: 0.6, duration: 0.6, rate: 6, depth: 10, type: "triangle", gain: 0.6 });
+    },
+
 };
 
 let lastPlayed: Partial<Record<SoundName, number>> = {};
@@ -237,7 +286,10 @@ let lastPlayed: Partial<Record<SoundName, number>> = {};
  * rejoué à moins de 40 ms d'intervalle (plusieurs écouteurs du même
  * événement, double clic…).
  */
-export function play(name: SoundName, { pitch = 1 }: { pitch?: number } = {}) {
+export function play(
+    name: SoundName,
+    { pitch = 1, volume = 1, duration = 2 }: { pitch?: number; volume?: number; duration?: number } = {}
+) {
     if (muted) return;
     const now = performance.now();
     if ((lastPlayed[name] ?? 0) > now - 40) return;
@@ -245,7 +297,17 @@ export function play(name: SoundName, { pitch = 1 }: { pitch?: number } = {}) {
     const c = getCtx();
     if (!c || !master) return;
     try {
-        SOUNDS[name](c, master, { pitch });
+        // `volume` < 1 : sons d'ambiance (ratés des autres joueurs), en retrait
+        // derrière ceux qui concernent le joueur lui-même.
+        let out: AudioNode = master;
+        if (volume !== 1) {
+            const g = c.createGain();
+            g.gain.value = volume;
+            g.connect(master);
+            out = g;
+            window.setTimeout(() => g.disconnect(), (duration + 3) * 1000);
+        }
+        SOUNDS[name](c, out, { pitch, duration });
     } catch {
         /* un son raté ne doit jamais casser le jeu */
     }
