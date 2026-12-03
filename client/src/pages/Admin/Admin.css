@@ -730,3 +730,48 @@ button.adTodo.warn:hover {
         animation: none;
     }
 }
+
+/* Animateurs (AdminHosts) */
+.adHost {
+    display: grid;
+    gap: 14px;
+    justify-items: start;
+}
+
+.adHostVoice {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    font-weight: 600;
+}
+
+.adHostFields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+    width: 100%;
+}
+
+.adHostFields label {
+    display: grid;
+    gap: 6px;
+    font-weight: 600;
+}
+
+.adHostFields textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font: inherit;
+    font-weight: 400;
+    resize: vertical;
+}
+
+.adHostListen {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}

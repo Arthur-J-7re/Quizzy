@@ -61,7 +61,9 @@ const MOUTH: HostLayer[] = [
     { part: "bouche-fermee", anim: "mouthClosed" },
     { part: "bouche-ouverte", anim: "mouthOpen" },
 ];
-const MALE = /(male|guy|david|alex|fred|daniel|mark|tom|aaron|christopher|eric|roger|steffan|george|arthur|oliver|ryan|thomas)/i;
+// Noms des voix françaises courantes (Windows, Edge, macOS, Android) ; « male » seul, pas « female ».
+const MALE = /(\bmale|paul|henri|claude|guillaume|antoine|jean|thomas|remy|rémy|gerard|gérard|fabrice|thierry|maxime|daniel|nicolas|alain|yves|jerome|jérôme)/i;
+const FEMALE = /(female|hortense|julie|denise|sylvie|amelie|amélie|caroline|ariane|eloise|éloïse|josephine|joséphine|brigitte|celeste|céleste|coralie|vivienne|audrey|marie|aurelie|aurélie|virginie)/i;
 
 export const HOSTS: Record<HostId, HostDef> = {
     hank: {
@@ -80,7 +82,7 @@ export const HOSTS: Record<HostId, HostDef> = {
             { part: "paille" },
             { part: "chapeau", anim: "lift", origin: "160px 194px" },
         ],
-        voice: { langs: ["en-us", "en"], prefer: MALE, pitch: 0.7, rate: 1.02 },
+        voice: { langs: ["fr-ca", "fr"], prefer: MALE, pitch: 0.7, rate: 1.02 },
         mumblePitch: 0.85,
     },
     reginald: {
@@ -98,7 +100,7 @@ export const HOSTS: Record<HostId, HostDef> = {
             { part: "moustache", anim: "stretch", origin: "180px 232px" },
             { part: "monocle", anim: "lift", origin: "200px 206px" },
         ],
-        voice: { langs: ["en-gb", "en"], prefer: MALE, pitch: 0.9, rate: 0.92 },
+        voice: { langs: ["fr-be", "fr-ch", "fr"], prefer: MALE, pitch: 0.9, rate: 0.92 },
         mumblePitch: 1,
     },
     pina: {
@@ -117,7 +119,7 @@ export const HOSTS: Record<HostId, HostDef> = {
             { part: "nez" },
             ...MOUTH,
         ],
-        voice: { langs: ["it-it", "it", "es", "pt"], prefer: /(female|woman|elsa|isabella|alice|paola|federica|cosima|lucia|helena)/i, pitch: 1.25, rate: 1.08 },
+        voice: { langs: ["fr-ch", "fr-be", "fr"], prefer: FEMALE, pitch: 1.25, rate: 1.08 },
         mumblePitch: 1.3,
     },
     blorp: {
@@ -134,7 +136,7 @@ export const HOSTS: Record<HostId, HostDef> = {
             ...EYES(),
             ...MOUTH,
         ],
-        voice: { langs: ["en"], pitch: 2, rate: 1.3 },
+        voice: { langs: ["fr"], pitch: 2, rate: 1.3 },
         mumblePitch: 2,
     },
 };

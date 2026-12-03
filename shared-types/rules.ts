@@ -22,6 +22,25 @@ export const RULES_EVENTS = {
 export const HOST_IDS = ["hank", "reginald", "pina", "blorp"] as const;
 export type HostId = (typeof HOST_IDS)[number];
 
+/**
+ * Réglages d'un animateur modifiés par un super admin (page Admin ›
+ * Animateurs). Remplacent ceux de repliques.txt pour tout le site ; un
+ * animateur sans réglage enregistré garde ceux du fichier.
+ * `{surnom}` dans une réplique est remplacé par un des `nicknames`.
+ */
+export interface HostSettings {
+  host_id: HostId;
+  /** false : voix (et marmonnement) coupés pour tout le monde. */
+  voice: boolean;
+  intro: string[];
+  outro: string[];
+  nicknames: string[];
+}
+
+export const NICKNAME_TOKEN = "{surnom}";
+
+export const HOST_SETTINGS_LIMITS = { lines: 20, lineLength: 200, nicknames: 10, nicknameLength: 30 } as const;
+
 export function sanitizeHost(input: unknown): HostId {
   return (HOST_IDS as readonly unknown[]).includes(input) ? (input as HostId) : HOST_IDS[0];
 }

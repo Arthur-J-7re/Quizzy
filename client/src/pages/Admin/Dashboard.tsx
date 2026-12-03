@@ -16,6 +16,7 @@ import { ago } from "../../tools/relativeTime";
 import { AdminShell } from "./AdminShell";
 import "../CommonCss.css";
 
+import { ROUTES } from "../../routes";
 const TYPE: Record<ActivityType, { label: string; one: string; icon: ReactNode }> = {
     user: { label: "Comptes", one: "Nouveau compte", icon: <PeopleAltRounded fontSize="small" /> },
     question: { label: "Questions", one: "Nouvelle question", icon: <HelpOutlineRounded fontSize="small" /> },
@@ -121,7 +122,7 @@ export function Dashboard() {
             {stats && (
                 <>
                     {stats.backlogSize > 0 ? (
-                        <button type="button" className="adTodo warn" onClick={() => navigate("/admin/backlog")}>
+                        <button type="button" className="adTodo warn" onClick={() => navigate(ROUTES.adminModeration)}>
                             <span className="adTodoIcon"><GavelRounded /></span>
                             <span className="adTodoText">
                                 <strong>{plural(stats.backlogSize, "question")} en attente de validation</strong>

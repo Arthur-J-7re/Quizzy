@@ -8,7 +8,7 @@ import { useHotkey } from "../../fx/hooks";
 import { isMuted, play } from "../../fx/sound";
 import { HostCharacter } from "./HostCharacter";
 import { HOSTS } from "./hosts";
-import { MODE_LABEL, rulesScript } from "./hostLines";
+import { hostSettings, loadHostSettings, MODE_LABEL, rulesScript } from "./hostLines";
 import { pickVoice, readVoicePref, saveVoicePref, stopSpeaking } from "./hostVoice";
 import "./Host.css";
 
@@ -69,6 +69,8 @@ export function HostRules({
 
     useEffect(() => {
         if (!socket) return;
+        // Réglages admin (voix coupée, répliques) : relus à chaque entrée dans un salon.
+        void loadHostSettings();
         // Charge la liste des voix (asynchrone dans Chrome).
         if (typeof speechSynthesis !== "undefined") speechSynthesis.getVoices();
         const onShow = (payload?: { host?: unknown }) => {
@@ -118,7 +120,7 @@ export function HostRules({
         };
 
         const spec = HOSTS[script.host].voice;
-        const voice = voiceOn && !isMuted() ? pickVoice(spec) : null;
+        const voice = voiceOn && hostSettings(script.host).voice && !isMuted() ? pickVoice(spec) : null;
         if (voice) {
             const u = new SpeechSynthesisUtterance(text);
             u.voice = voice;
@@ -157,7 +159,7 @@ export function HostRules({
         const t = window.setTimeout(() => {
             setShown((n) => n + 1);
             const speaking = typeof speechSynthesis !== "undefined" && speechSynthesis.speaking;
-            if (!speaking && voiceOn && shown % 3 === 0 && /[a-zà-ÿ]/i.test(text[shown] ?? "")) {
+            if (!speaking && voiceOn && hostSettings(script.host).voice && shown % 3 === 0 && /[a-zà-ÿ]/i.test(text[shown] ?? "")) {
                 const base = HOSTS[script.host].mumblePitch;
                 play("mumble", { pitch: base * (1 + Math.random() * 0.4), volume: 0.5 });
             }

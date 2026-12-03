@@ -169,6 +169,7 @@ export function QuestionBacklog() {
 
     return (
         <AdminShell
+            minRole="admin"
             title="Modération"
             subtitle={total > 0
                 ? `${total} question${total > 1 ? "s" : ""} en attente de validation. Ouvre une question pour la valider (avec corrections) ou la refuser avec un motif.`

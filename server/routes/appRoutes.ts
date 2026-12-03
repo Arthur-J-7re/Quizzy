@@ -13,6 +13,7 @@ import notificationRoutes from "./notificationRoutes";
 import friendRoutes from "./friendRoutes";
 import messageRoutes from "./messageRoutes";
 import userManager from "../function/userManager";
+import HostSettingsModel from "../Collection/hostSettings";
 import asyncHandler from "../utils/asyncHandler";
 import { loginSchema, registerSchema } from "../validation/userSchemas";
 import { createLimiter } from "../utils/rateLimit";
@@ -44,6 +45,14 @@ routes.use("/message", messageRoutes);
 // tester adminQuestionRoutes.
 routes.use("/admin/questions", adminQuestionRoutes);
 routes.use("/admin", adminRoutes);
+
+// Réglages des animateurs (voix, répliques) : publics, lus par chaque salon ; modifiés via /admin/hosts.
+routes.get(
+  "/hosts",
+  asyncHandler(async (_req, res) => {
+    res.json(await HostSettingsModel.find().select("-_id host_id voice intro outro nicknames").lean());
+  })
+);
 
 routes.post(
   "/login",

@@ -1,10 +1,12 @@
 import type { HostVoice } from "./hosts";
 
 /**
- * Voix des animateurs : synthèse vocale du navigateur avec une voix
- * ÉTRANGÈRE qui lit le texte français, d'où l'accent (texan pour Hank,
- * anglais pour Sir Reginald, italien pour Nonna Pina…). Préférence « voix
- * coupée » mémorisée par navigateur (clic sur l'animateur).
+ * Voix des animateurs : synthèse vocale du navigateur, toujours en français.
+ * Le navigateur ne sait pas « ajouter un accent » : chaque animateur prend une
+ * voix française régionale si l'appareil en a une (québécoise pour Hank,
+ * belge ou suisse pour les autres), sinon la voix française standard. Les
+ * voix étrangères lisant du français ont été abandonnées (incompréhensibles).
+ * Préférence « voix coupée » mémorisée par navigateur (clic sur l'animateur).
  */
 // Clé historique (du temps où Hank était le seul animateur) : garde le choix déjà fait.
 const VOICE_KEY = "quizzy:hankVoice";

@@ -6,7 +6,9 @@ import token from "../utils/jwt";
 import requireRole from "../utils/requireRole";
 import asyncHandler from "../utils/asyncHandler";
 import { HttpError } from "../utils/errorHandler";
-import { setRoleSchema } from "../validation/adminSchemas";
+import { hostSettingsSchema, setRoleSchema } from "../validation/adminSchemas";
+import HostSettingsModel from "../Collection/hostSettings";
+import { HOST_IDS } from "../../shared-types/rules";
 
 const routes = Router();
 
@@ -51,6 +53,19 @@ routes.put(
       throw new HttpError(retour.message ? 404 : 500, retour.message ?? "La mise à jour du rôle a échoué.");
     }
     res.json(retour);
+  })
+);
+
+routes.put(
+  "/hosts/:id",
+  asyncHandler(async (req, res) => {
+    const host_id = req.params.id;
+    if (!(HOST_IDS as readonly string[]).includes(host_id)) {
+      throw new HttpError(404, "Animateur inconnu.");
+    }
+    const settings = hostSettingsSchema.parse(req.body);
+    await HostSettingsModel.updateOne({ host_id }, { $set: settings }, { upsert: true });
+    res.json({ host_id, ...settings });
   })
 );
 

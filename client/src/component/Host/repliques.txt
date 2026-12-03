@@ -18,6 +18,11 @@
 #  - Une section de règles vide = pas d'explication pour ce mode : la
 #    partie démarre directement.
 #  - Ne renommez pas les [sections] : le jeu les cherche par leur nom.
+#  - {surnom} est remplacé par un surnom de l'animateur ([surnoms_hank]…),
+#    tiré au hasard : « partner » pour Hank, « mon cher » pour Reginald…
+#  - Un super admin peut remplacer intro, outro, surnoms et couper la voix
+#    depuis Admin › Animateurs : ce fichier ne sert plus alors pour cet
+#    animateur.
 #
 #  Astuce : chaque animateur est lu par une voix étrangère (américaine pour
 #  Hank, anglaise pour Reginald, italienne pour Pina, suraiguë pour Blorp),
@@ -30,7 +35,6 @@
 [intro_hank]
 # Avant les règles (une seule, au hasard).
 ICI CA QUIZZ j'AI PAS RAISON LA TEAM ????
-Yeehaw ! Bienvenue Emilien NIQUE TA RACE
 Moi c'est Hank, et ici on répond vite ou on se fait lyncher sur la place publique !
 
 
@@ -39,6 +43,11 @@ Moi c'est Hank, et ici on répond vite ou on se fait lyncher sur la place publiq
 Voilà, c'est tout. En selle, partner !
 Des questions ? Non ? Parfait. Yeehaw !
 Allez, que le meilleur cow-boy gagne.
+
+[surnoms_hank]
+# Façons d'appeler les joueurs, remplacent {surnom} dans les répliques.
+partner
+cow-boy
 
 
 # ---------------------------------------------------- SIR REGINALD, le Lord
@@ -53,6 +62,10 @@ Voilà. Que le plus distingué l'emporte.
 Ce sera tout. Jouez proprement, ou ne jouez pas.
 Fort bien. Commençons, avant que mon thé ne refroidisse.
 
+[surnoms_reginald]
+mon cher
+très cher
+
 
 # ----------------------------------------------------- NONNA PINA, la Mamma
 
@@ -65,6 +78,10 @@ Ah, enfin ! Les pâtes sont sur le feu, alors on fait vite.
 Allez, au travail ! Et le premier qui triche, pas de dessert.
 Voilà, c'est simple comme une sauce tomate. Avanti !
 Bonne chance, mes chéris. Nonna vous regarde.
+
+[surnoms_pina]
+mio caro
+bambino
 
 
 # ------------------------------------------------- BLORP, l'Extraterrestre
@@ -79,6 +96,10 @@ Fin de la transmission. Que le meilleur cerveau gagne. Blorp !
 Compris, Terriens ? Non ? Tant pis. Décollage !
 Les perdants seront emmenés sur ma planète. C'est une blague. Peut-être.
 
+[surnoms_blorp]
+Terrien
+petit humain
+
 
 # ---------------------------------------------------------------- RÈGLES
 # Une section par mode. Toutes les lignes sont dites, dans l'ordre.
@@ -86,7 +107,7 @@ Les perdants seront emmenés sur ma planète. C'est une blague. Peut-être.
 
 [regles_quizz]
 # Quizz classique (étape « Quizz » d'une émission).
-Le quizz classique, partner : une question, plusieurs réponses, un chrono.
+Le quizz classique, {surnom} : une question, plusieurs réponses, un chrono.
 Clique sur ta réponse, ou tape 1, 2, 3, 4, puis valide avec Entrée.
 Chaque bonne réponse rapporte des points. Les scores restent secrets jusqu'à la fin.
 
@@ -102,7 +123,7 @@ Le plus gros score à la fin repart avec la gloire.
 # Battle Royale.
 Battle Royale : chacun commence avec quelques vies.
 Une mauvaise réponse, ou pas de réponse du tout, et tu perds une vie.
-Plus de vies, tu mords la poussière. Le dernier debout gagne.
+Plus de vies, tu es éliminé. Le dernier debout gagne.
 
 
 [regles_grid]
@@ -116,7 +137,7 @@ Au début, tu as quelques secondes pour mémoriser où sont les cases de ta coul
 # Pick & Ban.
 Pick and Ban : d'abord la draft. Chacun son tour, on prend un thème, on en bannit un, ou on en refile un.
 Ensuite, chacun répond aux questions de ses thèmes.
-Chaque bonne réponse rapporte des points. Choisis bien tes thèmes, cow-boy.
+Chaque bonne réponse rapporte des points. Choisis bien tes thèmes, {surnom}.
 
 
 [regles_timer]
@@ -142,4 +163,4 @@ Bloque un adversaire, vole-lui ses points, ou double les tiens. Choisis bien ton
 
 [regles_equipes]
 # Formation des équipes (émission).
-On forme les équipes, partner. Trouvez-vous un binôme et serrez-vous la main.
+On forme les équipes, {surnom}. Trouvez-vous un binôme et serrez-vous la main.
