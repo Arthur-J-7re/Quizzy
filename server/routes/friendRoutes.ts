@@ -64,7 +64,10 @@ routes.put(
     if (!Number.isFinite(friendship_id)) {
       throw new HttpError(400, "Identifiant de demande invalide.");
     }
-    res.json(await friendshipManager.declineRequest(friendship_id, getIdFromReq(req)));
+    const result = await friendshipManager.declineRequest(friendship_id, getIdFromReq(req));
+    // Refusée depuis la cloche : la bulle (autres onglets compris) retire la demande.
+    emitToUser(getIdFromReq(req), SOCIAL_EVENTS.friendsChanged);
+    res.json(result);
   })
 );
 

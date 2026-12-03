@@ -16,6 +16,7 @@ import makeRequest from "../../tools/requestScheme";
 import { Avatar } from "../../component/Avatar/Avatar";
 import { useMyAvatar } from "../../component/Avatar/avatarStore";
 import { Kbd } from "../../fx/GlobalShortcuts";
+import { ago } from "../../tools/relativeTime";
 import "../CommonCss.css";
 import "./MyCreations.css";
 
@@ -78,14 +79,6 @@ const editPath = (c: RecentCreation): string => {
         case "emission": return `/modify-an-emission/${c.id}`;
     }
 };
-
-const relative = new Intl.RelativeTimeFormat("fr", { numeric: "auto" });
-function ago(iso: string): string {
-    const diff = (new Date(iso).getTime() - Date.now()) / 1000;
-    const steps: [Intl.RelativeTimeFormatUnit, number][] = [["year", 31536000], ["month", 2592000], ["week", 604800], ["day", 86400], ["hour", 3600], ["minute", 60]];
-    for (const [unit, sec] of steps) if (Math.abs(diff) >= sec) return relative.format(Math.round(diff / sec), unit);
-    return "à l'instant";
-}
 
 /**
  * « Mes créations » : tableau de bord de la bibliothèque. Compteurs par type

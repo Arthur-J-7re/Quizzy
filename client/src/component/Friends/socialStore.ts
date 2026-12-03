@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import type { Socket } from "socket.io-client";
 import {
     SOCIAL_ACTIONS, SOCIAL_EVENTS, SOCIAL_NAMESPACE,
-    type AvatarConfig, type PresenceStatus, type SocialFriend, type SocialInvite, type SocialMessage,
+    type AppNotification, type AvatarConfig, type PresenceStatus, type SocialFriend, type SocialInvite, type SocialMessage,
 } from "shared-types";
 import makeRequest, { getToken } from "../../tools/requestScheme";
 import { confirmDialog, toast } from "../../fx/toast";
@@ -36,10 +36,12 @@ export interface SocialState {
     activePeer: number | null;
     /** Vue « Ajouter un ami » (recherche par pseudo), distincte de la liste. */
     adding: boolean;
+    /** Incrémenté quand les notifications changent côté serveur : la cloche se recharge. */
+    notifVersion: number;
 }
 
 const INITIAL: SocialState = {
-    connected: false, loaded: false, friends: [], pending: [], unread: {}, preview: {}, threads: {}, open: false, activePeer: null, adding: false,
+    connected: false, loaded: false, friends: [], pending: [], unread: {}, preview: {}, threads: {}, open: false, activePeer: null, adding: false, notifVersion: 0,
 };
 
 let state: SocialState = INITIAL;
@@ -106,6 +108,8 @@ export async function connectSocial(userId: number) {
     s.on(SOCIAL_EVENTS.friendsChanged, () => void refreshFriends());
     s.on(SOCIAL_EVENTS.message, onMessage);
     s.on(SOCIAL_EVENTS.invited, onInvite);
+    s.on(SOCIAL_EVENTS.notification, onNotification);
+    s.on(SOCIAL_EVENTS.notificationsChanged, () => set((st) => ({ notifVersion: st.notifVersion + 1 })));
 }
 
 export function disconnectSocial() {
@@ -184,6 +188,33 @@ function onInvite(inv: SocialInvite) {
             action: { label: "Rejoindre", onClick: () => void joinInvite(inv.room.room_id) },
         },
     );
+}
+
+/** Nouvelle notification : la cloche se recharge, et un toast l'annonce avec l'action utile. */
+function onNotification(n: AppNotification) {
+    set((st) => ({ notifVersion: st.notifVersion + 1 }));
+    const question = n.payload?.question_id;
+    switch (n.type) {
+        case "question_approved":
+            toast.success(n.message, { title: "Question publiée" });
+            break;
+        case "question_rejected":
+            toast.warning(n.message, {
+                title: "Question refusée",
+                duration: 10000,
+                action: question ? { label: "Corriger", onClick: () => navigateTo(`/modify-a-question/${question}`) } : undefined,
+            });
+            break;
+        case "entity_unpublished":
+            toast.warning(n.message, { title: "Contenu dépublié" });
+            break;
+        case "friend_request":
+            toast.info(n.message, { title: "Demande d'ami", action: { label: "Voir", onClick: () => setPanelOpen(true) } });
+            break;
+        case "friend_accepted":
+            toast.success(n.message, { title: "Nouvel ami" });
+            break;
+    }
 }
 
 async function joinInvite(roomId: string) {

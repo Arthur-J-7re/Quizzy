@@ -1,5 +1,6 @@
-import type { Namespace, Server, Socket } from "socket.io";
+import type { Server, Socket } from "socket.io";
 import { PresenceRegistry } from "./presenceRegistry";
+import { emitToUser, setSocialNamespace, userRoom } from "./emitter";
 import friendshipManager from "../function/friendshipManager";
 import userManager from "../function/userManager";
 import room from "../GameFunction/room";
@@ -13,14 +14,7 @@ import {
 
 export const presence = new PresenceRegistry();
 
-let nsp: Namespace | undefined;
-
-const userRoom = (userId: number) => `user:${userId}`;
-
-/** Envoie un événement à tous les onglets d'un compte (sans effet avant `initSocial`, ex. en test). */
-export function emitToUser(userId: number, event: string, payload?: unknown): void {
-    nsp?.to(userRoom(userId)).emit(event, payload);
-}
+export { emitToUser };
 
 const broadcastStatus = async (userId: number, status: PresenceStatus) => {
     try {
@@ -76,7 +70,8 @@ const onInvite = async (socket: Socket, userId: number, data: unknown, ack: Ack)
  * message du client.
  */
 export function initSocial(io: Server): void {
-    nsp = io.of(SOCIAL_NAMESPACE);
+    const nsp = io.of(SOCIAL_NAMESPACE);
+    setSocialNamespace(nsp);
     nsp.use((socket, next) => {
         const userId = userIdFromToken(socket.handshake.auth?.token);
         if (userId === undefined) return next(new Error("Connexion requise."));

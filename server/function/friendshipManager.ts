@@ -56,6 +56,7 @@ const acceptRequest = async (friendship_id: number, actingUserId: number) => {
         throw new HttpError(409, "Cette demande n'est plus en attente.");
     }
     await FriendshipModel.updateOne({ friendship_id }, { $set: { status: "accepted", respondedAt: new Date() } });
+    await notificationManager.removeFriendRequest(actingUserId, friendship_id);
     const recipientUsername = await userManager.getUsernameById(actingUserId);
     await notificationManager.create(
         friendship.requester,
@@ -74,6 +75,7 @@ const declineRequest = async (friendship_id: number, actingUserId: number) => {
         throw new HttpError(403, "Vous n'êtes pas destinataire de cette demande.");
     }
     await FriendshipModel.deleteOne({ friendship_id });
+    await notificationManager.removeFriendRequest(actingUserId, friendship_id);
     return { success: true };
 };
 

@@ -1,30 +1,43 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { IconButton, Menu, MenuItem, Badge, Button } from "@mui/material";
+import { IconButton, Badge, Popover } from "@mui/material";
 import Notifications from "@mui/icons-material/Notifications";
+import NotificationsNoneRounded from "@mui/icons-material/NotificationsNoneRounded";
+import CheckCircleRounded from "@mui/icons-material/CheckCircleRounded";
+import ReportRounded from "@mui/icons-material/ReportRounded";
+import VisibilityOffRounded from "@mui/icons-material/VisibilityOffRounded";
+import PersonAddAlt1Rounded from "@mui/icons-material/PersonAddAlt1Rounded";
+import GroupRounded from "@mui/icons-material/GroupRounded";
+import DoneAllRounded from "@mui/icons-material/DoneAllRounded";
+import CloseRounded from "@mui/icons-material/CloseRounded";
+import CheckRounded from "@mui/icons-material/CheckRounded";
+import type { AppNotification, NotificationType } from "shared-types";
 import { AuthContext } from "../../context/authentContext";
 import makeRequest from "../../tools/requestScheme";
+import { ago } from "../../tools/relativeTime";
+import { respondToRequest, setPanelOpen, useSocial } from "../Friends/socialStore";
 import "./NotificationBell.css";
 
-interface NotificationItem {
-    notification_id: number;
-    type: string;
-    message: string;
-    read: boolean;
-    createdAt: string;
-    payload?: { friendship_id?: number; question_id?: number };
-}
+const KIND: Record<NotificationType, { icon: ReactNode; tone: string }> = {
+    question_approved: { icon: <CheckCircleRounded fontSize="small" />, tone: "good" },
+    question_rejected: { icon: <ReportRounded fontSize="small" />, tone: "bad" },
+    entity_unpublished: { icon: <VisibilityOffRounded fontSize="small" />, tone: "warn" },
+    friend_request: { icon: <PersonAddAlt1Rounded fontSize="small" />, tone: "social" },
+    friend_accepted: { icon: <GroupRounded fontSize="small" />, tone: "social" },
+};
 
 /**
- * Notifications système (Phase 4) + demandes d'amis (Phase 5, ROADMAP.md) dans
- * le même inbox : les 50 dernières (limite serveur), dans un menu qui défile,
- * depuis le retrait de la page /messages qui en gardait l'historique.
+ * Cloche du header : notifications système (modération, cascade de
+ * publication) et demandes d'amis. Les 50 dernières (limite serveur), en
+ * direct par le socket /social (`notifVersion` du store des amis), rangées en
+ * « Nouvelles » et « Déjà lues ». Une demande d'ami traitée, ici ou dans la
+ * bulle, est retirée par le serveur.
  */
 export default function NotificationBell() {
     const auth = useContext(AuthContext);
     const navigate = useNavigate();
-    const [items, setItems] = useState<NotificationItem[]>([]);
-    const [unreadCount, setUnreadCount] = useState(0);
+    const { notifVersion } = useSocial();
+    const [items, setItems] = useState<AppNotification[] | null>(null);
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const open = Boolean(anchorEl);
 
@@ -32,101 +45,157 @@ export default function NotificationBell() {
         try {
             const retour = await makeRequest("/notification");
             setItems(retour.items ?? []);
-            setUnreadCount(retour.unreadCount ?? 0);
         } catch (e) {
             console.error("Erreur lors du chargement des notifications", e);
         }
     };
 
     useEffect(() => {
-        if (auth?.user) load();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [auth?.user]);
-
-    const handleOpen = (e: React.MouseEvent<HTMLButtonElement>) => {
-        setAnchorEl(e.currentTarget);
-        load();
-    };
-    const handleClose = () => setAnchorEl(null);
-
-    const dismiss = (notification_id: number, wasUnread: boolean) => {
-        setItems((prev) => prev.filter((n) => n.notification_id !== notification_id));
-        if (wasUnread) setUnreadCount((c) => Math.max(0, c - 1));
-    };
-
-    const markRead = async (notification_id: number) => {
-        await makeRequest(`/notification/${notification_id}/read`, "PUT");
-        setItems((prev) => prev.map((n) => (n.notification_id === notification_id ? { ...n, read: true } : n)));
-        setUnreadCount((c) => Math.max(0, c - 1));
-    };
-
-    const markAllRead = async () => {
-        await makeRequest("/notification/read-all", "PUT");
-        setItems((prev) => prev.map((n) => ({ ...n, read: true })));
-        setUnreadCount(0);
-    };
-
-    const openNotification = (n: NotificationItem) => {
-        if (!n.read) markRead(n.notification_id);
-        handleClose();
-        if ((n.type === "question_approved" || n.type === "question_rejected") && n.payload?.question_id) {
-            navigate(`/modify-a-question/${n.payload.question_id}`);
-        }
-    };
-
-    const respondToFriendRequest = async (n: NotificationItem, accept: boolean) => {
-        const friendship_id = n.payload?.friendship_id;
-        if (!friendship_id) return;
-        try {
-            await makeRequest(`/friend/${friendship_id}/${accept ? "accept" : "decline"}`, "PUT");
-            dismiss(n.notification_id, !n.read);
-        } catch (e) {
-            console.error("Erreur lors de la réponse à une demande d'ami", e);
-        }
-    };
+        if (auth?.user) void load();
+    }, [auth?.user, notifVersion]);
 
     if (!auth?.user) return null;
 
+    const list = items ?? [];
+    const unread = list.filter((n) => !n.read);
+    const read = list.filter((n) => n.read);
+    const close = () => setAnchorEl(null);
+
+    const patch = (id: number, change: Partial<AppNotification> | null) =>
+        setItems((prev) => prev && (change
+            ? prev.map((n) => (n.notification_id === id ? { ...n, ...change } : n))
+            : prev.filter((n) => n.notification_id !== id)));
+
+    const markRead = (n: AppNotification) => {
+        if (n.read) return;
+        patch(n.notification_id, { read: true });
+        void makeRequest(`/notification/${n.notification_id}/read`, "PUT").catch(() => {});
+    };
+
+    const markAllRead = () => {
+        setItems((prev) => prev && prev.map((n) => ({ ...n, read: true })));
+        void makeRequest("/notification/read-all", "PUT").catch(() => {});
+    };
+
+    const remove = (n: AppNotification) => {
+        patch(n.notification_id, null);
+        void makeRequest(`/notification/${n.notification_id}`, "DELETE").catch(() => {});
+    };
+
+    const openNotification = (n: AppNotification) => {
+        markRead(n);
+        const question = n.payload?.question_id;
+        if ((n.type === "question_approved" || n.type === "question_rejected") && question) {
+            close();
+            navigate(`/modify-a-question/${question}`);
+        } else if (n.type === "friend_accepted") {
+            close();
+            setPanelOpen(true);
+        }
+    };
+
+    const respond = async (n: AppNotification, accept: boolean) => {
+        const friendship_id = n.payload?.friendship_id;
+        if (!friendship_id) return;
+        // Le serveur supprime aussi la notification et prévient la cloche (notifVersion).
+        patch(n.notification_id, null);
+        await respondToRequest(friendship_id, accept);
+    };
+
+    const renderItem = (n: AppNotification) => {
+        const kind = KIND[n.type] ?? KIND.question_approved;
+        const clickable = n.type !== "friend_request" && n.type !== "entity_unpublished";
+        const body = (
+            <>
+                <span className="nbText">{n.message}</span>
+                <span className="nbTime">{ago(n.createdAt)}</span>
+            </>
+        );
+        return (
+            <li key={n.notification_id} className={`nbItem${n.read ? "" : " unread"}`}>
+                <span className={`nbIcon ${kind.tone}`}>{kind.icon}</span>
+                <div className="nbMain">
+                    {clickable ? (
+                        <button type="button" className="nbBody" onClick={() => openNotification(n)}>{body}</button>
+                    ) : (
+                        <div className="nbBody" onClick={() => markRead(n)}>{body}</div>
+                    )}
+                    {n.type === "friend_request" && (
+                        <div className="nbActions">
+                            <button type="button" className="nbAction primary" onClick={() => void respond(n, true)}>
+                                <CheckRounded fontSize="inherit" /> Accepter
+                            </button>
+                            <button type="button" className="nbAction" onClick={() => void respond(n, false)}>Refuser</button>
+                        </div>
+                    )}
+                </div>
+                {!n.read && <i className="nbDot" aria-label="Non lue" />}
+                {n.type !== "friend_request" && (
+                    <button type="button" className="nbDismiss" onClick={() => remove(n)} aria-label="Supprimer la notification" title="Supprimer">
+                        <CloseRounded fontSize="inherit" />
+                    </button>
+                )}
+            </li>
+        );
+    };
+
     return (
         <>
-            <IconButton className="notificationBellButton bannerIconButton" onClick={handleOpen} aria-label="Notifications">
-                <Badge badgeContent={unreadCount} color="error">
+            <IconButton
+                className={`notificationBellButton bannerIconButton${open ? " open" : ""}`}
+                onClick={(e) => { setAnchorEl(e.currentTarget); void load(); }}
+                aria-label={`Notifications${unread.length ? ` : ${unread.length} non lue${unread.length > 1 ? "s" : ""}` : ""}`}
+                aria-expanded={open}
+            >
+                <Badge badgeContent={unread.length} max={9} color="error">
                     <Notifications fontSize="small" />
                 </Badge>
             </IconButton>
-            <Menu anchorEl={anchorEl} open={open} onClose={handleClose} className="notificationMenu">
-                {unreadCount > 0 && (
-                    <MenuItem className="notificationMarkAll" onClick={() => markAllRead()}>
-                        Tout marquer comme lu
-                    </MenuItem>
-                )}
-                {items.length === 0 && <MenuItem disabled>Aucune notification</MenuItem>}
-                {items.map((n) => (
-                    n.type === "friend_request" ? (
-                        <MenuItem
-                            key={n.notification_id}
-                            className={n.read ? "notificationItem read" : "notificationItem unread"}
-                            disableRipple
-                        >
-                            <div className="notificationFriendRequest">
-                                <span className="notificationPreviewText">{n.message}</span>
-                                <div className="notificationFriendRequestActions">
-                                    <Button size="small" color="success" onClick={() => respondToFriendRequest(n, true)}>Accepter</Button>
-                                    <Button size="small" color="error" onClick={() => respondToFriendRequest(n, false)}>Refuser</Button>
-                                </div>
-                            </div>
-                        </MenuItem>
-                    ) : (
-                        <MenuItem
-                            key={n.notification_id}
-                            className={n.read ? "notificationItem read" : "notificationItem unread"}
-                            onClick={() => openNotification(n)}
-                        >
-                            <span className="notificationPreviewText">{n.message}</span>
-                        </MenuItem>
-                    )
-                ))}
-            </Menu>
+            <Popover
+                open={open}
+                anchorEl={anchorEl}
+                onClose={close}
+                anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+                transformOrigin={{ vertical: "top", horizontal: "right" }}
+                className="nbPopover"
+            >
+                <header className="nbHead">
+                    <div className="nbHeadText">
+                        <h2>Notifications</h2>
+                        <span className="nbSub">
+                            {unread.length ? `${unread.length} non lue${unread.length > 1 ? "s" : ""}` : "Tout est lu"}
+                        </span>
+                    </div>
+                    {unread.length > 0 && (
+                        <button type="button" className="nbHeadBtn" onClick={markAllRead}>
+                            <DoneAllRounded fontSize="small" /> Tout lire
+                        </button>
+                    )}
+                    <button type="button" className="nbClose" onClick={close} aria-label="Fermer"><CloseRounded fontSize="small" /></button>
+                </header>
+                <div className="nbScroll">
+                    {items === null && <p className="nbLoading">Chargement…</p>}
+                    {items?.length === 0 && (
+                        <div className="nbEmpty">
+                            <NotificationsNoneRounded />
+                            <strong>Rien de neuf</strong>
+                            <p>La validation de tes questions et les demandes d'amis arriveront ici.</p>
+                        </div>
+                    )}
+                    {unread.length > 0 && (
+                        <section>
+                            <h3>Nouvelles</h3>
+                            <ul className="nbList">{unread.map(renderItem)}</ul>
+                        </section>
+                    )}
+                    {read.length > 0 && (
+                        <section>
+                            <h3>Déjà lues</h3>
+                            <ul className="nbList">{read.map(renderItem)}</ul>
+                        </section>
+                    )}
+                </div>
+            </Popover>
         </>
     );
 }

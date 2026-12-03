@@ -31,7 +31,24 @@ export const SOCIAL_EVENTS = {
   invited: "social:invited",
   /** Serveur → concernés : la liste d'amis ou de demandes a changé, la recharger. */
   friendsChanged: "friend:changed",
+  /** Serveur → destinataire : `AppNotification` tout juste créée (cloche + toast). */
+  notification: "notification:new",
+  /** Serveur → destinataire : des notifications ont disparu (demande d'ami traitée), recharger la cloche. */
+  notificationsChanged: "notification:changed",
 } as const;
+
+export type NotificationType = "question_approved" | "question_rejected" | "entity_unpublished" | "friend_request" | "friend_accepted";
+
+/** Notification de la cloche. `payload` : `question_id` (modération) ou `friendship_id` (demande d'ami). */
+export interface AppNotification {
+  notification_id: number;
+  type: NotificationType;
+  message: string;
+  read: boolean;
+  createdAt: string;
+  sender?: number;
+  payload?: { friendship_id?: number; question_id?: number };
+}
 
 export interface SocialFriend {
   user_id: number;
