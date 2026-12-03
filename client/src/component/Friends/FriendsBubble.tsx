@@ -270,7 +270,7 @@ function ListView({ roomId, inRoom, onPlay }: { roomId?: string; inRoom: string[
                             <GroupRounded />
                             <p>Pas encore d'amis. Envoie une demande à partir de son pseudo.</p>
                             {!adding && (
-                                <button type="button" className="fbAction primary" onClick={toggleAdding}>
+                                <button type="button" className="fbAction" onClick={toggleAdding}>
                                     <PersonAddAlt1Rounded fontSize="inherit" /> Ajouter un ami
                                 </button>
                             )}
