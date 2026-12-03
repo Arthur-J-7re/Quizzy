@@ -86,7 +86,7 @@ describe("salon : identité des joueurs", () => {
 
         const curieux = fakeSocket();
         await room.getInfo(room_id, curieux);
-        expect(curieux.last("infoRoom")).toEqual({ room_id, name: "Salon", isPrivate: false, isCreator: false });
+        expect(curieux.last("infoRoom")).toEqual({ room_id, name: "Salon", isPrivate: false, isCreator: false, isInvited: false });
 
         await room.getInfo(room_id, host);
         expect(host.last("infoRoom").player.hote).toBeDefined();
@@ -270,3 +270,31 @@ describe("salon : règles expliquées par un animateur", () => {
     });
 });
 
+
+describe("salon : invitations de la bulle d'amis", () => {
+    it("seul un membre invite ; l'invitation du chef ouvre le salon privé sans mot de passe", async () => {
+        const host = fakeSocket(1);
+        await room.create({ name: "Privé", creator: "hote", isPrivate: true, password: "secret", emission: { steps: [] } }, host, fakeIo);
+        const room_id = host.last("roomCreated").roomId as string;
+        await join(host, room_id, "hote");
+
+        // Inconnu du salon : pas d'invitation possible, salon inexistant non plus.
+        expect(room.inviteToRoom(room_id, 99, 2)).toBeNull();
+        expect(room.inviteToRoom("NOPE", 1, 2)).toBeNull();
+
+        // Sans invitation, le mot de passe reste exigé.
+        const sansInvitation = fakeSocket(3);
+        expect((await join(sansInvitation, room_id, "carole")).success).toBe(false);
+
+        expect(room.inviteToRoom(room_id, 1, 2)).toEqual({ room_id, name: "Privé", isPrivate: true, pass: true });
+        const ami = fakeSocket(2);
+        // L'écran d'entrée de l'invité masque le champ mot de passe.
+        await room.getInfo(room_id, ami);
+        expect(ami.last("infoRoom").isInvited).toBe(true);
+        expect((await join(ami, room_id, "bob")).success).toBe(true);
+
+        // Un joueur (pas le chef) invite, mais ne donne pas de laissez-passer.
+        expect(room.inviteToRoom(room_id, 2, 3)).toEqual({ room_id, name: "Privé", isPrivate: true, pass: false });
+        expect((await join(fakeSocket(3), room_id, "carole")).success).toBe(false);
+    });
+});

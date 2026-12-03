@@ -7,6 +7,7 @@ import './Banner.css'
 import ProfileMenu from '../ProfilMenu/ProfilMenu';
 import CreateMenu from '../CreateMenu/CreateMenu';
 import NotificationBell from '../NotificationBell/NotificationBell';
+import { FriendsBubble } from '../Friends/FriendsBubble';
 import { SoundToggle } from '../../fx/SoundToggle';
 import SportsEsportsRounded from "@mui/icons-material/SportsEsportsRounded";
 import CollectionsBookmarkRounded from "@mui/icons-material/CollectionsBookmarkRounded";
@@ -55,6 +56,7 @@ export function Banner () {
                 </nav>
                 <div className='menuButtonContainer'>
                     <SoundToggle className="bannerIconButton" />
+                    {connected && <FriendsBubble />}
                     {connected && <NotificationBell />}
                     <CreateMenu/>
                     {connected ? (

@@ -145,6 +145,8 @@ export function GlobalShortcuts() {
                         <span className="fxShortcutsKeys"><Kbd>?</Kbd></span><span>Afficher cette aide</span>
                         <span className="fxShortcutsKeys"><Kbd>/</Kbd></span><span>Aller à la recherche</span>
                         <span className="fxShortcutsKeys"><Kbd>M</Kbd></span><span>Couper / rétablir le son</span>
+                        <span className="fxShortcutsKeys"><Kbd>F</Kbd></span><span>Amis : ouvrir / fermer la bulle (connecté)</span>
+                        <span className="fxShortcutsKeys"><Kbd>Échap</Kbd></span><span>Amis : revenir à la liste, puis fermer</span>
 
                         <h4>Navigation</h4>
                         {NAV.map((n) => (

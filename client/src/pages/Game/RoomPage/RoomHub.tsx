@@ -174,7 +174,7 @@ export default function RoomHub (){
                                             onChange={(e) => setName(e.target.value)}
                                         />
                                     )}
-                                    {roomPrivate && !roomInfo?.isCreator && (
+                                    {roomPrivate && !roomInfo?.isCreator && !roomInfo?.isInvited && (
                                         <TextField
                                             type="password"
                                             label="Mot de passe du salon"

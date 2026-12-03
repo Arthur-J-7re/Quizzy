@@ -4,6 +4,8 @@ import token from "../utils/jwt";
 import getIdFromReq from "../utils/getIdFromReq";
 import asyncHandler from "../utils/asyncHandler";
 import { HttpError } from "../utils/errorHandler";
+import { emitToUser, presence } from "../social/socialSocket";
+import { SOCIAL_EVENTS } from "../../shared-types/social";
 
 const routes = Router();
 
@@ -11,7 +13,9 @@ routes.get(
   "/",
   token.verifyToken,
   asyncHandler(async (req, res) => {
-    res.json(await friendshipManager.listFriends(getIdFromReq(req)));
+    const friends = await friendshipManager.listFriends(getIdFromReq(req));
+    // Statut de présence en direct (bulle d'amis), mis à jour ensuite par le socket /social.
+    res.json(friends.map((f) => ({ ...f, status: presence.statusOf(f.user_id) })));
   })
 );
 
@@ -31,7 +35,9 @@ routes.post(
     if (!Number.isFinite(recipient_id)) {
       throw new HttpError(400, "Identifiant de destinataire invalide.");
     }
-    res.status(201).json(await friendshipManager.sendRequest(getIdFromReq(req), recipient_id));
+    const result = await friendshipManager.sendRequest(getIdFromReq(req), recipient_id);
+    emitToUser(recipient_id, SOCIAL_EVENTS.friendsChanged);
+    res.status(201).json(result);
   })
 );
 
@@ -43,7 +49,10 @@ routes.put(
     if (!Number.isFinite(friendship_id)) {
       throw new HttpError(400, "Identifiant de demande invalide.");
     }
-    res.json(await friendshipManager.acceptRequest(friendship_id, getIdFromReq(req)));
+    const result = await friendshipManager.acceptRequest(friendship_id, getIdFromReq(req));
+    emitToUser(result.requester, SOCIAL_EVENTS.friendsChanged);
+    emitToUser(getIdFromReq(req), SOCIAL_EVENTS.friendsChanged);
+    res.json({ success: result.success });
   })
 );
 
@@ -67,7 +76,10 @@ routes.delete(
     if (!Number.isFinite(friendId)) {
       throw new HttpError(400, "Identifiant d'ami invalide.");
     }
-    res.json(await friendshipManager.removeFriend(getIdFromReq(req), friendId));
+    const result = await friendshipManager.removeFriend(getIdFromReq(req), friendId);
+    emitToUser(friendId, SOCIAL_EVENTS.friendsChanged);
+    emitToUser(getIdFromReq(req), SOCIAL_EVENTS.friendsChanged);
+    res.json(result);
   })
 );
 

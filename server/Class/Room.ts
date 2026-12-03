@@ -19,6 +19,11 @@ export default class Room implements RoomInterface {
     withPresentator: boolean;
     numberOfParticipantMax: number;
     players: { [name: string]: User };
+    /**
+     * Comptes invités par le chef depuis la bulle d'amis : ils entrent dans le
+     * salon privé sans mot de passe (l'invitation leur sert de laissez-passer).
+     */
+    invitedUserIds = new Set<number>();
 
     thread : Thread;
     onClose : (id : string) => void;

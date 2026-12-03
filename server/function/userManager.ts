@@ -153,8 +153,9 @@ const searchUsers = async (query : string, excludeUserId : number) => {
         const safe = query.trim();
         if (!safe) return [];
         const regex = new RegExp(escapeRegex(safe), "i");
-        return await User.find({ username: regex, user_id: { $ne: excludeUserId } })
-            .select("user_id username").limit(10);
+        const users = await User.find({ username: regex, user_id: { $ne: excludeUserId } })
+            .select("user_id username avatar").limit(10).lean();
+        return users.map((u) => ({ user_id: u.user_id, username: u.username, avatar: sanitizeAvatar(u.avatar) }));
     } catch (error) {
         console.error("erreur lors de la recherche d'utilisateurs", error);
         return [];
@@ -171,8 +172,17 @@ const getUsernameById = async (user_id : number) : Promise<string | undefined> =
     }
 };
 
-
+/** Pseudo et avatar de plusieurs comptes en une requête (liste d'amis). */
+const getProfiles = async (ids : number[]) : Promise<Map<number, { username?: string; avatar: AvatarConfig | null }>> => {
+    const profiles = new Map<number, { username?: string; avatar: AvatarConfig | null }>();
+    if (ids.length === 0) return profiles;
+    const users = await User.find({ user_id: { $in: ids } }).select("user_id username avatar").lean();
+    for (const u of users) {
+        if (typeof u.user_id === "number") profiles.set(u.user_id, { username: u.username ?? undefined, avatar: sanitizeAvatar(u.avatar) });
+    }
+    return profiles;
+};
 
 export default {login, register, updateUsername, getAvatar, updateAvatar,
 usernameExist, emailExist,
-getRole, setRole, listUsersByRole, searchUsers, getUsernameById};
+getRole, setRole, listUsersByRole, searchUsers, getUsernameById, getProfiles};

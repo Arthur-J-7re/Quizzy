@@ -11,6 +11,7 @@ import { ThemeProvider, CssBaseline } from '@mui/material'
 import { quizzyTheme } from './theme'
 import { AuthProvider } from './context/authentContext.tsx'
 import { AvatarAccountSync } from './component/Avatar/avatarAccount'
+import { SocialSync } from './component/Friends/SocialSync'
 import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
 import { lazy, Suspense, type ReactNode } from "react";
 import { QuestionCreationForm } from './pages/QuestionForm/QuestionCreationForm.tsx'
@@ -72,6 +73,7 @@ createRoot(document.getElementById('root')!).render(
       <GlobalShortcuts />
       <Toaster />
       <AvatarAccountSync />
+      <SocialSync />
       <ConfirmHost />
       <Banner />
       <KeyedRoutes>

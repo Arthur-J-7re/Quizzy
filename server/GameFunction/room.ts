@@ -73,8 +73,10 @@ const getInfo = async (roomId : string, socket : any) => {
     const room = rooms.get(roomId);
     if (!room) return;
     if (!socket.rooms?.has(roomId)){
-        // isCreator : l'hôte n'a pas à saisir le mot de passe, le client masque le champ.
-        socket.emit("infoRoom", { room_id: room.id, name: room.name, isPrivate: room.isPrivate, isCreator: isRoomCreator(room, socket) });
+        // isCreator / isInvited : l'hôte, et l'ami qu'il a invité, n'ont pas à
+        // saisir le mot de passe, le client masque le champ.
+        const isInvited = socket.data?.userId !== undefined && room.invitedUserIds.has(socket.data.userId);
+        socket.emit("infoRoom", { room_id: room.id, name: room.name, isPrivate: room.isPrivate, isCreator: isRoomCreator(room, socket), isInvited });
         return;
     }
     // Seul l'hôte reçoit le mot de passe, pour le donner aux joueurs (jamais dans les diffusions au salon).
@@ -102,8 +104,10 @@ const connect = (data: any, socket: any, io : any) => {
         socket.emit("connexion", ({success : false, message: "No room with this id."}));
         return;
     }
-    // L'hôte entre dans son propre salon sans retaper le mot de passe.
-    if (isRoomCreator(room, socket)){
+    // L'hôte entre dans son propre salon sans retaper le mot de passe, comme
+    // un ami qu'il a invité depuis la bulle d'amis.
+    const invited = socket.data?.userId !== undefined && room.invitedUserIds.has(socket.data.userId);
+    if (isRoomCreator(room, socket) || invited){
         joinRoom(socket, data, io);
         return;
     }
@@ -560,6 +564,23 @@ const disconnect = (socket : any, io : any) => {
     }
 }
 
+/**
+ * Invitation depuis la bulle d'amis : seul un membre du salon (avec un
+ * compte) peut y inviter. Une invitation du chef sert de laissez-passer pour
+ * un salon privé ; celle d'un autre joueur laisse le mot de passe à saisir.
+ */
+const inviteToRoom = (roomId : string, inviterUserId : number, inviteeUserId : number)
+    : { room_id : string, name : string, isPrivate : boolean, pass : boolean } | null => {
+    const room = rooms.get(roomId);
+    if (!room) return null;
+    const isCreator = room.creatorUserId === inviterUserId;
+    const isMember = isCreator || Object.values(room.players).some((p) => p.userId === inviterUserId);
+    if (!isMember) return null;
+    const pass = room.isPrivate && isCreator;
+    if (pass) room.invitedUserIds.add(inviteeUserId);
+    return { room_id: room.id, name: room.name, isPrivate: room.isPrivate, pass };
+}
+
 const deleteRoom = (room_id : string) => {
     const room = rooms.get(room_id);
     room?.getThread().dispose();
@@ -590,7 +611,7 @@ const setDccMode = async (room_id :string, username:string, mode: string) => {
 }/**/
 
 
-export default {create, getInfo, connect,ping,start, autoConnect, disconnect, showJoin, setAvatar, taunt, showRules,
+export default {create, getInfo, connect,ping,start, inviteToRoom, autoConnect, disconnect, showJoin, setAvatar, taunt, showRules,
     gridPick, gridAnswer: gameAnswer, timerHostJudge, timerClaimTurn, timerPickTheme, duelHostJudge, duelChoose, duelBuzz,
     pbDraftPick, pbDraftGive, pbDraftBan, pbChoose,
     assignPlayerTheme, eliminatePlayer, confirmBonusMalus, resetScores,

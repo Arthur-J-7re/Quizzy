@@ -18,6 +18,7 @@ import BrBoard from "../../../component/BR/BrBoard";
 import "../../Emission/emission.css";
 import "./Room.css";
 import { RoomLogo } from "./RoomLogo";
+import { FriendsBubble } from "../../../component/Friends/FriendsBubble";
 import { finalRankingLabel } from "../../../tools/finalRankingLabel";
 import { AnimatePresence, motion } from "framer-motion";
 import { GameFx } from "../../../fx/GameFx";
@@ -588,6 +589,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         return (
         <div className="roomPage roomLobby">
             <RoomLogo confirmLeave />
+            {/* Le header (et sa bulle d'amis) est masqué dans le salon : on la remet ici pour inviter. */}
+            <FriendsBubble roomId={room_id} inRoom={player} className="roomFriends" />
             <div className="roomContent">
                 <header className="roomHero">
                     <span className="roomHeroKicker">{room.emission?.title || "Salon de jeu"}</span>
