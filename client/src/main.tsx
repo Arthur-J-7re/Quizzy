@@ -12,7 +12,7 @@ import { quizzyTheme } from './theme'
 import { AuthProvider } from './context/authentContext.tsx'
 import { AvatarAccountSync } from './component/Avatar/avatarAccount'
 import { SocialSync } from './component/Friends/SocialSync'
-import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { lazy, Suspense, type ReactNode } from "react";
 import { QuestionCreationForm } from './pages/QuestionForm/QuestionCreationForm.tsx'
 import {Home} from './pages/Home/Home'
@@ -35,6 +35,7 @@ import { ErrorBoundary } from './component/ErrorBoundary/ErrorBoundary.tsx';
 import { QuestionBacklog } from './pages/Admin/QuestionBacklog.tsx';
 import { Dashboard } from './pages/Admin/Dashboard.tsx';
 import { AdminUsers } from './pages/Admin/AdminUsers.tsx';
+import { AdminGuard } from './pages/Admin/AdminGuard.tsx';
 
 // Le jeu (plateaux, socket, framer-motion) est chargé à la demande : la page
 // d'accueil et la bibliothèque n'embarquent pas tout le moteur d'animation.
@@ -109,10 +110,13 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/modify-an-emission/:emission_id" element={<EmissionCreation/>}/>
         <Route path="/modify-account" element={<AccountUpdate/>}/>
         <Route path="/qr-temp" element={<QrShare/>}/>
-        <Route path="/admin/backlog" element={<QuestionBacklog/>}/>
-        <Route path="/admin/dashboard" element={<Dashboard/>}/>
-        <Route path="/admin/users" element={<AdminUsers/>}/>
+        <Route path="/admin" element={<AdminGuard><Navigate to="/admin/backlog" replace /></AdminGuard>}/>
+        <Route path="/admin/backlog" element={<AdminGuard><QuestionBacklog/></AdminGuard>}/>
+        <Route path="/admin/dashboard" element={<AdminGuard superadmin><Dashboard/></AdminGuard>}/>
+        <Route path="/admin/users" element={<AdminGuard superadmin><AdminUsers/></AdminGuard>}/>
         <Route path="/play/*" element={<Suspense fallback={<div className="loading"><div className="spinner" /></div>}><PlayRoutes/></Suspense>}/>
+        {/* Adresse inconnue : retour à l'accueil plutôt qu'une page vide sous le header. */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </KeyedRoutes>
     </Router>
   </AuthProvider>

@@ -5,7 +5,7 @@ import { UsernameProvider } from './context/usernameContext.tsx';
 import { useContext, useEffect } from "react";
 import { AuthContext } from "./context/authentContext";
 
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import {GameHome} from './pages/Game/HomeGame/GameHomePage.tsx'
 import { Test } from './pages/Game/Test/Test.tsx';
 import RoomHub from './pages/Game/RoomPage/RoomHub.tsx';
@@ -41,6 +41,7 @@ function PlayRoutesContent (){
                 <Route path='/room/:room_id' element={<RoomHub/>} />
                 <Route path='/join' element={<Joiner/>}/>
                 <Route path='/show/:room_id' element={<ShowPage/>}/>
+                <Route path='*' element={<Navigate to="/" replace />} />
             </Routes>
         </div>
     )

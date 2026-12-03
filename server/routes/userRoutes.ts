@@ -42,6 +42,17 @@ routes.put(
   })
 );
 
+// Rôle actuel, lu en base : le client le relit au chargement et au retour sur
+// l'onglet. Sinon il gardait celui reçu à la connexion, et un joueur nommé
+// admin ne voyait pas l'espace admin tant qu'il ne s'était pas reconnecté.
+routes.get(
+  "/role",
+  token.verifyToken,
+  asyncHandler(async (req, res) => {
+    res.json({ role: await userManager.getRole(getIdFromReq(req)) });
+  })
+);
+
 // Tableau de bord de la page « Mes créations ».
 routes.get(
   "/creations",
