@@ -1,5 +1,5 @@
 import { useContext, type ReactNode } from "react";
-import { Navigate, NavLink } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import ShieldRounded from "@mui/icons-material/ShieldRounded";
 import InsightsRounded from "@mui/icons-material/InsightsRounded";
 import GavelRounded from "@mui/icons-material/GavelRounded";
@@ -14,10 +14,8 @@ import { ROUTES } from "../../routes";
  * Vue d'ensemble / Modération / Admins / Animateurs. Un admin simple ne voit que la
  * modération (pas d'onglets) ; les routes serveur (requireRole) font foi.
  */
-export function AdminShell({ title, subtitle, actions, children, minRole = "superadmin" }: {
+export function AdminShell({ title, subtitle, actions, children }: {
     title: string;
-    /** Rôle minimal pour voir la page ; la modération est ouverte aux admins. */
-    minRole?: "admin" | "superadmin";
     subtitle?: ReactNode;
     actions?: ReactNode;
     children: ReactNode;
@@ -25,8 +23,6 @@ export function AdminShell({ title, subtitle, actions, children, minRole = "supe
     const auth = useContext(AuthContext);
     const role = auth?.user?.role;
     const superadmin = role === "superadmin";
-    // Confort d'affichage seulement : les routes serveur (requireRole) restent la vraie barrière.
-    if (!superadmin && !(minRole === "admin" && role === "admin")) return <Navigate to="/" replace />;
     const tabs = [
         ...(superadmin ? [{ to: ROUTES.adminDashboard, label: "Vue d'ensemble", icon: <InsightsRounded fontSize="small" /> }] : []),
         { to: ROUTES.adminModeration, label: "Modération", icon: <GavelRounded fontSize="small" /> },
