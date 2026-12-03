@@ -12,6 +12,7 @@ import Room from "./Room";
 //import { Clock } from "../../../component/Clock/Clock";
 import { UsernameContext } from "../../../context/usernameContext";
 import "./Room.css";
+import { RoomLogo } from "./RoomLogo";
 import { roomTokenKey, roomUsernameKey } from "../../../tools/roomStorage";
 import { toast } from "../../../fx/toast";
 
@@ -130,6 +131,7 @@ export default function RoomHub (){
             if (!inGame) {
                 return (
                     <div className="roomPage roomJoinPage">
+                        <RoomLogo />
                         <form
                             className="roomJoinCard"
                             onSubmit={(e) => {

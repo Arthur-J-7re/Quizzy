@@ -3,8 +3,30 @@
    tout est centré, les joueurs sont des cartes d'avatar. */
 
 .roomPage {
+    position: relative;
     min-height: 100vh;
     padding: 28px 0 80px;
+}
+
+/* Logo → accueil (le header du site est masqué dans les salons). */
+.roomLogo {
+    position: absolute;
+    top: 12px;
+    left: clamp(12px, 2.5vw, 32px);
+    z-index: 5;
+    display: flex;
+    padding: 4px 8px;
+    border-radius: 12px;
+}
+.roomLogo img {
+    height: 40px;
+    width: auto;
+    transition: transform 0.3s var(--fx-spring, ease);
+}
+.roomLogo:hover img { transform: rotate(-4deg) scale(1.05); }
+.roomLogo:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+@media (max-width: 760px) {
+    .roomPage, .roomPage.roomJoinPage { padding-top: 68px; }
 }
 
 .roomContent {

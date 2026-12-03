@@ -17,6 +17,7 @@ import PointsBoard from "../../../component/Points/PointsBoard";
 import BrBoard from "../../../component/BR/BrBoard";
 import "../../Emission/emission.css";
 import "./Room.css";
+import { RoomLogo } from "./RoomLogo";
 import { finalRankingLabel } from "../../../tools/finalRankingLabel";
 import { AnimatePresence, motion } from "framer-motion";
 import { GameFx } from "../../../fx/GameFx";
@@ -573,17 +574,20 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     const renderPage = () => {
         if (emissionFinished) return (
             <div className="roomPage">
+                <RoomLogo confirmLeave />
                 <div className="roomContent">{renderFinalRanking()}</div>
             </div>
         );
         if (bonusMalus) return (
             <div className="roomPage">
+                <RoomLogo confirmLeave />
                 <div className="roomContent">{renderBonusMalus()}</div>
             </div>
         );
         const me = players[username];
         return (
         <div className="roomPage roomLobby">
+            <RoomLogo confirmLeave />
             <div className="roomContent">
                 <header className="roomHero">
                     <span className="roomHeroKicker">{room.emission?.title || "Salon de jeu"}</span>
@@ -693,6 +697,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
             return (
                 <GamePlayersProvider value={gamePlayers}>
                     {fxLayer}
+                    <div className="roomPage">
+                    <RoomLogo confirmLeave />
                     <div className="roomStartFailure" role="alert">
                         <span className="roomStartFailureIcon" aria-hidden>!</span>
                         <h2>La partie n'a pas pu démarrer</h2>
@@ -701,6 +707,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                         <Button className="Button" onClick={() => { setStartFailure(null); setInGame(false); }}>
                             Retour au salon
                         </Button>
+                    </div>
                     </div>
                 </GamePlayersProvider>
             );
