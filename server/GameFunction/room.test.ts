@@ -18,6 +18,7 @@ function fakeSocket(userId?: number) {
         received,
         emit: (event: string, payload?: any) => received.push({ event, payload }),
         join: async (id: string) => { rooms.add(id); },
+        leave: async (id: string) => { rooms.delete(id); },
         to: () => ({ emit: () => {} }),
         last(event: string) {
             return [...received].reverse().find((r) => r.event === event)?.payload;
@@ -293,8 +294,32 @@ describe("salon : invitations de la bulle d'amis", () => {
         expect(ami.last("infoRoom").isInvited).toBe(true);
         expect((await join(ami, room_id, "bob")).success).toBe(true);
 
+        // Laissez-passer à usage unique : revenir sous un autre pseudo redemande le mot de passe.
+        const amiRevient = fakeSocket(2);
+        await room.getInfo(room_id, amiRevient);
+        expect(amiRevient.last("infoRoom").isInvited).toBe(false);
+        expect((await join(amiRevient, room_id, "bob2")).success).toBe(false);
+
         // Un joueur (pas le chef) invite, mais ne donne pas de laissez-passer.
         expect(room.inviteToRoom(room_id, 2, 3)).toEqual({ room_id, name: "Privé", isPrivate: true, pass: false });
         expect((await join(fakeSocket(3), room_id, "carole")).success).toBe(false);
+    });
+});
+
+
+describe("salon : changer de salon avec le même socket", () => {
+    it("quitte l'ancien salon en entrant dans un nouveau, ou sur leaveRoom", async () => {
+        const host = fakeSocket();
+        const A = await createRoom(host, "moi");
+        await join(host, A, "moi");
+        const B = await createRoom(host, "moi");
+        await join(host, B, "moi");
+        // Sinon le socket reçoit encore les diffusions (et la partie) du salon A.
+        expect(host.rooms.has(A)).toBe(false);
+        expect(host.rooms.has(B)).toBe(true);
+
+        await room.leave(host, fakeIo);
+        expect(host.rooms.has(B)).toBe(false);
+        expect(host.data.room_id).toBeUndefined();
     });
 });

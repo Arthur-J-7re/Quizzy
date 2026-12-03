@@ -140,7 +140,10 @@ const canResume = (player : User, socket : any, resumeToken : unknown) : boolean
     (typeof resumeToken === "string" && resumeToken.length > 0 && resumeToken === player.resumeToken)
     || (socket.data?.userId !== undefined && player.userId === socket.data.userId);
 
-const bindSocket = async (socket : any, room : Room, name : string) => {
+const bindSocket = async (socket : any, room : Room, name : string, io : any) => {
+    // Le client garde le même socket d'un salon à l'autre (tout /play) : sans
+    // ça, il restait abonné à l'ancien et recevait aussi sa partie.
+    if (socket.data.room_id && socket.data.room_id !== room.id) await leave(socket, io);
     socket.data.room_id = room.id;
     socket.data.username = name;
     await socket.join(room.id);
@@ -155,7 +158,7 @@ const resumePlayer = async (socket : any, io : any, room : Room, player : User) 
     }
     player.socketId = socket.id;
     player.connected = true;
-    await bindSocket(socket, room, player.name);
+    await bindSocket(socket, room, player.name, io);
     logger.debug(player.name, "reconnecté à la room ", room.id);
     io.to(room.id).emit("infoRoom", room.getInfo());
     socket.emit("connexion", ({success : true, resumeToken : player.resumeToken}));
@@ -207,7 +210,11 @@ const createUser = async (socket: any, data : any, io : any, room : Room, role :
         avatar : sanitizeAvatar(data.avatar) ?? undefined,
     };
     room.addPlayer(newUser);
-    await bindSocket(socket, room, name);
+    // Laissez-passer d'invitation à usage unique : consommé une fois entré (une
+    // reprise passe par resumeToken), pas avant, pour qu'un échec (pseudo pris,
+    // salon plein) ne le brûle pas.
+    if (newUser.userId !== undefined) room.invitedUserIds.delete(newUser.userId);
+    await bindSocket(socket, room, name, io);
     socket.to(room.id).emit("aPlayerHasJoined", ({name : name}))
     // Sans ce rafraîchissement, la liste des joueurs restait figée pour les
     // clients déjà connectés ("aPlayerHasJoined" ne fait qu'une alerte).
@@ -565,6 +572,20 @@ const disconnect = (socket : any, io : any) => {
 }
 
 /**
+ * Le joueur quitte la page du salon (ou en rejoint un autre) sans fermer son
+ * socket : comme une déconnexion (reprise possible avec son jeton), et le
+ * socket cesse de recevoir les diffusions du salon.
+ */
+const leave = async (socket : any, io : any) => {
+    const room_id = socket.data?.room_id;
+    if (!room_id) return;
+    disconnect(socket, io);
+    await socket.leave(room_id);
+    delete socket.data.room_id;
+    delete socket.data.username;
+}
+
+/**
  * Invitation depuis la bulle d'amis : seul un membre du salon (avec un
  * compte) peut y inviter. Une invitation du chef sert de laissez-passer pour
  * un salon privé ; celle d'un autre joueur laisse le mot de passe à saisir.
@@ -611,7 +632,7 @@ const setDccMode = async (room_id :string, username:string, mode: string) => {
 }/**/
 
 
-export default {create, getInfo, connect,ping,start, inviteToRoom, autoConnect, disconnect, showJoin, setAvatar, taunt, showRules,
+export default {create, getInfo, connect,ping,start, inviteToRoom, autoConnect, disconnect, leave, showJoin, setAvatar, taunt, showRules,
     gridPick, gridAnswer: gameAnswer, timerHostJudge, timerClaimTurn, timerPickTheme, duelHostJudge, duelChoose, duelBuzz,
     pbDraftPick, pbDraftGive, pbDraftBan, pbChoose,
     assignPlayerTheme, eliminatePlayer, confirmBonusMalus, resetScores,

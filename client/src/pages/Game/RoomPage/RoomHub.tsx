@@ -46,37 +46,50 @@ export default function RoomHub (){
     const [connectError, setConnectError] = useState<string | null>(null);
 
     useEffect(() => {
-        if (socket){
-            socket.emit("infoRoom", room_id)
-        }
-        if (socket){
-            socket.on("connect", () => {
-                setConnected(true);
-                setConnectError(null);
-            });
-            socket.on("disconnect", () => setConnected(false));
-            socket.on("connect_error", (err) => {
-                console.error("socket connect_error :", err.message);
-                setConnectError(err.message);
-            });
-            socket.on("infoRoom", (data) => {
-                console.log("infoRoom : ", data);
-                setRoomInfo(data);
-                setRoomName(data.name);
-                setRoomPrivate(data.isPrivate);
-            });
-            socket.on("connexion", (data)=>{
-                if (data.success){
-                    if (room_id && data.resumeToken){
-                        localStorage.setItem(roomTokenKey(room_id), data.resumeToken);
-                    }
-                    console.log("on set le ingame");
-                    setInGame(true)
-                } else {
-                    toast.error(data.message)
+        if (!socket) return;
+        socket.emit("infoRoom", room_id)
+        const onConnect = () => {
+            setConnected(true);
+            setConnectError(null);
+        };
+        const onDisconnect = () => setConnected(false);
+        const onConnectError = (err: Error) => {
+            console.error("socket connect_error :", err.message);
+            setConnectError(err.message);
+        };
+        const onInfoRoom = (data: { name: string; isPrivate: boolean }) => {
+            console.log("infoRoom : ", data);
+            setRoomInfo(data);
+            setRoomName(data.name);
+            setRoomPrivate(data.isPrivate);
+        };
+        const onConnexion = (data: { success: boolean; resumeToken?: string; message?: string }) => {
+            if (data.success){
+                if (room_id && data.resumeToken){
+                    localStorage.setItem(roomTokenKey(room_id), data.resumeToken);
                 }
-            })
-        }
+                console.log("on set le ingame");
+                setInGame(true)
+            } else {
+                toast.error(data.message ?? "Connexion au salon impossible.")
+            }
+        };
+        socket.on("connect", onConnect);
+        socket.on("disconnect", onDisconnect);
+        socket.on("connect_error", onConnectError);
+        socket.on("infoRoom", onInfoRoom);
+        socket.on("connexion", onConnexion);
+        return () => {
+            // Le socket survit à la page (partagé par tout /jouer) : on retire
+            // nos écouteurs et on sort du salon côté serveur, sinon on restait
+            // abonné à sa partie en allant ailleurs.
+            socket.off("connect", onConnect);
+            socket.off("disconnect", onDisconnect);
+            socket.off("connect_error", onConnectError);
+            socket.off("infoRoom", onInfoRoom);
+            socket.off("connexion", onConnexion);
+            socket.emit("leaveRoom");
+        };
     },[socket]);
 
     useEffect(()=>{

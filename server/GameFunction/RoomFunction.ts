@@ -67,6 +67,11 @@ export default function roomSocket (io : any, socket : Socket) {
         room.ping(data, socket, io);
     })
 
+    // Page du salon quittée (le socket, partagé par tout /play, reste ouvert).
+    socket.on("leaveRoom", async () => {
+        await room.leave(socket, io);
+    })
+
     socket.on("disconnect", () => {
         room.disconnect(socket, io);
     })
