@@ -22,26 +22,6 @@
     font-style: italic;
 }
 
-.quizzCreationIntro {
-    max-width: 720px;
-    color: var(--text-medium);
-    margin-bottom: 24px;
-}
-
-.quizzSection {
-    background: var(--bg-white);
-    border-radius: var(--radius-lg);
-    padding: var(--spacing-lg);
-    margin-bottom: var(--spacing-md);
-    box-shadow: var(--shadow-sm);
-}
-
-.quizzSection h2 {
-    font-size: 1.2rem;
-    margin-bottom: 12px;
-    color: var(--primary-color);
-}
-
 .quizzHint {
     color: var(--text-medium);
     font-size: 0.9rem;
@@ -135,8 +115,3 @@
     font-size: 0.9rem;
 }
 
-.quizzActions {
-    display: flex;
-    gap: 16px;
-    justify-content: flex-end;
-}

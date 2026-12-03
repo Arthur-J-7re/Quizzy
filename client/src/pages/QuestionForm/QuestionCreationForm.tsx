@@ -8,8 +8,6 @@ import ViewQuiltRounded from "@mui/icons-material/ViewQuiltRounded";
 import ThumbsUpDownRounded from "@mui/icons-material/ThumbsUpDownRounded";
 import PestControlRounded from "@mui/icons-material/PestControlRounded";
 import TipsAndUpdatesRounded from "@mui/icons-material/TipsAndUpdatesRounded";
-import CheckCircleRounded from "@mui/icons-material/CheckCircleRounded";
-import RadioButtonUncheckedRounded from "@mui/icons-material/RadioButtonUncheckedRounded";
 import SaveRounded from "@mui/icons-material/SaveRounded";
 import SendRounded from "@mui/icons-material/SendRounded";
 import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineRounded";
@@ -29,11 +27,13 @@ import {
     type QuestionMode,
 } from "../../component/CreateQuestion/questionDraft";
 import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
+import { CreationCard, CreationPage, OtherActionsCard, SaveCard } from "../../component/CreationLayout/CreationLayout";
 import { confirmDialog, toast } from "../../fx/toast";
 import { useHotkey } from "../../fx/hooks";
 import "../CommonCss.css";
 import "./QuestionForm.css";
 import "./QuestionCreation.css";
+import { ROUTES } from "../../routes";
 
 const QUESTION_MODES: { key: QuestionMode; label: string; desc: string; icon: ReactNode }[] = [
     { key: "QCM", label: "QCM", desc: "4 propositions, une bonne", icon: <ChecklistRounded /> },
@@ -52,19 +52,6 @@ const QUESTION_STATUS_LABELS: Record<string, string> = {
     approved: "Publique (validée)",
     rejected: "Refusée",
 };
-
-function Card({ step, title, children, aside }: { step?: number; title: string; children: ReactNode; aside?: ReactNode }) {
-    return (
-        <section className="qfCard">
-            <header className="qfCardHead">
-                {step !== undefined && <span className="qfStep">{step}</span>}
-                <h2>{title}</h2>
-                {aside}
-            </header>
-            {children}
-        </section>
-    );
-}
 
 /**
  * Création et modification d'une question (6 formats). Formulaire à gauche ;
@@ -161,7 +148,7 @@ export function QuestionCreationForm() {
             <div className="qfPage">
                 <div className="qfEmpty">
                     <h1>Connecte-toi pour créer une question</h1>
-                    <Button className="Button" onClick={() => navigate("/login")}>Page de connexion</Button>
+                    <Button className="Button" onClick={() => navigate(ROUTES.login)}>Page de connexion</Button>
                 </div>
             </div>
         );
@@ -182,180 +169,145 @@ export function QuestionCreationForm() {
     let step = 0;
 
     return (
-        <div className="qfPage">
-            <header className="qfHead">
-                <span className="qfKicker">Bibliothèque · Question</span>
-                <h1>{editing ? "Modifier la question" : "Créer une question"}</h1>
-                {editing && (
-                    <div className="qfHeadMeta">
-                        <span className="qfModeBadge">{mode.icon} {mode.label}</span>
-                        <span className={`qfStatus status-${status}`}>{QUESTION_STATUS_LABELS[status] ?? status}</span>
+        <CreationPage
+            kicker="Bibliothèque · Question"
+            title={editing ? "Modifier la question" : "Créer une question"}
+            meta={editing && (
+                <>
+                    <span className="qfModeBadge">{mode.icon} {mode.label}</span>
+                    <span className={`qfStatus status-${status}`}>{QUESTION_STATUS_LABELS[status] ?? status}</span>
+                </>
+            )}
+            side={<>
+                <SaveCard
+                    checklist={checklist}
+                    notice={editing && status === "rejected" && question?.rejectionReason && (
+                        <p className="qfRejection">Motif du refus : {question.rejectionReason}</p>
+                    )}
+                    hint={!editing && "Privée : visible par toi seul, utilisable dans tes quizz. Publier : un admin vérifie la question avant qu'elle soit visible par tous."}
+                >
+                    <Button
+                        className={`Button${ready ? " fxPulse" : ""}`}
+                        disabled={saving}
+                        onClick={() => void save(false)}
+                        startIcon={<SaveRounded />}
+                    >
+                        {saving ? "Enregistrement…" : editing ? "Enregistrer" : "Enregistrer (privée)"}
+                        <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">Ctrl</kbd><kbd className="fxKbd">S</kbd></span>
+                    </Button>
+                    {!editing && (
+                        <Button className="Button outline" disabled={saving} onClick={() => void save(true)} startIcon={<SendRounded />}>
+                            Enregistrer et publier
+                        </Button>
+                    )}
+                    {editing && (status === "private" || status === "rejected") && (
+                        <Button className="Button outline" onClick={() => void requestPublication()} startIcon={<SendRounded />}>
+                            Demander la publication
+                        </Button>
+                    )}
+                </SaveCard>
+                <div className="qfSideCard">
+                    <h3 className="qfSideTitle">Aperçu joueur</h3>
+                    <QuestionPreview draft={draft} />
+                </div>
+            </>}
+        >
+            {!editing && (
+                <CreationCard step={++step} title="Format">
+                    <div className="qfModes" role="radiogroup" aria-label="Format de la question">
+                        {QUESTION_MODES.map((m) => (
+                            <button
+                                type="button"
+                                key={m.key}
+                                role="radio"
+                                aria-checked={draft.mode === m.key}
+                                className={`qfMode${draft.mode === m.key ? " on" : ""}`}
+                                onClick={() => patch({ mode: m.key })}
+                            >
+                                <span className="qfModeIcon" aria-hidden>{m.icon}</span>
+                                <span className="qfModeLabel">{m.label}</span>
+                                <span className="qfModeDesc">{m.desc}</span>
+                            </button>
+                        ))}
+                    </div>
+                </CreationCard>
+            )}
+
+            <CreationCard step={++step} title="La question">
+                <label className="qfField">
+                    <span className="qfLabel">{draft.mode === "FACE_A_FACE" ? "Nom interne" : "Intitulé"}</span>
+                    <textarea
+                        className="qfInput qfTextarea qfTitleInput"
+                        rows={2}
+                        autoFocus={!editing}
+                        value={draft.title}
+                        placeholder={draft.mode === "VF" ? "Ex. « La tour Eiffel a été repeinte en rouge à sa construction. »" : "Ex. « Quelle est la capitale de l'Australie ? »"}
+                        onChange={(e) => patch({ title: e.target.value })}
+                    />
+                    {draft.mode === "FACE_A_FACE" && (
+                        <span className="qfHelp">Jamais montré aux joueurs : ils ne voient que les 4 indices.</span>
+                    )}
+                </label>
+                <div className="qfField">
+                    <span className="qfLabel" id="qf-level">
+                        Difficulté <span className={`qfLevelName lvl-${color}`}>{draft.level} · {LEVEL_LABELS[color]}</span>
+                    </span>
+                    <div className="qfLevels" role="radiogroup" aria-labelledby="qf-level">
+                        {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+                            <button
+                                type="button"
+                                key={n}
+                                role="radio"
+                                aria-checked={draft.level === n}
+                                aria-label={`Niveau ${n}`}
+                                className={`qfLevel lvl-${levelColor(n)}${n <= draft.level ? " filled" : ""}${n === draft.level ? " on" : ""}`}
+                                onClick={() => patch({ level: n })}
+                                data-sfx="off"
+                            >
+                                {n}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            </CreationCard>
+
+            <CreationCard step={++step} title="Réponses">
+                <ModeEditor draft={draft} patch={patch} />
+            </CreationCard>
+
+            <CreationCard step={++step} title="Rangement">
+                <div className="qfField">
+                    <span className="qfLabel">Tags</span>
+                    <ChipListInput
+                        values={draft.tags}
+                        onChange={(tags) => patch({ tags })}
+                        placeholder="Ex. histoire, cinéma… puis Entrée"
+                        label="Ajouter un tag"
+                        max={MAX_TAGS}
+                    />
+                    <span className="qfHelp">Les tags servent au tirage des questions dans les modes aléatoires.</span>
+                </div>
+                {!editing && (
+                    <div className="qfField">
+                        <span className="qfLabel">Ajouter directement à…</span>
+                        <AttachToLibrarySelect
+                            themeIds={themeIds}
+                            setThemeIds={setThemeIds}
+                            quizzListIds={quizzListIds}
+                            setQuizzListIds={setQuizzListIds}
+                        />
                     </div>
                 )}
-            </header>
+            </CreationCard>
 
-            <div className="qfLayout">
-                <div className="qfMain">
-                    {!editing && (
-                        <Card step={++step} title="Format">
-                            <div className="qfModes" role="radiogroup" aria-label="Format de la question">
-                                {QUESTION_MODES.map((m) => (
-                                    <button
-                                        type="button"
-                                        key={m.key}
-                                        role="radio"
-                                        aria-checked={draft.mode === m.key}
-                                        className={`qfMode${draft.mode === m.key ? " on" : ""}`}
-                                        onClick={() => patch({ mode: m.key })}
-                                    >
-                                        <span className="qfModeIcon" aria-hidden>{m.icon}</span>
-                                        <span className="qfModeLabel">{m.label}</span>
-                                        <span className="qfModeDesc">{m.desc}</span>
-                                    </button>
-                                ))}
-                            </div>
-                        </Card>
-                    )}
-
-                    <Card step={++step} title="La question">
-                        <label className="qfField">
-                            <span className="qfLabel">{draft.mode === "FACE_A_FACE" ? "Nom interne" : "Intitulé"}</span>
-                            <textarea
-                                className="qfInput qfTextarea qfTitleInput"
-                                rows={2}
-                                autoFocus={!editing}
-                                value={draft.title}
-                                placeholder={draft.mode === "VF" ? "Ex. « La tour Eiffel a été repeinte en rouge à sa construction. »" : "Ex. « Quelle est la capitale de l'Australie ? »"}
-                                onChange={(e) => patch({ title: e.target.value })}
-                            />
-                            {draft.mode === "FACE_A_FACE" && (
-                                <span className="qfHelp">Jamais montré aux joueurs : ils ne voient que les 4 indices.</span>
-                            )}
-                        </label>
-                        <div className="qfField">
-                            <span className="qfLabel" id="qf-level">
-                                Difficulté <span className={`qfLevelName lvl-${color}`}>{draft.level} · {LEVEL_LABELS[color]}</span>
-                            </span>
-                            <div className="qfLevels" role="radiogroup" aria-labelledby="qf-level">
-                                {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-                                    <button
-                                        type="button"
-                                        key={n}
-                                        role="radio"
-                                        aria-checked={draft.level === n}
-                                        aria-label={`Niveau ${n}`}
-                                        className={`qfLevel lvl-${levelColor(n)}${n <= draft.level ? " filled" : ""}${n === draft.level ? " on" : ""}`}
-                                        onClick={() => patch({ level: n })}
-                                        data-sfx="off"
-                                    >
-                                        {n}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    </Card>
-
-                    <Card step={++step} title="Réponses">
-                        <ModeEditor draft={draft} patch={patch} />
-                    </Card>
-
-                    <Card step={++step} title="Rangement">
-                        <div className="qfField">
-                            <span className="qfLabel">Tags</span>
-                            <ChipListInput
-                                values={draft.tags}
-                                onChange={(tags) => patch({ tags })}
-                                placeholder="Ex. histoire, cinéma… puis Entrée"
-                                label="Ajouter un tag"
-                                max={MAX_TAGS}
-                            />
-                            <span className="qfHelp">Les tags servent au tirage des questions dans les modes aléatoires.</span>
-                        </div>
-                        {!editing && (
-                            <div className="qfField">
-                                <span className="qfLabel">Ajouter directement à…</span>
-                                <AttachToLibrarySelect
-                                    themeIds={themeIds}
-                                    setThemeIds={setThemeIds}
-                                    quizzListIds={quizzListIds}
-                                    setQuizzListIds={setQuizzListIds}
-                                />
-                            </div>
-                        )}
-                    </Card>
-
-                    {editing && (
-                        <section className="qfCard qfDanger">
-                            <div>
-                                <h2>Autres actions</h2>
-                                <p>Dupliquer crée une copie modifiable. La suppression est définitive.</p>
-                            </div>
-                            <div className="qfDangerActions">
-                                <DuplicateButton source={question} idKey="question_id" createRoute="/create-a-question" />
-                                <Button className="Button destructive" onClick={() => void deleteQuestion()} startIcon={<DeleteOutlineRounded />}>
-                                    Supprimer
-                                </Button>
-                            </div>
-                        </section>
-                    )}
-                </div>
-
-                <aside className="qfSide">
-                    <div className="qfSideCard">
-                        <h3 className="qfSideTitle">
-                            Avant d'enregistrer
-                            <span className="qfCount">{checklist.length - missing.length} / {checklist.length}</span>
-                        </h3>
-                        <ul className="qfChecklist">
-                            {checklist.map((c) => (
-                                <li key={c.label} className={c.ok ? "ok" : ""}>
-                                    {c.ok ? <CheckCircleRounded fontSize="small" /> : <RadioButtonUncheckedRounded fontSize="small" />}
-                                    {c.label}
-                                </li>
-                            ))}
-                        </ul>
-                        <div className="qfProgress" aria-hidden>
-                            <span style={{ width: `${((checklist.length - missing.length) / checklist.length) * 100}%` }} />
-                        </div>
-
-                        {editing && status === "rejected" && question?.rejectionReason && (
-                            <p className="qfRejection">Motif du refus : {question.rejectionReason}</p>
-                        )}
-
-                        <div className="qfActions">
-                            <Button
-                                className={`Button${ready ? " fxPulse" : ""}`}
-                                disabled={saving}
-                                onClick={() => void save(false)}
-                                startIcon={<SaveRounded />}
-                            >
-                                {saving ? "Enregistrement…" : editing ? "Enregistrer" : "Enregistrer (privée)"}
-                                <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">Ctrl</kbd><kbd className="fxKbd">S</kbd></span>
-                            </Button>
-                            {!editing && (
-                                <Button className="Button outline" disabled={saving} onClick={() => void save(true)} startIcon={<SendRounded />}>
-                                    Enregistrer et publier
-                                </Button>
-                            )}
-                            {editing && (status === "private" || status === "rejected") && (
-                                <Button className="Button outline" onClick={() => void requestPublication()} startIcon={<SendRounded />}>
-                                    Demander la publication
-                                </Button>
-                            )}
-                        </div>
-                        {!editing && (
-                            <p className="qfSideHint">
-                                Privée : visible par toi seul, utilisable dans tes quizz. Publier : un admin vérifie la question avant qu'elle soit visible par tous.
-                            </p>
-                        )}
-                    </div>
-                    <div className="qfSideCard">
-                        <h3 className="qfSideTitle">Aperçu joueur</h3>
-                        <QuestionPreview draft={draft} />
-                    </div>
-
-                </aside>
-            </div>
-        </div>
+            {editing && (
+                <OtherActionsCard text="Dupliquer crée une copie modifiable. La suppression est définitive.">
+                    <DuplicateButton source={question} idKey="question_id" createRoute={ROUTES.questionNew} />
+                    <Button className="Button destructive" onClick={() => void deleteQuestion()} startIcon={<DeleteOutlineRounded />}>
+                        Supprimer
+                    </Button>
+                </OtherActionsCard>
+            )}
+        </CreationPage>
     );
 }

@@ -24,26 +24,6 @@
     font-style: italic;
 }
 
-.pbIntro {
-    max-width: 720px;
-    color: var(--text-medium);
-    margin-bottom: 24px;
-}
-
-.pbSection {
-    background: var(--bg-white);
-    border-radius: var(--radius-lg);
-    padding: var(--spacing-lg);
-    margin-bottom: var(--spacing-md);
-    box-shadow: var(--shadow-sm);
-}
-
-.pbSection h2 {
-    font-size: 1.2rem;
-    margin-bottom: 12px;
-    color: var(--primary-color);
-}
-
 .pbHint {
     color: var(--text-medium);
     font-size: 0.9rem;
@@ -72,17 +52,6 @@
 
 .pbSearchField {
     margin: 12px 0;
-}
-
-.pbThemesHeader {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.pbThemesHeader h2 {
-    margin-bottom: 0;
 }
 
 .pbThemeGrid {
@@ -169,12 +138,6 @@
 
 .pbProblems li + li {
     margin-top: 6px;
-}
-
-.pbActions {
-    display: flex;
-    gap: 16px;
-    justify-content: flex-end;
 }
 
 /* Zone « Thèmes sélectionnés » : miniature + champ d'URL côte à côte. */

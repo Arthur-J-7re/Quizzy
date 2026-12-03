@@ -12,8 +12,11 @@ import PublicationBlockedNotice from "../../component/PublicationStatus/Publicat
 import "../CommonCss.css";
 import "./PickBanQuizzForm.css";
 import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
+import { CreationCard, CreationPage, OtherActionsCard, SaveCard } from "../../component/CreationLayout/CreationLayout";
+import SaveRounded from "@mui/icons-material/SaveRounded";
 import { confirmDialog, toast } from "../../fx/toast";
 
+import { ROUTES, isEditPath } from "../../routes";
 // Aperçu « en jeu » : embarque le vrai plateau (et ses animations), chargé seulement à l'ouverture.
 const PickBanInGamePreview = lazy(() => import("../../component/PickBan/PickBanInGamePreview"));
 
@@ -29,13 +32,13 @@ interface ThemeSummary {
  */
 export function PickBanQuizzCreation() {
     const location = useLocation();
-    const isModifying = location.pathname.startsWith("/modify-a-pickban-quizz");
+    const isModifying = isEditPath(location.pathname);
     const { entity: existingQuizz, loading, ready } = useEntityByIdResolver({
         isModifying,
         entityKey: "quizz",
         idParamName: "quizz_id",
         byIdsUrl: (id) => `/quizz/by-ids?ids=${id}`,
-        createRoute: "/create-a-pickban-quizz",
+        createRoute: ROUTES.quizzNew("PICKANDBAN"),
     });
 
     if (!ready) {
@@ -211,207 +214,203 @@ function PickBanQuizzCreationForm({ existingQuizz, isModifying }: { existingQuiz
         }
     };
 
+    let step = 0;
     return (
-        <div className="pickBanQuizzPage">
-            <div className="pickBanQuizzContent">
-                <h1>{isModifying ? "Modifier le quizz « Pick & Ban »" : "Créer un quizz « Pick & Ban »"}</h1>
-                {!isModifying && <QuizzModeNav />}
-                <p className="pbIntro">
-                    La draft se joue par manches : tout le monde prend un thème pour soi
-                    (dans l'ordre de passage), puis tout le monde en bannit un (si activé),
-                    puis tout le monde en donne un à un autre participant désigné par
-                    roulement — et on recommence tant qu'il reste des thèmes. Une fois la
-                    draft terminée, chacun répond aux questions des thèmes obtenus pour
-                    marquer des points.
-                </p>
-
-                <section className="pbSection">
-                    <h2>Général</h2>
-                    <TextField
-                        label="Titre du quizz"
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        fullWidth
-                    />
-                    <label className="pbInlineLabel">
-                        Privé
-                        <Switch checked={isPrivate} onChange={() => setPrivate((p) => !p)} />
-                    </label>
-                    <PublicationBlockedNotice blockedCount={blockedCount} entityLabel="quizz" />
-                    <label className="pbInlineLabel">
-                        Autoriser le bannissement (manche "Ban" entre Pick et Give)
-                        <Switch checked={allowBan} onChange={() => setAllowBan((p) => !p)} />
-                    </label>
-                </section>
-
-                <section className="pbSection">
-                    <h2>Rythme</h2>
-                    <div className="pbSliders">
-                        <label>
-                            Colonnes d'affichage : {columns}
-                            <Slider value={columns} min={2} max={10} step={1}
-                                onChange={(_, v) => setColumns(v as number)} />
-                        </label>
-                        <label>
-                            Temps par action de draft : {draftSeconds} s
-                            <Slider value={draftSeconds} min={5} max={60} step={5}
-                                onChange={(_, v) => setDraftSeconds(v as number)} />
-                        </label>
-                        <label>
-                            Temps de réponse : {answerSeconds} s
-                            <Slider value={answerSeconds} min={5} max={60} step={5}
-                                onChange={(_, v) => setAnswerSeconds(v as number)} />
-                        </label>
-                    </div>
-                    <FormControl fullWidth>
-                        <InputLabel>Type de question forcé</InputLabel>
-                        <Select
-                            value={forcedType}
-                            label="Type de question forcé"
-                            onChange={(e) => setForcedType(e.target.value)}
-                        >
-                            {getForcedQuestionTypeOptions().map((opt) => (
-                                <MenuItem key={opt.value} value={opt.value}>{opt.title}</MenuItem>
-                            ))}
-                        </Select>
-                    </FormControl>
-                </section>
-
-                <section className="pbSection">
-                    <h2>Barème</h2>
-                    <TextField
-                        label="Points par bonne réponse"
-                        type="number"
-                        value={correctPoints}
-                        onChange={(e) => setCorrectPoints(Number(e.target.value))}
-                    />
-                    <TextField
-                        label="Points par mauvaise réponse"
-                        type="number"
-                        value={wrongPoints}
-                        onChange={(e) => setWrongPoints(Number(e.target.value))}
-                    />
-                    <p className="pbHint">Pour les questions Duo Carré Cash, le barème dépend du sous-mode joué :</p>
-                    <TextField
-                        label="Points Cash"
-                        type="number"
-                        value={dccCash}
-                        onChange={(e) => setDccCash(Number(e.target.value))}
-                    />
-                    <TextField
-                        label="Points Carré"
-                        type="number"
-                        value={dccCarre}
-                        onChange={(e) => setDccCarre(Number(e.target.value))}
-                    />
-                    <TextField
-                        label="Points Duo"
-                        type="number"
-                        value={dccDuo}
-                        onChange={(e) => setDccDuo(Number(e.target.value))}
-                    />
-                </section>
-
-                <section className="pbSection">
-                    <div className="pbThemesHeader">
-                        <h2>Thèmes ({selectedThemes.length} sélectionné{selectedThemes.length > 1 ? "s" : ""})</h2>
-                        <Button className="Button outline" onClick={() => setShowImagePreview(true)}>
-                            Voir en jeu
-                        </Button>
-                    </div>
-                    <p className="pbHint">
-                        Chaque thème sélectionné devient une case de la draft. Une image est
-                        optionnelle — sans elle, seul le titre s'affiche.
-                    </p>
-                    {availableThemes.length === 0 ? (
-                        <p className="filler">
-                            Aucun thème avec des questions.{" "}
-                            <a href="/create-a-theme">Créez-en un d'abord</a>.
-                        </p>
-                    ) : (
-                        <>
-                        <TextField
-                            className="pbSearchField"
-                            label="Rechercher un thème"
-                            size="small"
-                            value={themeSearch}
-                            onChange={(e) => setThemeSearch(e.target.value)}
-                            fullWidth
-                        />
-                        {visibleThemes.length === 0 ? (
-                            <p className="filler">Aucun thème ne correspond.</p>
-                        ) : (
-                        <div className="pbThemeGrid">
-                            {visibleThemes.map((theme) => (
-                                <div key={theme.theme_id} className="pbThemeCard">
-                                    <button type="button" className="pbThemeCardBody" onClick={() => toggleTheme(theme.theme_id)}>
-                                        <span className="pbThemeTitle">{theme.title}</span>
-                                        <em>{theme.questions.length} question{theme.questions.length > 1 ? "s" : ""}</em>
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-                        )}
-                        </>
-                    )}
-                    <ThemeAutoFillPanel
-                        minQuestions={2}
-                        excludedIds={selectedThemeIds}
-                        onFilled={(themes) => {
-                            setAvailableThemes((prev) => [...prev, ...themes.filter((t) => !prev.some((p) => p.theme_id === t.theme_id))]);
-                            setSelectedThemeIds((prev) => [...prev, ...themes.map((t) => t.theme_id)]);
-                        }}
-                    />
-                </section>
-
-                <section className="pbSection">
-                    <h2>Thèmes sélectionnés ({selectedThemes.length})</h2>
-                    <SelectedThemesArea
-                        themes={selectedThemes}
-                        onChange={(next) => setSelectedThemeIds(next.map((t) => t.theme_id))}
-                        renderExtra={(theme) => (
-                            <div className="pbSelectedImage">
-                                {imageByTheme[theme.theme_id] ? (
-                                    <img src={imageByTheme[theme.theme_id]} alt="" className="pbThemeImg" />
-                                ) : (
-                                    <div className="pbThemeImgPlaceholder">{theme.title}</div>
-                                )}
-                                <TextField
-                                    size="small"
-                                    placeholder="URL d'image (optionnel)"
-                                    value={imageByTheme[theme.theme_id] ?? ""}
-                                    onChange={(e) => setImage(theme.theme_id, e.target.value)}
-                                    fullWidth
-                                />
-                            </div>
-                        )}
-                    />
-                </section>
-
+        <CreationPage
+            kicker="Bibliothèque · Quizz"
+            title={isModifying ? "Modifier le quizz « Pick & Ban »" : "Créer un quizz « Pick & Ban »"}
+            intro={<>
+                La draft se joue par manches : tout le monde prend un thème pour soi
+                (dans l'ordre de passage), puis tout le monde en bannit un (si activé),
+                puis tout le monde en donne un à un autre participant désigné par
+                roulement — et on recommence tant qu'il reste des thèmes. Une fois la
+                draft terminée, chacun répond aux questions des thèmes obtenus pour
+                marquer des points.
+            </>}
+            side={
+                <SaveCard notice={<>
                 {problems.length > 0 && (
                     <ul className="pbProblems">
                         {problems.map((p) => <li key={p}>{p}</li>)}
                     </ul>
                 )}
                 {error && <div className="login-error">{error}</div>}
-
-                <div className="pbActions">
-                    <Button className="Button outline" onClick={() => navigate(-1)}>Annuler</Button>
-                    {isModifying && (
-                        <>
-                            <DuplicateButton source={existingQuizz} idKey="quizz_id" createRoute="/create-a-pickban-quizz" />
-                            <Button className="Button destructive" onClick={deleteQuizzHandler}>Supprimer le quizz</Button>
-                        </>
-                    )}
-                    <Button className="Button" disabled={blocking.length > 0} onClick={sendData}>
-                        {isModifying ? "Sauvegarder le quizz" : "Créer le quizz"}
+                </>}>
+                    <Button className="Button" disabled={blocking.length > 0} onClick={sendData} startIcon={<SaveRounded />}>
+                        {isModifying ? "Enregistrer le quizz" : "Créer le quizz"}
                     </Button>
+                    <Button className="Button outline" onClick={() => navigate(-1)}>Annuler</Button>
+                </SaveCard>
+            }
+        >
+            {!isModifying && <QuizzModeNav step={++step} />}
+
+            <CreationCard step={++step} title="Général">
+                <TextField
+                    label="Titre du quizz"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    fullWidth
+                />
+                <label className="pbInlineLabel">
+                    Privé
+                    <Switch checked={isPrivate} onChange={() => setPrivate((p) => !p)} />
+                </label>
+                <PublicationBlockedNotice blockedCount={blockedCount} entityLabel="quizz" />
+                <label className="pbInlineLabel">
+                    Autoriser le bannissement (manche "Ban" entre Pick et Give)
+                    <Switch checked={allowBan} onChange={() => setAllowBan((p) => !p)} />
+                </label>
+            </CreationCard>
+
+            <CreationCard step={++step} title="Rythme">
+                <div className="pbSliders">
+                    <label>
+                        Colonnes d'affichage : {columns}
+                        <Slider value={columns} min={2} max={10} step={1}
+                            onChange={(_, v) => setColumns(v as number)} />
+                    </label>
+                    <label>
+                        Temps par action de draft : {draftSeconds} s
+                        <Slider value={draftSeconds} min={5} max={60} step={5}
+                            onChange={(_, v) => setDraftSeconds(v as number)} />
+                    </label>
+                    <label>
+                        Temps de réponse : {answerSeconds} s
+                        <Slider value={answerSeconds} min={5} max={60} step={5}
+                            onChange={(_, v) => setAnswerSeconds(v as number)} />
+                    </label>
                 </div>
-            </div>
+                <FormControl fullWidth>
+                    <InputLabel>Type de question forcé</InputLabel>
+                    <Select
+                        value={forcedType}
+                        label="Type de question forcé"
+                        onChange={(e) => setForcedType(e.target.value)}
+                    >
+                        {getForcedQuestionTypeOptions().map((opt) => (
+                            <MenuItem key={opt.value} value={opt.value}>{opt.title}</MenuItem>
+                        ))}
+                    </Select>
+                </FormControl>
+            </CreationCard>
+
+            <CreationCard step={++step} title="Barème">
+                <TextField
+                    label="Points par bonne réponse"
+                    type="number"
+                    value={correctPoints}
+                    onChange={(e) => setCorrectPoints(Number(e.target.value))}
+                />
+                <TextField
+                    label="Points par mauvaise réponse"
+                    type="number"
+                    value={wrongPoints}
+                    onChange={(e) => setWrongPoints(Number(e.target.value))}
+                />
+                <p className="pbHint">Pour les questions Duo Carré Cash, le barème dépend du sous-mode joué :</p>
+                <TextField
+                    label="Points Cash"
+                    type="number"
+                    value={dccCash}
+                    onChange={(e) => setDccCash(Number(e.target.value))}
+                />
+                <TextField
+                    label="Points Carré"
+                    type="number"
+                    value={dccCarre}
+                    onChange={(e) => setDccCarre(Number(e.target.value))}
+                />
+                <TextField
+                    label="Points Duo"
+                    type="number"
+                    value={dccDuo}
+                    onChange={(e) => setDccDuo(Number(e.target.value))}
+                />
+            </CreationCard>
+
+            <CreationCard
+                step={++step}
+                title={<>Thèmes ({selectedThemes.length} sélectionné{selectedThemes.length > 1 ? "s" : ""})</>}
+                aside={<Button className="Button outline" onClick={() => setShowImagePreview(true)}>Voir en jeu</Button>}
+            >
+                <p className="pbHint">
+                    Chaque thème sélectionné devient une case de la draft. Une image est
+                    optionnelle — sans elle, seul le titre s'affiche.
+                </p>
+                {availableThemes.length === 0 ? (
+                    <p className="filler">
+                        Aucun thème avec des questions.{" "}
+                        <a href={ROUTES.themeNew}>Créez-en un d'abord</a>.
+                    </p>
+                ) : (
+                    <>
+                    <TextField
+                        className="pbSearchField"
+                        label="Rechercher un thème"
+                        size="small"
+                        value={themeSearch}
+                        onChange={(e) => setThemeSearch(e.target.value)}
+                        fullWidth
+                    />
+                    {visibleThemes.length === 0 ? (
+                        <p className="filler">Aucun thème ne correspond.</p>
+                    ) : (
+                    <div className="pbThemeGrid">
+                        {visibleThemes.map((theme) => (
+                            <div key={theme.theme_id} className="pbThemeCard">
+                                <button type="button" className="pbThemeCardBody" onClick={() => toggleTheme(theme.theme_id)}>
+                                    <span className="pbThemeTitle">{theme.title}</span>
+                                    <em>{theme.questions.length} question{theme.questions.length > 1 ? "s" : ""}</em>
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                    )}
+                    </>
+                )}
+                <ThemeAutoFillPanel
+                    minQuestions={2}
+                    excludedIds={selectedThemeIds}
+                    onFilled={(themes) => {
+                        setAvailableThemes((prev) => [...prev, ...themes.filter((t) => !prev.some((p) => p.theme_id === t.theme_id))]);
+                        setSelectedThemeIds((prev) => [...prev, ...themes.map((t) => t.theme_id)]);
+                    }}
+                />
+            </CreationCard>
+
+            <CreationCard step={++step} title={<>Thèmes sélectionnés ({selectedThemes.length})</>}>
+                <SelectedThemesArea
+                    themes={selectedThemes}
+                    onChange={(next) => setSelectedThemeIds(next.map((t) => t.theme_id))}
+                    renderExtra={(theme) => (
+                        <div className="pbSelectedImage">
+                            {imageByTheme[theme.theme_id] ? (
+                                <img src={imageByTheme[theme.theme_id]} alt="" className="pbThemeImg" />
+                            ) : (
+                                <div className="pbThemeImgPlaceholder">{theme.title}</div>
+                            )}
+                            <TextField
+                                size="small"
+                                placeholder="URL d'image (optionnel)"
+                                value={imageByTheme[theme.theme_id] ?? ""}
+                                onChange={(e) => setImage(theme.theme_id, e.target.value)}
+                                fullWidth
+                            />
+                        </div>
+                    )}
+                />
+            </CreationCard>
+            {isModifying && (
+                <OtherActionsCard text="Dupliquer crée une copie modifiable. La suppression est définitive.">
+                    <DuplicateButton source={existingQuizz} idKey="quizz_id" createRoute={ROUTES.quizzNew("PICKANDBAN")} />
+                    <Button className="Button destructive" onClick={deleteQuizzHandler}>Supprimer le quizz</Button>
+                </OtherActionsCard>
+            )}
             {showImagePreview && (
                 <Suspense fallback={null}><PickBanInGamePreview themes={previewThemes} columns={columns} onClose={() => setShowImagePreview(false)} /></Suspense>
             )}
-        </div>
+        </CreationPage>
     );
 }
 
