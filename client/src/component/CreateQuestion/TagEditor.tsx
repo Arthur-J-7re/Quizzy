@@ -1,5 +1,5 @@
 import CloseRounded from "@mui/icons-material/CloseRounded";
-/** Éditeur de tags (max 5) partagé par les 4 formulaires de création de question. */
+/** Éditeur de tags (max 5) de la correction admin (QuestionBacklog). */
 export default function TagEditor({
     tags,
     addTag,

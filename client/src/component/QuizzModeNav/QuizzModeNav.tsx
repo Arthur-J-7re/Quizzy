@@ -1,10 +1,10 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import "./QuizzModeNav.css";
+import { CreationCard } from "../CreationLayout/CreationLayout";
+import { MODE_ART } from "../GameUI/ModeArt";
+import { ROUTES } from "../../routes";
 
-/**
- * Onglets de format, communs à la création de quizz et de question : même
- * composant, même place (juste sous le titre de la page), même style.
- */
+/** Onglets de format (aperçu Pick & Ban). */
 export function ModeTabs<K extends string>({
     label,
     items,
@@ -37,19 +37,46 @@ export function ModeTabs<K extends string>({
     );
 }
 
+// `art` : illustration de la création de salon (component/GameUI/modes/<art>.svg).
 const MODES = [
-    { key: "/create-a-quizz", label: "Liste" },
-    { key: "/create-a-grid-quizz", label: "Grid (mémoire)" },
-    { key: "/create-a-pickban-quizz", label: "Pick & Ban" },
-    { key: "/create-a-timer-quizz", label: "Timer" },
-    { key: "/create-a-joker-quizz", label: "Joker en folie" },
+    { path: ROUTES.quizzNew(), art: "List", label: "Liste", desc: "Tes questions, dans l'ordre que tu choisis." },
+    { path: ROUTES.quizzNew("GRID"), art: "Grid", label: "Grid mémoire", desc: "Mémorise la grille, vise les cases de ton thème." },
+    { path: ROUTES.quizzNew("PICKANDBAN"), art: "PickBan", label: "Pick & Ban", desc: "Choisis, bannis, puis défends tes thèmes." },
+    { path: ROUTES.quizzNew("TIMER"), art: "Timer", label: "Timer", desc: "Chacun son thème, un max de réponses avant la fin du chrono." },
+    { path: ROUTES.quizzNew("JOKER"), art: "Joker", label: "Joker en folie", desc: "Bloque, vole et double grâce à tes jokers." },
 ];
 
-/** Chaque format de quizz a sa page : un onglet navigue vers elle. */
-export function QuizzModeNav() {
+/**
+ * Carte « Format » de la création de quizz, comme celle des questions. Chaque
+ * format a sa propre page : une tuile navigue vers elle.
+ */
+export function QuizzModeNav({ step }: { step: number }) {
     const navigate = useNavigate();
-    const location = useLocation();
-    return <ModeTabs label="Format du quizz" items={MODES} selected={location.pathname} onSelect={(path) => navigate(path)} />;
+    const { pathname } = useLocation();
+    return (
+        <CreationCard step={step} title="Format">
+            <div className="qfModes" role="radiogroup" aria-label="Format du quizz">
+                {MODES.map((m) => {
+                    const Art = MODE_ART[m.art];
+                    const on = pathname === m.path;
+                    return (
+                        <button
+                            type="button"
+                            key={m.path}
+                            role="radio"
+                            aria-checked={on}
+                            className={`qfMode${on ? " on" : ""}`}
+                            onClick={() => !on && navigate(m.path)}
+                        >
+                            <span className="qfModeIcon qfModeArt" aria-hidden><Art /></span>
+                            <span className="qfModeLabel">{m.label}</span>
+                            <span className="qfModeDesc">{m.desc}</span>
+                        </button>
+                    );
+                })}
+            </div>
+        </CreationCard>
+    );
 }
 
 export default QuizzModeNav;

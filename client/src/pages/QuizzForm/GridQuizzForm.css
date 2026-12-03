@@ -29,26 +29,6 @@
     font-style: italic;
 }
 
-.gridIntro {
-    max-width: 720px;
-    color: var(--text-medium);
-    margin-bottom: 24px;
-}
-
-.gridSection {
-    background: var(--bg-white);
-    border-radius: var(--radius-lg);
-    padding: var(--spacing-lg);
-    margin-bottom: var(--spacing-md);
-    box-shadow: var(--shadow-sm);
-}
-
-.gridSection h2 {
-    font-size: 1.2rem;
-    margin-bottom: 12px;
-    color: var(--primary-color);
-}
-
 .gridHint {
     color: var(--text-medium);
     font-size: 0.9rem;
@@ -166,8 +146,3 @@
     margin-top: 6px;
 }
 
-.gridActions {
-    display: flex;
-    gap: 16px;
-    justify-content: flex-end;
-}

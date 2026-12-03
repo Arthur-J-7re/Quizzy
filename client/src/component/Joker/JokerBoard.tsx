@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Socket } from "socket.io-client";
 import { Button } from "@mui/material";
 import {
@@ -18,6 +18,10 @@ import BackHandOutlined from "@mui/icons-material/BackHandOutlined";
 import GameQuestionAnswer from "../GameQuestionAnswer/GameQuestionAnswer";
 import { expectedAnswer } from "../NinePoints/expectedAnswer";
 import "../NinePoints/NinePointsBoard.css";
+import { useHotkey } from "../../fx/hooks";
+import { GameHud } from "../GameUI/GameHud";
+import { GameWaiting } from "../GameUI/GameWaiting";
+import { PlayerTag } from "../GameUI/gamePlayers";
 import "./JokerBoard.css";
 
 const ROUND_LABELS = { 1: "QCM", 2: "QCM rapidité", 3: "Buzzer" } as const;
@@ -124,7 +128,26 @@ export default function JokerBoard({
         };
     }, [socket, buffered]);
 
-    if (!state) return <div className="npWaiting">En attente du lancement de la partie…</div>;
+    // Buzzer au clavier (manche 3) : Espace ou B. Déclaré avant le retour
+    // anticipé, donc recalculé ici à partir de l'état éventuellement absent.
+    const meForKeys = state?.players.find((p) => p.name === username);
+    const canBuzzByKey = Boolean(
+        state && meForKeys && state.round === 3 && state.phase === "question" && !meForKeys.blocked && !state.lockedOut.includes(username)
+    );
+    useHotkey([" ", "b"], (e) => {
+        e.preventDefault();
+        socket.emit(JOKER_ACTIONS.buzz);
+    }, { enabled: canBuzzByKey });
+
+    if (!state) {
+        return (
+            <div className="gBoard">
+                <div className="gStage">
+                    <GameWaiting username={username} title="Joker en folie" hint="Bloque, vole, double : joue tes jokers au bon moment." />
+                </div>
+            </div>
+        );
+    }
 
     const me = state.players.find((p) => p.name === username);
     const others = state.players.filter((p) => p.name !== username);
@@ -138,7 +161,7 @@ export default function JokerBoard({
     const canBuzz = Boolean(me && state.round === 3 && state.phase === "question" && !me.blocked && !state.lockedOut.includes(username));
 
     const renderJokerPhase = () => (
-        <div className="npPlayZone">
+        <div className="gStage npPlayZone">
             <p className="npInfo">Thème de la question</p>
             <h2 className="jkTag">{state.tag}</h2>
             {me &&
@@ -181,7 +204,7 @@ export default function JokerBoard({
         if (!question) return null;
         if (me?.blocked) {
             return (
-                <div className="npPlayZone">
+                <div className="gStage npPlayZone">
                     <h2 className="npQuestion">{question.title}</h2>
                     <p className="npInfo">Vous êtes bloqué par {blockedBy.join(", ")} sur cette question.</p>
                 </div>
@@ -189,7 +212,7 @@ export default function JokerBoard({
         }
         if (state.round !== 3) {
             return (
-                <div className="npPlayZone">
+                <div className="gStage npPlayZone">
                     {me && !me.answered ? (
                         <GameQuestionAnswer key={state.index} question={question} socket={socket} room_id="" username={username} canAnswer={true} answerEvent={JOKER_ACTIONS.answer} />
                     ) : (
@@ -203,14 +226,14 @@ export default function JokerBoard({
         }
         const hasHand = state.phase === "answering" && state.buzzer === username;
         return (
-            <div className="npPlayZone">
+            <div className="gStage npPlayZone">
                 {!hasHand && <h2 className="npQuestion">{question.title}</h2>}
                 {hasHand ? (
                     <GameQuestionAnswer key={`${state.index}-${username}`} question={question} socket={socket} room_id="" username={username} canAnswer={true} answerEvent={JOKER_ACTIONS.answer} />
                 ) : state.phase === "answering" ? (
                     <p className="npInfo">{state.buzzer} a la main… (5 s)</p>
                 ) : me ? (
-                    <button type="button" className="npBuzzer" disabled={!canBuzz} onClick={() => socket.emit(JOKER_ACTIONS.buzz)}>BUZZ</button>
+                    <button type="button" className="npBuzzer" disabled={!canBuzz} onClick={() => socket.emit(JOKER_ACTIONS.buzz)} data-sfx="off">BUZZ<kbd className="fxKbd npBuzzKey">Espace</kbd></button>
                 ) : null}
                 {state.lockedOut.includes(username) && <p className="npInfo">Vous ne pouvez plus buzzer sur cette question.</p>}
             </div>
@@ -218,21 +241,22 @@ export default function JokerBoard({
     };
 
     return (
-        <div className="npContainer">
-            <header className="npHeader">
-                <div className="npPhase">
-                    {state.phase === "finished" ? "Partie terminée" : `Manche ${state.round}/3 — ${ROUND_LABELS[state.round]} · Question ${state.index + 1} / ${state.total}`}
-                    {countdown !== null && countdown > 0 && <span className="npCountdown">{countdown}s</span>}
-                </div>
-                {state.phase !== "finished" && <div className="jkScale">{ROUND_SCALES[state.round]}</div>}
-            </header>
+        <div className="gBoard">
+            <GameHud
+                mode="Joker"
+                title="Joker en folie"
+                subtitle={state.phase === "finished" ? "Partie terminée" : `Manche ${state.round}/3 · ${ROUND_LABELS[state.round]} · Question ${state.index + 1} / ${state.total}`}
+                progress={{ index: state.phase === "finished" ? state.total : state.index, total: state.total }}
+                countdown={countdown}
+            />
+            {state.phase !== "finished" && <div className="jkScale">{ROUND_SCALES[state.round]}</div>}
 
-            {error && <div className="npError">{error}</div>}
+            {error && <div className="gError">{error}</div>}
 
             <ul className="npScores">
                 {state.players.map((p) => (
                     <li key={p.name} className={["npScore", p.blocked ? "lockedOut" : "", state.buzzer === p.name ? "hasHand" : ""].join(" ")}>
-                        <span className="npName">{p.name}{p.name === username ? " (vous)" : ""}</span>
+                        <PlayerTag name={p.name} size={34} you={p.name === username} className="npName" />
                         <span className="npPoints">{p.score} pts</span>
                         <span className="jkHand">
                             {JOKER_KINDS.map((k) => (
@@ -248,14 +272,22 @@ export default function JokerBoard({
             {(state.phase === "question" || state.phase === "answering") && renderQuestion()}
 
             {reveal && state.phase === "reveal" && (
-                <div className="npReveal">
-                    <h3>{reveal.question.title}</h3>
-                    <p>Réponse : <strong>{revealAnswer(reveal.question, state.round)}</strong></p>
-                    <ul className="jkResults">
-                        {reveal.results.map((r) => (
-                            <li key={r.name}>
-                                <strong>{r.name}</strong> : {r.total > 0 ? "+" : ""}{r.total} pt{Math.abs(r.total) > 1 ? "s" : ""}
-                                <span className="jkDetail"> ({resultLine(r)})</span>
+                <div className="gReveal npReveal">
+                    <header className="gRevealHead">
+                        <span className="gRevealKicker">Résultats de la question</span>
+                        <h3>{reveal.question.title}</h3>
+                        <span className="gRevealAnswer">{revealAnswer(reveal.question, state.round)}</span>
+                    </header>
+                    <ul className="gRevealList fxStagger">
+                        {[...reveal.results].sort((a, b) => b.total - a.total).map((r, i) => (
+                            <li
+                                key={r.name}
+                                className={`gRevealRow ${r.total > 0 ? "ok" : r.total < 0 ? "ko" : "none"}${r.name === username ? " me" : ""}`}
+                                style={{ "--i": i } as CSSProperties}
+                            >
+                                <PlayerTag name={r.name} size={30} you={r.name === username} />
+                                <span className="gRevealGiven jkDetail">{resultLine(r)}</span>
+                                <span className="gRevealBadge">{r.total > 0 ? "+" : ""}{r.total} pt{Math.abs(r.total) > 1 ? "s" : ""}</span>
                             </li>
                         ))}
                     </ul>

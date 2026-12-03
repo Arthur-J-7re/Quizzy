@@ -5,7 +5,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 1000;
+    /* Au-dessus du header collant (1100). */
+    z-index: 1200;
     padding: var(--spacing-md, 20px);
 }
 
@@ -13,9 +14,9 @@
     background: var(--bg-white);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-lg);
-    max-width: 1100px;
+    max-width: 1500px;
     width: 100%;
-    max-height: 90vh;
+    max-height: 96vh;
     overflow-y: auto;
     padding: var(--spacing-lg, 24px);
 }
@@ -69,3 +70,8 @@
     border-radius: var(--radius-sm);
     box-shadow: var(--shadow-sm);
 }
+
+/* Aperçu en jeu : la fenêtre (en-tête, onglets, marges) remplace l'arène
+   dans la place à réserver pour que le plateau tienne sans défiler. */
+.pbInGamePreview .gBoard .pbThemeBoard { --pb-reserve: 365px; }
+.pbInGamePreview .gBoard .gridBoard { --g-reserve: 545px; }

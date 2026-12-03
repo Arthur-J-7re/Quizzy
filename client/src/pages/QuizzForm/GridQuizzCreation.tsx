@@ -1,17 +1,16 @@
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button, FormControl, InputLabel, MenuItem, Select, Slider, Switch, TextField } from "@mui/material";
 import { GRID_COLORS, NEUTRAL_COLOR } from "shared-types";
-import { Banner } from "../../component/Banner/Banner";
 import { QuizzModeNav } from "../../component/QuizzModeNav/QuizzModeNav";
 import { AuthContext } from "../../context/authentContext";
 import makeRequest, { tryRequest } from "../../tools/requestScheme";
-import Toast from "../../tools/toast/toast";
 import { getForcedQuestionTypeOptions } from "../../tools/props/Props";
 import { useQuestionPicker } from "../../tools/hooks/useQuestionPicker";
 import { useEntityByIdResolver } from "../../tools/hooks/useEntityByIdResolver";
 import QuestionPicker from "../../component/QuestionPicker/QuestionPicker";
 import AutoFillPanel from "../../component/AutoFill/AutoFillPanel";
+const GridInGamePreview = lazy(() => import("../../component/Grid/GridInGamePreview"));
 import SelectedThemesArea from "../../component/AutoFill/SelectedThemesArea";
 import ThemeAutoFillPanel from "../../component/AutoFill/ThemeAutoFillPanel";
 import PublicationBlockedNotice from "../../component/PublicationStatus/PublicationBlockedNotice";
@@ -19,7 +18,11 @@ import "../CommonCss.css";
 import "../../component/Card/Card.css";
 import "./GridQuizzForm.css";
 import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
+import { CreationCard, CreationPage, OtherActionsCard, SaveCard } from "../../component/CreationLayout/CreationLayout";
+import SaveRounded from "@mui/icons-material/SaveRounded";
+import { confirmDialog, toast } from "../../fx/toast";
 
+import { ROUTES, isEditPath } from "../../routes";
 interface ThemeSummary {
     theme_id: number;
     title: string;
@@ -34,19 +37,18 @@ interface ThemeSummary {
  */
 export function GridQuizzCreation() {
     const location = useLocation();
-    const isModifying = location.pathname.startsWith("/modify-a-grid-quizz");
+    const isModifying = isEditPath(location.pathname);
     const { entity: existingQuizz, loading, ready } = useEntityByIdResolver({
         isModifying,
         entityKey: "quizz",
         idParamName: "quizz_id",
         byIdsUrl: (id) => `/quizz/by-ids?ids=${id}`,
-        createRoute: "/create-a-grid-quizz",
+        createRoute: ROUTES.quizzNew("GRID"),
     });
 
     if (!ready) {
         return (
             <>
-                <Banner />
                 <div className="gridQuizzPage">
                     <div className="gridQuizzContent">
                         <h1>{loading ? "Chargement du quizz…" : "Ce quizz n'existe pas ou n'est pas accessible."}</h1>
@@ -82,6 +84,7 @@ function GridQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz: 
     const [width, setWidth] = useState(existingQuizz?.width || 5);
     const [height, setHeight] = useState(existingQuizz?.height || 4);
     const [cellsPerTheme, setCellsPerTheme] = useState(existingQuizz?.cellsPerTheme || 3);
+    const [showPreview, setShowPreview] = useState(false);
     const [memorizeSeconds, setMemorizeSeconds] = useState(existingQuizz?.memorizeDurationMs ? existingQuizz.memorizeDurationMs / 1000 : 8);
     const [answerSeconds, setAnswerSeconds] = useState(existingQuizz?.answerDurationMs ? existingQuizz.answerDurationMs / 1000 : 20);
     const [forcedType, setForcedType] = useState(existingQuizz?.forcedType || "ALL");
@@ -95,9 +98,6 @@ function GridQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz: 
     const [themeSearch, setThemeSearch] = useState("");
     const [neutralQuestions, setNeutralQuestions] = useState<number[]>(existingQuizz?.neutralQuestions || []);
     const questionPicker = useQuestionPicker();
-
-    const [messageInfo, setMessageInfo] = useState("");
-    const [showMessage, setShowMessage] = useState(false);
     const [error, setError] = useState("");
 
     useEffect(() => {
@@ -134,6 +134,11 @@ function GridQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz: 
         [availableThemes, selectedThemeIds]
     );
     const themedCells = selectedThemes.length * cellsPerTheme;
+    // Tous les thèmes sélectionnés doivent tenir dans la grille.
+    const maxCellsPerTheme = Math.max(1, Math.floor(totalCells / Math.max(1, selectedThemes.length)));
+    useEffect(() => {
+        if (cellsPerTheme > maxCellsPerTheme) setCellsPerTheme(maxCellsPerTheme);
+    }, [cellsPerTheme, maxCellsPerTheme]);
     const neutralCells = Math.max(0, totalCells - themedCells);
 
     /** Si on augmente "cases par thème", certaines sélections en place peuvent devenir trop petites. */
@@ -201,22 +206,23 @@ function GridQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz: 
             };
             if (isModifying) {
                 await makeRequest("/quizz/update", "PUT", { ...data, quizz_id: existingQuizz.quizz_id });
-                setMessageInfo("Quizz Grid mis à jour avec succès");
+                toast.success("Quizz Grid mis à jour");
             } else {
                 await makeRequest("/quizz/create", "POST", data);
-                setMessageInfo("Quizz Grid créé avec succès");
+                toast.success("Quizz Grid créé !", { celebrate: true });
             }
-            setShowMessage(true);
+            navigate(-1);
         } catch (err) {
             setError(err instanceof Error ? err.message : "La sauvegarde a échoué.");
         }
     };
 
     const deleteQuizzHandler = async () => {
-        const confirmation = window.confirm("Êtes-vous sûr de vouloir supprimer définitivement ce quizz ?");
+        const confirmation = await confirmDialog({ title: "Supprimer ce quizz ?", message: "Cette action est définitive.", danger: true });
         if (confirmation) {
             const retour = await makeRequest("/quizz", "DELETE", { quizz_id: existingQuizz.quizz_id });
             if (retour.success) {
+                toast.success("Quizz supprimé");
                 navigate(-1);
             }
         }
@@ -234,227 +240,236 @@ function GridQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz: 
         return cells.slice(0, totalCells);
     }, [selectedThemes, cellsPerTheme, totalCells]);
 
+    // Une question déjà dans un thème sélectionné ne doit pas reparaître en case neutre.
+    const themeQuestionIds = useMemo(() => selectedThemes.flatMap((t) => t.questions), [selectedThemes]);
+
+    let step = 0;
     return (
-        <div className="gridQuizzPage">
-            <Banner />
-            <div className="gridQuizzContent">
-                <h1>{isModifying ? "Modifier le quizz « Grid »" : "Créer un quizz « Grid »"}</h1>
-                {!isModifying && <QuizzModeNav />}
-                <p className="gridIntro">
-                    Chaque joueur reçoit un thème et une couleur. Les couleurs sont affichées
-                    quelques secondes au début, puis masquées : à chacun de retenir où sont ses
-                    points forts pour viser les bonnes cases.
-                </p>
-
-                <section className="gridSection">
-                    <h2>Général</h2>
-                    <TextField
-                        label="Titre du quizz"
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        fullWidth
-                    />
-                    <label className="gridInlineLabel">
-                        Privé
-                        <Switch checked={isPrivate} onChange={() => setPrivate((p) => !p)} />
-                    </label>
-                    <PublicationBlockedNotice blockedCount={blockedCount} entityLabel="quizz" />
-                </section>
-
-                <section className="gridSection">
-                    <h2>La grille</h2>
-                    <div className="gridSliders">
-                        <label>
-                            Largeur : {width}
-                            <Slider value={width} min={2} max={8} step={1}
-                                onChange={(_, v) => setWidth(v as number)} />
-                        </label>
-                        <label>
-                            Hauteur : {height}
-                            <Slider value={height} min={2} max={8} step={1}
-                                onChange={(_, v) => setHeight(v as number)} />
-                        </label>
-                        <label>
-                            Cases par thème : {cellsPerTheme}
-                            <Slider value={cellsPerTheme} min={1} max={8} step={1}
-                                onChange={(_, v) => setCellsPerTheme(v as number)} />
-                        </label>
-                    </div>
-
-                    <div className="gridCounts">
-                        <span><strong>{totalCells}</strong> cases au total</span>
-                        <span><strong>{Math.min(themedCells, totalCells)}</strong> à thème</span>
-                        <span><strong>{neutralCells}</strong> génériques</span>
-                    </div>
-
-                    <div className="gridPreview" style={{ gridTemplateColumns: `repeat(${width}, 1fr)` }}>
-                        {previewCells.map((color, i) => (
-                            <div key={i} className="gridPreviewCell" style={{ backgroundColor: color }} />
-                        ))}
-                    </div>
-                </section>
-
-                <section className="gridSection">
-                    <h2>Thèmes ({selectedThemes.length} sélectionné{selectedThemes.length > 1 ? "s" : ""})</h2>
-                    <p className="gridHint">
-                        Un thème = un joueur. Sélectionnez-en au moins autant que de joueurs attendus.
-                        Seuls les thèmes avec au moins {cellsPerTheme} question{cellsPerTheme > 1 ? "s" : ""} sont proposés,
-                        pour éviter de répéter des questions sur la grille.
-                    </p>
-                    {availableThemes.length === 0 ? (
-                        <p className="filler">
-                            Aucun thème avec des questions.{" "}
-                            <a href="/create-a-theme">Créez-en un d'abord</a>.
-                        </p>
-                    ) : (
-                        <>
-                            <TextField
-                                className="gridSearchField"
-                                label="Rechercher un thème"
-                                size="small"
-                                value={themeSearch}
-                                onChange={(e) => setThemeSearch(e.target.value)}
-                                fullWidth
-                            />
-                            {hiddenBySize > 0 && (
-                                <p className="gridHint">
-                                    {hiddenBySize} thème{hiddenBySize > 1 ? "s" : ""} masqué{hiddenBySize > 1 ? "s" : ""} car
-                                    il{hiddenBySize > 1 ? "s ont" : " a"} moins de {cellsPerTheme} question{cellsPerTheme > 1 ? "s" : ""}.
-                                </p>
-                            )}
-                            {visibleThemes.length === 0 ? (
-                                <p className="filler">Aucun thème ne correspond.</p>
-                            ) : (
-                                <div className="gridThemeList">
-                                    {visibleThemes.map((theme) => (
-                                        <button
-                                            key={theme.theme_id}
-                                            type="button"
-                                            className="gridThemeChip"
-                                            onClick={() => toggleTheme(theme.theme_id)}
-                                        >
-                                            {theme.title}
-                                            <em>{theme.questions.length} q.</em>
-                                        </button>
-                                    ))}
-                                </div>
-                            )}
-                        </>
-                    )}
-                    <ThemeAutoFillPanel
-                        minQuestions={cellsPerTheme}
-                        excludedIds={selectedThemeIds}
-                        onFilled={(themes) => {
-                            setAvailableThemes((prev) => [...prev, ...themes.filter((t) => !prev.some((p) => p.theme_id === t.theme_id))]);
-                            setSelectedThemeIds((prev) => [...prev, ...themes.map((t) => t.theme_id)]);
-                        }}
-                    />
-                </section>
-
-                <section className="gridSection">
-                    <h2>Thèmes sélectionnés ({selectedThemes.length})</h2>
-                    <SelectedThemesArea
-                        themes={selectedThemes}
-                        onChange={(next) => setSelectedThemeIds(next.map((t) => t.theme_id))}
-                        renderExtra={(_, rank) => (
-                            <span className="gridThemeDot" style={{ backgroundColor: GRID_COLORS[rank % GRID_COLORS.length] }} />
-                        )}
-                    />
-                </section>
-
-                {neutralCells > 0 && (
-                    <section className="gridSection">
-                        <h2>Questions génériques ({neutralQuestions.length})</h2>
-                        <p className="gridHint">
-                            Elles remplissent les {neutralCells} case(s) sans thème, en gris sur la grille.
-                        </p>
-                        <AutoFillPanel
-                            profile="GRID_NEUTRAL"
-                            current={{ ids: neutralQuestions }}
-                            defaultCount={neutralCells}
-                            onFilled={(questions) => setNeutralQuestions((prev) => [...prev, ...questions.map((q) => q.question_id)])}
-                        />
-                        <QuestionPicker
-                            results={questionPicker.results}
-                            folders={questionPicker.folders}
-                            filter={questionPicker.filter}
-                            onFilterChange={questionPicker.setFilter}
-                            loading={questionPicker.loading}
-                            selectedIds={neutralQuestions}
-                            onToggle={toggleNeutralQuestion}
-                        />
-                    </section>
-                )}
-
-                <section className="gridSection">
-                    <h2>Rythme</h2>
-                    <div className="gridSliders">
-                        <label>
-                            Mémorisation : {memorizeSeconds} s
-                            <Slider value={memorizeSeconds} min={3} max={30} step={1}
-                                onChange={(_, v) => setMemorizeSeconds(v as number)} />
-                        </label>
-                        <label>
-                            Temps de réponse : {answerSeconds} s
-                            <Slider value={answerSeconds} min={5} max={60} step={5}
-                                onChange={(_, v) => setAnswerSeconds(v as number)} />
-                        </label>
-                    </div>
-                    <FormControl fullWidth>
-                        <InputLabel>Type de question forcé</InputLabel>
-                        <Select
-                            value={forcedType}
-                            label="Type de question forcé"
-                            onChange={(e) => setForcedType(e.target.value)}
-                        >
-                            {getForcedQuestionTypeOptions().map((opt) => (
-                                <MenuItem key={opt.value} value={opt.value}>{opt.title}</MenuItem>
-                            ))}
-                        </Select>
-                    </FormControl>
-                </section>
-
-                <section className="gridSection">
-                    <h2>Barème</h2>
-                    <TextField
-                        label="Points par bonne réponse"
-                        type="number"
-                        value={correctPoints}
-                        onChange={(e) => setCorrectPoints(Number(e.target.value))}
-                    />
-                    <TextField
-                        label="Points par mauvaise réponse"
-                        type="number"
-                        value={wrongPoints}
-                        onChange={(e) => setWrongPoints(Number(e.target.value))}
-                    />
-                </section>
-
+        <CreationPage
+            kicker="Bibliothèque · Quizz"
+            title={isModifying ? "Modifier le quizz « Grid »" : "Créer un quizz « Grid »"}
+            intro={<>
+                Chaque joueur reçoit un thème et une couleur. Les couleurs sont affichées
+                quelques secondes au début, puis masquées : à chacun de retenir où sont ses
+                points forts pour viser les bonnes cases.
+            </>}
+            side={
+                <SaveCard notice={<>
                 {problems.length > 0 && (
                     <ul className="gridProblems">
                         {problems.map((p) => <li key={p}>{p}</li>)}
                     </ul>
                 )}
                 {error && <div className="login-error">{error}</div>}
-
-                <div className="gridActions">
-                    <Button className="Button outline" onClick={() => navigate(-1)}>Annuler</Button>
-                    {isModifying && (
-                        <>
-                            <DuplicateButton source={existingQuizz} idKey="quizz_id" createRoute="/create-a-grid-quizz" />
-                            <Button className="Button destructive" onClick={deleteQuizzHandler}>Supprimer le quizz</Button>
-                        </>
-                    )}
-                    <Button className="Button" disabled={blocking.length > 0} onClick={sendData}>
-                        {isModifying ? "Sauvegarder le quizz" : "Créer le quizz"}
+                </>}>
+                    <Button className="Button" disabled={blocking.length > 0} onClick={sendData} startIcon={<SaveRounded />}>
+                        {isModifying ? "Enregistrer le quizz" : "Créer le quizz"}
                     </Button>
-                </div>
-            </div>
+                    <Button className="Button outline" onClick={() => navigate(-1)}>Annuler</Button>
+                </SaveCard>
+            }
+        >
+            {!isModifying && <QuizzModeNav step={++step} />}
 
-            {showMessage && (
-                <Toast message={messageInfo} onClose={() => { setShowMessage(false); navigate(-1); }} />
+            <CreationCard step={++step} title="Général">
+                <TextField
+                    label="Titre du quizz"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    fullWidth
+                />
+                <label className="gridInlineLabel">
+                    Privé
+                    <Switch checked={isPrivate} onChange={() => setPrivate((p) => !p)} />
+                </label>
+                <PublicationBlockedNotice blockedCount={blockedCount} entityLabel="quizz" />
+            </CreationCard>
+
+            <CreationCard
+                step={++step}
+                title="La grille"
+                aside={<Button className="Button outline" onClick={() => setShowPreview(true)}>Voir en jeu</Button>}
+            >
+                <div className="gridSliders">
+                    <label>
+                        Largeur : {width}
+                        <Slider value={width} min={2} max={10} step={1}
+                            onChange={(_, v) => setWidth(v as number)} />
+                    </label>
+                    <label>
+                        Hauteur : {height}
+                        <Slider value={height} min={2} max={10} step={1}
+                            onChange={(_, v) => setHeight(v as number)} />
+                    </label>
+                    <label>
+                        Cases par thème : {cellsPerTheme}
+                        <Slider value={cellsPerTheme} min={1} max={maxCellsPerTheme} step={1}
+                            onChange={(_, v) => setCellsPerTheme(v as number)} />
+                    </label>
+                </div>
+
+                <div className="gridCounts">
+                    <span><strong>{totalCells}</strong> cases au total</span>
+                    <span><strong>{Math.min(themedCells, totalCells)}</strong> à thème</span>
+                    <span><strong>{neutralCells}</strong> génériques</span>
+                </div>
+
+                <div className="gridPreview" style={{ gridTemplateColumns: `repeat(${width}, 1fr)` }}>
+                    {previewCells.map((color, i) => (
+                        <div key={i} className="gridPreviewCell" style={{ backgroundColor: color }} />
+                    ))}
+                </div>
+            </CreationCard>
+
+            <CreationCard step={++step} title={<>Thèmes ({selectedThemes.length} sélectionné{selectedThemes.length > 1 ? "s" : ""})</>}>
+                <p className="gridHint">
+                    Un thème = un joueur. Sélectionnez-en au moins autant que de joueurs attendus.
+                    Seuls les thèmes avec au moins {cellsPerTheme} question{cellsPerTheme > 1 ? "s" : ""} sont proposés,
+                    pour éviter de répéter des questions sur la grille.
+                </p>
+                {availableThemes.length === 0 ? (
+                    <p className="filler">
+                        Aucun thème avec des questions.{" "}
+                        <a href={ROUTES.themeNew}>Créez-en un d'abord</a>.
+                    </p>
+                ) : (
+                    <>
+                        <TextField
+                            className="gridSearchField"
+                            label="Rechercher un thème"
+                            size="small"
+                            value={themeSearch}
+                            onChange={(e) => setThemeSearch(e.target.value)}
+                            fullWidth
+                        />
+                        {hiddenBySize > 0 && (
+                            <p className="gridHint">
+                                {hiddenBySize} thème{hiddenBySize > 1 ? "s" : ""} masqué{hiddenBySize > 1 ? "s" : ""} car
+                                il{hiddenBySize > 1 ? "s ont" : " a"} moins de {cellsPerTheme} question{cellsPerTheme > 1 ? "s" : ""}.
+                            </p>
+                        )}
+                        {visibleThemes.length === 0 ? (
+                            <p className="filler">Aucun thème ne correspond.</p>
+                        ) : (
+                            <div className="gridThemeList">
+                                {visibleThemes.map((theme) => (
+                                    <button
+                                        key={theme.theme_id}
+                                        type="button"
+                                        className="gridThemeChip"
+                                        onClick={() => toggleTheme(theme.theme_id)}
+                                    >
+                                        {theme.title}
+                                        <em>{theme.questions.length} q.</em>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </>
+                )}
+                <ThemeAutoFillPanel
+                    minQuestions={cellsPerTheme}
+                    excludedIds={selectedThemeIds}
+                    onFilled={(themes) => {
+                        setAvailableThemes((prev) => [...prev, ...themes.filter((t) => !prev.some((p) => p.theme_id === t.theme_id))]);
+                        setSelectedThemeIds((prev) => [...prev, ...themes.map((t) => t.theme_id)]);
+                    }}
+                />
+            </CreationCard>
+
+            <CreationCard step={++step} title={<>Thèmes sélectionnés ({selectedThemes.length})</>}>
+                <SelectedThemesArea
+                    themes={selectedThemes}
+                    onChange={(next) => setSelectedThemeIds(next.map((t) => t.theme_id))}
+                    renderExtra={(_, rank) => (
+                        <span className="gridThemeDot" style={{ backgroundColor: GRID_COLORS[rank % GRID_COLORS.length] }} />
+                    )}
+                />
+            </CreationCard>
+
+            {neutralCells > 0 && (
+                <CreationCard step={++step} title={<>Questions génériques ({neutralQuestions.length})</>}>
+                    <p className="gridHint">
+                        Elles remplissent les {neutralCells} case(s) sans thème, en gris sur la grille.
+                    </p>
+                    <AutoFillPanel
+                        profile="GRID_NEUTRAL"
+                        current={{ ids: neutralQuestions }}
+                        excludedIds={themeQuestionIds}
+                        defaultCount={neutralCells}
+                        onFilled={(questions) => setNeutralQuestions((prev) => [...prev, ...questions.map((q) => q.question_id)])}
+                    />
+                    <QuestionPicker
+                        results={questionPicker.results}
+                        folders={questionPicker.folders}
+                        filter={questionPicker.filter}
+                        onFilterChange={questionPicker.setFilter}
+                        loading={questionPicker.loading}
+                        selectedIds={neutralQuestions}
+                        onToggle={toggleNeutralQuestion}
+                    />
+                </CreationCard>
             )}
-        </div>
+
+            <CreationCard step={++step} title="Rythme">
+                <div className="gridSliders">
+                    <label>
+                        Mémorisation : {memorizeSeconds} s
+                        <Slider value={memorizeSeconds} min={3} max={30} step={1}
+                            onChange={(_, v) => setMemorizeSeconds(v as number)} />
+                    </label>
+                    <label>
+                        Temps de réponse : {answerSeconds} s
+                        <Slider value={answerSeconds} min={5} max={60} step={5}
+                            onChange={(_, v) => setAnswerSeconds(v as number)} />
+                    </label>
+                </div>
+                <FormControl fullWidth>
+                    <InputLabel>Type de question forcé</InputLabel>
+                    <Select
+                        value={forcedType}
+                        label="Type de question forcé"
+                        onChange={(e) => setForcedType(e.target.value)}
+                    >
+                        {getForcedQuestionTypeOptions().map((opt) => (
+                            <MenuItem key={opt.value} value={opt.value}>{opt.title}</MenuItem>
+                        ))}
+                    </Select>
+                </FormControl>
+            </CreationCard>
+
+            <CreationCard step={++step} title="Barème">
+                <TextField
+                    label="Points par bonne réponse"
+                    type="number"
+                    value={correctPoints}
+                    onChange={(e) => setCorrectPoints(Number(e.target.value))}
+                />
+                <TextField
+                    label="Points par mauvaise réponse"
+                    type="number"
+                    value={wrongPoints}
+                    onChange={(e) => setWrongPoints(Number(e.target.value))}
+                />
+            </CreationCard>
+            {isModifying && (
+                <OtherActionsCard text="Dupliquer crée une copie modifiable. La suppression est définitive.">
+                    <DuplicateButton source={existingQuizz} idKey="quizz_id" createRoute={ROUTES.quizzNew("GRID")} />
+                    <Button className="Button destructive" onClick={deleteQuizzHandler}>Supprimer le quizz</Button>
+                </OtherActionsCard>
+            )}
+            {showPreview && (
+                <Suspense fallback={null}>
+                    <GridInGamePreview
+                        themes={selectedThemes}
+                        width={width}
+                        height={height}
+                        cellsPerTheme={cellsPerTheme}
+                        onClose={() => setShowPreview(false)}
+                    />
+                </Suspense>
+            )}
+        </CreationPage>
     );
 }
 

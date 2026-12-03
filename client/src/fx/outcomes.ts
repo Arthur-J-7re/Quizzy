@@ -1,0 +1,100 @@
+import type { Socket } from "socket.io-client";
+import {
+    BR_EVENTS,
+    DUEL_EVENTS,
+    GRID_EVENTS,
+    JOKER_EVENTS,
+    LIST_EVENTS,
+    NINE_POINTS_EVENTS,
+    PICKBAN_EVENTS,
+    POINTS_EVENTS,
+    TIMER_EVENTS,
+    type BrQuestionResult,
+    type DuelAnswerResult,
+    type GridCellResult,
+    type JokerRevealPayload,
+    type ListQuestionResult,
+    type NinePointsRevealPayload,
+    type NinePointsState,
+    type PickBanQuestionResult,
+    type PointsQuestionResult,
+    type TimerAnswerResult,
+} from "shared-types";
+
+export type Verdict = "correct" | "wrong" | "late" | "eliminated" | "survived";
+
+/** Résultat d'un joueur (ou d'une équipe, en duo) sur la question qui vient d'être résolue. */
+export interface Outcome {
+    player: string;
+    verdict: Verdict;
+    points?: number;
+    detail?: string;
+    /** Tours rapides (Timer) : retour plus court et plus discret. */
+    compact?: boolean;
+}
+
+export const isGood = (v: Verdict) => v === "correct" || v === "survived";
+
+type AnswerLike = { player: string; correct: boolean; given: unknown; pointsEarned?: number };
+
+const fromAnswers = (answers: AnswerLike[]): Outcome[] =>
+    answers.map((a) => {
+        const empty = a.given === null || a.given === undefined || a.given === "";
+        return { player: a.player, verdict: a.correct ? "correct" : empty ? "late" : "wrong", points: a.pointsEarned };
+    });
+
+/**
+ * Traduit les événements de résultat de TOUS les modes en une liste commune
+ * d'`Outcome` (un par joueur concerné). Partagé par `GameFx` (retour du
+ * joueur courant) et l'arène des joueurs (retour sur les autres) : un nouveau
+ * mode de jeu n'a qu'à ajouter son événement ici.
+ *
+ * Renvoie la fonction de désabonnement.
+ */
+export function onOutcomes(socket: Socket, handler: (outcomes: Outcome[]) => void): () => void {
+    // 9 points : une mauvaise réponse n'arrive que via l'état (`lastWrong`),
+    // rediffusé plusieurs fois : on ne la signale qu'une fois.
+    let lastWrongKey: string | null = null;
+
+    const emit = (list: Outcome[]) => {
+        if (list.length) handler(list);
+    };
+
+    const bindings: [string, (payload: never) => void][] = [
+        [LIST_EVENTS.result, (r: ListQuestionResult) => emit(fromAnswers(r.answers))],
+        [POINTS_EVENTS.result, (r: PointsQuestionResult) => emit(fromAnswers(r.answers))],
+        [BR_EVENTS.result, (r: BrQuestionResult) =>
+            emit(r.answers.map((a) => r.eliminated.includes(a.player)
+                ? { player: a.player, verdict: "eliminated" as const }
+                : a.correct
+                    ? { player: a.player, verdict: "survived" as const }
+                    : { player: a.player, verdict: "wrong" as const, detail: a.livesLost ? `-${a.livesLost} vie${a.livesLost > 1 ? "s" : ""}` : undefined }
+            ))],
+        [GRID_EVENTS.result, (r: GridCellResult) =>
+            emit([{ player: r.player, verdict: r.correct ? "correct" : "wrong", points: r.pointsEarned }])],
+        [PICKBAN_EVENTS.result, (r: PickBanQuestionResult) =>
+            emit([{ player: r.player, verdict: r.correct ? "correct" : "wrong", points: r.pointsEarned }])],
+        [TIMER_EVENTS.result, (r: TimerAnswerResult) =>
+            emit([{ player: r.player, verdict: r.correct ? "correct" : "wrong", points: r.pointsEarned, compact: true }])],
+        [DUEL_EVENTS.result, (r: DuelAnswerResult) =>
+            emit([{ player: r.player, verdict: r.correct ? "correct" : "wrong", points: r.points }])],
+        [NINE_POINTS_EVENTS.reveal, (r: NinePointsRevealPayload) =>
+            emit(r.winner ? [{ player: r.winner, verdict: "correct", points: r.points }] : [])],
+        [NINE_POINTS_EVENTS.state, (s: NinePointsState) => {
+            const key = s.lastWrong ? `${s.index}:${s.lastWrong.player}` : null;
+            const fresh = key && key !== lastWrongKey;
+            lastWrongKey = key;
+            if (fresh && s.lastWrong) emit([{ player: s.lastWrong.player, verdict: "wrong" }]);
+        }],
+        [JOKER_EVENTS.reveal, (r: JokerRevealPayload) =>
+            emit(r.results.map((x) => ({
+                player: x.name,
+                verdict: x.raw > 0 || x.total > 0 ? "correct" : "wrong",
+                points: x.total,
+                detail: x.stolenBy ? `Volé par ${x.stolenBy}` : x.stoleFrom ? `Volé à ${x.stoleFrom}` : undefined,
+            })))],
+    ];
+
+    bindings.forEach(([ev, fn]) => socket.on(ev, fn as (...args: unknown[]) => void));
+    return () => bindings.forEach(([ev, fn]) => socket.off(ev, fn as (...args: unknown[]) => void));
+}

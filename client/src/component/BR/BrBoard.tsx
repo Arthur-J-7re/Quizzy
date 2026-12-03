@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useHotkey } from "../../fx/hooks";
 import { Socket } from "socket.io-client";
 import {
     BR_ACTIONS,
@@ -12,6 +13,11 @@ import FinalRanking from "../FinalRanking/FinalRanking";
 import GameQuestionAnswer from "../GameQuestionAnswer/GameQuestionAnswer";
 import { formatGivenAnswer } from "../List/formatGivenAnswer";
 import RefereeOverrideButton, { isRefereeEligible } from "../Referee/RefereeOverrideButton";
+import { GameHud } from "../GameUI/GameHud";
+import { GameWaiting } from "../GameUI/GameWaiting";
+import { HostBar } from "../GameUI/HostBar";
+import { LiveScoreboard } from "../GameUI/LiveScoreboard";
+import { ResultReveal } from "../GameUI/ResultReveal";
 import "./BrBoard.css";
 
 import FavoriteRounded from "@mui/icons-material/FavoriteRounded";
@@ -64,6 +70,18 @@ export default function BrBoard({
         }, 250);
     };
 
+    /**
+     * Arrête VRAIMENT le décompte : un simple setCountdown(null) laissait
+     * tourner l'intervalle, qui réaffichait le chrono pendant la révélation
+     * puis jouait le buzzer « temps écoulé » à zéro (alors que le joueur
+     * avait répondu juste).
+     */
+    const stopCountdown = () => {
+        if (countdownTimer.current) clearInterval(countdownTimer.current);
+        countdownTimer.current = null;
+        setCountdown(null);
+    };
+
     useEffect(() => {
         const onState = (next: BrState) => { stateRef.current = next; setState(next); };
         const onQuestion = (payload: BrQuestionPayload) => {
@@ -74,12 +92,12 @@ export default function BrBoard({
         const onResult = (result: BrQuestionResult) => {
             setLastResult(result);
             setActive(null);
-            setCountdown(null);
+            stopCountdown();
         };
         const onFinished = ({ ranking: r }: { ranking: BrRanking[] }) => {
             setRanking(r);
             setActive(null);
-            setCountdown(null);
+            stopCountdown();
         };
         const onError = ({ message }: { message: string }) => {
             setError(message);
@@ -108,10 +126,21 @@ export default function BrBoard({
         socket.emit(BR_ACTIONS.hostAdvance);
     };
 
+    // Présentateur : Espace ou → pour enchaîner sans viser le bouton.
+    useHotkey([" ", "ArrowRight"], (e) => {
+        e.preventDefault();
+        hostAdvance();
+    }, { enabled: isPresentator && state?.phase === "reveal" });
+
     if (!state) {
         return (
-            <div className="brBoardWaiting">
-                {error ? <div className="brBoardError">{error}</div> : "En attente du lancement de la partie…"}
+            <div className="gBoard">
+                {error && <div className="gError">{error}</div>}
+                {!error && (
+                    <div className="gStage">
+                        <GameWaiting username={username} title="Que le meilleur survive" hint="Une erreur coûte une vie. Le dernier debout gagne." />
+                    </div>
+                )}
             </div>
         );
     }
@@ -119,86 +148,98 @@ export default function BrBoard({
     const self = state.players.find((p) => p.name === username);
     const isEliminated = Boolean(self) && !self?.alive;
     const hasAnswered = state.answeredNames.includes(username);
+    const finished = state.phase === "finished";
+    const alive = state.players.filter((p) => p.alive).length;
+
+    const hearts = (lives: number) => (
+        <span className="brHearts" aria-label={`${lives} vie${lives > 1 ? "s" : ""}`}>
+            {Array.from({ length: lives }, (_, i) => <FavoriteRounded key={i} fontSize="inherit" />)}
+        </span>
+    );
+
+    const nextLabel = isPresentator
+        ? "Lance la question suivante quand tu es prêt"
+        : withPresentator
+            ? "Le présentateur prépare la suite"
+            : "Manche suivante";
 
     return (
-        <div className="brBoardContainer">
-            <header className="brBoardHeader">
-                <div className="brPhase">
-                    {state.phase === "finished" ? "Partie terminée" : `Manche ${state.index + 1}`}
-                    {countdown !== null && countdown > 0 && (
-                        <span className="brCountdown">{countdown}s</span>
+        <div className="gBoard">
+            <GameHud
+                mode="BR"
+                title="Battle Royale"
+                subtitle={finished ? "Partie terminée" : `Manche ${state.index + 1}`}
+                countdown={countdown}
+                countdownSound={!hasAnswered && !isEliminated && !isPresentator}
+                right={<span className="brAlive"><FavoriteRounded fontSize="inherit" /> {alive} en vie</span>}
+            />
+
+            {error && <div className="gError">{error}</div>}
+
+            {isPresentator && (
+                <HostBar>
+                    {state.phase === "reveal" ? (
+                        <button type="button" className="primary fxPulse" onClick={() => hostAdvance()}>
+                            Question suivante ▶ <kbd className="fxKbd">Espace</kbd>
+                        </button>
+                    ) : (
+                        <span className="gHostNext">Les joueurs répondent…</span>
                     )}
-                </div>
-            </header>
-
-            {error && <div className="brBoardError">{error}</div>}
-
-            {isPresentator && state.phase === "reveal" && (
-                <div className="brHostControls">
-                    <button type="button" className="brHostAdvanceButton" onClick={() => hostAdvance()}>
-                        Question suivante ▶
-                    </button>
-                </div>
+                </HostBar>
             )}
 
-            <div className="brBoardLayout">
-                <div className="brQuestionZone">
-                    {isEliminated && state.phase !== "finished" && (
-                        <p className="brWaiting">Vous êtes éliminé — vous suivez la partie en spectateur.</p>
+            <div className="gLayout withSide">
+                <div className="gMainColumn">
+                    {!finished && !lastResult && (
+                        <div className="gStage">
+                            {isEliminated && (
+                                <GameWaiting
+                                    username={username}
+                                    tone="danger"
+                                    title="Tu es éliminé·e"
+                                    hint="Tu suis la fin de la partie en spectateur."
+                                />
+                            )}
+                            {!isEliminated && active?.question && !hasAnswered && (
+                                <GameQuestionAnswer
+                                    question={active.question}
+                                    socket={socket}
+                                    room_id=""
+                                    username={username}
+                                    canAnswer={true}
+                                    answerEvent={BR_ACTIONS.answer}
+                                />
+                            )}
+                            {!isEliminated && active && hasAnswered && (
+                                <GameWaiting
+                                    username={username}
+                                    tone="success"
+                                    title="Réponse verrouillée !"
+                                    hint={`${state.answeredNames.length} joueur${state.answeredNames.length > 1 ? "s ont" : " a"} répondu`}
+                                />
+                            )}
+                            {!isEliminated && !active && (
+                                <GameWaiting
+                                    username={username}
+                                    title={nextLabel}
+                                />
+                            )}
+                        </div>
                     )}
-                    {!isEliminated && active?.question && !hasAnswered && (
-                        <GameQuestionAnswer
-                            question={active.question}
-                            socket={socket}
-                            room_id=""
+
+                    {lastResult && (
+                        <ResultReveal
+                            question={lastResult.question}
+                            next={finished ? undefined : nextLabel}
                             username={username}
-                            canAnswer={true}
-                            answerEvent={BR_ACTIONS.answer}
-                        />
-                    )}
-                    {!isEliminated && active && hasAnswered && (
-                        <p className="brWaiting">Réponse envoyée, en attente des autres joueurs…</p>
-                    )}
-                    {!isEliminated && !active && state.phase !== "finished" && (
-                        <p className="brWaiting">
-                            {isPresentator
-                                ? "Lancez la question suivante quand vous êtes prêt."
-                                : withPresentator
-                                    ? "Le présentateur va lancer la question suivante…"
-                                    : "Préparation de la question suivante…"}
-                        </p>
-                    )}
-                </div>
-
-                <div className="brLivesBoard">
-                    <h3>Joueurs</h3>
-                    <ul>
-                        {[...state.players].sort((a, b) => Number(b.alive) - Number(a.alive) || b.lives - a.lives).map((p) => (
-                            <li key={p.name} className={[p.name === username ? "self" : "", p.alive ? "" : "eliminated"].filter(Boolean).join(" ")}>
-                                <span>{p.name}{p.name === username ? " (vous)" : ""}</span>
-                                <strong className="brLives" aria-label={p.alive ? `${p.lives} vie(s)` : "éliminé"}>{p.alive ? (p.lives > 0 ? Array.from({ length: p.lives }, (_, i) => <FavoriteRounded key={i} fontSize="inherit" style={{ color: "#ef4444" }} />) : "0") : "éliminé"}</strong>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            </div>
-
-            {lastResult && (
-                <div className="brResult">
-                    <h3>{lastResult.question.title}</h3>
-                    <ul>
-                        {lastResult.answers.map((a) => {
-                            const hasAnswer = a.given !== null && a.given !== undefined && a.given !== "";
-                            return (
-                                <li key={a.player} className={!hasAnswer ? "neutral" : a.correct ? "ok" : "ko"}>
-                                    <span className="brPlayerName">
-                                        {a.player}{a.player === username ? " (vous)" : ""}
-                                        {lastResult.eliminated.includes(a.player) && <> <HeartBrokenRounded fontSize="inherit" style={{ color: "#ef4444", verticalAlign: "-2px" }} /></>}
-                                    </span>
-                                    <span className="brPlayerAnswer">
-                                        {hasAnswer ? formatGivenAnswer(lastResult.question, a.given) : "Pas de réponse"}
-                                    </span>
-                                    {!a.correct && <span className="brPlayerLives">-1 vie</span>}
+                            rows={lastResult.answers.map((a) => ({
+                                player: a.player,
+                                given: formatGivenAnswer(lastResult.question, a.given),
+                                correct: a.correct,
+                                badge: lastResult.eliminated.includes(a.player) ? (
+                                    <span className="brOut"><HeartBrokenRounded fontSize="inherit" /> Éliminé</span>
+                                ) : !a.correct && a.livesLost ? `−${a.livesLost} vie${a.livesLost > 1 ? "s" : ""}` : undefined,
+                                action: (
                                     <RefereeOverrideButton
                                         socket={socket}
                                         isReferee={isReferee}
@@ -206,12 +247,20 @@ export default function BrBoard({
                                         playerName={a.player}
                                         currentCorrect={a.correct}
                                     />
-                                </li>
-                            );
-                        })}
-                    </ul>
+                                ),
+                            }))}
+                        />
+                    )}
                 </div>
-            )}
+
+                <LiveScoreboard
+                    title="Survivants"
+                    username={username}
+                    entries={[...state.players]
+                        .sort((a, b) => Number(b.alive) - Number(a.alive) || b.lives - a.lives)
+                        .map((p) => ({ name: p.name, dim: !p.alive, value: p.alive ? hearts(p.lives) : <span className="brOutLabel">Éliminé</span> }))}
+                />
+            </div>
 
             {ranking && (
                 <FinalRanking

@@ -25,26 +25,6 @@
     font-style: italic;
 }
 
-.themeCreationIntro {
-    max-width: 720px;
-    color: var(--text-medium);
-    margin-bottom: 24px;
-}
-
-.themeSection {
-    background: var(--bg-white, #fff);
-    border-radius: var(--radius-lg, 20px);
-    padding: var(--spacing-lg, 30px);
-    margin-bottom: var(--spacing-md, 20px);
-    box-shadow: var(--shadow-sm);
-}
-
-.themeSection h2 {
-    font-size: 1.2rem;
-    margin-bottom: 12px;
-    color: var(--primary-color);
-}
-
 .themeFolderSelect {
     min-width: 220px;
     margin-top: 12px;
@@ -54,8 +34,3 @@
     width: 100%;
 }
 
-.themeActions {
-    display: flex;
-    gap: 16px;
-    justify-content: flex-end;
-}

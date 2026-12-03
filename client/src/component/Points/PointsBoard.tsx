@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useHotkey } from "../../fx/hooks";
 import { Socket } from "socket.io-client";
 import {
     POINTS_ACTIONS,
@@ -14,6 +15,11 @@ import FinalRanking from "../FinalRanking/FinalRanking";
 import GameQuestionAnswer from "../GameQuestionAnswer/GameQuestionAnswer";
 import { formatGivenAnswer } from "../List/formatGivenAnswer";
 import RefereeOverrideButton, { isRefereeEligible } from "../Referee/RefereeOverrideButton";
+import { GameHud } from "../GameUI/GameHud";
+import { GameWaiting } from "../GameUI/GameWaiting";
+import { HostBar } from "../GameUI/HostBar";
+import { LiveScoreboard } from "../GameUI/LiveScoreboard";
+import { ResultReveal } from "../GameUI/ResultReveal";
 import "./PointsBoard.css";
 
 /**
@@ -64,6 +70,18 @@ export default function PointsBoard({
         }, 250);
     };
 
+    /**
+     * Arrête VRAIMENT le décompte : un simple setCountdown(null) laissait
+     * tourner l'intervalle, qui réaffichait le chrono pendant la révélation
+     * puis jouait le buzzer « temps écoulé » à zéro (alors que le joueur
+     * avait répondu juste).
+     */
+    const stopCountdown = () => {
+        if (countdownTimer.current) clearInterval(countdownTimer.current);
+        countdownTimer.current = null;
+        setCountdown(null);
+    };
+
     useEffect(() => {
         const onState = (next: PointsState) => { stateRef.current = next; setState(next); };
         const onQuestion = (payload: PointsQuestionPayload) => {
@@ -74,12 +92,12 @@ export default function PointsBoard({
         const onResult = (result: PointsQuestionResult) => {
             setLastResult(result);
             setActive(null);
-            setCountdown(null);
+            stopCountdown();
         };
         const onFinished = ({ ranking: r }: { ranking: PointsRanking[] }) => {
             setRanking(r);
             setActive(null);
-            setCountdown(null);
+            stopCountdown();
         };
         const onError = ({ message }: { message: string }) => {
             setError(message);
@@ -108,98 +126,107 @@ export default function PointsBoard({
         socket.emit(POINTS_ACTIONS.hostAdvance);
     };
 
+    // Présentateur : Espace ou → pour enchaîner sans viser le bouton.
+    useHotkey([" ", "ArrowRight"], (e) => {
+        e.preventDefault();
+        hostAdvance();
+    }, { enabled: isPresentator && state?.phase === "reveal" });
+
     if (!state) {
         return (
-            <div className="pointsBoardWaiting">
-                {error ? <div className="pointsBoardError">{error}</div> : "En attente du lancement de la partie…"}
+            <div className="gBoard">
+                {error && <div className="gError">{error}</div>}
+                {!error && (
+                    <div className="gStage">
+                        <GameWaiting username={username} title="La partie va commencer" hint="Les questions sont tirées au sort, sois rapide !" />
+                    </div>
+                )}
             </div>
         );
     }
 
     const hasAnswered = state.answeredNames.includes(username);
+    const finished = state.phase === "finished";
+    const points = (n: number) => (n > 0 ? `+${n} pts` : n < 0 ? `${n} pts` : undefined);
+
+    const nextLabel = isPresentator
+        ? "Lance la question suivante quand tu es prêt"
+        : withPresentator
+            ? "Le présentateur prépare la suite"
+            : "Question suivante";
 
     return (
-        <div className="pointsBoardContainer">
-            <header className="pointsBoardHeader">
-                <div className="pointsPhase">
-                    {state.phase === "finished"
-                        ? "Partie terminée"
-                        : `Question ${state.index + 1} / ${state.total}`}
-                    {countdown !== null && countdown > 0 && (
-                        <span className="pointsCountdown">{countdown}s</span>
+        <div className="gBoard">
+            <GameHud
+                mode="Points"
+                title="Points"
+                subtitle={finished ? "Partie terminée" : `Question ${state.index + 1} / ${state.total}`}
+                progress={{ index: finished ? state.total : state.index, total: state.total }}
+                countdown={countdown}
+                countdownSound={!hasAnswered && !isPresentator}
+            />
+
+            {error && <div className="gError">{error}</div>}
+
+            {isPresentator && (
+                <HostBar>
+                    {state.phase === "reveal" ? (
+                        <button type="button" className="primary fxPulse" onClick={() => hostAdvance()}>
+                            Question suivante ▶ <kbd className="fxKbd">Espace</kbd>
+                        </button>
+                    ) : (
+                        <span className="gHostNext">Les joueurs répondent…</span>
                     )}
-                </div>
-            </header>
-
-            {error && <div className="pointsBoardError">{error}</div>}
-
-            {isPresentator && state.phase === "reveal" && (
-                <div className="pointsHostControls">
-                    <button type="button" className="pointsHostAdvanceButton" onClick={() => hostAdvance()}>
-                        Question suivante ▶
-                    </button>
-                </div>
+                </HostBar>
             )}
 
-            <div className="pointsBoardLayout">
-                <div className="pointsQuestionZone">
-                    {active?.difficultyScoring && active.question && (
-                        <div className="pointsLevelBanner" style={{ backgroundColor: levelColor(active.question.level) }}>
-                            Niveau {active.question.level ?? 1} — {pointsForLevel(active.question.level)} pt{pointsForLevel(active.question.level) > 1 ? "s" : ""}
+            <div className="gLayout withSide">
+                <div className="gMainColumn">
+                    {!finished && !lastResult && (
+                        <div className="gStage">
+                            {active?.difficultyScoring && active.question && (
+                                <span className="gChip" style={{ backgroundColor: levelColor(active.question.level) }}>
+                                    Niveau {active.question.level ?? 1} · {pointsForLevel(active.question.level)} pt{pointsForLevel(active.question.level) > 1 ? "s" : ""}
+                                </span>
+                            )}
+                            {active?.question && !hasAnswered && (
+                                <GameQuestionAnswer
+                                    question={active.question}
+                                    socket={socket}
+                                    room_id=""
+                                    username={username}
+                                    canAnswer={true}
+                                    answerEvent={POINTS_ACTIONS.answer}
+                                />
+                            )}
+                            {active && hasAnswered && (
+                                <GameWaiting
+                                    username={username}
+                                    tone="success"
+                                    title="Réponse verrouillée !"
+                                    hint={`${state.answeredNames.length} joueur${state.answeredNames.length > 1 ? "s ont" : " a"} répondu`}
+                                />
+                            )}
+                            {!active && (
+                                <GameWaiting
+                                    username={username}
+                                    title={nextLabel}
+                                />
+                            )}
                         </div>
                     )}
-                    {active?.question && !hasAnswered && (
-                        <GameQuestionAnswer
-                            question={active.question}
-                            socket={socket}
-                            room_id=""
+
+                    {lastResult && (
+                        <ResultReveal
+                            question={lastResult.question}
+                            next={finished ? undefined : nextLabel}
                             username={username}
-                            canAnswer={true}
-                            answerEvent={POINTS_ACTIONS.answer}
-                        />
-                    )}
-                    {active && hasAnswered && (
-                        <p className="pointsWaiting">Réponse envoyée, en attente des autres joueurs…</p>
-                    )}
-                    {!active && state.phase !== "finished" && (
-                        <p className="pointsWaiting">
-                            {isPresentator
-                                ? "Lancez la question suivante quand vous êtes prêt."
-                                : withPresentator
-                                    ? "Le présentateur va lancer la question suivante…"
-                                    : "Préparation de la question suivante…"}
-                        </p>
-                    )}
-                </div>
-
-                <div className="pointsScoreboard">
-                    <h3>Scores</h3>
-                    <ul>
-                        {[...state.players].sort((a, b) => b.score - a.score).map((p) => (
-                            <li key={p.name} className={p.name === username ? "self" : undefined}>
-                                <span>{p.name}{p.name === username ? " (vous)" : ""}</span>
-                                <strong>{p.score} pts</strong>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            </div>
-
-            {lastResult && (
-                <div className="pointsResult">
-                    <h3>{lastResult.question.title}</h3>
-                    <ul>
-                        {lastResult.answers.map((a) => {
-                            const hasAnswer = a.given !== null && a.given !== undefined && a.given !== "";
-                            return (
-                                <li key={a.player} className={!hasAnswer ? "neutral" : a.correct ? "ok" : "ko"}>
-                                    <span className="pointsPlayerName">
-                                        {a.player}{a.player === username ? " (vous)" : ""}
-                                    </span>
-                                    <span className="pointsPlayerAnswer">
-                                        {hasAnswer ? formatGivenAnswer(lastResult.question, a.given) : "Pas de réponse"}
-                                    </span>
-                                    {hasAnswer && a.correct && <span className="pointsPlayerPoints">+{a.pointsEarned} pts</span>}
+                            rows={lastResult.answers.map((a) => ({
+                                player: a.player,
+                                given: formatGivenAnswer(lastResult.question, a.given),
+                                correct: a.correct,
+                                badge: points(a.pointsEarned),
+                                action: (
                                     <RefereeOverrideButton
                                         socket={socket}
                                         isReferee={isReferee}
@@ -207,12 +234,17 @@ export default function PointsBoard({
                                         playerName={a.player}
                                         currentCorrect={a.correct}
                                     />
-                                </li>
-                            );
-                        })}
-                    </ul>
+                                ),
+                            }))}
+                        />
+                    )}
                 </div>
-            )}
+
+                <LiveScoreboard
+                    username={username}
+                    entries={[...state.players].sort((a, b) => b.score - a.score).map((p) => ({ name: p.name, value: p.score }))}
+                />
+            </div>
 
             {ranking && <FinalRanking ranking={ranking} currentUsername={username} />}
         </div>

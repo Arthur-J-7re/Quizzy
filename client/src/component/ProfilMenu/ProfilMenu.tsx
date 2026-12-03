@@ -1,26 +1,21 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Menu, MenuItem, Button } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { useContext } from "react";
 import { AuthContext } from "../../context/authentContext";
-import makeRequest from "../../tools/requestScheme";
 import "./ProfilMenu.css";
 
-import PersonOutlineRounded from "@mui/icons-material/PersonOutlineRounded";
+import { Avatar } from "../Avatar/Avatar";
+import { useMyAvatar } from "../Avatar/avatarStore";
 import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
+import { ROUTES } from "../../routes";
 const ProfileMenu = () => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
   const auth = useContext(AuthContext);
   const navigate = useNavigate();
-  const [unreadMessages, setUnreadMessages] = useState(0);
-
-  useEffect(() => {
-    if (!auth?.user) return;
-    makeRequest("/message/unread-count")
-      .then((retour) => setUnreadMessages(retour?.unreadCount ?? 0))
-      .catch((e) => console.error("Erreur lors du chargement des messages non lus", e));
-  }, [auth?.user]);
+  const myAvatar = useMyAvatar();
+  const username: string = auth?.user?.Username ?? "";
 
   // Ouvrir le menu
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -38,13 +33,15 @@ const ProfileMenu = () => {
           la Banner ouvrent un menu déroulant, ils doivent se comporter et se
           voir pareil. */}
       <Button
-        className="profilButton"
+        className="bannerButton outline profilButton"
         onClick={handleClick}
-        variant="outlined"
-        startIcon={<PersonOutlineRounded />}
+        startIcon={<Avatar config={myAvatar} name={username} size={28} />}
         endIcon={<ExpandMoreRounded className={`arrow ${open ? 'open' : ''}`} />}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label="Mon profil"
       >
-        Profil
+        <span className="bannerButtonText">{username || "Profil"}</span>
       </Button>
 
       {/* Menu déroulant */}
@@ -64,18 +61,12 @@ const ProfileMenu = () => {
         }}
       >
         <MenuItem className="profilMenuItem" onClick={() => navigate("/profil")}>Voir vos créations</MenuItem>
-        <MenuItem className="profilMenuItem" onClick={() => navigate("/modify-account")}>Modifier le compte </MenuItem>
-        <MenuItem className="profilMenuItem" onClick={() => navigate("/messages")}>
-          Messages{unreadMessages > 0 ? ` (${unreadMessages})` : ""}
-        </MenuItem>
+        <MenuItem className="profilMenuItem" onClick={() => navigate(ROUTES.accountEdit)}>Paramètres du compte</MenuItem>
+        {/* Une seule entrée : l'espace admin a ses propres onglets (vue d'ensemble, modération, admins). */}
         {(auth?.user?.role === "admin" || auth?.user?.role === "superadmin") && (
-          <MenuItem className="profilMenuItem" onClick={() => navigate("/admin/backlog")}>Backlog de modération</MenuItem>
-        )}
-        {auth?.user?.role === "superadmin" && (
-          <>
-            <MenuItem className="profilMenuItem" onClick={() => navigate("/admin/dashboard")}>Dashboard</MenuItem>
-            <MenuItem className="profilMenuItem" onClick={() => navigate("/admin/users")}>Gestion des admins</MenuItem>
-          </>
+          <MenuItem className="profilMenuItem" onClick={() => navigate(auth.user?.role === "superadmin" ? ROUTES.adminDashboard : ROUTES.adminModeration)}>
+            Espace admin
+          </MenuItem>
         )}
         <MenuItem className="profilMenuItem" onClick={() => {navigate("/");auth?.logout()}}>Déconnexion</MenuItem>
       </Menu>

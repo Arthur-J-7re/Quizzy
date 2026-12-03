@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -300 440 700">
+  <!-- Chapeau de 10 gallons, ridicule : bord plus large que tout, calotte cinq fois plus haute que Hank. -->
+  <path d="M-50 154 C-22 200 60 216 160 216 C260 216 342 200 370 154 C348 188 270 202 160 202 C50 202 -28 188 -50 154 Z" fill="#713f12"/>
+  <path d="M-48 150 C-18 194 62 206 160 206 C258 206 338 194 368 150 C344 182 268 194 160 194 C52 194 -24 182 -48 150 Z" fill="#a16207"/>
+  <path d="M100 196 C90 90 92 -110 116 -272 C132 -260 148 -256 160 -266 C172 -256 188 -260 204 -272 C228 -110 230 90 220 196 Z" fill="#a16207"/>
+  <path d="M116 -272 C132 -260 148 -256 160 -266 C172 -256 188 -260 204 -272 C196 -240 178 -230 160 -232 C142 -230 124 -240 116 -272 Z" fill="#713f12" opacity="0.5"/>
+  <path d="M190 -200 C204 -90 208 40 204 150" stroke="#713f12" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.35"/>
+  <ellipse cx="122" cy="-30" rx="8" ry="140" fill="#fff" opacity="0.16"/>
+  <path d="M99 162 C126 171 194 171 221 162 L221 190 C194 199 126 199 99 190 Z" fill="#713f12"/>
+  <path d="M99 165 C126 174 194 174 221 165" stroke="#fff" stroke-width="1.5" opacity="0.15" fill="none"/>
+  <!-- Un petit oiseau a fait son nid tout en haut. -->
+  <path d="M138 -262 Q160 -250 182 -262 Q178 -246 160 -244 Q142 -246 138 -262 Z" fill="#78350f"/>
+  <circle cx="166" cy="-276" r="11" fill="#fde047"/>
+  <circle cx="170" cy="-279" r="2" fill="#1f2937"/>
+  <path d="M176 -276 L186 -273 L176 -270 Z" fill="#f97316"/>
+  <path d="M155 -276 Q148 -284 152 -268" fill="#facc15"/>
+</svg>

@@ -1,29 +1,185 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { InputLabel, Select, MenuItem, Button, Switch, FormControl,Checkbox, TextField, Input} from "@mui/material";
+import { InputLabel, Select, MenuItem, Button, Switch, FormControl, TextField } from "@mui/material";
+import CasinoRounded from "@mui/icons-material/CasinoRounded";
+import RemoveRounded from "@mui/icons-material/RemoveRounded";
+import AddRounded from "@mui/icons-material/AddRounded";
+import LockRounded from "@mui/icons-material/LockRounded";
+import CampaignRounded from "@mui/icons-material/CampaignRounded";
+import GavelRounded from "@mui/icons-material/GavelRounded";
+import RocketLaunchRounded from "@mui/icons-material/RocketLaunchRounded";
+import RefreshRounded from "@mui/icons-material/RefreshRounded";
 import { generateRoomPassword } from "../../tools/roomPassword";
 import { useSocket } from "../../context/socketContext";
-
 import { tryRequest } from "../../tools/requestScheme";
 import { AuthContext } from "../../context/authentContext";
 import { getForcedQuestionTypeOptions } from "../../tools/props/Props";
 import TagFilterPicker from "../TagPicker/TagFilterPicker";
 import BaremeSelector, { type ScoringMode } from "../Bareme/BaremeSelector";
 import AutoEmissionForm, { DEFAULT_AUTO_EMISSION, autoEmissionProblems, type AutoEmissionValue } from "../AutoEmission/AutoEmissionForm";
-import "./createRoom.css"
+import { MODE_ART } from "../GameUI/ModeArt";
+import { toast } from "../../fx/toast";
+import { play } from "../../fx/sound";
+import { useHotkey } from "../../fx/hooks";
+import "./createRoom.css";
 
+import { ROUTES } from "../../routes";
+interface ModeInfo {
+    key: string;
+    title: string;
+    tagline: string;
+    accent: string;
+    needsAccount?: boolean;
+}
 
+const MODES: ModeInfo[] = [
+    { key: "Points", title: "Points", tagline: "Tout le monde répond, chaque bonne réponse rapporte.", accent: "#22c55e" },
+    { key: "BR", title: "Battle Royale", tagline: "Une erreur coûte une vie. Le dernier debout gagne.", accent: "#6366f1" },
+    { key: "Grid", title: "Grid mémoire", tagline: "Mémorise la grille, vise les cases de ton thème.", accent: "#f97316" },
+    { key: "PickBan", title: "Pick & Ban", tagline: "Choisis, bannis, puis défends tes thèmes.", accent: "#ef4444" },
+    { key: "Joker", title: "Joker en folie", tagline: "Bloque, vole et double grâce à tes jokers.", accent: "#a855f7" },
+    { key: "Auto", title: "Émission auto", tagline: "Un enchaînement d'épreuves généré pour toi.", accent: "#0ea5e9" },
+    { key: "Personalise", title: "Mon émission", tagline: "Lance une émission que tu as créée.", accent: "#334155", needsAccount: true },
+];
 
-const Mode = ['Points', 'BR', 'Grid', 'PickBan', 'Joker', 'Auto', 'Personalise']
-const MODE_LABELS: Record<string, string> = { Auto: "Émission automatique" };
+const FUN_NAMES = [
+    "Les Cerveaux en Folie", "Quiz Party", "Le Grand Défi", "La Ligue des Curieux", "Les Rois du Buzzer",
+    "Team Neurones", "Le Salon des Savants", "Les Têtes Chercheuses", "Bataille de Méninges", "Mission Culture G",
+    "Les Petits Malins", "Le Club des Curieux", "Les Génies du Dimanche", "Opération Neurones", "La Revanche des Cancres",
+];
+
+const randomName = (current?: string) => {
+    const pool = FUN_NAMES.filter((n) => n !== current);
+    return pool[Math.floor(Math.random() * pool.length)];
+};
+
+/** Compteur −/+ tactile (remplace les petits champs numériques). */
+function Stepper({ label, value, onChange, min = 1, max = 99, step = 1, hint }: {
+    label: string;
+    value: number;
+    onChange: (v: number) => void;
+    min?: number;
+    max?: number;
+    step?: number;
+    hint?: string;
+}) {
+    const set = (v: number) => onChange(Math.min(max, Math.max(min, v)));
+    return (
+        <div className="crStepper">
+            <span className="crStepperLabel">
+                {label}
+                {hint && <small>{hint}</small>}
+            </span>
+            <div className="crStepperControl">
+                <button type="button" onClick={() => set(value - step)} disabled={value <= min} aria-label={`${label} : moins`}>
+                    <RemoveRounded fontSize="small" />
+                </button>
+                <input
+                    type="number"
+                    value={value}
+                    min={min}
+                    max={max}
+                    step={step}
+                    aria-label={label}
+                    onChange={(e) => onChange(Number(e.target.value))}
+                    onBlur={() => set(value)}
+                />
+                <button type="button" onClick={() => set(value + step)} disabled={value >= max} aria-label={`${label} : plus`}>
+                    <AddRounded fontSize="small" />
+                </button>
+            </div>
+        </div>
+    );
+}
+
+/** Choix exclusif en pastilles (remplace un Select à 2 options). */
+function Segmented<T extends string>({ value, onChange, options }: {
+    value: T;
+    onChange: (v: T) => void;
+    options: { value: T; label: string }[];
+}) {
+    return (
+        <div className="crSegmented" role="radiogroup">
+            {options.map((o) => (
+                <button
+                    key={o.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={value === o.value}
+                    className={value === o.value ? "active" : ""}
+                    onClick={() => onChange(o.value)}
+                >
+                    {o.label}
+                </button>
+            ))}
+        </div>
+    );
+}
+
+/** Interrupteur présenté comme une carte (titre, description, icône). */
+function OptionToggle({ icon, title, description, checked, onChange, disabled }: {
+    icon: ReactNode;
+    title: string;
+    description: string;
+    checked: boolean;
+    onChange: () => void;
+    disabled?: boolean;
+}) {
+    return (
+        <label className={`crOption${checked ? " on" : ""}${disabled ? " disabled" : ""}`}>
+            <span className="crOptionIcon">{icon}</span>
+            <span className="crOptionText">
+                <strong>{title}</strong>
+                <small>{description}</small>
+            </span>
+            <Switch checked={checked} onChange={onChange} disabled={disabled} />
+        </label>
+    );
+}
+
+function Section({ step, title, children }: { step: number; title: string; children: ReactNode }) {
+    return (
+        <section className="crSection" style={{ animationDelay: `${step * 80}ms` }}>
+            <h2><span className="crStepNum">{step}</span>{title}</h2>
+            {children}
+        </section>
+    );
+}
+
+function QuizzSelect({ label, quizz, value, onChange, emptyText, createHref }: {
+    label: string;
+    quizz: { quizz_id: number | string; title: string }[];
+    value: number | string;
+    onChange: (v: number | string) => void;
+    emptyText: string;
+    createHref: string;
+}) {
+    if (quizz.length === 0) {
+        return (
+            <p className="crEmpty">
+                {emptyText} <a href={createHref}>Créer un quizz</a>
+            </p>
+        );
+    }
+    return (
+        <FormControl fullWidth>
+            <InputLabel>{label}</InputLabel>
+            <Select value={value} label={label} onChange={(e) => onChange(e.target.value as number | string)}>
+                {quizz.map((q) => (
+                    <MenuItem key={q.quizz_id} value={q.quizz_id}>{q.title}</MenuItem>
+                ))}
+            </Select>
+        </FormControl>
+    );
+}
 
 export default function CreateRoom () {
-    const [name, setName] = useState("");
+    const [name, setName] = useState(() => randomName());
 
     const [withRef, setWithRef] = useState(false);
     const [mode,setMode] = useState("Points");
     const [numberOfLife, setLife] = useState(3)
-    const [quizzIdForModePoints, setQuizzIdForModePoints] = useState<string>("");
+    const [quizzIdForModePoints, setQuizzIdForModePoints] = useState<number | string>("");
     // Mode Points : soit un quizz List existant (comme avant), soit un tirage
     // dynamique par tag (cf. server/function/getterPlay.ts) — au choix.
     const [pointsQuizzMode, setPointsQuizzMode] = useState<"dynamic" | "existing">("dynamic");
@@ -50,27 +206,30 @@ export default function CreateRoom () {
     const [password, setPassword] = useState("");
     const [availableEmissions, setAvailableEmissions] = useState<any[]>([]);
     const [selectedEmissionId, setSelectedEmissionId] = useState<any>("");
-
-
+    const [creating, setCreating] = useState(false);
 
     const socket = useSocket();
     const auth = useContext(AuthContext);
     const navigate = useNavigate();
-
-    const [username, setUsername] = useState(auth?.user?.Username ? auth.user.Username : "")
+    const connected = Boolean(auth?.user);
 
     useEffect(() => {
         if (socket){
             socket.on("roomCreated", (data)=>{
+                setCreating(false);
                 // Le serveur renvoie maintenant success:false quand aucune room
                 // n'a pu être créée, au lieu d'un roomId vers un salon fantôme.
                 if (!data?.success || !data.roomId){
-                    alert(data?.message ?? "La création du salon a échoué.");
+                    toast.error(data?.message ?? "La création du salon a échoué.");
                     return;
                 }
-                navigate(`/play/room/${data.roomId}`);
+                play("go");
+                navigate(ROUTES.room(data.roomId));
             })
         }
+        return () => {
+            socket?.off("roomCreated");
+        };
     }, [socket])
 
     useEffect(() => {
@@ -100,6 +259,24 @@ export default function CreateRoom () {
         };
         fun();
     }, [auth?.user]);
+
+    const quizzOfMode = (m: string) => availableQuizz?.filter((q: { mode?: string }) => q.mode === m) ?? [];
+
+    // Changer de mode : le quizz présélectionné doit appartenir au nouveau
+    // mode (sinon on lançait un Grid avec l'id d'un quizz LIST).
+    const chooseMode = (key: string) => {
+        if (key === mode) return;
+        setMode(key);
+        play("select", { pitch: 1 + MODES.findIndex((m) => m.key === key) * 0.05 });
+        const wanted = key === "Grid" ? "GRID" : key === "PickBan" ? "PICKANDBAN" : key === "Joker" ? "JOKER" : key === "Points" ? "LIST" : null;
+        const first = wanted ? quizzOfMode(wanted)[0] : undefined;
+        if (first) setQuizzIdForModePoints(first.quizz_id);
+    };
+
+    useHotkey(["1", "2", "3", "4", "5", "6", "7"], (e) => {
+        const m = MODES[Number(e.key) - 1];
+        if (m && (!m.needsAccount || connected)) chooseMode(m.key);
+    });
 
     const createEmission = async (mode : string) => {
         if (mode === "Auto"){
@@ -213,31 +390,47 @@ export default function CreateRoom () {
         }
     }
 
+    const autoProblems = mode === "Auto" ? autoEmissionProblems(autoEmission) : [];
+    const blocker = (() => {
+        if (!name.trim()) return "Donne un nom à ton salon.";
+        if (mode === "Personalise" && !selectedEmissionId) return "Choisis une émission.";
+        if (["Grid", "PickBan"].includes(mode) && !quizzIdForModePoints) return "Choisis un quizz.";
+        if (mode === "Points" && pointsQuizzMode === "existing" && quizzOfMode("LIST").length === 0) return "Aucun quizz disponible.";
+        if (mode === "Joker" && jokerQuizzMode === "existing" && quizzOfMode("JOKER").length === 0) return "Aucun quizz disponible.";
+        if (isPrivate && password.length < 4) return "Le mot de passe doit faire au moins 4 caractères.";
+        if (autoProblems.length > 0) return "Corrige les étapes signalées.";
+        return null;
+    })();
+
     const handleCreate = async () =>{
-        if (mode === "Personalise" && !selectedEmissionId){
-            alert("Choisissez une émission.");
+        if (blocker) {
+            toast.warning(blocker);
             return;
         }
-        if (socket){
-            if (name.trim().length>0){
-            const emission = mode === "Personalise"
-                ? availableEmissions.find((e: any) => e.emission_id === selectedEmissionId)
-                : await createEmission(mode);
-            socket.emit("createRoom", {
-                name : name,
-                isPrivate: isPrivate,
-                creator: username,
-                password: password,
-                withPresentator: withPresentator,
-                withRef: withRef,
-                numberOfParticipantMax: numberOfParticipantMax,
-                emission,
-            })
-            } else {
-                alert("il faut un nom pour le salon");
-            }
-        }
+        if (!socket || creating) return;
+        setCreating(true);
+        const emission = mode === "Personalise"
+            ? availableEmissions.find((e: any) => e.emission_id === selectedEmissionId)
+            : await createEmission(mode);
+        socket.emit("createRoom", {
+            name : name.trim(),
+            isPrivate: isPrivate,
+            // Invité : pseudo choisi à l'entrée du salon, comme les autres joueurs.
+            creator: auth?.user?.Username ?? "",
+            password: password,
+            withPresentator: withPresentator,
+            withRef: withRef,
+            numberOfParticipantMax: numberOfParticipantMax,
+            emission,
+        })
+        // Pas de réponse du serveur (déconnexion) : on ne laisse pas le bouton bloqué.
+        window.setTimeout(() => setCreating(false), 5000);
     }
+
+    useHotkey("mod+Enter", (e) => {
+        e.preventDefault();
+        void handleCreate();
+    }, { allowInInputs: true });
 
     const handleChangePrivate = () => {
         const next = !isPrivate;
@@ -245,278 +438,6 @@ export default function CreateRoom () {
         // Proposé d'office : un mot de passe généré vaut mieux qu'un "1234" (reste modifiable).
         if (next && !password) setPassword(generateRoomPassword());
     }
-
-    const handlePresentator = () => {
-        setWithPresentator((p) => !p);
-    }
-
-    const handleRef = () => {
-        setWithRef((p) => !p);
-    }
-
-
-    const renderMore = () => {
-        switch (mode) {
-            case "Personalise":
-                return (
-                    <FormControl fullWidth>
-                        <InputLabel id="select-emission-label">Choisissez une émission</InputLabel>
-                        <Select
-                            labelId="select-emission-label"
-                            id="select-emission"
-                            value={selectedEmissionId}
-                            label="Choisissez une émission"
-                            onChange={(e) => setSelectedEmissionId(e.target.value)}
-                        >
-                            {availableEmissions.map((emission: any) => (
-                            <MenuItem key={emission.emission_id} value={emission.emission_id}>
-                                {emission.title}
-                            </MenuItem>
-                            ))}
-                        </Select>
-                        {availableEmissions.length === 0 && (
-                            <p className="filler">
-                                Aucune émission disponible. <a href="/create-an-emission">Créez-en une</a>.
-                            </p>
-                        )}
-                    </FormControl>
-                )
-            case "BR":
-                return (
-                    <div className="createRoomModeExtraColumn">
-                    <FormControl fullWidth>
-                        <InputLabel id="select-br-forced-type-label">Type de question forcé</InputLabel>
-                        <Select
-                            labelId="select-br-forced-type-label"
-                            id="select-br-forced-type"
-                            value={brForcedType}
-                            label="Type de question forcé"
-                            onChange={(e) => setBrForcedType(e.target.value)}
-                        >
-                            {getForcedQuestionTypeOptions().map((opt) => (
-                            <MenuItem key={opt.value} value={opt.value}>{opt.title}</MenuItem>
-                            ))}
-                        </Select>
-                    </FormControl>
-                    <label className="createRoomInlineLabel">
-                        Nombre de vies
-                        <Input type="number" value={numberOfLife} onChange={(e)=>setLife(Number(e.target.value))}/>
-                    </label>
-                    <TagFilterPicker
-                        onChange={({ requiredTagNames, excludedTagNames }) => {
-                            setBrWantedTags(requiredTagNames);
-                            setBrBlockedTags(excludedTagNames);
-                        }}
-                    />
-                    </div>
-                )
-            case "Grid": {
-                const gridQuizz = availableQuizz?.filter((q: any) => q.mode === "GRID") ?? [];
-                return (
-                    <FormControl fullWidth>
-                        <InputLabel id="select-grid-quizz-label">Choisissez un quizz Grid</InputLabel>
-                        <Select
-                            labelId="select-grid-quizz-label"
-                            id="select-grid-quizz"
-                            value={quizzIdForModePoints}
-                            label="Choisissez un quizz Grid"
-                            onChange={(e) => setQuizzIdForModePoints(e.target.value)}
-                        >
-                            {gridQuizz.map((quizz: any) => (
-                            <MenuItem key={quizz.quizz_id} value={quizz.quizz_id}>
-                                {quizz.title}
-                            </MenuItem>
-                            ))}
-                        </Select>
-                        {gridQuizz.length === 0 && (
-                            <p className="filler">
-                                Aucun quizz Grid disponible. <a href="/create-a-grid-quizz">Créez-en un</a>.
-                            </p>
-                        )}
-                    </FormControl>
-                )
-            }
-            case "Joker": {
-                const jokerQuizz: { quizz_id: number; title: string }[] = availableQuizz?.filter((q: { mode?: string }) => q.mode === "JOKER") ?? [];
-                return (
-                    <div className="createRoomModeExtraColumn">
-                    <FormControl fullWidth>
-                        <InputLabel id="select-joker-quizz-mode-label">Questions</InputLabel>
-                        <Select
-                            labelId="select-joker-quizz-mode-label"
-                            id="select-joker-quizz-mode"
-                            value={jokerQuizzMode}
-                            label="Questions"
-                            onChange={(e) => setJokerQuizzMode(e.target.value as "dynamic" | "existing")}
-                        >
-                            <MenuItem value="dynamic">Dynamique (tirées par tag)</MenuItem>
-                            <MenuItem value="existing">Quizz existant</MenuItem>
-                        </Select>
-                    </FormControl>
-                    {jokerQuizzMode === "existing" ? (
-                    <FormControl fullWidth>
-                        <InputLabel id="select-joker-quizz-label">Choisissez un quizz Joker en folie</InputLabel>
-                        <Select
-                            labelId="select-joker-quizz-label"
-                            id="select-joker-quizz"
-                            value={quizzIdForModePoints}
-                            label="Choisissez un quizz Joker en folie"
-                            onChange={(e) => setQuizzIdForModePoints(e.target.value)}
-                        >
-                            {jokerQuizz.map((quizz) => (
-                            <MenuItem key={quizz.quizz_id} value={quizz.quizz_id}>
-                                {quizz.title}
-                            </MenuItem>
-                            ))}
-                        </Select>
-                        {jokerQuizz.length === 0 && (
-                            <p className="filler">
-                                Aucun quizz Joker en folie disponible. <a href="/create-a-joker-quizz">Créez-en un</a>.
-                            </p>
-                        )}
-                    </FormControl>
-                    ) : (
-                        <>
-                        <label className="createRoomInlineLabel">
-                            Nombre de questions
-                            <Input
-                                type="number"
-                                inputProps={{ min: 15, step: 3 }}
-                                value={jokerCount}
-                                onChange={(e) => setJokerCount(Number(e.target.value))}
-                            />
-                        </label>
-                        <p className="createRoomHint">
-                            Questions publiques uniquement : 2/3 à choix (manches 1 et 2), 1/3 en réponse libre (manche 3), au moins 15.
-                        </p>
-                        <TagFilterPicker
-                            onChange={({ requiredTagNames, excludedTagNames }) => {
-                                setJokerWantedTags(requiredTagNames);
-                                setJokerBlockedTags(excludedTagNames);
-                            }}
-                        />
-                        </>
-                    )}
-                    </div>
-                )
-            }
-            case "PickBan": {
-                const pbQuizz = availableQuizz?.filter((q: any) => q.mode === "PICKANDBAN") ?? [];
-                return (
-                    <FormControl fullWidth>
-                        <InputLabel id="select-pickban-quizz-label">Choisissez un quizz Pick &amp; Ban</InputLabel>
-                        <Select
-                            labelId="select-pickban-quizz-label"
-                            id="select-pickban-quizz"
-                            value={quizzIdForModePoints}
-                            label="Choisissez un quizz Pick & Ban"
-                            onChange={(e) => setQuizzIdForModePoints(e.target.value)}
-                        >
-                            {pbQuizz.map((quizz: any) => (
-                            <MenuItem key={quizz.quizz_id} value={quizz.quizz_id}>
-                                {quizz.title}
-                            </MenuItem>
-                            ))}
-                        </Select>
-                        {pbQuizz.length === 0 && (
-                            <p className="filler">
-                                Aucun quizz Pick &amp; Ban disponible. <a href="/create-a-pickban-quizz">Créez-en un</a>.
-                            </p>
-                        )}
-                    </FormControl>
-                )
-            }
-            case "Points": {
-                const listQuizz = availableQuizz?.filter((q: any) => q.mode === "LIST") ?? [];
-                return (
-                    <div className="createRoomModeExtraColumn">
-                    <FormControl fullWidth>
-                        <InputLabel id="select-points-quizz-mode-label">Questions</InputLabel>
-                        <Select
-                            labelId="select-points-quizz-mode-label"
-                            id="select-points-quizz-mode"
-                            value={pointsQuizzMode}
-                            label="Questions"
-                            onChange={(e) => setPointsQuizzMode(e.target.value as "dynamic" | "existing")}
-                        >
-                            <MenuItem value="dynamic">Dynamique (tirées par tag)</MenuItem>
-                            <MenuItem value="existing">Quizz existant</MenuItem>
-                        </Select>
-                    </FormControl>
-
-                    {pointsQuizzMode === "existing" ? (
-                        <FormControl fullWidth>
-                            <InputLabel id="select-points-list-quizz-label">Choisissez un quizz</InputLabel>
-                            <Select
-                                labelId="select-points-list-quizz-label"
-                                id="select-points-list-quizz"
-                                value={quizzIdForModePoints}
-                                label="Choisissez un quizz"
-                                onChange={(e) => setQuizzIdForModePoints(e.target.value)}
-                            >
-                                {listQuizz.map((quizz: any) => (
-                                <MenuItem key={quizz.quizz_id} value={quizz.quizz_id}>
-                                    {quizz.title}
-                                </MenuItem>
-                                ))}
-                            </Select>
-                            {listQuizz.length === 0 && (
-                                <p className="filler">
-                                    Aucun quizz disponible. <a href="/create-a-quizz">Créez-en un</a>.
-                                </p>
-                            )}
-                        </FormControl>
-                    ) : (
-                        <>
-                        <FormControl fullWidth>
-                            <InputLabel id="select-points-forced-type-label">Type de question forcé</InputLabel>
-                            <Select
-                                labelId="select-points-forced-type-label"
-                                id="select-points-forced-type"
-                                value={pointsForcedType}
-                                label="Type de question forcé"
-                                onChange={(e) => setPointsForcedType(e.target.value)}
-                            >
-                                {getForcedQuestionTypeOptions(true).map((opt) => (
-                                <MenuItem key={opt.value} value={opt.value}>{opt.title}</MenuItem>
-                                ))}
-                            </Select>
-                        </FormControl>
-
-                        {pointsForcedType === "DCC" ? (
-                            <p className="createRoomHint">Barème DCC forcé : Cash 5 / Carré 3 / Duo 1 pts.</p>
-                        ) : (
-                            <BaremeSelector
-                                scoringMode={pointsScoringMode}
-                                setScoringMode={setPointsScoringMode}
-                                correctPoints={pointsCorrectPoints}
-                                setCorrectPoints={setPointsCorrectPoints}
-                                wrongPoints={pointsWrongPoints}
-                                setWrongPoints={setPointsWrongPoints}
-                            />
-                        )}
-
-                        <label className="createRoomInlineLabel">
-                            Nombre de manches
-                            <Input type="number" value={pointsRoundCount} onChange={(e) => setPointsRoundCount(Number(e.target.value))}/>
-                        </label>
-                        <TagFilterPicker
-                            onChange={({ requiredTagNames, excludedTagNames }) => {
-                                setPointsWantedTags(requiredTagNames);
-                                setPointsBlockedTags(excludedTagNames);
-                            }}
-                        />
-                        </>
-                    )}
-                    </div>
-                )
-            }
-            default:
-                break;
-
-        }
-    }
-
 
     // Pour une émission enregistrée, "avec un présentateur" est une option de
     // l'émission elle-même (cf. EmissionCreation) : la case à cocher reflète
@@ -529,128 +450,328 @@ export default function CreateRoom () {
         setWithPresentator(Boolean(emission?.options?.hostModeEnabled));
     }, [mode, selectedEmissionId, availableEmissions])
 
+    const tagPicker = (setWanted: (t: string[]) => void, setBlocked: (t: string[]) => void) => (
+        <div className="crField">
+            <span className="crFieldLabel">Thèmes des questions</span>
+            <TagFilterPicker
+                onChange={({ requiredTagNames, excludedTagNames }) => {
+                    setWanted(requiredTagNames);
+                    setBlocked(excludedTagNames);
+                }}
+            />
+        </div>
+    );
 
+    const forcedTypeSelect = (value: string, onChange: (v: string) => void, withDcc = false) => (
+        <FormControl fullWidth>
+            <InputLabel>Type de questions</InputLabel>
+            <Select value={value} label="Type de questions" onChange={(e) => onChange(String(e.target.value))}>
+                {getForcedQuestionTypeOptions(withDcc).map((opt) => (
+                    <MenuItem key={opt.value} value={opt.value}>{opt.title}</MenuItem>
+                ))}
+            </Select>
+        </FormControl>
+    );
 
+    const renderSettings = () => {
+        switch (mode) {
+            case "Personalise":
+                return availableEmissions.length === 0 ? (
+                    <p className="crEmpty">Tu n'as pas encore d'émission. <a href={ROUTES.emissionNew}>Créer une émission</a></p>
+                ) : (
+                    <div className="crEmissionList">
+                        {availableEmissions.map((emission: any) => (
+                            <button
+                                key={emission.emission_id}
+                                type="button"
+                                className={`crEmissionItem${selectedEmissionId === emission.emission_id ? " active" : ""}`}
+                                onClick={() => setSelectedEmissionId(emission.emission_id)}
+                            >
+                                <strong>{emission.title}</strong>
+                                <small>{emission.steps?.length ?? 0} étape{(emission.steps?.length ?? 0) > 1 ? "s" : ""}</small>
+                            </button>
+                        ))}
+                    </div>
+                );
+            case "BR":
+                return (
+                    <div className="crSettingsGrid">
+                        <Stepper label="Vies par joueur" value={numberOfLife} onChange={setLife} min={1} max={10} />
+                        {forcedTypeSelect(brForcedType, setBrForcedType)}
+                        <div className="crWide">{tagPicker(setBrWantedTags, setBrBlockedTags)}</div>
+                    </div>
+                );
+            case "Grid":
+                return (
+                    <QuizzSelect
+                        label="Quizz Grid"
+                        quizz={quizzOfMode("GRID")}
+                        value={quizzIdForModePoints}
+                        onChange={setQuizzIdForModePoints}
+                        emptyText="Aucun quizz Grid disponible."
+                        createHref={ROUTES.quizzNew("GRID")}
+                    />
+                );
+            case "PickBan":
+                return (
+                    <QuizzSelect
+                        label="Quizz Pick & Ban"
+                        quizz={quizzOfMode("PICKANDBAN")}
+                        value={quizzIdForModePoints}
+                        onChange={setQuizzIdForModePoints}
+                        emptyText="Aucun quizz Pick & Ban disponible."
+                        createHref={ROUTES.quizzNew("PICKANDBAN")}
+                    />
+                );
+            case "Joker":
+                return (
+                    <div className="crSettingsGrid">
+                        <div className="crWide">
+                            <Segmented
+                                value={jokerQuizzMode}
+                                onChange={setJokerQuizzMode}
+                                options={[
+                                    { value: "dynamic", label: "Questions au hasard" },
+                                    { value: "existing", label: "Un de mes quizz" },
+                                ]}
+                            />
+                        </div>
+                        {jokerQuizzMode === "existing" ? (
+                            <div className="crWide">
+                                <QuizzSelect
+                                    label="Quizz Joker en folie"
+                                    quizz={quizzOfMode("JOKER")}
+                                    value={quizzIdForModePoints}
+                                    onChange={setQuizzIdForModePoints}
+                                    emptyText="Aucun quizz Joker en folie disponible."
+                                    createHref={ROUTES.quizzNew("JOKER")}
+                                />
+                            </div>
+                        ) : (
+                            <>
+                                <Stepper
+                                    label="Nombre de questions"
+                                    hint="Multiple de 3, au moins 15"
+                                    value={jokerCount}
+                                    onChange={setJokerCount}
+                                    min={15}
+                                    max={60}
+                                    step={3}
+                                />
+                                <p className="crHint">2/3 à choix (manches 1 et 2), 1/3 en réponse libre (manche 3). Questions publiques uniquement.</p>
+                                <div className="crWide">{tagPicker(setJokerWantedTags, setJokerBlockedTags)}</div>
+                            </>
+                        )}
+                    </div>
+                );
+            case "Points":
+                return (
+                    <div className="crSettingsGrid">
+                        <div className="crWide">
+                            <Segmented
+                                value={pointsQuizzMode}
+                                onChange={setPointsQuizzMode}
+                                options={[
+                                    { value: "dynamic", label: "Questions au hasard" },
+                                    { value: "existing", label: "Un de mes quizz" },
+                                ]}
+                            />
+                        </div>
+                        {pointsQuizzMode === "existing" ? (
+                            <div className="crWide">
+                                <QuizzSelect
+                                    label="Quizz"
+                                    quizz={quizzOfMode("LIST")}
+                                    value={quizzIdForModePoints}
+                                    onChange={setQuizzIdForModePoints}
+                                    emptyText="Aucun quizz disponible."
+                                    createHref={ROUTES.quizzNew()}
+                                />
+                            </div>
+                        ) : (
+                            <>
+                                <Stepper label="Nombre de questions" value={pointsRoundCount} onChange={setPointsRoundCount} min={1} max={100} />
+                                {forcedTypeSelect(pointsForcedType, setPointsForcedType, true)}
+                                <div className="crWide">
+                                    {pointsForcedType === "DCC" ? (
+                                        <p className="crHint">Barème Duo/Carré/Cash : Cash 5, Carré 3, Duo 1 point.</p>
+                                    ) : (
+                                        <BaremeSelector
+                                            scoringMode={pointsScoringMode}
+                                            setScoringMode={setPointsScoringMode}
+                                            correctPoints={pointsCorrectPoints}
+                                            setCorrectPoints={setPointsCorrectPoints}
+                                            wrongPoints={pointsWrongPoints}
+                                            setWrongPoints={setPointsWrongPoints}
+                                        />
+                                    )}
+                                </div>
+                                <div className="crWide">{tagPicker(setPointsWantedTags, setPointsBlockedTags)}</div>
+                            </>
+                        )}
+                    </div>
+                );
+            case "Auto":
+                return (
+                    <AutoEmissionForm
+                        value={autoEmission}
+                        onChange={(next) => {
+                            // Un modèle avec présentateur coche la case (modifiable ensuite).
+                            if (next.hostModeEnabled !== autoEmission.hostModeEnabled) setWithPresentator(next.hostModeEnabled);
+                            setAutoEmission(next);
+                        }}
+                    />
+                );
+            default:
+                return null;
+        }
+    }
+
+    const current = MODES.find((m) => m.key === mode) ?? MODES[0];
+    const Art = MODE_ART[current.key];
 
     return (
-        <div className="createRoomPage">
-            <div className="createRoomCard">
-                <h1>Créer un salon</h1>
+        <div className="crPage">
+            <header className="crHeader">
+                <h1>Crée ton salon</h1>
+                <p>Choisis un jeu, règle-le à ta sauce et invite tes amis.</p>
+            </header>
 
-                <TextField
-                    className="createRoomTitleInput"
-                    label="Nom de votre salon"
-                    type="text"
-                    autoComplete="off"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    fullWidth
-                    required
-                />
+            <div className="crLayout">
+                <div className="crMain">
+                    <Section step={1} title="Choisis ton jeu">
+                        <div className="crModes" role="radiogroup" aria-label="Mode de jeu">
+                            {MODES.map((m, i) => {
+                                const ModeIcon = MODE_ART[m.key];
+                                const locked = m.needsAccount && !connected;
+                                return (
+                                    <button
+                                        key={m.key}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={mode === m.key}
+                                        disabled={locked}
+                                        className={`crMode${mode === m.key ? " active" : ""}`}
+                                        style={{ "--accent": m.accent } as CSSProperties}
+                                        onClick={() => chooseMode(m.key)}
+                                        title={locked ? "Connecte-toi pour lancer tes émissions" : undefined}
+                                        data-sfx="off"
+                                    >
+                                        <span className="crModeKey" aria-hidden>{i + 1}</span>
+                                        <span className="crModeArt"><ModeIcon /></span>
+                                        <strong>{m.title}</strong>
+                                        <small>{locked ? "Connecte-toi pour l'utiliser" : m.tagline}</small>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </Section>
 
-                {!(auth?.user) && (
-                    <TextField
-                        className="createRoomTitleInput"
-                        type="text"
-                        label="Votre nom dans la partie"
-                        value={username}
-                        onChange={(e) => setUsername(e.target.value)}
-                        fullWidth
-                        required
-                    />
-                )}
+                    <Section step={2} title={`Règle ta partie · ${current.title}`}>
+                        <div key={mode} className="crSettings">{renderSettings()}</div>
+                    </Section>
 
-                <section className="createRoomSection">
-                    <div className="createRoomOptionsGrid">
-                        <label className="createRoomInlineLabel">
-                            Salon privé
-                            <Switch checked={isPrivate} onClick={() => handleChangePrivate()} />
-                        </label>
-                        <label className="createRoomInlineLabel">
-                            Avec un présentateur (ne participe pas au jeu)
-                            <Checkbox
+                    <Section step={3} title="Options du salon">
+                        <div className="crOptions">
+                            <OptionToggle
+                                icon={<LockRounded />}
+                                title="Salon privé"
+                                description="Un mot de passe est demandé pour entrer."
+                                checked={isPrivate}
+                                onChange={handleChangePrivate}
+                            />
+                            <OptionToggle
+                                icon={<CampaignRounded />}
+                                title="Avec un présentateur"
+                                description={mode === "Personalise" ? "Défini par l'émission choisie." : "Tu animes sans jouer."}
                                 checked={withPresentator}
+                                onChange={() => setWithPresentator((p) => !p)}
                                 disabled={mode === "Personalise"}
-                                onClick={() => handlePresentator()}
                             />
-                        </label>
-                        <label className="createRoomInlineLabel">
-                            Avec un arbitre pour les réponses libres
-                            <Checkbox checked={withRef} onClick={() => handleRef()} />
-                        </label>
-                    </div>
-                    {mode === "Personalise" && (
-                        <p className="createRoomHint">« Avec un présentateur » est déterminé par l'option de l'émission choisie.</p>
-                    )}
-                    {isPrivate && (
-                        <>
-                            {/* En clair : l'hôte doit pouvoir le lire pour le donner aux joueurs. */}
-                            <TextField
-                                className="createRoomTitleInput"
-                                type="text"
-                                label="Mot de passe du salon"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                helperText="Au moins 4 caractères. Vous le retrouverez dans le salon pour le partager."
-                                fullWidth
-                                required
+                            <OptionToggle
+                                icon={<GavelRounded />}
+                                title="Avec un arbitre"
+                                description="Tu peux corriger les réponses libres."
+                                checked={withRef}
+                                onChange={() => setWithRef((p) => !p)}
                             />
-                            <Button onClick={() => setPassword(generateRoomPassword())}>Générer un mot de passe</Button>
-                        </>
-                    )}
-                    <TextField
-                        className="createRoomTitleInput"
-                        type="number"
-                        label="Nombre de participants max."
-                        value={numberOfParticipantMax}
-                        onChange={(e) => setNumberOfParticipantMax(Number(e.target.value))}
-                    />
-                </section>
-
-                <section className="createRoomSection">
-                    <h2>Déroulé</h2>
-                    <div className="createRoomModeRow">
-                        <FormControl className="createRoomModeSelect">
-                            <InputLabel id="demo-simple-select-label">Mode</InputLabel>
-                            <Select
-                                labelId="demo-simple-select-label"
-                                id="demo-simple-select"
-                                value={mode || "mode"}
-                                label="Mode"
-                                onChange={(e) => {setMode(e.target.value)}}
-                            >
-                            {Mode.map((mode: string) => (
-                                <MenuItem key={mode} value={mode} >
-                                {MODE_LABELS[mode] ?? mode}
-                                </MenuItem>
-                            ))}
-                            </Select>
-                        </FormControl>
-                        {mode !== "Auto" && <div className="createRoomModeExtra">{renderMore()}</div>}
-                    </div>
-                    {mode === "Auto" && (
-                        <AutoEmissionForm
-                            value={autoEmission}
-                            onChange={(next) => {
-                                // Un modèle avec présentateur coche la case (modifiable ensuite).
-                                if (next.hostModeEnabled !== autoEmission.hostModeEnabled) setWithPresentator(next.hostModeEnabled);
-                                setAutoEmission(next);
-                            }}
-                        />
-                    )}
-                </section>
-
-                <div className="createRoomActions">
-                    {mode === "Auto" && autoEmissionProblems(autoEmission).length > 0 && (
-                        <p className="createRoomHint">Corrigez les étapes signalées pour créer le salon.</p>
-                    )}
-                    <Button
-                        className="createRoomButton"
-                        variant="contained"
-                        disabled={mode === "Auto" && autoEmissionProblems(autoEmission).length > 0}
-                        onClick={() => handleCreate()}
-                    >Créer le salon</Button>
+                            <Stepper
+                                label="Places dans le salon"
+                                value={numberOfParticipantMax}
+                                onChange={setNumberOfParticipantMax}
+                                min={1}
+                                max={100}
+                            />
+                        </div>
+                        {isPrivate && (
+                            <div className="crPassword">
+                                {/* En clair : l'hôte doit pouvoir le lire pour le donner aux joueurs. */}
+                                <TextField
+                                    type="text"
+                                    label="Mot de passe du salon"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    helperText="Au moins 4 caractères. Tu le retrouveras dans le salon pour le partager."
+                                    fullWidth
+                                />
+                                <Button className="Button outline" onClick={() => setPassword(generateRoomPassword())} startIcon={<RefreshRounded />}>
+                                    Générer
+                                </Button>
+                            </div>
+                        )}
+                    </Section>
                 </div>
+
+                <aside className="crSummary">
+                    <div className="crSummaryArt" style={{ "--accent": current.accent } as CSSProperties}>
+                        <span key={current.key} className="crSummaryArtIcon"><Art /></span>
+                    </div>
+                    <div className="crSummaryBody">
+                        <div className="crNameField">
+                            <TextField
+                                label="Nom du salon"
+                                value={name}
+                                autoComplete="off"
+                                inputProps={{ maxLength: 60 }}
+                                onChange={(e) => setName(e.target.value)}
+                                fullWidth
+                            />
+                            <button
+                                type="button"
+                                className="crDice"
+                                onClick={() => {
+                                    setName(randomName(name));
+                                    play("pop");
+                                }}
+                                aria-label="Nom au hasard"
+                                title="Nom au hasard"
+                            >
+                                <CasinoRounded />
+                            </button>
+                        </div>
+                        <ul className="crRecap">
+                            <li><span>Jeu</span><strong>{current.title}</strong></li>
+                            <li><span>Places</span><strong>{numberOfParticipantMax}</strong></li>
+                            <li><span>Accès</span><strong>{isPrivate ? "Privé" : "Ouvert"}</strong></li>
+                            {(withPresentator || withRef) && (
+                                <li><span>Rôle de l'hôte</span><strong>{withPresentator ? "Présentateur" : "Arbitre"}</strong></li>
+                            )}
+                        </ul>
+                        {blocker && <p className="crBlocker">{blocker}</p>}
+                        <Button
+                            className={`crCreate${!blocker ? " fxPulse" : ""}`}
+                            onClick={() => handleCreate()}
+                            disabled={creating}
+                            data-sfx="off"
+                        >
+                            <RocketLaunchRounded /> {creating ? "Création…" : "Créer le salon"}
+                            <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">Ctrl</kbd><kbd className="fxKbd">Entrée</kbd></span>
+                        </Button>
+                        <p className="crSummaryNote">
+                            {connected ? "Tu choisiras ton avatar en entrant dans le salon." : "Tu choisiras ton pseudo et ton avatar en entrant dans le salon."}
+                        </p>
+                    </div>
+                </aside>
             </div>
         </div>
     )

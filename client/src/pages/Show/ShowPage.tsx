@@ -34,7 +34,7 @@ interface RoomShowInfo {
     players: ShowPlayerInfo[];
 }
 
-/** Grand écran public (`/play/show/:room_id`) : pas de compte, pas de pseudo, jamais d'action possible sur la partie. */
+/** Grand écran public (`/jouer/ecran/:room_id`) : pas de compte, pas de pseudo, jamais d'action possible sur la partie. */
 export default function ShowPage() {
     const { room_id } = useParams();
     const socket = useSocket();

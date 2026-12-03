@@ -1,14 +1,20 @@
 import { useState, useEffect, useContext, useRef } from "react";
 import { useParams } from "react-router-dom";
-import RoomLink from "../../../tools/RoomLink";
 import { useSocket } from "../../../context/socketContext";
 import { AuthContext } from "../../../context/authentContext";
 import { Button, TextField } from "@mui/material";
+import LoginRounded from "@mui/icons-material/LoginRounded";
+import { defaultAvatar } from "shared-types";
+import { Avatar } from "../../../component/Avatar/Avatar";
+import { AvatarEditor } from "../../../component/Avatar/AvatarEditor";
+import { getMyAvatar, setMyAvatar, useMyAvatar } from "../../../component/Avatar/avatarStore";
 import Room from "./Room";
 //import { Clock } from "../../../component/Clock/Clock";
 import { UsernameContext } from "../../../context/usernameContext";
 import "./Room.css";
+import { RoomLogo } from "./RoomLogo";
 import { roomTokenKey, roomUsernameKey } from "../../../tools/roomStorage";
+import { toast } from "../../../fx/toast";
 
 
 
@@ -40,37 +46,50 @@ export default function RoomHub (){
     const [connectError, setConnectError] = useState<string | null>(null);
 
     useEffect(() => {
-        if (socket){
-            socket.emit("infoRoom", room_id)
-        }
-        if (socket){
-            socket.on("connect", () => {
-                setConnected(true);
-                setConnectError(null);
-            });
-            socket.on("disconnect", () => setConnected(false));
-            socket.on("connect_error", (err) => {
-                console.error("socket connect_error :", err.message);
-                setConnectError(err.message);
-            });
-            socket.on("infoRoom", (data) => {
-                console.log("infoRoom : ", data);
-                setRoomInfo(data);
-                setRoomName(data.name);
-                setRoomPrivate(data.isPrivate);
-            });
-            socket.on("connexion", (data)=>{
-                if (data.success){
-                    if (room_id && data.resumeToken){
-                        localStorage.setItem(roomTokenKey(room_id), data.resumeToken);
-                    }
-                    console.log("on set le ingame");
-                    setInGame(true)
-                } else {
-                    alert(data.message)
+        if (!socket) return;
+        socket.emit("infoRoom", room_id)
+        const onConnect = () => {
+            setConnected(true);
+            setConnectError(null);
+        };
+        const onDisconnect = () => setConnected(false);
+        const onConnectError = (err: Error) => {
+            console.error("socket connect_error :", err.message);
+            setConnectError(err.message);
+        };
+        const onInfoRoom = (data: { name: string; isPrivate: boolean }) => {
+            console.log("infoRoom : ", data);
+            setRoomInfo(data);
+            setRoomName(data.name);
+            setRoomPrivate(data.isPrivate);
+        };
+        const onConnexion = (data: { success: boolean; resumeToken?: string; message?: string }) => {
+            if (data.success){
+                if (room_id && data.resumeToken){
+                    localStorage.setItem(roomTokenKey(room_id), data.resumeToken);
                 }
-            })
-        }
+                console.log("on set le ingame");
+                setInGame(true)
+            } else {
+                toast.error(data.message ?? "Connexion au salon impossible.")
+            }
+        };
+        socket.on("connect", onConnect);
+        socket.on("disconnect", onDisconnect);
+        socket.on("connect_error", onConnectError);
+        socket.on("infoRoom", onInfoRoom);
+        socket.on("connexion", onConnexion);
+        return () => {
+            // Le socket survit à la page (partagé par tout /jouer) : on retire
+            // nos écouteurs et on sort du salon côté serveur, sinon on restait
+            // abonné à sa partie en allant ailleurs.
+            socket.off("connect", onConnect);
+            socket.off("disconnect", onDisconnect);
+            socket.off("connect_error", onConnectError);
+            socket.off("infoRoom", onInfoRoom);
+            socket.off("connexion", onConnexion);
+            socket.emit("leaveRoom");
+        };
     },[socket]);
 
     useEffect(()=>{
@@ -85,15 +104,23 @@ export default function RoomHub (){
 
     console.log("roomHub montée");
 
+    const myAvatar = useMyAvatar();
+
     const joinRoom = () => {
+        if (!name.trim()) {
+            toast.warning("Choisis un pseudo pour entrer dans le salon.");
+            return;
+        }
         if (!auth?.user && room_id && name){
             localStorage.setItem(roomUsernameKey(room_id), name);
         }
         if (socket){
             socket.emit("tryConnect", ({
                 room_id: room_id,
-                player : name,
+                player : name.trim(),
                 password: password,
+                // null = avatar par défaut dérivé du pseudo (identique chez tout le monde).
+                avatar: getMyAvatar(),
                 resumeToken: room_id ? localStorage.getItem(roomTokenKey(room_id)) : null,
             }))
         }
@@ -116,12 +143,51 @@ export default function RoomHub (){
         if (roomName){
             if (!inGame) {
                 return (
-                    <div className="roomPage">
-                        <div className="roomContent">
-                            <div className="roomJoinGrid">
-                                <div className="roomJoinCard">
-                                    <h1>{roomName}</h1>
-                                    {roomPrivate && !roomInfo?.isCreator && (
+                    <div className="roomPage roomJoinPage">
+                        <RoomLogo />
+                        <form
+                            className="roomJoinCard"
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                joinRoom();
+                            }}
+                        >
+                            <header className="roomJoinHeader">
+                                <span className="roomJoinKicker">{roomInfo?.isCreator ? "Ton salon est prêt" : "Tu es invité·e dans"}</span>
+                                <h1>{roomName}</h1>
+                            </header>
+                            <div className="roomJoinBody">
+                                <section className="roomJoinAvatar">
+                                    <h2>Ton avatar</h2>
+                                    <AvatarEditor
+                                        value={myAvatar ?? defaultAvatar(name)}
+                                        onChange={setMyAvatar}
+                                        name={name}
+                                        compact
+                                    />
+                                </section>
+                                <section className="roomJoinForm">
+                                    <div className="roomJoinIdentity">
+                                        <Avatar config={myAvatar} name={name} size={56} bounce />
+                                        <div>
+                                            <span className="roomJoinIdentityLabel">Tu joues en tant que</span>
+                                            <strong>{name.trim() || "…"}</strong>
+                                        </div>
+                                    </div>
+                                    {auth?.user ? (
+                                        <p className="roomJoinName">Pseudo de ton compte : <strong>{auth.user?.Username}</strong></p>
+                                    ) : (
+                                        <TextField
+                                            type="text"
+                                            label="Ton pseudo"
+                                            value={name}
+                                            autoFocus
+                                            autoComplete="off"
+                                            inputProps={{ maxLength: 30 }}
+                                            onChange={(e) => setName(e.target.value)}
+                                        />
+                                    )}
+                                    {roomPrivate && !roomInfo?.isCreator && !roomInfo?.isInvited && (
                                         <TextField
                                             type="password"
                                             label="Mot de passe du salon"
@@ -129,21 +195,13 @@ export default function RoomHub (){
                                             onChange={(e) => setPassword(e.target.value)}
                                         />
                                     )}
-                                    {auth?.user ? (
-                                        <p className="roomJoinName">Votre nom dans la partie : <strong>{auth.user?.Username}</strong></p>
-                                    ) : (
-                                        <TextField
-                                            type="text"
-                                            label="Choisissez votre nom"
-                                            value={name}
-                                            onChange={(e) => setName(e.target.value)}
-                                        />
-                                    )}
-                                    <Button className="roomJoinButton" onClick={() => joinRoom()}>Rejoindre la partie</Button>
-                                </div>
-                                <RoomLink roomId={room_id} />
+                                    <Button type="submit" className="roomJoinButton fxPulse" disabled={!name.trim()} data-sfx="off">
+                                        <LoginRounded fontSize="small" /> C'est parti !
+                                        <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">Entrée</kbd></span>
+                                    </Button>
+                                </section>
                             </div>
-                        </div>
+                        </form>
                     </div>
                 )
             } else {

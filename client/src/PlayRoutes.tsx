@@ -5,9 +5,9 @@ import { UsernameProvider } from './context/usernameContext.tsx';
 import { useContext, useEffect } from "react";
 import { AuthContext } from "./context/authentContext";
 
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import {GameHome} from './pages/Game/HomeGame/GameHomePage.tsx'
-import { Test } from './pages/Game/Test/Test.tsx';
+import CreateRoom from './component/CreateRoom/CreateRoom';
 import RoomHub from './pages/Game/RoomPage/RoomHub.tsx';
 import { Joiner } from './pages/Game/HomeGame/Joiner.tsx';
 import ShowPage from './pages/Show/ShowPage.tsx';
@@ -34,12 +34,15 @@ function PlayRoutesContent (){
     const location = useLocation();
     return (
         // Une page = une instance neuve (cf. KeyedRoutes dans main.tsx), sans toucher au socket.
-        <Routes key={location.pathname}>
-            <Route path="/" element={<GameHome />} />
-            <Route path='/test' element={<Test />} />
-            <Route path='/room/:room_id' element={<RoomHub/>} />
-            <Route path='/join' element={<Joiner/>}/>
-            <Route path='/show/:room_id' element={<ShowPage/>}/>
-        </Routes>
+        <div key={location.pathname} className="fxPage">
+            <Routes>
+                <Route path="/" element={<GameHome />} />
+                <Route path='/creer' element={<CreateRoom />} />
+                <Route path='/salon/:room_id' element={<RoomHub/>} />
+                <Route path='/rejoindre' element={<Joiner/>}/>
+                <Route path='/ecran/:room_id' element={<ShowPage/>}/>
+                <Route path='*' element={<Navigate to="/" replace />} />
+            </Routes>
+        </div>
     )
 }

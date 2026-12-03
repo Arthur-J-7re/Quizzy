@@ -2,28 +2,6 @@
     position: relative;
 }
 
-/* Bouton principal "Créer" */
-.createMenuButton {
-    background: var(--primary) !important;
-    color: var(--primary-foreground) !important;
-    border: none !important;
-    padding: 10px 24px !important;
-    border-radius: var(--radius) !important;
-    font-weight: 600 !important;
-    font-size: clamp(14px, 1.2vw, 16px) !important;
-    text-transform: none !important;
-    box-shadow: var(--shadow-sm) !important;
-    transition: all 0.3s ease !important;
-    white-space: nowrap;
-    font-family: inherit !important;
-}
-
-.createMenuButton:hover {
-    background: var(--primary-hover) !important;
-    
-    box-shadow: var(--shadow-sm) !important;
-}
-
 /* Flèche animée */
 .arrow {
     font-size: 0.7em;
@@ -84,11 +62,6 @@
 
 /* Responsive */
 @media (max-width: 768px) {
-    .createMenuButton {
-        padding: 8px 20px !important;
-        font-size: clamp(12px, 3vw, 14px) !important;
-    }
-
     .createMenuItem {
         padding: 10px 14px !important;
     }
@@ -105,11 +78,6 @@
 }
 
 @media (max-width: 480px) {
-    .createMenuButton {
-        padding: 8px 16px !important;
-        font-size: clamp(11px, 3.5vw, 13px) !important;
-    }
-
     .createMenuItem {
         padding: 8px 12px !important;
     }

@@ -1,7 +1,6 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { Button, MenuItem, Select } from "@mui/material";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Banner } from "../../component/Banner/Banner";
 import { AuthContext } from "../../context/authentContext";
 import { CardArea } from "../../component/Card/CardArea/CardArea";
 import ThemeCard from "../../component/Card/EntityCard/ThemeCard";
@@ -13,6 +12,7 @@ import "../Profil/profil.css";
 import "../../component/Card/Card.css";
 import "./Library.css";
 
+import { ROUTES } from "../../routes";
 /** Page "Mes thèmes" : filtre par le facet dossier fixe (Pick&Ban/Grid/Timer/Joueur/sans dossier). */
 export function MyThemes() {
     const auth = useContext(AuthContext);
@@ -48,7 +48,7 @@ export function MyThemes() {
     useEffect(() => { loadThemes(); }, [loadThemes]);
 
     const buttonPressedTheme = (themeCard: ThemeCard) => {
-        navigate(`/modify-a-theme/${themeCard.getId()}`, { state: { theme: themeCard.getContent() } });
+        navigate(ROUTES.themeEdit(themeCard.getId()), { state: { theme: themeCard.getContent() } });
     };
 
     const toggleSelect = (themeCard: ThemeCard) => {
@@ -80,7 +80,7 @@ export function MyThemes() {
             selectionMode ? toggleSelect : buttonPressedTheme,
             Number(auth?.user?.id),
             selectionMode && selectedIds.has(theme.theme_id),
-            selectionMode ? undefined : `/modify-a-theme/${theme.theme_id}`,
+            selectionMode ? undefined : ROUTES.themeEdit(theme.theme_id),
             true
         )
     );
@@ -88,10 +88,9 @@ export function MyThemes() {
     if (!auth?.user) {
         return (
             <div>
-                <Banner />
                 <div className="PleaseLogin">
                     <h1>Veuillez-vous inscrire pour voir vos thèmes</h1>
-                    <Button className="linkLogin" onClick={() => navigate("/login")}>Page de connection !</Button>
+                    <Button className="linkLogin" onClick={() => navigate(ROUTES.login)}>Page de connection !</Button>
                 </div>
             </div>
         );
@@ -99,7 +98,6 @@ export function MyThemes() {
 
     return (
         <div>
-            <Banner />
             <div className="profilBlock">
                 <p className="libraryHint">Glissez une carte sur un dossier pour l'y ranger.</p>
                 <div className="libraryFolderRow">
@@ -144,7 +142,7 @@ export function MyThemes() {
                     title={`Vos thèmes (${themes.length})`}
                     emptyText="Aucun thème ne correspond à ce filtre"
                     cards={themeCards}
-                    link="/create-a-theme"
+                    link={ROUTES.themeNew}
                     draggable={false}
                     setUsedCard={() => {}}
                 />

@@ -6,6 +6,8 @@ import createId from "../utils/createId";
 import logger from "../utils/logger";
 import themeManager from "../function/themeManager";
 import { canRoomUse, isThemeEffectivelyPublic } from "../function/publicationStatus";
+import { sanitizeAvatar, sanitizeTaunt, TAUNT_ACTIONS } from "../../shared-types/avatar";
+import { RULES_EVENTS, sanitizeHost } from "../../shared-types/rules";
 
 const rooms = new Map<string, Room>();
 
@@ -71,8 +73,10 @@ const getInfo = async (roomId : string, socket : any) => {
     const room = rooms.get(roomId);
     if (!room) return;
     if (!socket.rooms?.has(roomId)){
-        // isCreator : l'hôte n'a pas à saisir le mot de passe, le client masque le champ.
-        socket.emit("infoRoom", { room_id: room.id, name: room.name, isPrivate: room.isPrivate, isCreator: isRoomCreator(room, socket) });
+        // isCreator / isInvited : l'hôte, et l'ami qu'il a invité, n'ont pas à
+        // saisir le mot de passe, le client masque le champ.
+        const isInvited = socket.data?.userId !== undefined && room.invitedUserIds.has(socket.data.userId);
+        socket.emit("infoRoom", { room_id: room.id, name: room.name, isPrivate: room.isPrivate, isCreator: isRoomCreator(room, socket), isInvited });
         return;
     }
     // Seul l'hôte reçoit le mot de passe, pour le donner aux joueurs (jamais dans les diffusions au salon).
@@ -100,8 +104,10 @@ const connect = (data: any, socket: any, io : any) => {
         socket.emit("connexion", ({success : false, message: "No room with this id."}));
         return;
     }
-    // L'hôte entre dans son propre salon sans retaper le mot de passe.
-    if (isRoomCreator(room, socket)){
+    // L'hôte entre dans son propre salon sans retaper le mot de passe, comme
+    // un ami qu'il a invité depuis la bulle d'amis.
+    const invited = socket.data?.userId !== undefined && room.invitedUserIds.has(socket.data.userId);
+    if (isRoomCreator(room, socket) || invited){
         joinRoom(socket, data, io);
         return;
     }
@@ -134,7 +140,10 @@ const canResume = (player : User, socket : any, resumeToken : unknown) : boolean
     (typeof resumeToken === "string" && resumeToken.length > 0 && resumeToken === player.resumeToken)
     || (socket.data?.userId !== undefined && player.userId === socket.data.userId);
 
-const bindSocket = async (socket : any, room : Room, name : string) => {
+const bindSocket = async (socket : any, room : Room, name : string, io : any) => {
+    // Le client garde le même socket d'un salon à l'autre (tout /play) : sans
+    // ça, il restait abonné à l'ancien et recevait aussi sa partie.
+    if (socket.data.room_id && socket.data.room_id !== room.id) await leave(socket, io);
     socket.data.room_id = room.id;
     socket.data.username = name;
     await socket.join(room.id);
@@ -149,7 +158,7 @@ const resumePlayer = async (socket : any, io : any, room : Room, player : User) 
     }
     player.socketId = socket.id;
     player.connected = true;
-    await bindSocket(socket, room, player.name);
+    await bindSocket(socket, room, player.name, io);
     logger.debug(player.name, "reconnecté à la room ", room.id);
     io.to(room.id).emit("infoRoom", room.getInfo());
     socket.emit("connexion", ({success : true, resumeToken : player.resumeToken}));
@@ -197,10 +206,15 @@ const createUser = async (socket: any, data : any, io : any, room : Room, role :
         answer : "",
         score : 0,
         life : 0,//à changer ici
-        connected : true
+        connected : true,
+        avatar : sanitizeAvatar(data.avatar) ?? undefined,
     };
     room.addPlayer(newUser);
-    await bindSocket(socket, room, name);
+    // Laissez-passer d'invitation à usage unique : consommé une fois entré (une
+    // reprise passe par resumeToken), pas avant, pour qu'un échec (pseudo pris,
+    // salon plein) ne le brûle pas.
+    if (newUser.userId !== undefined) room.invitedUserIds.delete(newUser.userId);
+    await bindSocket(socket, room, name, io);
     socket.to(room.id).emit("aPlayerHasJoined", ({name : name}))
     // Sans ce rafraîchissement, la liste des joueurs restait figée pour les
     // clients déjà connectés ("aPlayerHasJoined" ne fait qu'une alerte).
@@ -230,6 +244,43 @@ const joinRoom = async (socket : any, data : any, io : any) => {
     } else {
         socket.emit("connexion", ({success : false, message : "Le salon est plein."}))
     }
+}
+
+/**
+ * Changement d'avatar d'un joueur déjà dans le salon (lobby ou partie) : on
+ * n'accepte que le joueur lié à ce socket, et un avatar valide — jamais de
+ * donnée libre rediffusée telle quelle aux autres.
+ */
+const setAvatar = (data : any, socket : any, io : any) => {
+    const room = rooms.get(socket.data?.room_id);
+    const player = room?.players[socket.data?.username];
+    const avatar = sanitizeAvatar(data?.avatar);
+    if (!room || !player || !avatar || player.socketId !== socket.id) return;
+    player.avatar = avatar;
+    io.to(room.id).emit("infoRoom", room.getInfo());
+}
+
+/** Taunt d'un joueur, relayé tel quel au salon (index validé, cadence limitée par RoomFunction). */
+const taunt = (data : any, socket : any, io : any) => {
+    const room = rooms.get(socket.data?.room_id);
+    const name = socket.data?.username;
+    const player = room?.players[name];
+    const kind = sanitizeTaunt(data?.kind);
+    if (!room || !player || kind === null || player.socketId !== socket.id) return;
+    io.to(room.id).emit(TAUNT_ACTIONS.received, { name, kind });
+}
+
+/**
+ * Le chef du salon demande à un animateur d'expliquer les règles avant de lancer :
+ * relayé à tout le salon, tant que la partie (ou l'étape) n'a pas démarré.
+ */
+const showRules = (data : any, socket : any, io : any) => {
+    const room = rooms.get(socket.data?.room_id);
+    const player = room?.players[socket.data?.username];
+    if (!room || !player || player.socketId !== socket.id || player.role !== "creator") return;
+    if (room.getThread().started) return;
+    // Id d'une liste fixe : un id inconnu retombe sur Hank.
+    io.to(room.id).emit(RULES_EVENTS.show, { host: sanitizeHost(data?.host) });
 }
 
 const start = async (room_id : string, username : string) => {
@@ -520,6 +571,37 @@ const disconnect = (socket : any, io : any) => {
     }
 }
 
+/**
+ * Le joueur quitte la page du salon (ou en rejoint un autre) sans fermer son
+ * socket : comme une déconnexion (reprise possible avec son jeton), et le
+ * socket cesse de recevoir les diffusions du salon.
+ */
+const leave = async (socket : any, io : any) => {
+    const room_id = socket.data?.room_id;
+    if (!room_id) return;
+    disconnect(socket, io);
+    await socket.leave(room_id);
+    delete socket.data.room_id;
+    delete socket.data.username;
+}
+
+/**
+ * Invitation depuis la bulle d'amis : seul un membre du salon (avec un
+ * compte) peut y inviter. Une invitation du chef sert de laissez-passer pour
+ * un salon privé ; celle d'un autre joueur laisse le mot de passe à saisir.
+ */
+const inviteToRoom = (roomId : string, inviterUserId : number, inviteeUserId : number)
+    : { room_id : string, name : string, isPrivate : boolean, pass : boolean } | null => {
+    const room = rooms.get(roomId);
+    if (!room) return null;
+    const isCreator = room.creatorUserId === inviterUserId;
+    const isMember = isCreator || Object.values(room.players).some((p) => p.userId === inviterUserId);
+    if (!isMember) return null;
+    const pass = room.isPrivate && isCreator;
+    if (pass) room.invitedUserIds.add(inviteeUserId);
+    return { room_id: room.id, name: room.name, isPrivate: room.isPrivate, pass };
+}
+
 const deleteRoom = (room_id : string) => {
     const room = rooms.get(room_id);
     room?.getThread().dispose();
@@ -550,7 +632,7 @@ const setDccMode = async (room_id :string, username:string, mode: string) => {
 }/**/
 
 
-export default {create, getInfo, connect,ping,start, autoConnect, disconnect, showJoin,
+export default {create, getInfo, connect,ping,start, inviteToRoom, autoConnect, disconnect, leave, showJoin, setAvatar, taunt, showRules,
     gridPick, gridAnswer: gameAnswer, timerHostJudge, timerClaimTurn, timerPickTheme, duelHostJudge, duelChoose, duelBuzz,
     pbDraftPick, pbDraftGive, pbDraftBan, pbChoose,
     assignPlayerTheme, eliminatePlayer, confirmBonusMalus, resetScores,

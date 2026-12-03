@@ -1,0 +1,227 @@
+/* Toasts globaux et dialogue de confirmation (cf. fx/toast.ts). */
+
+.fxToaster {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+    z-index: 2800;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 10px;
+    width: min(440px, calc(100vw - 24px));
+    pointer-events: none;
+}
+
+.fxToastItem {
+    --tone: var(--primary);
+    --tone-soft: var(--accent-soft);
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--background);
+    border: 1px solid var(--border);
+    box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.06);
+    pointer-events: auto;
+    cursor: pointer;
+    animation: fxToastIn 0.42s var(--fx-spring, ease) backwards;
+}
+
+.fxToastItem.leaving {
+    animation: fxToastOut 0.22s ease-in forwards;
+}
+
+.fxToastItem-success { --tone: #16a34a; --tone-soft: #dcfce7; }
+.fxToastItem-error { --tone: #dc2626; --tone-soft: #fee2e2; }
+.fxToastItem-warning { --tone: #d97706; --tone-soft: #fef3c7; }
+.fxToastItem-info { --tone: var(--accent); --tone-soft: #e0e7ff; }
+
+@keyframes fxToastIn {
+    from { opacity: 0; transform: translateY(24px) scale(0.9); }
+}
+
+@keyframes fxToastOut {
+    to { opacity: 0; transform: translateY(12px) scale(0.95); }
+}
+
+.fxToastBody {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 12px 14px 14px;
+}
+
+.fxToastBody.bumped {
+    animation: fxToastBump 0.4s ease;
+}
+
+@keyframes fxToastBump {
+    20%, 60% { transform: translateX(-5px); }
+    40%, 80% { transform: translateX(5px); }
+}
+
+.fxToastItemIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--tone-soft);
+    color: var(--tone);
+    font-size: 1.4rem;
+    animation: fxToastIcon 0.5s var(--fx-spring, ease) 0.08s backwards;
+}
+
+@keyframes fxToastIcon {
+    from { transform: scale(0) rotate(-45deg); }
+}
+
+.fxToastItemText {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    font-size: 0.95rem;
+    line-height: 1.35;
+    color: var(--foreground);
+    overflow-wrap: anywhere;
+}
+
+.fxToastItemText strong {
+    font-weight: 700;
+}
+
+.fxToastAction {
+    flex-shrink: 0;
+    padding: 6px 12px !important;
+    border-radius: 8px !important;
+    border: 1px solid var(--border) !important;
+    background: var(--background);
+    color: var(--foreground);
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.fxToastAction:hover {
+    background: var(--muted);
+}
+
+.fxToastClose {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--muted-foreground);
+    font-size: 1.1rem;
+    opacity: 0.6;
+    transition: opacity 0.15s;
+}
+
+.fxToastItem:hover .fxToastClose {
+    opacity: 1;
+}
+
+.fxToastProgress {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: 100%;
+    background: var(--tone);
+    transform-origin: left;
+    animation-name: fxToastTimer;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+}
+
+/* Survoler (ou garder le doigt sur) le toast met le compte à rebours en pause. */
+.fxToastItem:hover .fxToastProgress,
+.fxToastItem:active .fxToastProgress {
+    animation-play-state: paused;
+}
+
+@keyframes fxToastTimer {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+}
+
+/* ---------- Dialogue de confirmation ---------- */
+
+.fxConfirmPaper.MuiPaper-root {
+    border-radius: 18px;
+    animation: fxConfirmIn 0.35s var(--fx-spring, ease);
+}
+
+@keyframes fxConfirmIn {
+    from { transform: scale(0.85) translateY(10px); }
+}
+
+.fxConfirm {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 28px 24px 20px;
+    gap: 10px;
+}
+
+.fxConfirmIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--primary-ink);
+    font-size: 2rem;
+    animation: fxToastIcon 0.5s var(--fx-spring, ease) 0.1s backwards;
+}
+
+.fxConfirmIcon.danger {
+    background: #fee2e2;
+    color: #dc2626;
+    animation: fxToastIcon 0.5s var(--fx-spring, ease) 0.1s backwards, fxConfirmWobble 0.6s ease 0.6s;
+}
+
+@keyframes fxConfirmWobble {
+    20%, 60% { transform: rotate(-10deg); }
+    40%, 80% { transform: rotate(10deg); }
+}
+
+.fxConfirmTitle {
+    font-size: 1.2rem;
+    font-weight: 800;
+    margin-top: 4px;
+}
+
+.fxConfirmMessage {
+    color: var(--muted-foreground);
+    font-size: 0.95rem;
+}
+
+.fxConfirmActions {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    margin-top: 12px;
+}
+
+.fxConfirmActions .MuiButton-root {
+    flex: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fxToastItem,
+    .fxToastItem.leaving,
+    .fxToastBody.bumped,
+    .fxToastItemIcon,
+    .fxConfirmPaper.MuiPaper-root,
+    .fxConfirmIcon,
+    .fxConfirmIcon.danger {
+        animation: none;
+    }
+    /* La barre de progression reste : c'est elle qui ferme le toast. */
+}

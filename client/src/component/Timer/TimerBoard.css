@@ -140,3 +140,89 @@
     padding: 12px 18px;
     text-align: center;
 }
+
+/* ============================================================
+   Habillage GameUI
+   ============================================================ */
+
+.gBoard .timerBoardLayout {
+    display: block;
+}
+
+.gHud .timerThemeBadge {
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: #f97316;
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.9rem;
+    white-space: nowrap;
+}
+
+.gHud .timerCorrectCount {
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 900;
+    animation: gaPop 0.35s var(--fx-spring, ease);
+}
+
+.gBoard .timerClaimButton {
+    padding: 14px 24px;
+    border-radius: 14px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    box-shadow: 0 5px 0 #15803d;
+}
+
+.gBoard .timerClaimButton:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #15803d;
+}
+
+.gBoard .timerLastResult {
+    display: inline-flex;
+    align-self: center;
+    padding: 6px 16px;
+    border-radius: 999px;
+    animation: gaPop 0.35s var(--fx-spring, ease);
+}
+
+.gBoard .timerLastResult.ok { background: var(--accent-soft); }
+.gBoard .timerLastResult.ko { background: #fee2e2; }
+
+.gBoard .timerTurnRecap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin: 0;
+    padding: 16px 20px;
+    border-radius: 20px;
+    border: 2px solid #fdba74;
+    background: #fff7ed;
+    animation: gaPop 0.45s var(--fx-spring, ease);
+}
+
+.timerTurnScore strong {
+    font-size: 1.4rem;
+    font-weight: 900;
+}
+
+.timerTurnPoints {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #f97316;
+    color: #fff;
+    font-weight: 900;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gHud .timerCorrectCount,
+    .gBoard .timerLastResult,
+    .gBoard .timerTurnRecap {
+        animation: none;
+    }
+}

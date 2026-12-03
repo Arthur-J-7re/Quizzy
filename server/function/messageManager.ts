@@ -16,7 +16,17 @@ const send = async (sender: number, recipient: number, content: string) => {
         throw new HttpError(403, "Vous devez être amis pour échanger des messages.");
     }
     const message = await MessageModel.create({ sender, recipient, content: trimmed });
-    return { success: true, message_id: message.message_id };
+    return {
+        success: true,
+        message_id: message.message_id,
+        message: {
+            message_id: message.message_id as number,
+            sender,
+            recipient,
+            content: trimmed,
+            createdAt: message.createdAt,
+        },
+    };
 };
 
 /** 50 derniers messages entre deux utilisateurs, croissant, et marque comme lus ceux reçus par `userId`. */
@@ -85,4 +95,10 @@ const getUnreadCount = async (userId: number) => {
     }
 };
 
-export default { send, getConversation, getConversationsList, getUnreadCount };
+/** Marque comme lus les messages reçus de `peerId` (conversation ouverte dans la bulle d'amis). */
+const markRead = async (userId: number, peerId: number) => {
+    await MessageModel.updateMany({ sender: peerId, recipient: userId, read: false }, { $set: { read: true } });
+    return { success: true };
+};
+
+export default { send, getConversation, getConversationsList, getUnreadCount, markRead };

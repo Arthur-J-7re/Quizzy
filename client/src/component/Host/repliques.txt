@@ -1,0 +1,166 @@
+# ============================================================================
+#  RÉPLIQUES DES ANIMATEURS
+# ============================================================================
+#
+#  Un animateur n'apparaît qu'AVANT une partie, pour en expliquer les règles.
+#  Quand le chef du salon clique « Commencer », un animateur tiré au hasard
+#  (Hank, Sir Reginald, Nonna Pina ou Blorp) débarque et dit :
+#    1. UNE réplique de SON intro, tirée au hasard ([intro_hank]…) ;
+#    2. TOUTES les lignes de la section du mode, dans l'ordre, une par une
+#       (les règles sont communes à tous les animateurs) ;
+#    3. UNE réplique de SON outro, tirée au hasard ([outro_hank]…).
+#  Puis la partie démarre. Le chef du salon peut passer à tout moment.
+#
+#  COMMENT ÇA MARCHE
+#  - Chaque section commence par son nom entre crochets : [regles_grid]
+#  - En dessous, UNE réplique PAR LIGNE (une ligne = une bulle).
+#  - Les lignes vides et celles qui commencent par # sont ignorées.
+#  - Une section de règles vide = pas d'explication pour ce mode : la
+#    partie démarre directement.
+#  - Ne renommez pas les [sections] : le jeu les cherche par leur nom.
+#  - {surnom} est remplacé par un surnom de l'animateur ([surnoms_hank]…),
+#    tiré au hasard : « partner » pour Hank, « mon cher » pour Reginald…
+#  - Un super admin peut remplacer intro, outro, surnoms et couper la voix
+#    depuis Admin › Animateurs : ce fichier ne sert plus alors pour cet
+#    animateur.
+#
+#  Astuce : chaque animateur est lu par une voix étrangère (américaine pour
+#  Hank, anglaise pour Reginald, italienne pour Pina, suraiguë pour Blorp),
+#  donc le texte français sort avec l'accent. Les phrases courtes passent mieux.
+# ============================================================================
+
+
+# ------------------------------------------------------------- HANK, le Texan
+
+[intro_hank]
+# Avant les règles (une seule, au hasard).
+ICI CA QUIZZ j'AI PAS RAISON LA TEAM ????
+Moi c'est Hank, et ici on répond vite ou on se fait lyncher sur la place publique !
+
+
+[outro_hank]
+# Après les règles, juste avant le lancement (une seule, au hasard).
+Voilà, c'est tout. En selle, partner !
+Des questions ? Non ? Parfait. Yeehaw !
+Allez, que le meilleur cow-boy gagne.
+
+[surnoms_hank]
+# Façons d'appeler les joueurs, remplacent {surnom} dans les répliques.
+partner
+cow-boy
+
+
+# ---------------------------------------------------- SIR REGINALD, le Lord
+
+[intro_reginald]
+Bonsoir, bonsoir. Sir Reginald, pour vous servir. Tenez-vous droits, je vous prie.
+Ah, des invités. Essuyez vos pieds, nous allons jouer.
+Silence dans les rangs. Le thé attendra, les règles d'abord.
+
+[outro_reginald]
+Voilà. Que le plus distingué l'emporte.
+Ce sera tout. Jouez proprement, ou ne jouez pas.
+Fort bien. Commençons, avant que mon thé ne refroidisse.
+
+[surnoms_reginald]
+mon cher
+très cher
+
+
+# ----------------------------------------------------- NONNA PINA, la Mamma
+
+[intro_pina]
+Mamma mia, vous êtes tout maigres ! Asseyez-vous, Nonna va tout vous expliquer.
+Ciao les enfants ! Écoutez bien votre Nonna, elle ne le dira qu'une fois.
+Ah, enfin ! Les pâtes sont sur le feu, alors on fait vite.
+
+[outro_pina]
+Allez, au travail ! Et le premier qui triche, pas de dessert.
+Voilà, c'est simple comme une sauce tomate. Avanti !
+Bonne chance, mes chéris. Nonna vous regarde.
+
+[surnoms_pina]
+mio caro
+bambino
+
+
+# ------------------------------------------------- BLORP, l'Extraterrestre
+
+[intro_blorp]
+Blorp blorp ! Terriens, je viens en paix. Et pour le quizz.
+Salutations, petits humains. Mon vaisseau est garé en double file, alors écoutez vite.
+Bip. Bip. Analyse terminée : vous êtes prêts à perdre. Voici les règles.
+
+[outro_blorp]
+Fin de la transmission. Que le meilleur cerveau gagne. Blorp !
+Compris, Terriens ? Non ? Tant pis. Décollage !
+Les perdants seront emmenés sur ma planète. C'est une blague. Peut-être.
+
+[surnoms_blorp]
+Terrien
+petit humain
+
+
+# ---------------------------------------------------------------- RÈGLES
+# Une section par mode. Toutes les lignes sont dites, dans l'ordre.
+
+
+[regles_quizz]
+# Quizz classique (étape « Quizz » d'une émission).
+Le quizz classique, {surnom} : une question, plusieurs réponses, un chrono.
+Clique sur ta réponse, ou tape 1, 2, 3, 4, puis valide avec Entrée.
+Chaque bonne réponse rapporte des points. Les scores restent secrets jusqu'à la fin.
+
+
+[regles_points]
+# Mode Points : questions tirées au hasard.
+Les questions sont tirées au sort dans la grande réserve.
+Réponds juste et vite pour marquer des points. Le classement bouge en direct.
+Le plus gros score à la fin repart avec la gloire.
+
+
+[regles_battle_royale]
+# Battle Royale.
+Battle Royale : chacun commence avec quelques vies.
+Une mauvaise réponse, ou pas de réponse du tout, et tu perds une vie.
+Plus de vies, tu es éliminé. Le dernier debout gagne.
+
+
+[regles_grid]
+# Grid (mémoire).
+La grille ! Chacun reçoit un thème, avec sa couleur.
+Au début, tu as quelques secondes pour mémoriser où sont les cases de ta couleur. Après, elles se cachent.
+À ton tour, choisis une case et réponds à la question cachée dessous.
+
+
+[regles_pick_ban]
+# Pick & Ban.
+Pick and Ban : d'abord la draft. Chacun son tour, on prend un thème, on en bannit un, ou on en refile un.
+Ensuite, chacun répond aux questions de ses thèmes.
+Chaque bonne réponse rapporte des points. Choisis bien tes thèmes, {surnom}.
+
+
+[regles_timer]
+# Timer (chacun son tour).
+Le Timer : chacun son tour face au chrono.
+Pendant ton tour, enchaîne un maximum de bonnes réponses avant la fin du temps.
+Les autres regardent et transpirent pour toi.
+
+
+[regles_duel]
+# Duel (face à face).
+Duel en face à face : deux joueurs, une pendule chacun.
+Quand tu réponds juste, la main passe à ton adversaire et c'est sa pendule qui tourne.
+Le premier dont la pendule tombe à zéro a perdu.
+
+
+[regles_joker]
+# Joker en folie.
+Joker en folie : trois manches de questions, et surtout des jokers.
+Bloque un adversaire, vole-lui ses points, ou double les tiens. Choisis bien ton moment.
+À la troisième manche, c'est au buzzer : Espace ou B, et vite.
+
+
+[regles_equipes]
+# Formation des équipes (émission).
+On forme les équipes, {surnom}. Trouvez-vous un binôme et serrez-vous la main.

@@ -22,12 +22,6 @@
     font-style: italic;
 }
 
-.timerIntro {
-    max-width: 720px;
-    color: var(--text-medium);
-    margin-bottom: 24px;
-}
-
 .timerSection {
     background: var(--bg-white);
     border-radius: var(--radius-lg);
@@ -116,8 +110,3 @@
     margin-top: 6px;
 }
 
-.timerActions {
-    display: flex;
-    gap: 16px;
-    justify-content: flex-end;
-}

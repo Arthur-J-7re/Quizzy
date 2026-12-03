@@ -1,6 +1,8 @@
 import room from "./room";
 import { Socket } from "socket.io";
 import logger from "../utils/logger";
+import { AVATAR_ACTIONS, TAUNT_ACTIONS, TAUNT_COOLDOWN_MS } from "../../shared-types/avatar";
+import { RULES_ACTIONS } from "../../shared-types/rules";
 
 export const current: { [name: string |number]: string } = {};
 
@@ -32,8 +34,42 @@ export default function roomSocket (io : any, socket : Socket) {
         await room.showJoin(data, socket);
     })
 
+    // Chaque changement rediffuse infoRoom à tout le salon : on espace les
+    // appels d'un même socket (clics en rafale dans l'éditeur d'avatar).
+    let lastAvatarAt = 0;
+    socket.on(AVATAR_ACTIONS.set, (data) => {
+        const now = Date.now();
+        if (now - lastAvatarAt < 250) return;
+        lastAvatarAt = now;
+        room.setAvatar(data, socket, io);
+    })
+
+    // Taunt : diffusé à tout le salon (sons + animations chez chacun), donc
+    // cadence limitée par socket pour qu'un joueur ne puisse pas spammer.
+    let lastTauntAt = 0;
+    socket.on(TAUNT_ACTIONS.send, (data) => {
+        const now = Date.now();
+        if (now - lastTauntAt < TAUNT_COOLDOWN_MS) return;
+        lastTauntAt = now;
+        room.taunt(data, socket, io);
+    })
+
+    // Explication des règles par l'animateur : diffusée au salon, donc cadencée.
+    let lastRulesAt = 0;
+    socket.on(RULES_ACTIONS.start, (data) => {
+        const now = Date.now();
+        if (now - lastRulesAt < 1000) return;
+        lastRulesAt = now;
+        room.showRules(data, socket, io);
+    })
+
     socket.on("ping", (data)=>{
         room.ping(data, socket, io);
+    })
+
+    // Page du salon quittée (le socket, partagé par tout /play, reste ouvert).
+    socket.on("leaveRoom", async () => {
+        await room.leave(socket, io);
     })
 
     socket.on("disconnect", () => {

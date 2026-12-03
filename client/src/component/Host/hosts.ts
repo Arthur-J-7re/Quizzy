@@ -1,0 +1,181 @@
+import { HOST_IDS, type HostId } from "shared-types";
+import { svgHtml } from "../svgAsset";
+
+/**
+ * Les animateurs qui expliquent les règles avant une partie. Chacun est
+ * dessiné en parties dans `hosts/<id>/*.svg` (cf. hosts/LISEZMOI.md), avec
+ * sa voix et ses répliques d'intro/outro (repliques.txt). Le client du chef
+ * en tire un au hasard à chaque partie ; tout le salon voit le même.
+ */
+export type HostMood = "neutral" | "happy" | "shocked";
+
+/**
+ * Animation CSS d'un calque (Host.css), autour de `origin` (repère du viewBox) :
+ * - `sway` : se balance (barbe, chignon) ;
+ * - `wobble` / `wobbleAlt` : oscille vite, en sens opposés (antennes) ;
+ * - `stretch` : s'étire en largeur (moustache) ;
+ * - `lift` : se soulève quand il est content, saute quand il est choqué (chapeau, monocle, lunettes) ;
+ * - `brows` : monte quand il est choqué ;
+ * - `mouthOpen` / `mouthClosed` : alternent quand il parle.
+ */
+export type HostAnim = "sway" | "wobble" | "wobbleAlt" | "stretch" | "lift" | "brows" | "mouthOpen" | "mouthClosed";
+
+interface HostLayer {
+    /** Nom du fichier dans `hosts/<id>/`, sans `.svg`. */
+    part: string;
+    anim?: HostAnim;
+    origin?: string;
+    /** Calque affiché seulement dans cette humeur (les yeux). */
+    mood?: HostMood;
+}
+
+export interface HostVoice {
+    /** Préfixes de langue, par ordre de préférence : une voix étrangère qui lit du français = l'accent. */
+    langs: string[];
+    /** Noms de voix préférés, parmi celles de la langue retenue. */
+    prefer?: RegExp;
+    pitch: number;
+    rate: number;
+}
+
+export interface HostDef {
+    id: HostId;
+    name: string;
+    /** Sous-titre affiché sous le nom. */
+    title: string;
+    /** Couleur de la bulle (bordure, nom). */
+    color: string;
+    viewBox: string;
+    layers: HostLayer[];
+    voice: HostVoice;
+    /** Hauteur du marmonnement sans voix de synthèse. */
+    mumblePitch: number;
+}
+
+const EYES = (origin?: string): HostLayer[] => [
+    { part: "yeux-neutre", mood: "neutral", origin },
+    { part: "yeux-content", mood: "happy", origin },
+    { part: "yeux-choque", mood: "shocked", origin },
+];
+const MOUTH: HostLayer[] = [
+    { part: "bouche-fermee", anim: "mouthClosed" },
+    { part: "bouche-ouverte", anim: "mouthOpen" },
+];
+// Noms des voix françaises courantes (Windows, Edge, macOS, Android) ; « male » seul, pas « female ».
+const MALE = /(\bmale|paul|henri|claude|guillaume|antoine|jean|thomas|remy|rémy|gerard|gérard|fabrice|thierry|maxime|daniel|nicolas|alain|yves|jerome|jérôme)/i;
+const FEMALE = /(female|hortense|julie|denise|sylvie|amelie|amélie|caroline|ariane|eloise|éloïse|josephine|joséphine|brigitte|celeste|céleste|coralie|vivienne|audrey|marie|aurelie|aurélie|virginie)/i;
+
+export const HOSTS: Record<HostId, HostDef> = {
+    hank: {
+        id: "hank",
+        name: "Hank",
+        title: "le Texan",
+        color: "#a16207",
+        viewBox: "-60 -300 440 700",
+        layers: [
+            { part: "corps" },
+            { part: "barbe", anim: "sway", origin: "160px 240px" },
+            { part: "sourcils", anim: "brows", origin: "160px 214px" },
+            ...EYES(),
+            { part: "nez" },
+            ...MOUTH,
+            { part: "paille" },
+            { part: "chapeau", anim: "lift", origin: "160px 194px" },
+        ],
+        voice: { langs: ["fr-ca", "fr"], prefer: MALE, pitch: 0.7, rate: 1.02 },
+        mumblePitch: 0.85,
+    },
+    reginald: {
+        id: "reginald",
+        name: "Sir Reginald",
+        title: "le Lord",
+        color: "#4338ca",
+        viewBox: "0 110 360 300",
+        layers: [
+            { part: "corps" },
+            { part: "sourcils", anim: "brows", origin: "180px 192px" },
+            ...EYES(),
+            { part: "nez" },
+            ...MOUTH,
+            { part: "moustache", anim: "stretch", origin: "180px 232px" },
+            { part: "monocle", anim: "lift", origin: "200px 206px" },
+        ],
+        voice: { langs: ["fr-be", "fr-ch", "fr"], prefer: MALE, pitch: 0.9, rate: 0.92 },
+        mumblePitch: 1,
+    },
+    pina: {
+        id: "pina",
+        name: "Nonna Pina",
+        title: "la Mamma",
+        color: "#be185d",
+        viewBox: "0 -250 320 650",
+        layers: [
+            // Derrière la tête : seule la tour dépasse.
+            { part: "chignon", anim: "sway", origin: "160px 230px" },
+            { part: "corps" },
+            { part: "sourcils", anim: "brows", origin: "160px 228px" },
+            ...EYES(),
+            { part: "lunettes", anim: "lift", origin: "160px 262px" },
+            { part: "nez" },
+            ...MOUTH,
+        ],
+        voice: { langs: ["fr-ch", "fr-be", "fr"], prefer: FEMALE, pitch: 1.25, rate: 1.08 },
+        mumblePitch: 1.3,
+    },
+    blorp: {
+        id: "blorp",
+        name: "Blorp",
+        title: "l'Extraterrestre",
+        color: "#65a30d",
+        viewBox: "0 -130 320 530",
+        layers: [
+            { part: "antenne-gauche", anim: "wobble", origin: "136px 202px" },
+            { part: "antenne-droite", anim: "wobbleAlt", origin: "184px 202px" },
+            { part: "corps" },
+            { part: "sourcils", anim: "brows", origin: "160px 214px" },
+            ...EYES(),
+            ...MOUTH,
+        ],
+        voice: { langs: ["fr"], pitch: 2, rate: 1.3 },
+        mumblePitch: 2,
+    },
+};
+
+const files = import.meta.glob<string>("./hosts/*/*.svg", { query: "?raw", import: "default", eager: true });
+
+/** Contenu HTML de chaque partie, par animateur. */
+export const HOST_PARTS: Record<HostId, Record<string, { __html: string }>> = Object.fromEntries(
+    HOST_IDS.map((id) => [id, {} as Record<string, { __html: string }>]),
+) as Record<HostId, Record<string, { __html: string }>>;
+for (const [path, raw] of Object.entries(files)) {
+    const [, id, file] = path.match(/\.\/hosts\/([^/]+)\/([^/]+)\.svg$/) ?? [];
+    if (id && id in HOST_PARTS) HOST_PARTS[id as HostId][file] = svgHtml(raw);
+}
+
+if (import.meta.env.DEV) {
+    for (const host of Object.values(HOSTS)) {
+        for (const layer of host.layers) {
+            if (!HOST_PARTS[host.id][layer.part]) console.warn(`[Animateur] fichier manquant : hosts/${host.id}/${layer.part}.svg`);
+        }
+    }
+}
+
+const LAST_KEY = "quizzy:lastHost";
+
+/** Animateur tiré au hasard, jamais deux fois de suite le même sur ce navigateur. */
+export function pickHostId(): HostId {
+    let last: string | null = null;
+    try {
+        last = sessionStorage.getItem(LAST_KEY);
+    } catch {
+        /* stockage indisponible : tirage sans mémoire */
+    }
+    const pool = HOST_IDS.filter((id) => id !== last);
+    const id = pool[Math.floor(Math.random() * pool.length)] ?? HOST_IDS[0];
+    try {
+        sessionStorage.setItem(LAST_KEY, id);
+    } catch {
+        /* idem */
+    }
+    return id;
+}

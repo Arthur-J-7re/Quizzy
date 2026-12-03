@@ -1,10 +1,8 @@
 import { Button, FormControl, InputLabel, MenuItem, Select, Slider, Switch, TextField } from "@mui/material";
-import { Banner } from "../../component/Banner/Banner"
 import { QuizzModeNav } from "../../component/QuizzModeNav/QuizzModeNav"
 import { useNavigate, useLocation, useParams } from "react-router-dom"
 import { useContext, useEffect, useState, useCallback } from "react";
 import { AuthContext } from "../../context/authentContext";
-import Toast from "../../tools/toast/toast";
 import "../CommonCss.css";
 import "../../component/Card/Card.css";
 import "./QuizzForm.css";
@@ -20,13 +18,16 @@ import PublicationBlockedNotice from "../../component/PublicationStatus/Publicat
 import CloseRounded from "@mui/icons-material/CloseRounded";
 import { DUPLICATE_STATE_KEY } from "shared-types";
 import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
+import { CreationCard, CreationPage, OtherActionsCard, SaveCard } from "../../component/CreationLayout/CreationLayout";
+import SaveRounded from "@mui/icons-material/SaveRounded";
+import { confirmDialog, toast } from "../../fx/toast";
+import { ROUTES, isEditPath } from "../../routes";
 export function QuizzCreation () {
     const navigate = useNavigate();
     const location = useLocation();
     const { quizz_id: quizzIdParam } = useParams();
-    // .startsWith plutôt qu'une égalité stricte : /modify-a-quizz/:quizz_id
-    // (ouverture directe par id, ctrl/cmd/molette-clic) doit aussi compter.
-    const isModifying = location.pathname.startsWith("/modify-a-quizz");
+    // Modification = adresse en …/:quizz_id/modifier, y compris ouverte directement par son id.
+    const isModifying = isEditPath(location.pathname);
     // Précédence des opérateurs : `a && b || c` groupe comme `(a && b) || c`, donc
     // avec `b` une comparaison (un booléen), l'ancienne expression valait `true`
     // (pas le quizz) au premier rendu en édition — le cache de sélection du
@@ -84,9 +85,6 @@ export function QuizzCreation () {
     const [wrongPoints, setWrongPoints] = useState(quizz?.scoring?.wrongPoints ?? 0);
     const [selectedQuestions, setSelectedQuestions] = useState<any[]>([]);
     const [tags, setTags] = useState<string[]>(quizz?.tags || []);
-    const [messageInfo, setMessageInfo] = useState("");
-    const [showMessage, setShowMessage] = useState(false);
-    const [endTaskToast, setEndTaskToast] = useState<() => void>(() => () => {});
 
     const handleDragStart = (event: React.DragEvent<HTMLDivElement>, index: number) => {
         event.dataTransfer.setData("index", index.toString());
@@ -112,10 +110,10 @@ export function QuizzCreation () {
     useEffect(() => {
         if (!isModifying || quizz?.quizz_id) return;
         if (quizzIdParam) {
-            if (quizzNotFound) navigate("/create-a-quizz");
+            if (quizzNotFound) navigate(ROUTES.quizzNew());
             return;
         }
-        navigate("/create-a-quizz");
+        navigate(ROUTES.quizzNew());
     }, [quizz?.quizz_id, isModifying, quizzIdParam, quizzNotFound, navigate]);
 
     useEffect(()=>{
@@ -182,14 +180,12 @@ export function QuizzCreation () {
 
     const validateQuizz = () => {
         if (!title.trim()) {
-            setMessageInfo("Il faut un nom pour le Quizz !");
-            setShowMessage(true);
+            toast.warning("Il faut un nom pour le quizz !");
             return false;
         }
 
         if (selectedQuestions.length === 0) {
-            setMessageInfo("Il faut au moins une question !");
-            setShowMessage(true);
+            toast.warning("Il faut au moins une question !");
             return false;
         }
 
@@ -198,19 +194,20 @@ export function QuizzCreation () {
     }
 
     const deleteQuizz = async () => {
-        const confirmation = window.confirm("Êtes-vous sûr de vouloir supprimer définitivement la question ?");
+        const confirmation = await confirmDialog({ title: "Supprimer ce quizz ?", message: "Cette action est définitive.", danger: true });
         if (confirmation) {
             const response = await makeRequest("/quizz", "DELETE", {quizz_id : quizz.quizz_id});
             if (response.success){
+                toast.success("Quizz supprimé");
                 navigate(-1)
             }
         }
     };
 
     const endTask = () =>{
-        setMessageInfo("quizz créé avec succès");
-        setShowMessage(true);
-        setEndTaskToast(() => () => navigate(-1));
+        if (creating) toast.success("Quizz créé !", { celebrate: true });
+        else toast.success("Quizz mis à jour");
+        navigate(-1);
     }
 
     const sendData = async () => {
@@ -256,7 +253,6 @@ export function QuizzCreation () {
     if (isModifying && quizzIdParam && !quizz?.quizz_id) {
         return (
             <div className="quizzCreationPage">
-                <Banner></Banner>
                 <div className="quizzCreationContent">
                     <h1>{loadingQuizz ? "Chargement du quizz…" : "Ce quizz n'existe pas ou n'est pas accessible."}</h1>
                 </div>
@@ -264,19 +260,36 @@ export function QuizzCreation () {
         );
     }
 
-    return (
-    (auth && auth.user) ?
-    <div className="quizzCreationPage">
-        <Banner></Banner>
-        <div className="quizzCreationContent">
-            <h1>{creating ? "Créer un quizz « Liste »" : "Modifier le quizz"}</h1>
-            {creating && <QuizzModeNav />}
-            <p className="quizzCreationIntro">
-                Choisissez librement des questions et l'ordre dans lequel elles seront posées.
-            </p>
+    if (!auth?.user) {
+        return (
+            <div className="quizzCreationPage">
+                <div className='PleaseLogin'>
+                    <h1>Veuillez-vous inscrire pour pouvoir créer un quizz</h1>
+                    <Button className='linkLogin' onClick={() => navigate(ROUTES.login)}>Page de connexion !</Button>
+                </div>
+            </div>
+        );
+    }
 
-            <section className="quizzSection">
-                <h2>Général</h2>
+    let step = 0;
+    return (
+        <CreationPage
+            kicker="Bibliothèque · Quizz"
+            title={creating ? "Créer un quizz « Liste »" : "Modifier le quizz"}
+            intro="Choisissez librement des questions et l'ordre dans lequel elles seront posées."
+            side={
+                <SaveCard checklist={[
+                    { label: "Un titre", ok: Boolean(title?.trim()) },
+                    { label: "Au moins une question", ok: selectedQuestions.length > 0 },
+                ]}>
+                    <Button className="Button" onClick={() => sendData()} startIcon={<SaveRounded />}>
+                        {creating ? "Créer le quizz" : "Enregistrer le quizz"}
+                    </Button>
+                </SaveCard>
+            }
+        >
+            {creating && <QuizzModeNav step={++step} />}
+            <CreationCard step={++step} title="Général">
                 <TextField
                     label="Titre du quizz"
                     value={title || ''}
@@ -315,10 +328,9 @@ export function QuizzCreation () {
                         ))}
                     </Select>
                 </FormControl>
-            </section>
+            </CreationCard>
 
-            <section className="quizzSection">
-                <h2>Barème</h2>
+            <CreationCard step={++step} title="Barème">
                 <TextField
                     label="Points par bonne réponse"
                     type="number"
@@ -331,10 +343,9 @@ export function QuizzCreation () {
                     value={wrongPoints}
                     onChange={(e) => setWrongPoints(Number(e.target.value))}
                 />
-            </section>
+            </CreationCard>
 
-            <section className="quizzSection">
-                <h2>Questions disponibles</h2>
+            <CreationCard step={++step} title="Questions disponibles">
                 <AutoFillPanel
                     profile="LIST"
                     forcedType={forcedType}
@@ -350,10 +361,9 @@ export function QuizzCreation () {
                     selectedIds={selectedQuestions.map((q) => q.question_id)}
                     onToggle={toggleQuestionById}
                 />
-            </section>
+            </CreationCard>
 
-            <section className="quizzSection">
-                <h2>Questions du quizz ({selectedQuestions.length})</h2>
+            <CreationCard step={++step} title={<>Questions du quizz ({selectedQuestions.length})</>}>
                 <p className="quizzHint">Glissez-déposez une question pour changer l'ordre dans lequel elles seront posées.</p>
                 {selectedQuestions.length > 0 ? (
                     <div className="quizzQuestionList">
@@ -378,10 +388,9 @@ export function QuizzCreation () {
                 ) : (
                     <h2 className="filler">Sélectionnez des questions pour votre quizz !</h2>
                 )}
-            </section>
+            </CreationCard>
 
-            <section className="quizzSection">
-                <h2>Tags ({tags?.length ?? 0}/5)</h2>
+            <CreationCard step={++step} title={<>Tags ({tags?.length ?? 0}/5)</>}>
                 <div className='quizzTagList'>
                     {tags?.map(tag => (
                     <span key={tag} onClick={() => removeTag(tag)} className="quizzTagChip">
@@ -405,26 +414,14 @@ export function QuizzCreation () {
                 ) : (
                     <p className="quizzTagLimit">Maximum 5 tags atteints</p>
                 )}
-            </section>
+            </CreationCard>
 
-            <div className="quizzActions">
-                {!creating && <DuplicateButton source={quizz} idKey="quizz_id" createRoute="/create-a-quizz" />}
-                {!creating && <Button className="Button destructive" onClick={() => deleteQuizz()}>Supprimer le quizz</Button>}
-                <Button className="Button" onClick={() => sendData()}>{creating ? "Créer le quizz" : "Sauvegarder le quizz"}</Button>
-            </div>
-        </div>
-
-        {showMessage &&
-            <Toast message={messageInfo} onClose={()=>{setShowMessage(false); endTaskToast();}} />}
-    </div>
-    :
-    <div className="quizzCreationPage">
-        <Banner></Banner>
-        <div className='PleaseLogin'>
-            <h1>Veuillez-vous inscrire pour pouvoir créer un quizz</h1>
-            <Button className='linkLogin' onClick={() => navigate("/login")}>Page de connexion !</Button>
-        </div>
-    </div>
-
-)
+            {!creating && (
+                <OtherActionsCard text="Dupliquer crée une copie modifiable. La suppression est définitive.">
+                    <DuplicateButton source={quizz} idKey="quizz_id" createRoute={ROUTES.quizzNew()} />
+                    <Button className="Button destructive" onClick={() => deleteQuizz()}>Supprimer le quizz</Button>
+                </OtherActionsCard>
+            )}
+        </CreationPage>
+    );
 };

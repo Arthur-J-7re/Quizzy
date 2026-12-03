@@ -1,7 +1,6 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { Button, MenuItem, Select } from "@mui/material";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Banner } from "../../component/Banner/Banner";
 import { AuthContext } from "../../context/authentContext";
 import { CardArea } from "../../component/Card/CardArea/CardArea";
 import QuestionCard from "../../component/Card/EntityCard/QuestionCard";
@@ -15,6 +14,7 @@ import "../Profil/profil.css";
 import "../../component/Card/Card.css";
 import "./Library.css";
 
+import { ROUTES } from "../../routes";
 const PAGE_SIZE = 40;
 
 /** Page "Mes questions" : filtre/pagine côté serveur (cf. GET /question/search), au lieu de tout charger d'un coup comme l'ancien /profil. */
@@ -100,7 +100,7 @@ export function MyQuestions() {
     useEffect(() => { fetchQuestions(0); }, [fetchQuestions]);
 
     const buttonPressedQuestion = (questionCard: QuestionCard) => {
-        navigate(`/modify-a-question/${questionCard.getId()}`, { state: { question: questionCard.getContent() } });
+        navigate(ROUTES.questionEdit(questionCard.getId()), { state: { question: questionCard.getContent() } });
     };
 
     const toggleSelect = (questionCard: QuestionCard) => {
@@ -118,7 +118,7 @@ export function MyQuestions() {
             selectionMode ? toggleSelect : buttonPressedQuestion,
             Number(auth?.user?.id),
             selectionMode && selectedIds.has(question.question_id),
-            selectionMode ? undefined : `/modify-a-question/${question.question_id}`,
+            selectionMode ? undefined : ROUTES.questionEdit(question.question_id),
             true
         )
     );
@@ -143,10 +143,9 @@ export function MyQuestions() {
     if (!auth?.user) {
         return (
             <div>
-                <Banner />
                 <div className="PleaseLogin">
                     <h1>Veuillez-vous inscrire pour voir vos questions</h1>
-                    <Button className="linkLogin" onClick={() => navigate("/login")}>Page de connection !</Button>
+                    <Button className="linkLogin" onClick={() => navigate(ROUTES.login)}>Page de connection !</Button>
                 </div>
             </div>
         );
@@ -154,7 +153,6 @@ export function MyQuestions() {
 
     return (
         <div>
-            <Banner />
             <div className="profilBlock">
                 <div className="profilSearch libraryFilters">
                     <QuestionSearchBar
@@ -226,7 +224,7 @@ export function MyQuestions() {
                     title={`Vos questions (${total})`}
                     emptyText="Aucune question ne correspond à ces filtres"
                     cards={questionCards}
-                    link="/create-a-question"
+                    link={ROUTES.questionNew}
                     draggable={false}
                     setUsedCard={() => {}}
                 />

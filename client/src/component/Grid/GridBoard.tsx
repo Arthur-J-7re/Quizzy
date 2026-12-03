@@ -11,6 +11,14 @@ import {
 import FinalRanking from "../FinalRanking/FinalRanking";
 import GameQuestionAnswer from "../GameQuestionAnswer/GameQuestionAnswer";
 import RefereeOverrideButton, { isRefereeEligible } from "../Referee/RefereeOverrideButton";
+import { formatGivenAnswer } from "../List/formatGivenAnswer";
+import { GameHud } from "../GameUI/GameHud";
+import { GameWaiting } from "../GameUI/GameWaiting";
+import { LiveScoreboard } from "../GameUI/LiveScoreboard";
+import { ResultReveal } from "../GameUI/ResultReveal";
+import { PlayerTag } from "../GameUI/gamePlayers";
+import CheckRounded from "@mui/icons-material/CheckRounded";
+import CloseRounded from "@mui/icons-material/CloseRounded";
 import "./GridBoard.css";
 
 interface ActiveQuestion {
@@ -29,14 +37,19 @@ interface ActiveQuestion {
  * Les couleurs des cases fermées ne sont tout simplement pas dans le state
  * reçu hors phase de mémorisation, donc rien à cacher côté client.
  */
+const NUMBERS_DELAY_MS = 10_000;
+
 export default function GridBoard({
     socket,
     username,
     isReferee = false,
+    numbersDelayMs = NUMBERS_DELAY_MS,
 }: {
     socket: Socket;
     username: string;
     isReferee?: boolean;
+    /** Délai d'affichage des numéros (0 dans l'aperçu de l'éditeur). */
+    numbersDelayMs?: number;
 }) {
     const [state, setState] = useState<GridState | null>(null);
     const [active, setActive] = useState<ActiveQuestion | null>(null);
@@ -44,6 +57,7 @@ export default function GridBoard({
     const [ranking, setRanking] = useState<GridRanking[] | null>(null);
     const [error, setError] = useState("");
     const [countdown, setCountdown] = useState<number | null>(null);
+    const [showNumbers, setShowNumbers] = useState(false);
 
     const countdownTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -61,6 +75,28 @@ export default function GridBoard({
             }
         }, 250);
     };
+
+    /**
+     * Arrête VRAIMENT le décompte : un simple setCountdown(null) laissait
+     * tourner l'intervalle, qui réaffichait le chrono pendant la révélation
+     * puis jouait le buzzer « temps écoulé » à zéro (alors que le joueur
+     * avait répondu juste).
+     */
+    const stopCountdown = () => {
+        if (countdownTimer.current) clearInterval(countdownTimer.current);
+        countdownTimer.current = null;
+        setCountdown(null);
+    };
+
+    // Numéros affichés 10 s après la disparition des couleurs : de quoi
+    // laisser jouer la mémoire, puis nommer une case à l'oral (« la 12 »).
+    const memorizing = !state || state.phase === "memorize";
+    useEffect(() => {
+        setShowNumbers(false);
+        if (memorizing) return;
+        const t = setTimeout(() => setShowNumbers(true), numbersDelayMs);
+        return () => clearTimeout(t);
+    }, [memorizing, numbersDelayMs]);
 
     useEffect(() => {
         const onState = (next: GridState) => {
@@ -88,12 +124,12 @@ export default function GridBoard({
         const onResult = (result: GridCellResult) => {
             setLastResult(result);
             setActive(null);
-            setCountdown(null);
+            stopCountdown();
         };
         const onFinished = ({ ranking: r }: { ranking: GridRanking[] }) => {
             setRanking(r);
             setActive(null);
-            setCountdown(null);
+            stopCountdown();
         };
         const onError = ({ message }: { message: string }) => {
             setError(message);
@@ -132,17 +168,27 @@ export default function GridBoard({
     };
 
     if (!state) {
-        return <div className="gridBoardWaiting">En attente du lancement de la partie…</div>;
+        return (
+            <div className="gBoard">
+                <div className="gStage">
+                    <GameWaiting username={username} title="La grille se prépare" hint="Tu auras quelques secondes pour mémoriser les couleurs." />
+                </div>
+            </div>
+        );
     }
+
+    const taken = state.cells.filter((c) => c.taken).length;
+    const finished = state.phase === "finished";
+    const colorOf = (name: string | null | undefined) => state.players.find((p) => p.name === name)?.color;
 
     const phaseLabel = () => {
         switch (state.phase) {
             case "memorize":
-                return "Mémorisez les couleurs !";
+                return "Mémorise les couleurs !";
             case "playing":
-                return myTurn ? "À vous de jouer — choisissez une case" : `Au tour de ${state.currentPlayer}`;
+                return myTurn ? "À toi de jouer" : `Au tour de ${state.currentPlayer}`;
             case "answering":
-                return active?.player === username ? "Répondez !" : `${active?.player} répond…`;
+                return active?.player === username ? "Réponds !" : `${active?.player} répond…`;
             case "finished":
                 return "Partie terminée";
             default:
@@ -150,126 +196,148 @@ export default function GridBoard({
         }
     };
 
+    // Bandeau central : qui a la main, en grand.
+    const turnBanner = () => {
+        if (state.phase === "memorize") {
+            return (
+                <div className="gTurn memorize">
+                    <strong>Mémorise la grille !</strong>
+                    <span>Repère où se cachent les cases de ton thème avant qu'elles ne disparaissent.</span>
+                </div>
+            );
+        }
+        if (state.phase === "playing" && state.currentPlayer) {
+            return (
+                <div className={`gTurn${myTurn ? " mine" : ""}`}>
+                    <PlayerTag name={state.currentPlayer} size={44} ring={colorOf(state.currentPlayer)} you={myTurn} />
+                    <strong>{myTurn ? "À toi de jouer : choisis une case !" : "choisit une case…"}</strong>
+                </div>
+            );
+        }
+        return null;
+    };
+
     return (
-        <div className="gridBoardContainer">
-            <header className="gridBoardHeader">
-                <div className="gridPhase">
-                    {phaseLabel()}
-                    {countdown !== null && countdown > 0 && (
-                        <span className="gridCountdown">{countdown}s</span>
-                    )}
-                </div>
-                {me && (
-                    <div className="gridMyTheme">
-                        Votre thème :
-                        <span className="gridThemeBadge" style={{ backgroundColor: me.color }}>
-                            {me.themeTitle}
-                        </span>
-                    </div>
+        <div className="gBoard">
+            <GameHud
+                mode="Grid"
+                title="Grid mémoire"
+                subtitle={phaseLabel()}
+                progress={{ index: taken, total: state.cells.length }}
+                countdown={countdown}
+                countdownSound={state.phase === "memorize" || (state.phase === "answering" ? active?.player === username : myTurn)}
+                right={me && (
+                    <span className="gridThemeBadge" style={{ backgroundColor: me.color }} title="Ton thème">
+                        {me.themeTitle}
+                    </span>
                 )}
-            </header>
+            />
 
-            {error && <div className="gridBoardError">{error}</div>}
+            {error && <div className="gError">{error}</div>}
 
-            <div className="gridBoardLayout">
-                <div
-                    className={`gridBoard ${state.phase === "memorize" ? "memorizing" : ""}`}
-                    style={{ gridTemplateColumns: `repeat(${state.width}, 1fr)` }}
-                >
-                    {state.cells.map((cell) => {
-                        const revealed = cell.color !== undefined;
-                        const isActive = active?.index === cell.index;
-                        const classes = [
-                            "gridCell",
-                            cell.taken ? "taken" : "",
-                            isActive ? "active" : "",
-                            myTurn && !cell.taken && state.phase === "playing" ? "pickable" : "",
-                            cell.success === true ? "correct" : "",
-                            cell.success === false ? "wrong" : "",
-                        ].filter(Boolean).join(" ");
+            <div className="gLayout withSide">
+                <div className="gMainColumn">
+                    {turnBanner()}
 
-                        return (
-                            <button
-                                key={cell.index}
-                                type="button"
-                                className={classes}
-                                style={revealed ? { backgroundColor: cell.color ?? NEUTRAL_COLOR } : undefined}
-                                disabled={cell.taken || !myTurn || state.phase !== "playing"}
-                                onClick={() => pick(cell.index)}
-                                title={cell.themeTitle ?? undefined}
-                            >
-                                {cell.taken ? (
-                                    <span className="gridCellMark">{cell.success ? "✓" : "✗"}</span>
-                                ) : (
-                                    <span className="gridCellIndex">{cell.index + 1}</span>
-                                )}
-                            </button>
-                        );
-                    })}
-                </div>
+                    <div
+                        className={`gridBoard ${state.phase === "memorize" ? "memorizing" : ""}`}
+                        style={{ gridTemplateColumns: `repeat(${state.width}, minmax(0, 1fr))`, ["--g-cols" as string]: state.width, ["--g-rows" as string]: state.height }}
+                    >
+                        {state.cells.map((cell) => {
+                            const revealed = cell.color !== undefined;
+                            const isActive = active?.index === cell.index;
+                            const classes = [
+                                "gridCell",
+                                revealed ? "revealed" : "",
+                                cell.taken ? "taken" : "",
+                                isActive ? "active" : "",
+                                myTurn && !cell.taken && state.phase === "playing" ? "pickable" : "",
+                                cell.success === true ? "correct" : "",
+                                cell.success === false ? "wrong" : "",
+                            ].filter(Boolean).join(" ");
 
-                <aside className="gridScoreboard">
-                    <h3>Scores</h3>
-                    <ul>
-                        {[...state.players]
-                            .sort((a, b) => b.score - a.score)
-                            .map((p) => (
-                                <li key={p.name} className={p.name === state.currentPlayer ? "current" : ""}>
-                                    <span className="gridDot" style={{ backgroundColor: p.color }} />
-                                    <span className="gridPlayerName">
-                                        {p.name}{p.name === username ? " (vous)" : ""}
-                                    </span>
-                                    <strong>{p.score}</strong>
-                                </li>
-                            ))}
-                    </ul>
-                </aside>
-            </div>
+                            return (
+                                <button
+                                    key={cell.index}
+                                    type="button"
+                                    className={classes}
+                                    style={revealed ? { backgroundColor: cell.color ?? NEUTRAL_COLOR } : undefined}
+                                    disabled={cell.taken || !myTurn || state.phase !== "playing"}
+                                    onClick={() => pick(cell.index)}
+                                    title={cell.themeTitle ?? undefined}
+                                    data-sfx="off"
+                                >
+                                    {cell.taken ? (
+                                        <span className="gridCellMark">
+                                            {cell.success ? <CheckRounded fontSize="inherit" /> : <CloseRounded fontSize="inherit" />}
+                                        </span>
+                                    ) : (
+                                        <span className={`gridCellIndex${showNumbers ? " shown" : ""}`}>{cell.index + 1}</span>
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </div>
 
-            {/* La question n'est envoyée qu'au joueur actif : les autres voient l'attente. */}
-            {active?.question && active.player === username && (
-                <div className="gridQuestionZone">
-                    {active.themeTitle && (
-                        <div className="gridQuestionTheme" style={{ backgroundColor: active.color }}>
-                            {active.themeTitle}
+                    {/* La question n'est envoyée qu'au joueur actif : les autres voient l'attente. */}
+                    {active?.question && active.player === username && (
+                        <div className="gStage">
+                            {active.themeTitle && (
+                                <span className="gChip" style={{ backgroundColor: active.color }}>{active.themeTitle}</span>
+                            )}
+                            <GameQuestionAnswer
+                                question={active.question}
+                                socket={socket}
+                                room_id=""
+                                username={username}
+                                canAnswer={true}
+                                answerEvent={GRID_ACTIONS.answer}
+                            />
                         </div>
                     )}
-                    <GameQuestionAnswer
-                        question={active.question}
-                        socket={socket}
-                        room_id=""
-                        username={username}
-                        canAnswer={true}
-                        answerEvent={GRID_ACTIONS.answer}
-                    />
-                </div>
-            )}
 
-            {active && !active.question && active.player !== username && (
-                <div className="gridQuestionZone waiting">
-                    <p>
-                        {active.player} répond
-                        {active.themeTitle ? <> sur « {active.themeTitle} »</> : <> à une question générique</>}…
-                    </p>
-                </div>
-            )}
+                    {active && !active.question && active.player !== username && (
+                        <div className="gStage">
+                            <GameWaiting
+                                username={active.player}
+                                compact
+                                title={`${active.player} répond`}
+                                hint={active.themeTitle ? <>Thème « {active.themeTitle} »</> : "Question générique"}
+                            />
+                        </div>
+                    )}
 
-            {lastResult && (
-                <div className={`gridResult ${lastResult.correct ? "ok" : "ko"}`}>
-                    <strong>{lastResult.player}</strong>
-                    {lastResult.correct
-                        ? ` a trouvé (+${lastResult.pointsEarned} pts)`
-                        : " s'est trompé"}
-                    {lastResult.themeTitle && <> — thème « {lastResult.themeTitle} »</>}
-                    <RefereeOverrideButton
-                        socket={socket}
-                        isReferee={isReferee}
-                        eligible={isRefereeEligible(lastResult.question?.mode, lastResult.givenAnswer)}
-                        playerName={lastResult.player}
-                        currentCorrect={lastResult.correct}
-                    />
+                    {lastResult && !finished && (
+                        <ResultReveal
+                            question={lastResult.question}
+                            username={username}
+                            rows={[{
+                                player: lastResult.player,
+                                given: lastResult.question ? formatGivenAnswer(lastResult.question, lastResult.givenAnswer) : "",
+                                correct: lastResult.correct,
+                                badge: lastResult.correct && lastResult.pointsEarned ? `+${lastResult.pointsEarned} pts` : undefined,
+                                action: (
+                                    <RefereeOverrideButton
+                                        socket={socket}
+                                        isReferee={isReferee}
+                                        eligible={isRefereeEligible(lastResult.question?.mode, lastResult.givenAnswer)}
+                                        playerName={lastResult.player}
+                                        currentCorrect={lastResult.correct}
+                                    />
+                                ),
+                            }]}
+                        />
+                    )}
                 </div>
-            )}
+
+                <LiveScoreboard
+                    title="Scores"
+                    username={username}
+                    entries={[...state.players]
+                        .sort((a, b) => b.score - a.score)
+                        .map((p) => ({ name: p.name, value: p.score, color: p.color, highlight: p.name === state.currentPlayer }))}
+                />
+            </div>
 
             {ranking && <FinalRanking ranking={ranking} currentUsername={username} />}
         </div>

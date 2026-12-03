@@ -114,12 +114,6 @@
     font-size: 0.9rem;
 }
 
-.pbCellTitle {
-    font-weight: 600;
-    color: var(--primary-deep);
-    text-align: center;
-}
-
 .pbCellMeta {
     display: flex;
     justify-content: center;
@@ -330,5 +324,166 @@
 @media (max-width: 768px) {
     .pbScoreboard {
         flex: 1 1 100%;
+    }
+}
+
+/* ============================================================
+   Habillage GameUI
+   ============================================================ */
+
+.gBoard.pbBoardContainer {
+    padding: 16px clamp(10px, 2.5vw, 28px) 80px;
+    max-width: 1320px;
+}
+
+.pbActionPill {
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-weight: 900;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #fff;
+    animation: gaPop 0.35s var(--fx-spring, ease);
+}
+
+.pbActionPill.pick { background: var(--primary); color: var(--primary-foreground); }
+.pbActionPill.ban { background: #ef4444; }
+.pbActionPill.give { background: var(--accent); }
+
+.gBoard .pbBoardLayout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 16px;
+    align-items: start;
+}
+
+@media (max-width: 900px) {
+    .gBoard .pbBoardLayout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.gBoard .pbThemeBoard {
+    /* Tenir dans l'écran sans défiler : par ligne, vignette 4/3 + ~50px
+       (cadre et bouton). --pb-reserve = bandeau, marges et arène des joueurs. */
+    --pb-reserve: 250px;
+    --pb-cell: calc(((100dvh - var(--pb-reserve) - 12px * (var(--pb-rows) - 1)) / var(--pb-rows) - 50px) / 0.75);
+    grid-template-columns: repeat(var(--pb-cols), minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+    max-width: max(200px, calc(var(--pb-cols) * var(--pb-cell) + 12px * (var(--pb-cols) - 1)));
+    justify-self: center;
+}
+
+/* Cellule compacte : étiquette posée sur la vignette, bouton dessous. */
+.gBoard .pbCell {
+    position: relative;
+    padding: 6px;
+}
+.gBoard .pbCellMeta {
+    position: absolute;
+    top: 10px;
+    left: 0;
+    right: 0;
+    min-height: 0;
+    pointer-events: none;
+}
+.gBoard .pbCellMeta .pbTag {
+    background-color: #fff !important;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.2);
+}
+@media (max-width: 900px) {
+    .gBoard .pbThemeBoard {
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        max-width: none;
+    }
+}
+
+.gBoard .pbCell {
+    border-radius: 18px;
+    border-width: 2px;
+    box-shadow: 0 6px 0 rgba(15, 23, 42, 0.08);
+    transition: transform 0.2s var(--fx-spring, ease), box-shadow 0.2s ease, opacity 0.3s ease;
+    animation: fxRise 0.4s var(--fx-out, ease-out) backwards;
+}
+
+.gBoard .pbCell:hover:not(.banned) {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 0 rgba(15, 23, 42, 0.08);
+}
+
+.gBoard .pbCell.banned {
+    transform: rotate(-2deg) scale(0.96);
+}
+
+.gBoard .pbCell.choosable {
+    animation: fxPulse 1.8s ease-in-out infinite;
+}
+
+.gBoard .pbCellActions button {
+    border-radius: 10px;
+    font-weight: 800;
+}
+
+.gBoard .pbTeamColumnRow {
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    box-shadow: 0 10px 24px -20px rgba(0, 0, 0, 0.4);
+    padding: 14px 16px;
+}
+
+.gBoard .pbTeamColumnRow.current {
+    background: var(--accent-soft);
+    border-color: #86efac;
+}
+
+.pbTeamColumnName .gPlayerName {
+    font-size: 1.05rem;
+}
+
+.pbOwnedCount {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--muted-foreground);
+}
+
+.pbQuestionChip {
+    background: var(--foreground);
+}
+
+.gBoard .pbThemeResult {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin: 0;
+    padding: 16px 20px;
+    border-radius: 20px;
+    border: 2px solid #86efac;
+    background: var(--accent-soft);
+    animation: gaPop 0.45s var(--fx-spring, ease);
+}
+
+.pbThemeResultScore strong {
+    font-size: 1.3rem;
+    font-weight: 900;
+}
+
+.pbThemeResultPoints {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 900;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gBoard .pbCell,
+    .gBoard .pbCell.choosable,
+    .pbActionPill,
+    .gBoard .pbThemeResult {
+        animation: none;
     }
 }

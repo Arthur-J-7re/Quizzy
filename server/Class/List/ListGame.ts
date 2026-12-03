@@ -11,7 +11,7 @@ import { filterQuestionsByForcedType, verify } from "../../GameFunction/threadHe
 import { enforceDccMode, sanitizeQuestionForBroadcast } from "../../GameFunction/questionSanitizer";
 import logger from "../../utils/logger";
 import { BaseScoringConfig, ForcedQuestionType } from "../../../shared-types/scoring";
-import PhaseTimerEngine from "../PhaseTimerEngine";
+import PhaseTimerEngine, { ANSWER_GRACE_MS } from "../PhaseTimerEngine";
 
 export interface ListConfig {
     questions: number[];
@@ -119,7 +119,7 @@ export default class ListGame extends PhaseTimerEngine<ListPhase, ListRanking> {
             question: this.sanitizeQuestion(question),
         });
         this.broadcastState();
-        this.startPhaseTimer(this.config.answerDurationMs, () => this.resolveQuestion());
+        this.startPhaseTimer(this.config.answerDurationMs, () => this.resolveQuestion(), ANSWER_GRACE_MS);
     }
 
     /** Réponse d'un joueur à la question en cours. */

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Socket } from "socket.io-client";
 import {
     DUEL_ACTIONS,
@@ -12,6 +12,10 @@ import {
 import FinalRanking from "../FinalRanking/FinalRanking";
 import GameQuestionAnswer from "../GameQuestionAnswer/GameQuestionAnswer";
 import FaceAFaceBoard from "./FaceAFaceBoard";
+import { GameHud } from "../GameUI/GameHud";
+import { GameWaiting } from "../GameUI/GameWaiting";
+import { useGamePlayers } from "../GameUI/gamePlayers";
+import { Avatar } from "../Avatar/Avatar";
 import "./DuelBoard.css";
 
 import EmojiEventsRounded from "@mui/icons-material/EmojiEventsRounded";
@@ -49,6 +53,7 @@ export default function DuelBoard({
     const [lastResult, setLastResult] = useState<DuelAnswerResult | null>(null);
     const [ranking, setRanking] = useState<DuelRanking[] | null>(null);
     const [error, setError] = useState("");
+    const { avatars } = useGamePlayers();
 
     useEffect(() => {
         const onState = (next: DuelState) => setState(next);
@@ -93,7 +98,13 @@ export default function DuelBoard({
     }, [socket]);
 
     if (!state) {
-        return <div className="duelBoardWaiting">En attente du lancement de la partie…</div>;
+        return (
+            <div className="gBoard">
+                <div className="gStage">
+                    <GameWaiting username={username} title="Le duel va commencer" hint="Bonne réponse : la main passe à l'adversaire. Ne laisse pas filer ta pendule !" />
+                </div>
+            </div>
+        );
     }
 
     if (state.faceAFace) {
@@ -113,47 +124,49 @@ export default function DuelBoard({
     }
 
     const myTurn = state.activePlayer === username;
+    const finished = state.phase === "finished";
 
     return (
-        <div className="duelBoardContainer">
-            <header className="duelBoardHeader">
-                <div className="duelPhase">
-                    {state.phase === "finished"
-                        ? "Duel terminé"
-                        : myTurn
-                            ? "À vous de répondre !"
-                            : state.activePlayer
-                                ? `${state.activePlayer} répond…`
-                                : "En attente…"}
-                </div>
-                {state.phase !== "finished" && state.questionsTotal > 0 && (
-                    <div className="duelProgress">
-                        Question {state.questionIndex + 1} / {state.questionsTotal}
-                    </div>
-                )}
-            </header>
+        <div className="gBoard">
+            <GameHud
+                mode="Duel"
+                title="Duel"
+                subtitle={finished
+                    ? "Duel terminé"
+                    : myTurn
+                        ? "À toi de répondre !"
+                        : state.activePlayer
+                            ? `${state.activePlayer} répond…`
+                            : "En attente…"}
+                progress={state.questionsTotal > 0 ? { index: finished ? state.questionsTotal : state.questionIndex, total: state.questionsTotal } : undefined}
+            />
 
-            {error && <div className="duelBoardError">{error}</div>}
+            {error && <div className="gError">{error}</div>}
 
-            <div className="duelClocks">
-                {state.players.map((p) => (
-                    <div
-                        key={p.name}
-                        className={[
-                            "duelClock",
-                            p.name === state.activePlayer ? "active" : "",
-                            p.remainingMs <= 10000 ? "low" : "",
-                        ].filter(Boolean).join(" ")}
-                    >
-                        <span className="duelClockName">
-                            {p.name}{p.name === username ? " (vous)" : ""}
-                        </span>
-                        <span className="duelClockTime">{formatMs(p.remainingMs)}</span>
-                    </div>
+            <div className="duelArena">
+                {state.players.map((p, i) => (
+                    <Fragment key={p.name}>
+                        {i === 1 && <span className="duelVs" aria-hidden>VS</span>}
+                        <div
+                            className={[
+                                "duelFighter",
+                                p.name === state.activePlayer ? "active" : "",
+                                p.remainingMs <= 10000 ? "low" : "",
+                                p.name === username ? "me" : "",
+                            ].filter(Boolean).join(" ")}
+                        >
+                            <Avatar config={avatars[p.name]} name={p.name} size={84} bounce={p.name === state.activePlayer} />
+                            <span className="duelFighterName">
+                                {p.name}{p.name === username && <span className="gYou">Toi</span>}
+                            </span>
+                            <span className="duelClockTime">{formatMs(p.remainingMs)}</span>
+                            {p.name === state.activePlayer && !finished && <span className="duelHand">A la main</span>}
+                        </div>
+                    </Fragment>
                 ))}
             </div>
 
-            <div className="duelQuestionZone">
+            <div className="gStage">
                 {myTurn && activeQuestion?.question && (
                     <GameQuestionAnswer
                         question={activeQuestion.question}
@@ -165,7 +178,7 @@ export default function DuelBoard({
                     />
                 )}
                 {!myTurn && state.phase === "question" && (
-                    <p className="duelWaiting">{state.activePlayer} répond…</p>
+                    <GameWaiting compact username={state.activePlayer ?? ""} title={`${state.activePlayer} répond`} hint="Sa pendule tourne…" />
                 )}
                 {lastResult && (
                     <div className={`duelLastResult ${lastResult.correct ? "ok" : "ko"}`}>

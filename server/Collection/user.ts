@@ -2,6 +2,11 @@ import mongoose from "../db";
 import { USER_ROLE_VALUES } from "../../shared-types/user";
 const AutoIncrement = require('mongoose-sequence')(mongoose);
 
+const AvatarSchema = new mongoose.Schema(
+    { color: Number, shape: Number, eyes: Number, mouth: Number, accessory: Number },
+    { _id: false },
+);
+
 const UserSchema = new mongoose.Schema({
     username: String,
     user_id: Number,
@@ -20,6 +25,10 @@ const UserSchema = new mongoose.Schema({
         }
     },
     currentRoom : String,
+    // Avatar du compte (index de traits, cf. shared-types/avatar.ts), validé
+    // par sanitizeAvatar avant écriture. Absent tant que le joueur n'en a pas
+    // choisi : le client affiche alors l'avatar par défaut dérivé du pseudo.
+    avatar: { type: AvatarSchema, default: undefined },
     role: { type: String, enum: USER_ROLE_VALUES, default: "user" },
     questPlayed: {type : Number, default : 0},
     goodAnswer: {type :Number, default: 0},

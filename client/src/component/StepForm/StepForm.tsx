@@ -168,17 +168,19 @@ export function StepForm({
               <div className="stepFormDynamicFields">
                 <label className="stepFormSliderLabel">
                   Largeur : {step.gridWidth ?? 5}
-                  <Slider value={step.gridWidth ?? 5} min={2} max={8} step={1}
+                  <Slider value={step.gridWidth ?? 5} min={2} max={10} step={1}
                     onChange={(_, v) => setStep(number, "gridWidth", v as number)} />
                 </label>
                 <label className="stepFormSliderLabel">
                   Hauteur : {step.gridHeight ?? 4}
-                  <Slider value={step.gridHeight ?? 4} min={2} max={8} step={1}
+                  <Slider value={step.gridHeight ?? 4} min={2} max={10} step={1}
                     onChange={(_, v) => setStep(number, "gridHeight", v as number)} />
                 </label>
                 <label className="stepFormSliderLabel">
                   Cases par thème : {step.gridCellsPerTheme ?? 3}
-                  <Slider value={step.gridCellsPerTheme ?? 3} min={1} max={8} step={1}
+                  {/* Un thème par joueur entrant dans l'étape : tous doivent tenir dans la grille. */}
+                  <Slider value={step.gridCellsPerTheme ?? 3} min={1}
+                    max={Math.max(1, Math.floor(((step.gridWidth ?? 5) * (step.gridHeight ?? 4)) / Math.max(1, step.inputCount)))} step={1}
                     onChange={(_, v) => setStep(number, "gridCellsPerTheme", v as number)} />
                 </label>
                 <label className="stepFormSliderLabel">

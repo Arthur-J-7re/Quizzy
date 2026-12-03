@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -250 320 650">
+  <!-- Yeux grossis par les lunettes. -->
+  <circle cx="134" cy="262" r="15" fill="#fff"/>
+  <circle cx="186" cy="262" r="15" fill="#fff"/>
+  <circle cx="136" cy="264" r="8" fill="#1f2937"/>
+  <circle cx="188" cy="264" r="8" fill="#1f2937"/>
+  <circle cx="139" cy="260" r="2.5" fill="#fff"/>
+  <circle cx="191" cy="260" r="2.5" fill="#fff"/>
+</svg>

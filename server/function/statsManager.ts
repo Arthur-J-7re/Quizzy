@@ -6,6 +6,7 @@ import EmissionModel from "../Collection/emission";
 import { USER_ROLE_VALUES } from "../../shared-types/user";
 import { QUESTION_STATUS_VALUES } from "../../shared-types/questionStatus";
 import logger from "../utils/logger";
+import type { ActivityType } from "../../shared-types/admin";
 
 /** Vue d'ensemble super admin (cf. ROADMAP.md, Phase 6) : comptages simples,
  * pas de pipeline d'agrégation Mongo — cohérent avec le reste du code qui
@@ -85,10 +86,28 @@ const getBacklogSize = async () => {
 };
 
 interface ActivityEntry {
-    type: "user" | "question" | "quizz" | "theme" | "emission";
+    type: ActivityType;
     label: string;
     createdAt: Date;
 }
+
+/** Créations des 7 derniers jours, par type (« +N cette semaine » du tableau de bord). */
+const getNewThisWeek = async (): Promise<Record<ActivityType, number>> => {
+    const since = { createdAt: { $gte: new Date(Date.now() - 7 * 86_400_000) } };
+    try {
+        const [user, question, quizz, theme, emission] = await Promise.all([
+            User.countDocuments(since),
+            QuestionModel.countDocuments(since),
+            QuizzModel.countDocuments(since),
+            ThemeModel.countDocuments(since),
+            EmissionModel.countDocuments(since),
+        ]);
+        return { user, question, quizz, theme, emission };
+    } catch (error) {
+        logger.error("erreur lors du calcul des créations de la semaine", error);
+        return { user: 0, question: 0, quizz: 0, theme: 0, emission: 0 };
+    }
+};
 
 /**
  * Derniers éléments créés tous types confondus, fusionnés/triés en JS (même
@@ -127,16 +146,17 @@ const getRecentActivity = async (limit: number = 20): Promise<ActivityEntry[]> =
 };
 
 const getDashboard = async () => {
-    const [users, questions, quizz, themes, emissions, backlogSize, recentActivity] = await Promise.all([
+    const [users, questions, quizz, themes, emissions, backlogSize, newThisWeek, recentActivity] = await Promise.all([
         getUserStats(),
         getQuestionStats(),
         getQuizzStats(),
         getThemeStats(),
         getEmissionStats(),
         getBacklogSize(),
+        getNewThisWeek(),
         getRecentActivity(),
     ]);
-    return { users, questions, quizz, themes, emissions, backlogSize, recentActivity };
+    return { users, questions, quizz, themes, emissions, backlogSize, newThisWeek, recentActivity };
 };
 
-export default { getUserStats, getQuestionStats, getQuizzStats, getThemeStats, getEmissionStats, getBacklogSize, getRecentActivity, getDashboard };
+export default { getUserStats, getQuestionStats, getQuizzStats, getThemeStats, getEmissionStats, getBacklogSize, getNewThisWeek, getRecentActivity, getDashboard };

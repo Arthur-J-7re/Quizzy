@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 110 360 300">
+  <!-- Nez en l'air, comme il se doit. -->
+  <path d="M174 210 L202 220 Q198 231 179 231 Q172 230 173 225 Z" fill="#f5b994"/>
+  <path d="M178 215 L194 221" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="0.45"/>
+</svg>

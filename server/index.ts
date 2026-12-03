@@ -14,6 +14,7 @@ import { networkInterfaces } from 'node:os';
 import isAllowedOrigin from "./utils/allowedOrigin";
 import errorHandler from "./utils/errorHandler";
 import { userIdFromToken } from "./utils/jwt";
+import { initSocial } from "./social/socialSocket";
 
 const app = express();
 
@@ -68,6 +69,9 @@ io.on('connection',(socket : Socket ) => {
   // answerToQuestion et setMode partaient du client dans le vide.
   threadSocket(io, socket);
 });
+
+// Bulle d'amis (présence, messages, invitations) : namespace /social, comptes seulement.
+initSocial(io);
 
 app.use(express.json());
 

@@ -1,7 +1,7 @@
 import NotificationModel from "../Collection/notification";
 import logger from "../utils/logger";
-
-type NotificationType = "question_approved" | "question_rejected" | "entity_unpublished" | "friend_request" | "friend_accepted";
+import { emitToUser } from "../social/emitter";
+import { SOCIAL_EVENTS, type NotificationType } from "../../shared-types/social";
 
 const create = async (
     recipient: number,
@@ -10,7 +10,9 @@ const create = async (
     extra?: { sender?: number; payload?: unknown }
 ) => {
     try {
-        await NotificationModel.create({ recipient, type, message, sender: extra?.sender, payload: extra?.payload });
+        const doc = await NotificationModel.create({ recipient, type, message, sender: extra?.sender, payload: extra?.payload });
+        // En direct : la cloche se met à jour sans attendre d'être rouverte.
+        emitToUser(recipient, SOCIAL_EVENTS.notification, doc.toObject());
         return { success: true };
     } catch (error) {
         logger.error("erreur lors de la création d'une notification", error);
@@ -57,4 +59,28 @@ const markAllRead = async (user_id: number) => {
     }
 };
 
-export default { create, getForUser, getUnreadCount, markRead, markAllRead };
+const remove = async (notification_id: number, user_id: number) => {
+    try {
+        await NotificationModel.deleteOne({ notification_id, recipient: user_id });
+        return { success: true };
+    } catch (error) {
+        logger.error("erreur lors de la suppression d'une notification", error);
+        return { success: false };
+    }
+};
+
+/**
+ * Une demande d'ami acceptée ou refusée (depuis la bulle comme depuis la
+ * cloche) n'a plus rien à faire dans la cloche : ses boutons Accepter/Refuser
+ * pointaient sur une demande traitée.
+ */
+const removeFriendRequest = async (recipient: number, friendship_id: number) => {
+    try {
+        const { deletedCount } = await NotificationModel.deleteMany({ recipient, type: "friend_request", "payload.friendship_id": friendship_id });
+        if (deletedCount) emitToUser(recipient, SOCIAL_EVENTS.notificationsChanged);
+    } catch (error) {
+        logger.error("erreur lors de la suppression d'une notification de demande d'ami", error);
+    }
+};
+
+export default { create, getForUser, getUnreadCount, markRead, markAllRead, remove, removeFriendRequest };

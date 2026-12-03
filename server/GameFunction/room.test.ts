@@ -18,6 +18,7 @@ function fakeSocket(userId?: number) {
         received,
         emit: (event: string, payload?: any) => received.push({ event, payload }),
         join: async (id: string) => { rooms.add(id); },
+        leave: async (id: string) => { rooms.delete(id); },
         to: () => ({ emit: () => {} }),
         last(event: string) {
             return [...received].reverse().find((r) => r.event === event)?.payload;
@@ -86,7 +87,7 @@ describe("salon : identité des joueurs", () => {
 
         const curieux = fakeSocket();
         await room.getInfo(room_id, curieux);
-        expect(curieux.last("infoRoom")).toEqual({ room_id, name: "Salon", isPrivate: false, isCreator: false });
+        expect(curieux.last("infoRoom")).toEqual({ room_id, name: "Salon", isPrivate: false, isCreator: false, isInvited: false });
 
         await room.getInfo(room_id, host);
         expect(host.last("infoRoom").player.hote).toBeDefined();
@@ -175,5 +176,150 @@ describe("salon : identité des joueurs", () => {
         await room.getInfo(room_id, alice);
         expect(alice.last("infoRoom").player.alice).toBeDefined();
         expect(alice.last("infoRoom").password).toBeUndefined();
+    });
+});
+
+describe("salon : avatars", () => {
+    const avatar = { color: 3, shape: 1, eyes: 2, mouth: 4, accessory: 5 };
+
+    it("garde l'avatar valide envoyé à l'arrivée, ignore un avatar invalide", async () => {
+        const host = fakeSocket();
+        const room_id = await createRoom(host);
+        room.connect({ room_id, player: "hote", password: "", avatar }, host, fakeIo);
+        await new Promise((r) => setTimeout(r, 0));
+        const alice = fakeSocket();
+        room.connect({ room_id, player: "alice", password: "", avatar: { ...avatar, color: 99 } }, alice, fakeIo);
+        await new Promise((r) => setTimeout(r, 0));
+
+        await room.getInfo(room_id, host);
+        const players = host.last("infoRoom").player;
+        expect(players.hote.avatar).toEqual(avatar);
+        expect(players.alice.avatar).toBeNull();
+    });
+
+    it("seul le joueur lié au socket peut changer son avatar, et seulement pour un avatar valide", async () => {
+        const host = fakeSocket();
+        const room_id = await createRoom(host);
+        await join(host, room_id, "hote");
+
+        room.setAvatar({ avatar: { ...avatar, eyes: -1 } }, host, fakeIo);
+        await room.getInfo(room_id, host);
+        expect(host.last("infoRoom").player.hote.avatar).toBeNull();
+
+        room.setAvatar({ avatar }, host, fakeIo);
+        await room.getInfo(room_id, host);
+        expect(host.last("infoRoom").player.hote.avatar).toEqual(avatar);
+
+        const intrus = fakeSocket();
+        intrus.data.room_id = room_id;
+        intrus.data.username = "hote";
+        room.setAvatar({ avatar: { ...avatar, color: 0 } }, intrus, fakeIo);
+        await room.getInfo(room_id, host);
+        expect(host.last("infoRoom").player.hote.avatar).toEqual(avatar);
+    });
+});
+
+describe("salon : taunts", () => {
+    it("relaie au salon un taunt valide du joueur lié au socket, ignore le reste", async () => {
+        const host = fakeSocket();
+        const room_id = await createRoom(host);
+        await join(host, room_id, "hote");
+
+        const sent: { event: string; payload: any }[] = [];
+        const io = { to: () => ({ emit: (event: string, payload: any) => sent.push({ event, payload }) }) };
+
+        room.taunt({ kind: 1 }, host, io);
+        room.taunt({ kind: 999 }, host, io);
+        room.taunt({ kind: "Message libre" }, host, io);
+        const intrus = fakeSocket();
+        intrus.data.room_id = room_id;
+        intrus.data.username = "hote";
+        room.taunt({ kind: 0 }, intrus, io);
+
+        expect(sent).toEqual([{ event: "player:taunted", payload: { name: "hote", kind: 1 } }]);
+    });
+});
+
+describe("salon : règles expliquées par un animateur", () => {
+    it("seul le chef du salon déclenche l'explication, relayée à tout le salon", async () => {
+        const host = fakeSocket();
+        const room_id = await createRoom(host);
+        await join(host, room_id, "hote");
+        const alice = fakeSocket();
+        await join(alice, room_id, "alice");
+
+        const sent: { event: string; payload: any }[] = [];
+        const io = { to: () => ({ emit: (event: string, payload: any) => sent.push({ event, payload }) }) };
+
+        room.showRules({ host: "pina" }, alice, io);
+        expect(sent).toHaveLength(0);
+        room.showRules({ host: "pina" }, host, io);
+        expect(sent).toEqual([{ event: "rules:show", payload: { host: "pina" } }]);
+    });
+
+    it("un animateur inconnu retombe sur Hank", async () => {
+        const host = fakeSocket();
+        const room_id = await createRoom(host);
+        await join(host, room_id, "hote");
+
+        const sent: { event: string; payload: any }[] = [];
+        const io = { to: () => ({ emit: (event: string, payload: any) => sent.push({ event, payload }) }) };
+
+        room.showRules({ host: "<script>" }, host, io);
+        room.showRules(undefined, host, io);
+        expect(sent.map((s) => s.payload)).toEqual([{ host: "hank" }, { host: "hank" }]);
+    });
+});
+
+
+describe("salon : invitations de la bulle d'amis", () => {
+    it("seul un membre invite ; l'invitation du chef ouvre le salon privé sans mot de passe", async () => {
+        const host = fakeSocket(1);
+        await room.create({ name: "Privé", creator: "hote", isPrivate: true, password: "secret", emission: { steps: [] } }, host, fakeIo);
+        const room_id = host.last("roomCreated").roomId as string;
+        await join(host, room_id, "hote");
+
+        // Inconnu du salon : pas d'invitation possible, salon inexistant non plus.
+        expect(room.inviteToRoom(room_id, 99, 2)).toBeNull();
+        expect(room.inviteToRoom("NOPE", 1, 2)).toBeNull();
+
+        // Sans invitation, le mot de passe reste exigé.
+        const sansInvitation = fakeSocket(3);
+        expect((await join(sansInvitation, room_id, "carole")).success).toBe(false);
+
+        expect(room.inviteToRoom(room_id, 1, 2)).toEqual({ room_id, name: "Privé", isPrivate: true, pass: true });
+        const ami = fakeSocket(2);
+        // L'écran d'entrée de l'invité masque le champ mot de passe.
+        await room.getInfo(room_id, ami);
+        expect(ami.last("infoRoom").isInvited).toBe(true);
+        expect((await join(ami, room_id, "bob")).success).toBe(true);
+
+        // Laissez-passer à usage unique : revenir sous un autre pseudo redemande le mot de passe.
+        const amiRevient = fakeSocket(2);
+        await room.getInfo(room_id, amiRevient);
+        expect(amiRevient.last("infoRoom").isInvited).toBe(false);
+        expect((await join(amiRevient, room_id, "bob2")).success).toBe(false);
+
+        // Un joueur (pas le chef) invite, mais ne donne pas de laissez-passer.
+        expect(room.inviteToRoom(room_id, 2, 3)).toEqual({ room_id, name: "Privé", isPrivate: true, pass: false });
+        expect((await join(fakeSocket(3), room_id, "carole")).success).toBe(false);
+    });
+});
+
+
+describe("salon : changer de salon avec le même socket", () => {
+    it("quitte l'ancien salon en entrant dans un nouveau, ou sur leaveRoom", async () => {
+        const host = fakeSocket();
+        const A = await createRoom(host, "moi");
+        await join(host, A, "moi");
+        const B = await createRoom(host, "moi");
+        await join(host, B, "moi");
+        // Sinon le socket reçoit encore les diffusions (et la partie) du salon A.
+        expect(host.rooms.has(A)).toBe(false);
+        expect(host.rooms.has(B)).toBe(true);
+
+        await room.leave(host, fakeIo);
+        expect(host.rooms.has(B)).toBe(false);
+        expect(host.data.room_id).toBeUndefined();
     });
 });

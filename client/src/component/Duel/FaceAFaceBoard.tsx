@@ -13,6 +13,9 @@ import AnswerCard from "../GameQuestionAnswer/AnswerCard";
 import DuelHostView from "./DuelHostView";
 import "./DuelBoard.css";
 import "../NinePoints/NinePointsBoard.css";
+import { useHotkey } from "../../fx/hooks";
+import { GameHud } from "../GameUI/GameHud";
+import { PlayerTag } from "../GameUI/gamePlayers";
 
 /** Jauge : 4 paliers de `tierDurationMs`, chacun rempli selon le temps écoulé ; le palier courant vaut ses points. */
 function Gauge({ faf }: { faf: FaceAFaceState }) {
@@ -62,11 +65,17 @@ export default function FaceAFaceBoard({
     const myHand = playing && faf.hand === username;
     const myChoice = playing && faf.stage === "choice" && faf.chooser === username;
 
+    // Buzzer au clavier : Espace ou B, seulement quand le bouton BUZZ est affiché.
+    useHotkey([" ", "b"], (e) => {
+        e.preventDefault();
+        socket.emit(DUEL_ACTIONS.buzz);
+    }, { enabled: !isPresentator && myHand && faf.stage !== "choice" && faf.stage !== "buzzed" });
+
     const renderPlay = () => {
         if (!playing) return null;
         if (faf.stage === "choice") {
             return (
-                <div className="npPlayZone">
+                <div className="gStage npPlayZone">
                     <p className="npInfo">Thème</p>
                     <h2 className="fafTheme">{faf.theme}</h2>
                     {myChoice ? (
@@ -82,7 +91,7 @@ export default function FaceAFaceBoard({
         }
 
         return (
-            <div className="npPlayZone">
+            <div className="gStage npPlayZone">
                 <Gauge faf={faf} />
                 {isPresentator ? (
                     <DuelHostView
@@ -114,7 +123,7 @@ export default function FaceAFaceBoard({
                                 />
                             )
                         ) : myHand ? (
-                            <button type="button" className="npBuzzer" onClick={() => socket.emit(DUEL_ACTIONS.buzz)}>BUZZ</button>
+                            <button type="button" className="npBuzzer" onClick={() => socket.emit(DUEL_ACTIONS.buzz)} data-sfx="off">BUZZ<kbd className="fxKbd npBuzzKey">Espace</kbd></button>
                         ) : (
                             <p className="npInfo">{faf.hand} a la main{withPresentator ? " — écoutez le présentateur" : "…"}</p>
                         )}
@@ -141,22 +150,22 @@ export default function FaceAFaceBoard({
     };
 
     return (
-        <div className="duelBoardContainer">
-            <header className="duelBoardHeader">
-                <div className="duelPhase">Face à face — premier à {faf.target} points</div>
-                {playing && state.questionsTotal > 0 && (
-                    <div className="duelProgress">Question {state.questionIndex + 1} / {state.questionsTotal}</div>
-                )}
-            </header>
+        <div className="gBoard">
+            <GameHud
+                mode="Duel"
+                title="Face à face"
+                subtitle={`Premier à ${faf.target} points`}
+                progress={state.questionsTotal > 0 ? { index: playing ? state.questionIndex : state.questionsTotal, total: state.questionsTotal } : undefined}
+            />
 
-            {error && <div className="duelBoardError">{error}</div>}
+            {error && <div className="gError">{error}</div>}
 
             <ul className="npScores">
                 {state.players.map((p) => {
                     const score = faf.scores[p.name] ?? 0;
                     return (
                         <li key={p.name} className={["npScore", playing && p.name === faf.hand ? "hasHand" : ""].filter(Boolean).join(" ")}>
-                            <span className="npName">{p.name}{p.name === username ? " (vous)" : ""}</span>
+                            <PlayerTag name={p.name} size={34} you={p.name === username} className="npName" />
                             <span className="npGauge" aria-label={`${score} points sur ${faf.target}`}>
                                 <span style={{ width: `${Math.min(100, (score / faf.target) * 100)}%` }} />
                             </span>

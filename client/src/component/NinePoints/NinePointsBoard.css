@@ -198,3 +198,166 @@
     font-size: 1.1rem;
     margin-bottom: 6px !important;
 }
+
+/* ============================================================
+   Habillage GameUI (9 points, Face à face, Joker en folie)
+   ============================================================ */
+
+.gBoard .npScores {
+    margin: 0;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px;
+}
+
+.gBoard .npScore {
+    grid-template-columns: minmax(0, auto) minmax(60px, 1fr) auto;
+    border-radius: 16px;
+    border: 2px solid var(--border);
+    box-shadow: 0 10px 24px -20px rgba(0, 0, 0, 0.45);
+    transition: border-color 0.25s ease, transform 0.25s var(--fx-spring, ease), opacity 0.25s ease;
+}
+
+.gBoard .npScore.hasHand {
+    border-color: #ef4444;
+    transform: scale(1.02);
+    box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.18);
+}
+
+.gBoard .npScore.qualified {
+    border-color: #86efac;
+    background: var(--accent-soft);
+}
+
+.gBoard .npScore.lockedOut {
+    filter: grayscale(0.8);
+}
+
+.gBoard .npName {
+    min-width: 0;
+}
+
+.gBoard .npGauge {
+    height: 12px;
+    border-radius: 999px;
+    background: var(--muted);
+}
+
+.gBoard .npGauge > span {
+    border-radius: inherit;
+    background: linear-gradient(90deg, #4ade80, #16a34a);
+    transition: width 0.5s var(--fx-spring, ease);
+}
+
+.gBoard .npPoints {
+    font-weight: 900;
+    color: var(--foreground);
+}
+
+.gBoard .npBadge {
+    grid-column: 1 / -1;
+    justify-self: start;
+    background: var(--primary);
+    color: var(--primary-foreground);
+}
+
+.gHud .npValue {
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: #facc15;
+    color: #422006;
+    font-weight: 900;
+    white-space: nowrap;
+    animation: gaPop 0.35s var(--fx-spring, ease);
+}
+
+.gBoard .npPlayZone {
+    margin: 0;
+    align-items: center;
+}
+
+.gBoard .npQuestion {
+    font-size: clamp(1.3rem, 2.6vw, 1.9rem);
+    font-weight: 900;
+    text-align: center;
+    color: var(--foreground);
+}
+
+.gBoard .npBuzzer {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.gBoard .npBuzzer:not(:disabled) {
+    animation: npBuzzReady 1.6s ease-in-out infinite;
+}
+
+.gBoard .npBuzzer:active:not(:disabled) {
+    transform: translateY(6px) scale(0.97);
+    box-shadow: 0 2px 0 #7f1d1d, 0 6px 12px rgba(0, 0, 0, 0.25);
+}
+
+@keyframes npBuzzReady {
+    50% { box-shadow: 0 8px 0 #7f1d1d, 0 14px 24px rgba(0, 0, 0, 0.25), 0 0 0 14px rgba(239, 68, 68, 0.18); }
+}
+
+.npBuzzKey {
+    font-size: 0.7rem;
+    background: rgba(255, 255, 255, 0.25);
+    border-color: rgba(255, 255, 255, 0.35);
+    color: #fff;
+    letter-spacing: 0;
+}
+
+.gBoard .npInfo {
+    text-align: center;
+}
+
+.gBoard .npLastWrong {
+    align-self: center;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: #fee2e2;
+    font-weight: 700;
+    animation: gaWrong 0.4s ease;
+}
+
+.gBoard .npReveal {
+    margin: 0;
+}
+
+.npRevealWinner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+
+.npRevealPoints {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 900;
+}
+
+.gBoard .jkScale {
+    align-self: center;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: #f3e8ff;
+    color: #6b21a8;
+    font-weight: 700;
+    font-size: 0.85rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gBoard .npBuzzer:not(:disabled),
+    .gHud .npValue,
+    .gBoard .npLastWrong {
+        animation: none;
+    }
+}

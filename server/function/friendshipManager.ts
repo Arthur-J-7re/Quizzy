@@ -56,13 +56,14 @@ const acceptRequest = async (friendship_id: number, actingUserId: number) => {
         throw new HttpError(409, "Cette demande n'est plus en attente.");
     }
     await FriendshipModel.updateOne({ friendship_id }, { $set: { status: "accepted", respondedAt: new Date() } });
+    await notificationManager.removeFriendRequest(actingUserId, friendship_id);
     const recipientUsername = await userManager.getUsernameById(actingUserId);
     await notificationManager.create(
         friendship.requester,
         "friend_accepted",
         `${recipientUsername ?? "Un joueur"} a accepté votre demande d'ami.`
     );
-    return { success: true };
+    return { success: true, requester: friendship.requester };
 };
 
 const declineRequest = async (friendship_id: number, actingUserId: number) => {
@@ -74,6 +75,7 @@ const declineRequest = async (friendship_id: number, actingUserId: number) => {
         throw new HttpError(403, "Vous n'êtes pas destinataire de cette demande.");
     }
     await FriendshipModel.deleteOne({ friendship_id });
+    await notificationManager.removeFriendRequest(actingUserId, friendship_id);
     return { success: true };
 };
 
@@ -93,17 +95,24 @@ const removeFriend = async (userId: number, friendId: number) => {
     }
 };
 
+/** Ids des amis d'un compte (diffusion de son statut de présence). */
+const listFriendIds = async (userId: number): Promise<number[]> => {
+    const friendships = await FriendshipModel.find({
+        status: "accepted",
+        $or: [{ requester: userId }, { recipient: userId }],
+    }).select("requester recipient").lean();
+    return friendships.map((f) => (f.requester === userId ? f.recipient : f.requester));
+};
+
 const listFriends = async (userId: number) => {
     try {
-        const friendships = await FriendshipModel.find({
-            status: "accepted",
-            $or: [{ requester: userId }, { recipient: userId }],
-        });
-        const friends = await Promise.all(friendships.map(async (f) => {
-            const friendId = f.requester === userId ? f.recipient : f.requester;
-            return { user_id: friendId, username: await userManager.getUsernameById(friendId) };
+        const ids = await listFriendIds(userId);
+        const profiles = await userManager.getProfiles(ids);
+        return ids.map((user_id) => ({
+            user_id,
+            username: profiles.get(user_id)?.username,
+            avatar: profiles.get(user_id)?.avatar ?? null,
         }));
-        return friends;
     } catch (error) {
         logger.error("erreur lors de la récupération de la liste d'amis", error);
         return [];
@@ -113,16 +122,18 @@ const listFriends = async (userId: number) => {
 const listPendingReceived = async (userId: number) => {
     try {
         const friendships = await FriendshipModel.find({ status: "pending", recipient: userId });
-        return await Promise.all(friendships.map(async (f) => ({
+        const profiles = await userManager.getProfiles(friendships.map((f) => f.requester));
+        return friendships.map((f) => ({
             friendship_id: f.friendship_id,
             requester: f.requester,
-            username: await userManager.getUsernameById(f.requester),
+            username: profiles.get(f.requester)?.username,
+            avatar: profiles.get(f.requester)?.avatar ?? null,
             createdAt: f.createdAt,
-        })));
+        }));
     } catch (error) {
         logger.error("erreur lors de la récupération des demandes en attente", error);
         return [];
     }
 };
 
-export default { areFriends, sendRequest, acceptRequest, declineRequest, removeFriend, listFriends, listPendingReceived };
+export default { areFriends, listFriendIds, sendRequest, acceptRequest, declineRequest, removeFriend, listFriends, listPendingReceived };

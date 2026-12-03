@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 110 360 300">
+  <circle cx="160" cy="208" r="4.5" fill="#1f2937"/>
+  <circle cx="161.5" cy="206.5" r="1.3" fill="#fff"/>
+  <!-- Œil grossi par le monocle. -->
+  <circle cx="200" cy="206" r="11" fill="#fff"/>
+  <circle cx="201" cy="207" r="6.5" fill="#1f2937"/>
+  <circle cx="203.5" cy="204.5" r="2" fill="#fff"/>
+</svg>

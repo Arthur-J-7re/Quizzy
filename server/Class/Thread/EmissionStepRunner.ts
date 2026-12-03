@@ -63,6 +63,27 @@ export default class EmissionStepRunner {
         return this.currentStepData()?.mode ?? null;
     }
 
+    /** Toutes les étapes ont été jouées (classement final déjà envoyé). */
+    public isOver(): boolean {
+        const steps = this.room?.emission?.steps;
+        return Array.isArray(steps) && steps.length > 0 && this.currentStep >= steps.length;
+    }
+
+    /**
+     * Revanche : l'émission repart de la 1ʳᵉ étape, scores à zéro, sans
+     * éliminés ni équipes. Sans ça, de retour au salon après le classement
+     * final, « Lancer la partie » ne faisait plus rien (plus d'étape à jouer).
+     */
+    public restart(): void {
+        this.currentStep = 0;
+        this.pendingStepRanking = null;
+        this.pendingStepOpts = {};
+        this.lastRankingOrder = [];
+        this.room.resetSession();
+        for (const player of Object.values(this.players)) player.score = 0;
+        this.broadcastRoomInfo();
+    }
+
     public playingPlayerNames(): string[] {
         // Le présentateur ne joue pas : le créateur du salon endosse le rôle
         // plutôt que de jouer. L'arbitre, lui, continue à jouer normalement

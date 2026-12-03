@@ -1,3 +1,5 @@
+import type { AvatarConfig } from "../../shared-types/avatar";
+
 export default interface User {
     name:string,
     role : string,
@@ -10,5 +12,7 @@ export default interface User {
     answer:any,
     score:number,
     life : number,
-    connected: boolean
+    connected: boolean,
+    /** Avatar choisi par le joueur (validé par sanitizeAvatar), diffusé au salon. */
+    avatar?: AvatarConfig
 }

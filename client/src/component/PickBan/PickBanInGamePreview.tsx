@@ -4,6 +4,7 @@ import { PICKBAN_EVENTS, type PBThemeCell, type PickBanState } from "shared-type
 import PickBanBoard from "./PickBanBoard";
 import { ModeTabs } from "../QuizzModeNav/QuizzModeNav";
 import "./PickBanImagePreview.css";
+import { BodyPortal } from "../../fx/BodyPortal";
 
 export interface PreviewTheme {
     theme_id: number;
@@ -73,6 +74,7 @@ export default function PickBanInGamePreview({
     const socket = useMemo(() => staticSocket(buildState(screen, themes, columns)), [screen, themes, columns]);
 
     return (
+        <BodyPortal>
         <div className="pbImagePreviewOverlay" onClick={onClose}>
             <div className="pbImagePreviewPanel" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Aperçu en jeu">
                 <header className="pbImagePreviewHeader">
@@ -95,5 +97,6 @@ export default function PickBanInGamePreview({
                 )}
             </div>
         </div>
+        </BodyPortal>
     );
 }

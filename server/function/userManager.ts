@@ -4,6 +4,7 @@ import {hashPassword, comparePassword} from '../utils/encryptPassword';
 import { signUserToken } from '../utils/jwt';
 import type { LoginInput, RegisterInput } from "../validation/userSchemas";
 import type { UserRole } from "../../shared-types/user";
+import { sanitizeAvatar, type AvatarConfig } from "../../shared-types/avatar";
 
 const regexEmail = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
@@ -79,6 +80,19 @@ const updateUsername = async (id : number, username : string) => {
 };
 
 
+/** Avatar du compte, ou null s'il n'en a pas choisi (ou si la donnée stockée est invalide). */
+const getAvatar = async (id : number) : Promise<AvatarConfig | null> => {
+    const user = await User.findOne({ user_id: id }).select("avatar").lean();
+    return sanitizeAvatar(user?.avatar);
+};
+
+/** `avatar` doit déjà être passé par sanitizeAvatar. */
+const updateAvatar = async (id : number, avatar : AvatarConfig) : Promise<boolean> => {
+    const result = await User.updateOne({ user_id: id }, { $set: { avatar } });
+    return result.matchedCount > 0;
+};
+
+
 const usernameExist = async (name : string) : Promise<boolean> => {
     try {
         return (await User.findOne().where("username").equals(name)) !== null;
@@ -126,7 +140,7 @@ const setRole = async (user_id : number, role : "user" | "admin") => {
 
 const listUsersByRole = async (role : UserRole) => {
     try {
-        return await User.find().select("user_id username email role").where("role").equals(role);
+        return await User.find().select("user_id username email role avatar createdAt").where("role").equals(role).sort({ username: 1 });
     } catch (error) {
         console.error("erreur lors de la récupération des utilisateurs par rôle", error);
         return [];
@@ -139,8 +153,9 @@ const searchUsers = async (query : string, excludeUserId : number) => {
         const safe = query.trim();
         if (!safe) return [];
         const regex = new RegExp(escapeRegex(safe), "i");
-        return await User.find({ username: regex, user_id: { $ne: excludeUserId } })
-            .select("user_id username").limit(10);
+        const users = await User.find({ username: regex, user_id: { $ne: excludeUserId } })
+            .select("user_id username avatar").limit(10).lean();
+        return users.map((u) => ({ user_id: u.user_id, username: u.username, avatar: sanitizeAvatar(u.avatar) }));
     } catch (error) {
         console.error("erreur lors de la recherche d'utilisateurs", error);
         return [];
@@ -157,8 +172,17 @@ const getUsernameById = async (user_id : number) : Promise<string | undefined> =
     }
 };
 
+/** Pseudo et avatar de plusieurs comptes en une requête (liste d'amis). */
+const getProfiles = async (ids : number[]) : Promise<Map<number, { username?: string; avatar: AvatarConfig | null }>> => {
+    const profiles = new Map<number, { username?: string; avatar: AvatarConfig | null }>();
+    if (ids.length === 0) return profiles;
+    const users = await User.find({ user_id: { $in: ids } }).select("user_id username avatar").lean();
+    for (const u of users) {
+        if (typeof u.user_id === "number") profiles.set(u.user_id, { username: u.username ?? undefined, avatar: sanitizeAvatar(u.avatar) });
+    }
+    return profiles;
+};
 
-
-export default {login, register, updateUsername,
+export default {login, register, updateUsername, getAvatar, updateAvatar,
 usernameExist, emailExist,
-getRole, setRole, listUsersByRole, searchUsers, getUsernameById};
+getRole, setRole, listUsersByRole, searchUsers, getUsernameById, getProfiles};

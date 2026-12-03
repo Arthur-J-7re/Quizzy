@@ -15,6 +15,10 @@ import GameQuestionAnswer from "../GameQuestionAnswer/GameQuestionAnswer";
 import { formatGivenAnswer } from "../List/formatGivenAnswer";
 import NinePointsHostView from "./NinePointsHostView";
 import { expectedAnswer } from "./expectedAnswer";
+import { useHotkey } from "../../fx/hooks";
+import { GameHud } from "../GameUI/GameHud";
+import { GameWaiting } from "../GameUI/GameWaiting";
+import { PlayerTag } from "../GameUI/gamePlayers";
 import "./NinePointsBoard.css";
 
 /**
@@ -122,8 +126,20 @@ export default function NinePointsBoard({
     const judge = (verdict: NinePointsHostVerdict) =>
         socket.emit(NINE_POINTS_ACTIONS.hostJudge, { verdict, target: state?.buzzer });
 
+    // Buzzer au clavier : Espace ou B.
+    useHotkey([" ", "b"], (e) => {
+        e.preventDefault();
+        buzz();
+    }, { enabled: canBuzz && !isPresentator });
+
     if (!state) {
-        return <div className="npWaiting">En attente du lancement de la manche…</div>;
+        return (
+            <div className="gBoard">
+                <div className="gStage">
+                    <GameWaiting username={username} title="Les 9 points gagnants" hint="Buzze le premier, sois le premier à 9 points." />
+                </div>
+            </div>
+        );
     }
 
     const hasHand = state.phase === "answering" && state.buzzer === username;
@@ -132,16 +148,19 @@ export default function NinePointsBoard({
     const question = state.question ?? active?.question;
 
     return (
-        <div className="npContainer">
-            <header className="npHeader">
-                <div className="npPhase">
-                    {state.phase === "finished" ? "Manche terminée" : `Question ${state.index + 1} / ${state.total}`}
-                    {state.phase !== "finished" && <span className="npValue">{state.value} pt{state.value > 1 ? "s" : ""}</span>}
-                    {countdown !== null && countdown > 0 && <span className="npCountdown">{countdown}s</span>}
-                </div>
-            </header>
+        <div className="gBoard">
+            <GameHud
+                mode="NinePoints"
+                title="9 points gagnants"
+                subtitle={state.phase === "finished" ? "Manche terminée" : `Question ${state.index + 1} / ${state.total}`}
+                progress={{ index: state.phase === "finished" ? state.total : state.index, total: state.total }}
+                countdown={countdown}
+                right={state.phase !== "finished" ? (
+                    <span key={`${state.index}-${state.value}`} className="npValue">{state.value} pt{state.value > 1 ? "s" : ""}</span>
+                ) : undefined}
+            />
 
-            {error && <div className="npError">{error}</div>}
+            {error && <div className="gError">{error}</div>}
 
             <ul className="npScores">
                 {state.players.map((p) => (
@@ -154,7 +173,7 @@ export default function NinePointsBoard({
                             state.lockedOut.includes(p.name) ? "lockedOut" : "",
                         ].join(" ")}
                     >
-                        <span className="npName">{p.name}{p.name === username ? " (vous)" : ""}</span>
+                        <PlayerTag name={p.name} size={34} you={p.name === username} className="npName" />
                         <span className="npGauge" aria-label={`${p.score} points sur ${NINE_POINTS_TARGET}`}>
                             <span style={{ width: `${Math.min(100, (p.score / NINE_POINTS_TARGET) * 100)}%` }} />
                         </span>
@@ -175,7 +194,7 @@ export default function NinePointsBoard({
                 )
             ) : (
                 state.phase !== "finished" && (
-                    <div className="npPlayZone">
+                    <div className="gStage npPlayZone">
                         {question && !(hasHand && !withPresentator) && <h2 className="npQuestion">{question.title}</h2>}
                         {hasHand && !withPresentator && question ? (
                             <GameQuestionAnswer
@@ -189,10 +208,11 @@ export default function NinePointsBoard({
                         ) : hasHand ? (
                             <p className="npInfo">À vous ! Répondez à voix haute.</p>
                         ) : state.phase === "answering" ? (
-                            <p className="npInfo">{state.buzzer} a la main…</p>
+                            <GameWaiting compact username={state.buzzer ?? ""} title={`${state.buzzer} a buzzé`} hint="Il a la main, croise les doigts…" />
                         ) : (
-                            <button type="button" className="npBuzzer" disabled={!canBuzz} onClick={buzz}>
+                            <button type="button" className="npBuzzer" disabled={!canBuzz} onClick={buzz} data-sfx="off">
                                 BUZZ
+                                <kbd className="fxKbd npBuzzKey">Espace</kbd>
                             </button>
                         )}
                         {me?.qualifiedRank != null && <p className="npInfo">Vous êtes qualifié !</p>}
@@ -213,12 +233,18 @@ export default function NinePointsBoard({
             )}
 
             {reveal && state.phase === "reveal" && (
-                <div className="npReveal">
-                    <h3>{reveal.question.title}</h3>
-                    <p>
-                        Réponse : <strong>{expectedAnswer(reveal.question)}</strong>
-                    </p>
-                    <p>{reveal.winner ? `${reveal.winner} marque ${reveal.points} pt${reveal.points > 1 ? "s" : ""}` : "Personne n'a trouvé."}</p>
+                <div className="gReveal npReveal">
+                    <header className="gRevealHead">
+                        <span className="gRevealKicker">{reveal.winner ? "Point marqué !" : "Personne n'a trouvé"}</span>
+                        <h3>{reveal.question.title}</h3>
+                        <span className="gRevealAnswer">{expectedAnswer(reveal.question)}</span>
+                    </header>
+                    {reveal.winner && (
+                        <div className="npRevealWinner">
+                            <PlayerTag name={reveal.winner} size={40} you={reveal.winner === username} />
+                            <span className="npRevealPoints">+{reveal.points} pt{reveal.points > 1 ? "s" : ""}</span>
+                        </div>
+                    )}
                 </div>
             )}
 

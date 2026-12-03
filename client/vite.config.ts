@@ -40,6 +40,9 @@ export default defineConfig(({ mode }) => ({
   },
   server:{
     port: 5180,
+    // Transforme l'app (et pré-optimise ses dépendances) dès le démarrage,
+    // plutôt qu'à la première visite : évite un premier chargement de 15 s.
+    warmup: { clientFiles: ['./src/main.tsx', './src/PlayRoutes.tsx'] },
     host: true, // écoute sur toutes les interfaces (LAN + tunnel ngrok)
     allowedHosts: [
       'localhost',

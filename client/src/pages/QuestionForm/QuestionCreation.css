@@ -1,0 +1,373 @@
+/* Page question (QuestionCreationForm) : formats, difficulté, réponses, aperçu.
+   La mise en page commune est dans component/CreationLayout/CreationLayout.css. */
+
+/* ---------- Format ---------- */
+
+/* ---------- Difficulté ---------- */
+
+.qfLevelName {
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+.qfLevelName.lvl-green { background: #dcfce7; color: #166534; }
+.qfLevelName.lvl-orange { background: #fef3c7; color: #92400e; }
+.qfLevelName.lvl-red { background: #fee2e2; color: #991b1b; }
+
+.qfLevels {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 6px;
+    max-width: 520px;
+}
+.qfLevel {
+    height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--background);
+    color: var(--muted-foreground);
+    font: inherit;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease, transform 0.12s var(--fx-spring, ease);
+}
+.qfLevel.filled.lvl-green { background: #bbf7d0; border-color: #86efac; color: #166534; }
+.qfLevel.filled.lvl-orange { background: #fde68a; border-color: #fcd34d; color: #92400e; }
+.qfLevel.filled.lvl-red { background: #fecaca; border-color: #fca5a5; color: #991b1b; }
+.qfLevel.on { transform: translateY(-2px); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.15); }
+.qfLevel.on.lvl-green { background: #22c55e; color: #052e16; }
+.qfLevel.on.lvl-orange { background: #f59e0b; color: #451a03; }
+.qfLevel.on.lvl-red { background: #ef4444; color: #fff; }
+
+/* ---------- Pastilles (tags, réponses acceptées) ---------- */
+
+.qfChipsBox {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 5px 6px;
+    box-sizing: border-box;
+    border: 1px solid var(--input);
+    border-radius: 10px;
+    background: var(--background);
+    cursor: text;
+}
+.qfChipsBox:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+}
+.qfChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 6px 4px 10px;
+    border: 0;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.tone-accent .qfChip { background: #eef2ff; color: #3730a3; }
+.tone-success .qfChip { background: #dcfce7; color: #166534; }
+.qfChip svg { opacity: 0.6; }
+.qfChip:hover { background: #fee2e2; color: #991b1b; }
+.qfChip:hover svg { opacity: 1; }
+.qfPage .qfChipsInput.qfChipsInput {
+    flex: 1 1 140px;
+    min-width: 120px;
+    height: 32px;
+    padding: 0 6px;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 0.95rem;
+    color: var(--foreground);
+    box-shadow: none;
+}
+.qfPage .qfChipsInput.qfChipsInput:focus { outline: none; }
+.qfChipsFoot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+    font-size: 0.78rem;
+    color: var(--muted-foreground);
+}
+.qfChipsAdd {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: 8px;
+    padding: 1px 8px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--background);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* ---------- Petits boutons bascule (Bonne, Duo, Intrus) ---------- */
+
+.qfPill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--background);
+    color: var(--muted-foreground);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.qfPill:hover { border-color: #a1a1aa; color: var(--foreground); }
+.qfPill.good.on { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+.qfPill.duo.on { background: #eef2ff; border-color: #a5b4fc; color: #3730a3; }
+.qfPill.bad.on { background: #ef4444; border-color: #ef4444; color: #fff; }
+
+/* ---------- Propositions (QCM, DCC) ---------- */
+
+.qfChoices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+.qfChoice {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px 10px;
+    align-items: center;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--background);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.qfChoice.correct { border-color: var(--primary); background: #f0fdf4; box-shadow: 0 0 0 1px var(--primary); }
+.qfChoice.duo { border-color: #a5b4fc; background: #f5f7ff; }
+.qfChoiceLetter {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: var(--muted);
+    font-weight: 800;
+    color: var(--muted-foreground);
+}
+.qfChoice.correct .qfChoiceLetter { background: var(--primary); color: var(--primary-foreground); }
+.qfChoice.duo .qfChoiceLetter { background: #c7d2fe; color: #3730a3; }
+.qfChoiceTools {
+    grid-column: 2;
+    display: flex;
+    gap: 6px;
+}
+
+/* ---------- Vrai / faux ---------- */
+
+.qfVf {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    max-width: 480px;
+}
+.qfVfOption {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 18px 12px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--background);
+    color: var(--foreground);
+    font: inherit;
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.qfVfIcon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--muted);
+    color: var(--muted-foreground);
+}
+.qfVfOption.true.on { border-color: var(--primary); background: #f0fdf4; box-shadow: 0 0 0 1px var(--primary); }
+.qfVfOption.true.on .qfVfIcon { background: var(--primary); color: var(--primary-foreground); }
+.qfVfOption.false.on { border-color: #ef4444; background: #fef2f2; box-shadow: 0 0 0 1px #ef4444; }
+.qfVfOption.false.on .qfVfIcon { background: #ef4444; color: #fff; }
+
+/* ---------- Intrus ---------- */
+
+.qfIntrus {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.qfIntrusRow {
+    display: grid;
+    grid-template-columns: 28px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+}
+.qfIntrusRow.intrus { border-color: #fca5a5; background: #fef2f2; }
+.qfIntrusNum {
+    font-weight: 800;
+    color: var(--muted-foreground);
+    text-align: center;
+}
+.qfIntrusRow.intrus .qfIntrusNum { color: #dc2626; }
+
+/* ---------- Face à face : indices du plus dur au plus facile ---------- */
+
+.qfClues {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.qfClue {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-left: 12px;
+    /* Rouge → vert : du plus difficile au plus facile. */
+    border-left: 4px solid hsl(calc(0 + var(--step) * 40), 80%, 55%);
+}
+.qfClueHead {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+}
+.qfClueNum { font-weight: 700; font-size: 0.9rem; }
+.qfClueHint { font-size: 0.8rem; color: var(--muted-foreground); }
+
+/* ---------- Rangement : sélecteurs de rattachement ---------- */
+
+.qfCard .attachSelectRow {
+    justify-content: flex-start;
+    margin-top: 0;
+    gap: 12px;
+}
+
+
+.qfPreview {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--page-bg);
+    background-image: radial-gradient(var(--page-dots) 1px, transparent 1px);
+    background-size: 16px 16px;
+}
+.qfPreviewTitle {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--background);
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+.qfPreviewBlank { color: #a1a1aa; font-weight: 500; font-style: italic; }
+.qfPreviewGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+.qfPreviewTile {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--background);
+    font-size: 0.85rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.qfPreviewTile b {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    background: var(--muted);
+    font-size: 0.72rem;
+}
+.qfPreviewTile.good { border-color: var(--primary); background: #dcfce7; color: #14532d; }
+.qfPreviewTile.good b { background: var(--primary); color: var(--primary-foreground); }
+.qfPreviewTile.duo { border-style: dashed; border-color: #818cf8; }
+.qfPreviewGrid.two .qfPreviewTile { justify-content: center; }
+.qfPreviewField {
+    padding: 9px 10px;
+    border: 1px dashed #a1a1aa;
+    border-radius: 9px;
+    background: var(--background);
+    color: #a1a1aa;
+    font-size: 0.88rem;
+}
+.qfPreviewNote {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--text-medium);
+    overflow-wrap: anywhere;
+}
+.qfPreviewList {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    counter-reset: qf;
+}
+.qfPreviewList li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    background: var(--background);
+    font-size: 0.84rem;
+    overflow-wrap: anywhere;
+    counter-increment: qf;
+}
+.qfPreviewList li::before {
+    content: counter(qf);
+    font-weight: 800;
+    color: var(--muted-foreground);
+    min-width: 14px;
+}
+.qfPreviewList li.bad { background: #fee2e2; color: #991b1b; }
+.qfPreviewList li.bad svg { margin-left: auto; }
+
+/* ---------- Écrans étroits ---------- */
+
+@media (max-width: 600px) {
+    .qfChoices { grid-template-columns: minmax(0, 1fr); }
+    .qfLevels { gap: 4px; }
+    .qfLevel { height: 32px; font-size: 0.8rem; }
+}

@@ -1,0 +1,187 @@
+.avatar {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    border-radius: 50%;
+    overflow: visible;
+    transition: box-shadow 0.2s ease, transform 0.25s var(--fx-spring, ease);
+}
+
+.avatarSvg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.avatarBadge {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--background);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+    font-size: 0.8rem;
+    line-height: 1;
+}
+
+.avatarBounce {
+    animation: avatarIdle 2.6s ease-in-out infinite;
+}
+
+@keyframes avatarIdle {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    25% { transform: translateY(-3px) rotate(-3deg); }
+    50% { transform: translateY(0) rotate(0); }
+    75% { transform: translateY(-2px) rotate(3deg); }
+}
+
+/* ---------- Éditeur ---------- */
+
+.avatarEditor {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 24px;
+    align-items: center;
+}
+
+.avatarEditorPreview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.avatarEditorPop {
+    display: inline-flex;
+    animation: avatarPop 0.45s var(--fx-spring, ease);
+}
+
+@keyframes avatarPop {
+    0% { transform: scale(0.85) rotate(-6deg); }
+    60% { transform: scale(1.08) rotate(3deg); }
+    100% { transform: scale(1) rotate(0); }
+}
+
+.avatarEditorRandom {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px !important;
+    border-radius: 999px !important;
+    border: 1px solid var(--border) !important;
+    background: var(--background);
+    color: var(--foreground);
+    font-weight: 700;
+    font-size: 0.85rem;
+}
+
+.avatarEditorRandom:hover {
+    background: var(--muted);
+}
+
+.avatarEditorRandom:hover svg {
+    animation: avatarDice 0.5s ease;
+}
+
+@keyframes avatarDice {
+    to { transform: rotate(360deg); }
+}
+
+.avatarEditorPanel {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.avatarEditorTabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.avatarEditorTabs button {
+    padding: 6px 12px !important;
+    border-radius: 999px !important;
+    border: 1px solid var(--border) !important;
+    background: var(--background);
+    color: var(--muted-foreground);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.avatarEditorTabs button.active {
+    background: var(--foreground);
+    border-color: var(--foreground) !important;
+    color: var(--background);
+}
+
+.avatarEditorOptions {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+    gap: 8px;
+}
+
+.avatarEditorOption {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1;
+    padding: 4px !important;
+    border-radius: 14px !important;
+    border: 2px solid transparent !important;
+    background: var(--muted);
+}
+
+.avatarEditorOption:hover {
+    background: var(--secondary-hover);
+    transform: translateY(-2px);
+}
+
+.avatarEditorOption.selected {
+    border-color: var(--primary) !important;
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
+}
+
+.avatarEditorSwatch {
+    width: 70%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.15);
+}
+
+.avatarEditor.compact {
+    gap: 16px;
+}
+
+.avatarEditor.compact .avatarEditorOptions {
+    grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+}
+
+@media (max-width: 560px) {
+    .avatarEditor {
+        grid-template-columns: 1fr;
+        justify-items: center;
+    }
+    .avatarEditorPanel {
+        width: 100%;
+    }
+    .avatarEditorTabs {
+        justify-content: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .avatarBounce,
+    .avatarEditorPop,
+    .avatarEditorRandom:hover svg {
+        animation: none;
+    }
+}

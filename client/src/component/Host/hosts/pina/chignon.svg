@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -250 320 650">
+  <!-- Chignon-tour, trois fois plus haut qu'elle, avec ses aiguilles à tricoter. -->
+  <path d="M150 -10 L250 -104" stroke="#ec4899" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="250" cy="-104" r="7" fill="#be185d"/>
+  <path d="M104 236 C92 180 100 120 116 60 C124 20 112 -40 124 -110 C132 -170 150 -220 160 -232 C170 -220 188 -170 196 -110 C208 -40 196 20 204 60 C220 120 228 180 216 236 C190 222 130 222 104 236 Z" fill="#a8a29e"/>
+  <g stroke="#78716c" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M114 196 Q137 176 160 194 Q183 176 206 196"/>
+    <path d="M118 112 Q139 96 160 112 Q181 96 202 112"/>
+    <path d="M124 30 Q142 16 160 30 Q178 16 196 30"/>
+    <path d="M130 -50 Q145 -62 160 -50 Q175 -62 190 -50"/>
+    <path d="M140 -130 Q150 -140 160 -130 Q170 -140 180 -130"/>
+    <path d="M150 -196 Q155 -202 160 -196 Q165 -202 170 -196"/>
+  </g>
+  <ellipse cx="130" cy="40" rx="7" ry="64" fill="#fff" opacity="0.2"/>
+  <path d="M172 40 L62 -40" stroke="#0ea5e9" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="62" cy="-40" r="7" fill="#0369a1"/>
+  <circle cx="206" cy="150" r="16" fill="#f472b6"/>
+  <path d="M194 142 Q206 152 218 142 M192 152 Q206 162 220 152 M198 136 Q208 146 216 160" stroke="#be185d" stroke-width="2" fill="none"/>
+  <circle cx="190" cy="214" r="9" fill="#facc15"/>
+  <circle cx="190" cy="214" r="3.5" fill="#f97316"/>
+</svg>

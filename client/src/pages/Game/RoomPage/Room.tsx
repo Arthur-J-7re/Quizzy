@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useParams } from "react-router-dom";
 import RoomLink from "../../../tools/RoomLink";
 import { useSocket } from "../../../context/socketContext";
@@ -12,13 +12,42 @@ import TimerBoard from "../../../component/Timer/TimerBoard";
 import DuelBoard from "../../../component/Duel/DuelBoard";
 import NinePointsBoard from "../../../component/NinePoints/NinePointsBoard";
 import JokerBoard from "../../../component/Joker/JokerBoard";
-import { JOKER_EVENTS, NINE_POINTS_EVENTS, type JokerState, type NinePointsQuestionPayload, type NinePointsState } from "shared-types";
+import { AVATAR_ACTIONS, RULES_ACTIONS, JOKER_EVENTS, NINE_POINTS_EVENTS, defaultAvatar, type AvatarConfig, type JokerState, type NinePointsQuestionPayload, type NinePointsState } from "shared-types";
 import PointsBoard from "../../../component/Points/PointsBoard";
 import BrBoard from "../../../component/BR/BrBoard";
 import "../../Emission/emission.css";
 import "./Room.css";
+import { RoomLogo } from "./RoomLogo";
+import { FriendsBubble } from "../../../component/Friends/FriendsBubble";
 import { finalRankingLabel } from "../../../tools/finalRankingLabel";
+import { AnimatePresence, motion } from "framer-motion";
+import { GameFx } from "../../../fx/GameFx";
+import { SoundToggle } from "../../../fx/SoundToggle";
+import { useHotkey } from "../../../fx/hooks";
+import { play } from "../../../fx/sound";
+import FinalRanking from "../../../component/FinalRanking/FinalRanking";
+import { GamePlayersProvider, PlayerTag, type GamePlayersValue } from "../../../component/GameUI/gamePlayers";
+import { PlayersArena } from "../../../component/GameUI/PlayersArena";
+import { BodyPortal } from "../../../fx/BodyPortal";
+import { HostRules } from "../../../component/Host/HostRules";
+import { pickHostId } from "../../../component/Host/hosts";
+import { hasRules } from "../../../component/Host/hostLines";
+import { confirmDialog, toast } from "../../../fx/toast";
+import { Avatar } from "../../../component/Avatar/Avatar";
+import { AvatarEditor } from "../../../component/Avatar/AvatarEditor";
+import { setMyAvatar } from "../../../component/Avatar/avatarStore";
+import { Dialog } from "@mui/material";
+import EditRounded from "@mui/icons-material/EditRounded";
+import WorkspacePremiumRounded from "@mui/icons-material/WorkspacePremiumRounded";
+import PlayArrowRounded from "@mui/icons-material/PlayArrowRounded";
+import LiveTvRounded from "@mui/icons-material/LiveTvRounded";
+import RestartAltRounded from "@mui/icons-material/RestartAltRounded";
+import LockRounded from "@mui/icons-material/LockRounded";
+import GroupsRounded from "@mui/icons-material/GroupsRounded";
+import CampaignRounded from "@mui/icons-material/CampaignRounded";
+import GavelRounded from "@mui/icons-material/GavelRounded";
 
+import { ROUTES } from "../../../routes";
 interface PlayerInfo {
     name: string;
     role: string;
@@ -28,6 +57,7 @@ interface PlayerInfo {
     themes: Record<number, { theme_id: number; title: string }>;
     eliminated: boolean;
     teamId: string | null;
+    avatar?: AvatarConfig | null;
 }
 
 interface TeamInfo {
@@ -57,6 +87,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     const [roomPassword, setRoomPassword] = useState<string | undefined>(undefined);
     const [inGame, setInGame] = useState(false)
     const [mode, setMode] = useState<string | null>(roomInfo?.mode ?? null)
+    // Un animateur explique les règles (entre le clic sur « Commencer » et le lancement).
+    const [rulesActive, setRulesActive] = useState(false);
     const [availableThemes, setAvailableThemes] = useState<ThemeOption[]>([]);
     // Clé = `${stepIndex}:${username}` : une étape dynamique peut avoir besoin
     // d'un thème différent du même joueur qu'une autre étape dynamique.
@@ -70,6 +102,19 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     const [teams, setTeams] = useState<TeamInfo[]>(roomInfo.teams ?? []);
 
     const player = useMemo(() => Object.keys(players), [players]);
+    // Avatars déjà vus pendant la session : un joueur parti (ou absent d'un
+    // infoRoom partiel) garde le sien dans les classements, au lieu de
+    // retomber sur l'avatar par défaut alors que l'arène affichait le bon.
+    const knownAvatars = useRef<Record<string, AvatarConfig>>({});
+    for (const [name, info] of Object.entries(players)) {
+        if (info?.avatar) knownAvatars.current[name] = info.avatar;
+    }
+    // Petit « ding » à chaque arrivée dans le lobby (pas au premier affichage).
+    const playerCount = useRef(player.length);
+    useEffect(() => {
+        if (player.length > playerCount.current) play("join");
+        playerCount.current = player.length;
+    }, [player.length]);
     // Étapes Grid/Timer "dynamiques" (thème par joueur) du déroulé : chacune a
     // besoin de son propre panneau d'assignation dans le lobby, puisqu'un même
     // joueur peut avoir un thème différent d'une étape dynamique à l'autre.
@@ -145,6 +190,31 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         };
     }, [socket]);
 
+    // Filet générique : une erreur `<mode>:error` reçue après "Starting game"
+    // mais avant tout état du moteur veut dire que la partie n'a jamais
+    // démarré. Les plateaux, sans état, restaient sinon sur leur écran
+    // d'attente pour toujours (l'erreur n'y était pas affichée).
+    const [startFailure, setStartFailure] = useState<string | null>(null);
+    const engineAlive = useRef(false);
+    useEffect(() => {
+        if (!socket) return;
+        const onAny = (event: string, payload?: { message?: string }) => {
+            if (event === "Starting game") {
+                engineAlive.current = false;
+                setStartFailure(null);
+            } else if (/:(state|memorize|question|draft|turn)$/.test(event)) {
+                engineAlive.current = true;
+                setStartFailure(null);
+            } else if (event.endsWith(":error") && event !== "emission:error" && !engineAlive.current) {
+                setStartFailure(payload?.message || "Le serveur a refusé de lancer la partie.");
+            }
+        };
+        socket.onAny(onAny);
+        return () => {
+            socket.offAny(onAny);
+        };
+    }, [socket]);
+
     useEffect(() => {
         if (socket){
             socket.emit("infoRoom", room_id)
@@ -173,8 +243,11 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
             socket.on("Starting game", () => {
                 setInGame(true);
                 setStepBanner(null);
+                // Revanche lancée pendant que ce joueur regardait encore le classement final.
+                setEmissionFinished(null);
             })
             socket.on("emission:error", ({ message }: { message: string }) => {
+                toast.error(message);
                 setLobbyError(message);
                 setTimeout(() => setLobbyError(""), 5000);
             })
@@ -212,14 +285,43 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         load();
     }, [isCreator, dynamicSteps.length]);
 
+    // Édition de son avatar depuis le lobby : mémorisé localement et diffusé au salon.
+    const [editingAvatar, setEditingAvatar] = useState(false);
+    const changeMyAvatar = (next: AvatarConfig) => {
+        setMyAvatar(next);
+        socket?.emit(AVATAR_ACTIONS.set, { avatar: next });
+    };
+
+    // Hôte : Entrée lance la partie depuis le lobby. Déclaré avant tout return
+    // anticipé (règle des hooks) ; la vérification « peut-on lancer » se fait
+    // au moment de l'appui via la ref, renseignée plus bas.
+    const tryStartRef = useRef<() => void>(() => {});
+    useHotkey("Enter", (e) => {
+        // Entrée maintenue depuis le classement final : pas de relance involontaire.
+        if (e.repeat) return;
+        e.preventDefault();
+        tryStartRef.current();
+    }, { enabled: isCreator && !inGame && !bonusMalus && !emissionFinished });
+
     if (!room_id){
         return (<div className="roomMissingPage">Cette page n'existe pas</div>)
     }
+
 
     const startGame = () => {
         if (socket){
             socket.emit("startGame")
         }
+    }
+
+    // « Commencer » : un animateur tiré au hasard explique d'abord les règles
+    // du mode à tout le salon (relayé par le serveur), puis le chef lance la
+    // partie à la fin de l'explication — ou tout de suite s'il la passe
+    // (re-clic, Entrée, Espace).
+    const requestStart = () => {
+        if (!socket) return;
+        if (rulesActive || !hasRules(mode)) startGame();
+        else socket.emit(RULES_ACTIONS.start, { host: pickHostId() });
     }
 
     const assignTheme = (stepIndex: number, target: string) => {
@@ -236,26 +338,77 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
 
     // Filet de rattrapage manuel : le présentateur peut remettre les scores à
     // zéro même quand ce n'était pas prévu par l'option resetPoint de l'étape.
-    const resetScores = () => {
+    const resetScores = async () => {
         if (!socket) return;
-        if (!window.confirm("Remettre tous les scores à zéro ?")) return;
+        if (!(await confirmDialog({ title: "Remettre tous les scores à zéro ?", message: "Les points de tous les joueurs repartent de 0.", confirmLabel: "Réinitialiser", danger: true }))) return;
         socket.emit("emission:resetScores");
     }
 
+    const hostName = player.find((name) => players[name]?.role === "creator");
+
+    const roleLabel = (name: string) => {
+        if (players[name]?.role !== "creator") return null;
+        if (room.withPresentator) return { icon: <CampaignRounded fontSize="inherit" />, text: "Présentateur" };
+        if (room.withRef) return { icon: <GavelRounded fontSize="inherit" />, text: "Arbitre" };
+        return { icon: <WorkspacePremiumRounded fontSize="inherit" />, text: "Hôte" };
+    };
+
     const renderPlayerList = () => {
-        return(
-            <div className="roomPlayerList">
-                {player.map((name : string)=>{
-                    const connected = players[name]?.connected ?? true;
+        const max = room.numberOfParticipantMax || 0;
+        const freeSlots = Math.max(0, Math.min(max - player.length, 4));
+        return (
+            <div className="roomPlayers">
+                <AnimatePresence initial={false}>
+                {player.map((name : string) => {
+                    const info = players[name];
+                    const connected = info?.connected ?? true;
+                    const isMe = name === username;
+                    const role = roleLabel(name);
                     return (
-                        <div key={name} className={connected ? "roomPlayerRow" : "roomPlayerRow disconnected"}>
-                            <span className="roomPlayerDot" />
-                            <span className={name === username ? "roomPlayerName you" : "roomPlayerName"}>
-                                {name}{name === username ? " (vous)" : ""}
+                        <motion.div
+                            layout
+                            key={name}
+                            className={`roomPlayerCard${isMe ? " me" : ""}${connected ? "" : " disconnected"}`}
+                            initial={{ opacity: 0, scale: 0.4, y: 24 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.4 }}
+                            transition={{ type: "spring", stiffness: 460, damping: 22 }}
+                        >
+                            <Avatar
+                                config={info?.avatar}
+                                name={name}
+                                size={76}
+                                bounce={connected}
+                                ring={isMe ? "var(--primary)" : undefined}
+                                badge={role ? <span className="roomRoleBadge" title={role.text}>{role.icon}</span> : undefined}
+                            />
+                            <span className="roomPlayerCardName" title={name}>{name}</span>
+                            <span className="roomPlayerCardTags">
+                                {isMe && <span className="roomTag me">Toi</span>}
+                                {role && <span className="roomTag">{role.text}</span>}
+                                {!connected && <span className="roomTag off">Hors ligne</span>}
                             </span>
-                        </div>
+                            {isMe && (
+                                <button
+                                    type="button"
+                                    className="roomEditAvatar"
+                                    onClick={() => setEditingAvatar(true)}
+                                    aria-label="Modifier mon avatar"
+                                    title="Modifier mon avatar"
+                                >
+                                    <EditRounded fontSize="inherit" />
+                                </button>
+                            )}
+                        </motion.div>
                     )
                 })}
+                </AnimatePresence>
+                {Array.from({ length: freeSlots }, (_, i) => (
+                    <div key={`free-${i}`} className="roomPlayerCard free" aria-hidden>
+                        <span className="roomFreeAvatar">?</span>
+                        <span className="roomPlayerCardName">Place libre</span>
+                    </div>
+                ))}
             </div>
         )
     }
@@ -268,6 +421,10 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
             .map((name) => `${name} (étape ${s.index + 1})`)
     );
     const canStart = missingTheme.length === 0;
+    tryStartRef.current = () => {
+        if (canStart) requestStart();
+        else play("wrong");
+    };
 
     const renderThemeAssignment = () => {
         if (dynamicSteps.length === 0) return null;
@@ -381,67 +538,88 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     const renderStepBanner = () => {
         if (!stepBanner) return null;
         return (
-            <div className="emissionLobbyThemes">
-                <h3>Étape terminée : {stepBanner.nextStepName ? "en route vers " + stepBanner.nextStepName : "suivante"}</h3>
-                <ol>
-                    {[...stepBanner.ranking].sort((a,b)=>b.score-a.score).map((r:any) => (
-                        <li key={r.name}>{displayName(r.name)} — {r.score} pts sur cette étape</li>
+            <section className="roomStepRecap">
+                <header>
+                    <span className="roomHeroKicker">Étape terminée</span>
+                    <h2>{stepBanner.nextStepName ? <>En route vers « {stepBanner.nextStepName} »</> : "Étape suivante"}</h2>
+                </header>
+                <ol className="roomStepRanking fxStagger">
+                    {[...stepBanner.ranking].sort((a, b) => b.score - a.score).map((r: { name: string; score: number }, i: number) => (
+                        <li key={r.name} className={r.name === username || r.name === myTeamId ? "me" : ""} style={{ "--i": i } as CSSProperties}>
+                            <span className={`gScoreRank r${i + 1}`}>{i + 1}</span>
+                            <PlayerTag name={r.name} size={34} you={r.name === username || r.name === myTeamId} />
+                            <strong>{r.score > 0 ? "+" : ""}{r.score} pts</strong>
+                        </li>
                     ))}
                 </ol>
-                {isCreator && <p className="emissionHint">Cliquez sur « Commencer la partie » pour lancer l'étape suivante ({stepBanner.nextStepMode}).</p>}
-            </div>
+                {isCreator && <p className="roomStepHint">Lance l’étape suivante quand tout le monde est prêt ({stepBanner.nextStepMode}).</p>}
+            </section>
         );
     }
 
     const renderFinalRanking = () => {
         if (!emissionFinished) return null;
         return (
-            <div className="emissionLobbyThemes">
-                <h2>Émission terminée !</h2>
-                <ol>
-                    {emissionFinished.ranking.map((r:any) => (
-                        <li key={r.name}>#{r.rank} {displayName(r.name)} — {finalRankingLabel(r, emissionFinished.ranking)}</li>
-                    ))}
-                </ol>
-            </div>
+            <FinalRanking
+                title="Émission terminée !"
+                ranking={emissionFinished.ranking}
+                currentUsername={teams.find((t) => t.members.includes(username))?.id ?? username}
+                getDisplayName={displayName}
+                renderScore={(r) => finalRankingLabel(r, emissionFinished.ranking)}
+                // Chacun revient au salon quand il veut ; le chef peut y relancer
+                // l'émission depuis le début (le serveur la remet à zéro).
+                onContinue={() => setEmissionFinished(null)}
+            />
         );
     }
 
     const renderPage = () => {
         if (emissionFinished) return (
             <div className="roomPage">
+                <RoomLogo confirmLeave />
                 <div className="roomContent">{renderFinalRanking()}</div>
             </div>
         );
         if (bonusMalus) return (
             <div className="roomPage">
+                <RoomLogo confirmLeave />
                 <div className="roomContent">{renderBonusMalus()}</div>
             </div>
         );
+        const me = players[username];
         return (
-        <div className="roomPage">
+        <div className="roomPage roomLobby">
+            <RoomLogo confirmLeave />
+            {/* Le header (et sa bulle d'amis) est masqué dans le salon : on la remet ici pour inviter. */}
+            <FriendsBubble roomId={room_id} inRoom={player} className="roomFriends" />
             <div className="roomContent">
-                <header className="roomHeaderCard">
+                <header className="roomHero">
+                    <span className="roomHeroKicker">{room.emission?.title || "Salon de jeu"}</span>
                     <h1>{roomName}</h1>
-                    {room.emission?.title && <p className="roomEmissionTitle">{room.emission.title}</p>}
-                    {stepProgress.totalSteps > 1 && (
-                        <div className="roomStepProgress">
-                            Étape {Math.min(stepProgress.currentStep + 1, stepProgress.totalSteps)} / {stepProgress.totalSteps}
-                        </div>
-                    )}
+                    <div className="roomHeroChips">
+                        <span className="roomChip"><GroupsRounded fontSize="inherit" /> {player.length} / {room.numberOfParticipantMax} joueurs</span>
+                        {stepProgress.totalSteps > 1 && (
+                            <span className="roomChip accent">
+                                Étape {stepProgress.currentStep >= stepProgress.totalSteps ? 1 : stepProgress.currentStep + 1} / {stepProgress.totalSteps}
+                            </span>
+                        )}
+                        {roomPassword && <span className="roomChip"><LockRounded fontSize="inherit" /> Privé</span>}
+                        {room.withPresentator && <span className="roomChip"><CampaignRounded fontSize="inherit" /> Présentateur</span>}
+                        {room.withRef && <span className="roomChip"><GavelRounded fontSize="inherit" /> Arbitre</span>}
+                    </div>
                     {isPresentator && (
                         <div className="roomPresentatorTools">
                             <a
-                                className="roomShowLink"
-                                href={`${window.location.origin}/play/show/${room_id}`}
+                                className="roomToolButton"
+                                href={`${window.location.origin}${ROUTES.roomScreen(room_id)}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
                             >
-                                Ouvrir l'écran /show
+                                <LiveTvRounded fontSize="small" /> Ouvrir le grand écran
                             </a>
-                            <Button className="roomResetScoresButton" onClick={() => resetScores()}>
-                                Réinitialiser les scores
-                            </Button>
+                            <button type="button" className="roomToolButton danger" onClick={() => resetScores()}>
+                                <RestartAltRounded fontSize="small" /> Remettre les scores à zéro
+                            </button>
                         </div>
                     )}
                 </header>
@@ -450,38 +628,103 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
 
                 <div className="roomLobbyGrid">
                     <div className="roomLobbyMain">
-                        <div className="emissionLobbyThemes">
-                            <h3>Joueurs</h3>
-                            <p className="roomYourName">Votre pseudo dans la partie : <strong>{username}</strong></p>
+                        <section className="roomStage">
+                            <div className="roomStageHead">
+                                <h2>
+                                    Joueurs <motion.span key={player.length} className="roomPlayerCount" initial={{ scale: 1.6 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 14 }}>{player.length}</motion.span>
+                                </h2>
+                            </div>
                             {renderPlayerList()}
-                        </div>
-                        {renderTeams()}
-                        {renderThemeAssignment()}
-                        {isCreator && (
-                            <div className="roomStartRow">
-                                <Button className="roomStartButton" disabled={!canStart} onClick={()=>startGame()}>Commencer la partie</Button>
-                                {lobbyError && <div className="emissionStartHint">{lobbyError}</div>}
-                                {!canStart && (
-                                    <div className="emissionStartHint">
-                                        Il manque un thème pour : {missingTheme.join(", ")}
-                                    </div>
+                            <div className="roomStageFoot">
+                                {isCreator ? (
+                                    <>
+                                        <Button className={`roomStartButton${canStart ? " fxPulse" : ""}`} disabled={!canStart} onClick={()=>requestStart()} data-sfx="off">
+                                            <PlayArrowRounded /> {stepBanner ? "Lancer l'étape suivante" : "Lancer la partie"}
+                                            {canStart && <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">Entrée</kbd></span>}
+                                        </Button>
+                                        {lobbyError && <div className="emissionStartHint">{lobbyError}</div>}
+                                        {!canStart && (
+                                            <div className="emissionStartHint">
+                                                Il manque un thème pour : {missingTheme.join(", ")}
+                                            </div>
+                                        )}
+                                    </>
+                                ) : (
+                                    <p className="roomWaiting">
+                                        En attente que <strong>{hostName ?? "l'hôte"}</strong> lance la partie
+                                        <span className="roomWaitingDots" aria-hidden><i /><i /><i /></span>
+                                    </p>
                                 )}
                             </div>
-                        )}
+                        </section>
+                        {renderTeams()}
+                        {renderThemeAssignment()}
                     </div>
-                    <div className="roomLobbySide">
+                    <aside className="roomLobbySide">
                         <RoomLink roomId={room_id} password={roomPassword} />
-                    </div>
+                    </aside>
                 </div>
             </div>
+
+            <Dialog open={editingAvatar} onClose={() => setEditingAvatar(false)} maxWidth="sm" fullWidth PaperProps={{ className: "roomAvatarDialog" }}>
+                <div className="roomAvatarDialogBody">
+                    <h2>Ton avatar</h2>
+                    <AvatarEditor value={me?.avatar ?? defaultAvatar(username)} onChange={changeMyAvatar} name={username} />
+                    <Button className="Button" onClick={() => setEditingAvatar(false)}>C'est tout bon !</Button>
+                </div>
+            </Dialog>
         </div> )
     }
+    const myTeamId = teams.find((t) => t.members.includes(username))?.id ?? null;
+    // Toujours 1er enfant du GamePlayersProvider, dans le lobby comme en jeu :
+    // React le conserve d'un écran à l'autre (sinon GameFx et HostRules étaient
+    // démontés à chaque « Starting game » / fin d'étape, minuteurs perdus).
+    const fxLayer = (
+        <>
+            <GameFx socket={socket} aliases={[username, myTeamId]} />
+            <BodyPortal><SoundToggle className="fxFloatingSound" /></BodyPortal>
+            {/* Un animateur explique les règles avant la partie (il n'apparaît pas pendant le jeu). */}
+            <HostRules socket={socket} mode={mode} isHost={isCreator} onLaunch={startGame} onActiveChange={setRulesActive} />
+        </>
+    );
+    const gamePlayers: GamePlayersValue = {
+        avatars: { ...knownAvatars.current, ...Object.fromEntries(player.map((name) => [name, players[name]?.avatar ?? knownAvatars.current[name] ?? null])) },
+        displayName,
+        // Classements par équipe (ids « team-1 ») : avatars des membres empilés.
+        teams: teams.map((t) => ({ id: t.id, members: t.members })),
+    };
     if (roomName){
         if (!inGame){
-            return renderPage();
+            return <GamePlayersProvider value={gamePlayers}>{fxLayer}{renderPage()}</GamePlayersProvider>;
         }
+        if (startFailure) {
+            return (
+                <GamePlayersProvider value={gamePlayers}>
+                    {fxLayer}
+                    <div className="roomPage">
+                    <RoomLogo confirmLeave />
+                    <div className="roomStartFailure" role="alert">
+                        <span className="roomStartFailureIcon" aria-hidden>!</span>
+                        <h2>La partie n'a pas pu démarrer</h2>
+                        <p>{startFailure}</p>
+                        {isCreator && <p className="roomStartFailureHint">Corrige l'émission ou le quizz, puis relance depuis le salon.</p>}
+                        <Button className="Button" onClick={() => { setStartFailure(null); setInGame(false); }}>
+                            Retour au salon
+                        </Button>
+                    </div>
+                    </div>
+                </GamePlayersProvider>
+            );
+        }
+        // Le présentateur et l'arbitre (créateur) ne jouent pas : pas d'avatar dans l'arène.
+        const arenaPlayers = player.filter(
+            (name) => !players[name]?.eliminated && !(players[name]?.role === "creator" && (room.withPresentator || room.withRef))
+        );
         return (
-            <div>
+            <GamePlayersProvider value={gamePlayers}>
+            {fxLayer}
+            <div className="roomInGame">
+                <PlayersArena socket={socket} players={arenaPlayers} aliases={[username, myTeamId]} teams={teams} />
                 {mode === "GRID" && socket ? (
                     <GridBoard socket={socket} username={username} isReferee={isReferee} />
                 ) : mode === "PICKANDBAN" && socket ? (
@@ -516,6 +759,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                     <QuestionReceiver socket={socket} room_id={room_id} username={username}/>
                 )}
             </div>
+            </GamePlayersProvider>
         )
     } else {
         return (<div className="roomMissingPage">Il n'y a pas de salon avec cette id</div>)

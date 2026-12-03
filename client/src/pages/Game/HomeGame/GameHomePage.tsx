@@ -1,5 +1,4 @@
 import { Button } from "@mui/material";
-import { Banner } from "../../../component/Banner/Banner"
 
 import { useNavigate } from "react-router-dom"
 import "../../CommonCss.css";
@@ -8,12 +7,12 @@ import "../../Home/Home.css"
 
 import CelebrationOutlined from "@mui/icons-material/CelebrationOutlined";
 import VpnKeyOutlined from "@mui/icons-material/VpnKeyOutlined";
+import { ROUTES } from "../../../routes";
 export function GameHome () {
     const navigate = useNavigate();
 
     return (
     <div className="homeContainer">
-        <Banner></Banner>
 
         <div className="hero-section">
             <h1 className="hero-title">Prêt à jouer ?</h1>
@@ -28,21 +27,23 @@ export function GameHome () {
                     Choisis un quizz, configure la partie et invite tes amis à te rejoindre.
                 </p>
                 <div className="card-actions">
-                    <Button variant="contained" className="card-button primary-button" onClick={() => {navigate("/play/test")}}>
+                    <Button variant="contained" className="card-button primary-button" onClick={() => {navigate(ROUTES.roomCreate)}}>
                         Créer un salon
+                        <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">G</kbd><kbd className="fxKbd">S</kbd></span>
                     </Button>
                 </div>
             </div>
 
-            <div className="feature-card play-card">
+            <div className="feature-card play-card" style={{ animationDelay: "120ms" }}>
                 <div className="card-icon"><VpnKeyOutlined fontSize="inherit" /></div>
                 <h2 className="card-title">Rejoindre un salon</h2>
                 <p className="card-description">
                     Tu as reçu un code de salon ? Entre-le pour rejoindre la partie en cours.
                 </p>
                 <div className="card-actions">
-                    <Button variant="contained" className="card-button secondary-button" onClick={() => {navigate("/play/join")}}>
+                    <Button variant="contained" className="card-button secondary-button" onClick={() => {navigate(ROUTES.roomJoin)}}>
                         Rejoindre un salon
+                        <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">G</kbd><kbd className="fxKbd">J</kbd></span>
                     </Button>
                 </div>
             </div>

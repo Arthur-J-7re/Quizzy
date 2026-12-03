@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import ListGame, { type ListConfig } from "./ListGame";
 import type { ListState } from "../../../shared-types/list";
+import { ANSWER_GRACE_MS } from "../PhaseTimerEngine";
 
 interface Emission {
     target: string;
@@ -108,10 +109,21 @@ describe("ListGame", () => {
     it("compte une non-réponse comme incorrecte au bout du temps imparti", async () => {
         vi.useFakeTimers();
         await game.start(["alice"]);
-        vi.advanceTimersByTime(config.answerDurationMs + 10);
+        vi.advanceTimersByTime(config.answerDurationMs + ANSWER_GRACE_MS + 10);
 
         const result = eventsOf("list:result")[0].payload;
         expect(result.answers[0].correct).toBe(false);
+    });
+
+    it("accepte une réponse arrivée juste après la fin affichée (latence réseau)", async () => {
+        vi.useFakeTimers();
+        await game.start(["alice"]);
+        vi.advanceTimersByTime(config.answerDurationMs + ANSWER_GRACE_MS / 2);
+        expect(eventsOf("list:result")).toHaveLength(0);
+        game.answer("alice", 2);
+
+        const result = eventsOf("list:result")[0].payload;
+        expect(result.answers[0].correct).toBe(true);
     });
 
     it("termine la partie et classe les joueurs une fois toutes les questions passées", async () => {

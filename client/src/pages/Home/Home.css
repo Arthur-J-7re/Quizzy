@@ -17,7 +17,7 @@
 }
 
 .homeContainer {
-  min-height: 100vh;
+  min-height: calc(100vh - 64px);
   background: var(--bg-gradient);
   padding: 20px;
 }
@@ -61,7 +61,6 @@
   border-radius: 20px;
   padding: 40px 30px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -71,15 +70,9 @@
   animation: fadeIn 1s ease;
 }
 
-.feature-card:hover {
-  transform: translateY(-10px);
-  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.2);
-}
-
 .card-icon {
   font-size: 4rem;
   margin-bottom: 20px;
-  animation: bounce 2s infinite;
 }
 
 .card-title {
@@ -204,15 +197,6 @@
   }
 }
 
-@keyframes bounce {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
-}
-
 /* Responsive */
 @media (max-width: 768px) {
   .hero-title {
@@ -234,5 +218,29 @@
 
   .card-icon {
     font-size: 3rem;
+  }
+}
+/* Indication des raccourcis clavier (masquée sur écran tactile). */
+.homeShortcutTip {
+  margin-top: 18px;
+  font-size: 0.9rem;
+  color: var(--muted-foreground);
+  animation: fadeInUp 0.8s ease 0.3s backwards;
+}
+
+.feature-card {
+  animation-fill-mode: backwards;
+}
+
+.card-button .fxKbd {
+  background: rgba(255, 255, 255, 0.55);
+  border-color: rgba(5, 46, 22, 0.25);
+  color: var(--primary-foreground);
+}
+
+@media (hover: none) {
+  .homeShortcutTip,
+  .card-button .fxKbdHint {
+    display: none;
   }
 }

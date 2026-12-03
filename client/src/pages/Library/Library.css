@@ -53,32 +53,3 @@
     font-size: 0.9rem;
 }
 
-.libraryHub {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 20px;
-    /* 1100px plutôt que 900px : à 900px, les 4 liens (thème/questions/quizz/
-       émissions) passaient à 3 colonnes + 1 carte seule en dessous sur les
-       écrans larges, au lieu de tenir sur une seule ligne. */
-    max-width: 1100px;
-    margin: 40px auto;
-    padding: 0 20px;
-}
-
-.libraryHubCard {
-    background: var(--bg-white);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-sm);
-    padding: var(--spacing-lg, 24px);
-    text-align: center;
-    text-decoration: none;
-    color: var(--primary-deep);
-    font-weight: 700;
-    font-size: 1.1rem;
-    transition: box-shadow 0.2s ease, transform 0.2s ease;
-}
-
-.libraryHubCard:hover {
-    box-shadow: var(--shadow-md);
-    transform: translateY(-2px);
-}

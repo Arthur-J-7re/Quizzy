@@ -244,3 +244,173 @@
 }
 .goodAnswerFree { background: var(--accent-soft); border-color: #86efac; color: var(--primary-ink); }
 .wrongAnswerFree { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+
+/* ============================================================
+   Upgrade « dopamine » : tuiles vivantes, touches, verrouillage.
+   ============================================================ */
+
+.answerQcmContainer > .intitulé {
+    animation: fxRise 0.45s var(--fx-out, ease-out) backwards;
+}
+
+.gameAnswerQcm {
+    position: relative;
+    user-select: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    animation: gaIn 0.45s var(--fx-out, ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 60ms + 120ms);
+    transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease,
+        transform 0.18s var(--fx-spring, ease), box-shadow 0.18s ease;
+}
+
+@keyframes gaIn {
+    from { opacity: 0; transform: translateY(16px) scale(0.94); }
+}
+
+.gameAnswerQcm:not(.gaReadonly):hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 20px -10px rgba(217, 119, 6, 0.55);
+}
+
+.gameAnswerQcm:not(.gaReadonly):active {
+    transform: scale(0.96);
+    transition-duration: 60ms;
+}
+
+.gameAnswerQcm:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+}
+
+.gaReadonly {
+    cursor: default;
+}
+
+.gaReadonly:hover {
+    border-color: var(--primary-color);
+    color: var(--primary-deep);
+    background: var(--bg-white, #fff);
+}
+
+.gameAnswerQcm.gaSelected {
+    animation: gaPop 0.32s var(--fx-spring, ease);
+    box-shadow: 0 0 0 4px rgba(251, 164, 14, 0.22), 0 10px 22px -12px rgba(217, 119, 6, 0.7);
+}
+
+@keyframes gaPop {
+    0% { transform: scale(0.94); }
+    60% { transform: scale(1.04); }
+    100% { transform: scale(1); }
+}
+
+.gameAnswerQcm.gaLocked {
+    border-color: var(--primary-ink);
+    color: var(--primary-deep);
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.25);
+    animation: gaLock 0.45s var(--fx-spring, ease);
+}
+
+@keyframes gaLock {
+    0% { transform: scale(1); }
+    35% { transform: scale(0.92); }
+    70% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+}
+
+.gaKey {
+    position: absolute;
+    top: 7px;
+    left: 8px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    background: var(--background);
+    color: var(--muted-foreground);
+    font: 700 0.7rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    transition: all 0.18s ease;
+}
+
+.gaSelected .gaKey {
+    border-color: var(--warning-color);
+    color: var(--warning-color);
+}
+
+.gaLocked .gaKey {
+    border-color: var(--primary-ink);
+    background: var(--primary-ink);
+    color: #fff;
+}
+
+.gaLockBadge {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    display: inline-flex;
+    font-size: 1rem;
+    color: var(--primary-ink);
+    animation: gaPop 0.35s var(--fx-spring, ease);
+}
+
+.buttonSendAnswer {
+    transition: background-color 0.2s ease, transform 0.16s var(--fx-spring, ease), box-shadow 0.2s ease !important;
+}
+
+.buttonSendAnswer.Mui-disabled {
+    opacity: 0.45;
+}
+
+.buttonSendAnswer.sent {
+    background-color: var(--primary-ink) !important;
+    color: #fff !important;
+}
+
+.buttonSendAnswer .fxKbd {
+    background: rgba(255, 255, 255, 0.55);
+    border-color: rgba(5, 46, 22, 0.25);
+    color: var(--primary-foreground);
+}
+
+.freeAnswerInputArea.fxLocked .freeAnswerInput {
+    border-color: var(--primary-ink);
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.3);
+}
+
+/* Révélation (écrans de résultat, /show) : la bonne réponse « saute ». */
+.goodAnswer {
+    box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.22), 0 12px 26px -14px rgba(22, 163, 74, 0.8);
+    animation: gaReveal 0.55s var(--fx-spring, ease) both;
+}
+
+@keyframes gaReveal {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.08) rotate(-1deg); }
+    100% { transform: scale(1.03); }
+}
+
+.wrongAnswer {
+    animation: gaWrong 0.4s ease both;
+}
+
+@keyframes gaWrong {
+    20%, 60% { transform: translateX(-5px); }
+    40%, 80% { transform: translateX(5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gameAnswerQcm,
+    .gameAnswerQcm.gaSelected,
+    .gameAnswerQcm.gaLocked,
+    .goodAnswer,
+    .wrongAnswer,
+    .answerQcmContainer > .intitulé {
+        animation: none !important;
+    }
+}

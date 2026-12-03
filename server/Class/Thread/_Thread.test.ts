@@ -145,7 +145,19 @@ describe("Thread", () => {
             const room = makeRoom({ steps: [{ mode: "LIST", quizz: 403 }], players });
             await room.getThread().start("alice");
             expect(room.getThread().started).toBe(false);
-            expect(eventsOf("list:error")[0].payload.message).toContain("introuvable");
+            // Refusé dès le lobby, avant "Starting game" (sinon le plateau restait en attente).
+            expect(eventsOf("emission:error")[0].payload.message).toContain("introuvable");
+            expect(eventsOf("Starting game")).toHaveLength(0);
+            room.dispose();
+        });
+
+        it("refuse dès le lobby une étape Grid enregistrée sans quizz", async () => {
+            const players = { alice: makePlayer("alice", "creator") };
+            const room = makeRoom({ steps: [{ mode: "GRID", quizz: null, title: "Manche 1" }], players });
+            await room.getThread().start("alice");
+            expect(room.getThread().started).toBe(false);
+            expect(eventsOf("emission:error")[0].payload.message).toContain("Manche 1");
+            expect(eventsOf("Starting game")).toHaveLength(0);
             room.dispose();
         });
 
@@ -262,6 +274,29 @@ describe("Thread", () => {
             const finished = eventsOf("emission:finished")[0].payload;
             expect(finished.ranking[0].name).toBe("alice");
             expect(thread.started).toBe(false);
+            room.dispose();
+        });
+
+        it("relancer une émission terminée la rejoue depuis le début, scores à zéro", async () => {
+            vi.useFakeTimers();
+            const players = { alice: makePlayer("alice", "creator"), bob: makePlayer("bob", "player") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            const thread = room.getThread();
+
+            await thread.start("alice");
+            thread.answer("alice", 2);
+            thread.answer("bob", 4);
+            await vi.advanceTimersByTimeAsync(4000 + 10);
+            expect(eventsOf("emission:finished")).toHaveLength(1);
+            expect(players.alice.score).toBe(1);
+            room.eliminatePlayer("bob", 0);
+
+            await thread.start("alice");
+            expect(thread.started).toBe(true);
+            expect(thread.currentStep).toBe(0);
+            expect(players.alice.score).toBe(0);
+            expect(room.isEliminated("bob")).toBe(false);
+            expect(eventsOf("Starting game")).toHaveLength(2);
             room.dispose();
         });
 

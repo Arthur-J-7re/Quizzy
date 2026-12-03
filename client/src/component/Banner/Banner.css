@@ -1,162 +1,233 @@
+/* En-tête global (monté une fois dans main.tsx). Tous ses boutons partagent
+   la même hauteur (40 px), le même rayon et la même typo : .bannerButton
+   (texte + icône) et .bannerIconButton (icône seule). */
+
 .bannerContainer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
-    padding: 10px 32px;
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(10px);
-    border-bottom: solid 2px transparent;
-    border-image: linear-gradient(90deg, var(--primary-color) 0%, var(--secondary-color) 100%) 1;
-    box-shadow: var(--shadow-sm);
     position: sticky;
     top: 0;
-    z-index: 1000;
-    transition: all 0.3s ease;
+    z-index: 1100;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: saturate(1.6) blur(12px);
+    -webkit-backdrop-filter: saturate(1.6) blur(12px);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 2px 10px -6px rgba(0, 0, 0, 0.18);
+    transition: box-shadow 0.25s ease, background-color 0.25s ease;
 }
 
-.bannerContainer:hover {
-    box-shadow: 0 6px 25px rgba(0, 0, 0, 0.12);
+.bannerContainer.scrolled {
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.35);
 }
 
-/* Section Logo */
+.bannerInner {
+    max-width: 1440px;
+    height: 64px;
+    margin: 0 auto;
+    padding: 0 clamp(12px, 3vw, 40px);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+/* ---------- Logo ---------- */
+
 .logoSection {
     display: flex;
     align-items: center;
-    gap: 15px;
     cursor: pointer;
-    transition: transform 0.3s ease;
+    border-radius: 10px;
+    flex-shrink: 0;
 }
 
-.logoSection:hover {
-    transform: scale(1.05);
+.logoSection:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 4px;
 }
 
 .logoBanner {
-    max-height: 56px;
-    height: auto;
+    height: 44px;
     width: auto;
     object-fit: contain;
-    transition: transform 0.3s ease;
+    transition: transform 0.3s var(--fx-spring, ease);
 }
 
 .logoSection:hover .logoBanner {
-    transform: rotate(5deg);
+    transform: rotate(-4deg) scale(1.05);
 }
 
-.brandName {
-    font-size: 1.8rem;
-    font-weight: 800;
-    background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    letter-spacing: 1px;
+/* ---------- Navigation ---------- */
+
+.bannerNav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: auto;
 }
 
-/* Menu et boutons */
+.bannerLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 12px;
+    color: var(--muted-foreground);
+    font-weight: 600;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.bannerLink:hover {
+    background: var(--muted);
+    color: var(--foreground);
+}
+
+.bannerLink.active {
+    background: var(--accent-soft);
+    color: var(--primary-ink);
+}
+
+/* ---------- Boutons ---------- */
+
 .menuButtonContainer {
     display: flex;
     align-items: center;
-    gap: 20px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    width: auto;
+    gap: 8px;
+    flex-shrink: 0;
 }
 
-.connexionButton {
-    background: var(--primary) !important;
-    color: var(--primary-foreground) !important;
-    padding: 12px 30px !important;
-    border-radius: var(--radius) !important;
-    font-weight: 600 !important;
-    text-transform: none !important;
-    font-size: clamp(14px, 1.2vw, 18px) !important;
-    font-family: inherit !important;
-    box-shadow: var(--shadow-sm) !important;
-    transition: all 0.3s ease !important;
+.bannerContainer .MuiButton-root.bannerButton {
+    height: 40px;
+    min-width: 0;
+    padding: 0 14px;
+    gap: 2px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 0.95rem;
+    text-transform: none;
     white-space: nowrap;
-    height: auto !important;
-    min-height: unset !important;
+    box-shadow: none;
 }
 
-.connexionButton:hover {
-    background: var(--primary-hover) !important;
-    
-    box-shadow: var(--shadow-sm) !important;
+.bannerContainer .MuiButton-root.bannerButton .MuiButton-startIcon {
+    margin-left: -4px;
+    margin-right: 6px;
 }
 
-/* Responsive */
-@media (max-width: 768px) {
-    .bannerContainer {
-        padding: 12px 20px;
-    }
+.bannerContainer .MuiButton-root.bannerButton .MuiButton-endIcon {
+    margin-left: 4px;
+    margin-right: -6px;
+}
 
-    .brandName {
+.bannerContainer .MuiButton-root.bannerButton.primary {
+    background: var(--primary);
+    color: var(--primary-foreground);
+}
+
+.bannerContainer .MuiButton-root.bannerButton.primary:hover {
+    background: var(--primary-hover);
+}
+
+.bannerContainer .MuiButton-root.bannerButton.outline {
+    background: var(--background);
+    color: var(--foreground);
+    border-color: var(--border);
+}
+
+.bannerContainer .MuiButton-root.bannerButton.outline:hover {
+    background: var(--muted);
+}
+
+/* Bouton profil : avatar à gauche, collé au bord. */
+.bannerContainer .MuiButton-root.profilButton {
+    padding-left: 6px;
+}
+
+.bannerContainer .MuiButton-root.profilButton .MuiButton-startIcon {
+    margin-left: 0;
+}
+
+.bannerContainer .profilButton .bannerButtonText {
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bannerContainer .MuiIconButton-root.bannerIconButton {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--background);
+    color: var(--foreground);
+}
+
+.bannerContainer .MuiIconButton-root.bannerIconButton:hover {
+    background: var(--muted);
+}
+
+.bannerContainer .MuiIconButton-root.bannerIconButton.muted {
+    color: var(--destructive);
+}
+
+/* Flèche des menus déroulants */
+.bannerContainer .arrow {
+    transition: transform 0.25s ease;
+}
+
+.bannerContainer .arrow.open {
+    transform: rotate(180deg);
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 900px) {
+    .bannerLink span {
         display: none;
     }
+    .bannerLink {
+        width: 40px;
+        padding: 0;
+        justify-content: center;
+    }
+    .bannerContainer .profilButton .bannerButtonText {
+        max-width: 90px;
+    }
+}
 
+@media (max-width: 640px) {
+    .bannerInner {
+        height: 58px;
+        gap: 8px;
+    }
     .logoBanner {
-        max-height: 48px;
+        height: 36px;
     }
-
     .menuButtonContainer {
-        gap: 10px;
-        width: auto;
+        gap: 6px;
     }
-
-    .connexionButton {
-        padding: 10px 20px !important;
-        font-size: clamp(12px, 3vw, 16px) !important;
+    /* Boutons réduits à leur icône. */
+    .bannerContainer .bannerButtonText,
+    .bannerContainer .MuiButton-root.bannerButton .MuiButton-endIcon {
+        display: none;
     }
-}
-
-@media (max-width: 480px) {
-    .bannerContainer {
-        padding: 10px 15px;
+    .bannerContainer .MuiButton-root.bannerButton {
+        width: 40px;
+        padding: 0;
     }
-
-    .logoBanner {
-        max-height: 40px;
-    }
-
-    .connexionButton {
-        padding: 8px 16px !important;
-        font-size: clamp(11px, 3.5vw, 14px) !important;
-    }
-
-    .menuButtonContainer {
-        gap: 8px;
-    }
-}
-/* Même position sur toutes les pages : collée en haut et aux bords, même
-   quand la page a une marge intérieure (homeContainer : accueil, Jouer,
-   création de salon, Rejoindre). */
-.homeContainer > .bannerContainer {
-    margin: -20px -20px 20px;
-    width: calc(100% + 40px);
-}
-
-@media (max-width: 480px) {
-    .bannerContainer {
-        flex-wrap: nowrap;
-        gap: 8px;
-    }
-    .bannerContainer .menuButtonContainer {
-        flex-wrap: nowrap;
-        gap: 8px;
-    }
-    .bannerContainer .createMenuButton, .bannerContainer .profilButton {
-        font-size: 0 !important;
-        padding: 8px 10px !important;
-        min-width: 0 !important;
-    }
-    .bannerContainer .createMenuButton .MuiButton-startIcon,
-    .bannerContainer .profilButton .MuiButton-startIcon {
+    .bannerContainer .MuiButton-root.bannerButton .MuiButton-startIcon {
         margin: 0;
     }
-    .bannerContainer .createMenuButton .MuiSvgIcon-root,
-    .bannerContainer .profilButton .MuiSvgIcon-root {
-        font-size: 22px;
+}
+
+/* La bulle d'amis prend une place de plus : sur téléphone, le son se règle
+   dans les salons (bouton flottant), seul endroit où il compte vraiment. */
+@media (max-width: 480px) {
+    .bannerContainer .fxSoundToggle {
+        display: none;
     }
 }

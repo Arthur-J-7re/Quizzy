@@ -15,26 +15,6 @@
     color: var(--primary-deep);
 }
 
-.emissionCreationIntro {
-    max-width: 720px;
-    color: var(--text-medium);
-    margin-bottom: 24px;
-}
-
-.emissionSection {
-    background: var(--bg-white, #fff);
-    border-radius: var(--radius-lg, 20px);
-    padding: var(--spacing-lg, 30px);
-    margin-bottom: var(--spacing-md, 20px);
-    box-shadow: var(--shadow-sm);
-}
-
-.emissionSection h2 {
-    font-size: 1.2rem;
-    margin-bottom: 12px;
-    color: var(--primary-color);
-}
-
 .emissionTitleInput {
     width: 100%;
     margin-bottom: 8px;
@@ -51,13 +31,6 @@
     justify-content: center;
     margin-top: 16px;
     color: var(--text-medium);
-}
-
-.emissionActions {
-    display: flex;
-    gap: 16px;
-    justify-content: flex-end;
-    margin-top: var(--spacing-md, 20px);
 }
 
 .emissionOptionsGrid {

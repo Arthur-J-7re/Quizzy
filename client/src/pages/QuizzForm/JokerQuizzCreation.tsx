@@ -2,20 +2,22 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button, Switch, TextField } from "@mui/material";
 import { JOKER_CHOICE_MODES, JOKER_FREE_MODES, jokerCompatibilityError } from "shared-types";
-import { Banner } from "../../component/Banner/Banner";
 import { QuizzModeNav } from "../../component/QuizzModeNav/QuizzModeNav";
 import QuestionPicker from "../../component/QuestionPicker/QuestionPicker";
 import AutoFillPanel from "../../component/AutoFill/AutoFillPanel";
 import { AuthContext } from "../../context/authentContext";
 import makeRequest from "../../tools/requestScheme";
-import Toast from "../../tools/toast/toast";
 import { useEntityByIdResolver } from "../../tools/hooks/useEntityByIdResolver";
 import { useQuestionPicker } from "../../tools/hooks/useQuestionPicker";
 import PublicationBlockedNotice from "../../component/PublicationStatus/PublicationBlockedNotice";
 import "../CommonCss.css";
 import "./TimerQuizzForm.css";
 import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
+import { CreationCard, CreationPage, OtherActionsCard, SaveCard } from "../../component/CreationLayout/CreationLayout";
+import SaveRounded from "@mui/icons-material/SaveRounded";
+import { confirmDialog, toast } from "../../fx/toast";
 
+import { ROUTES, isEditPath } from "../../routes";
 interface QuestionSummary {
     question_id: number;
     mode: string;
@@ -25,19 +27,18 @@ interface QuestionSummary {
 /** Résout le quizz existant (état de navigation, ou repli par id via l'URL) avant de monter le formulaire. */
 export function JokerQuizzCreation() {
     const location = useLocation();
-    const isModifying = location.pathname.startsWith("/modify-a-joker-quizz");
+    const isModifying = isEditPath(location.pathname);
     const { entity: existingQuizz, loading, ready } = useEntityByIdResolver({
         isModifying,
         entityKey: "quizz",
         idParamName: "quizz_id",
         byIdsUrl: (id) => `/quizz/by-ids?ids=${id}`,
-        createRoute: "/create-a-joker-quizz",
+        createRoute: ROUTES.quizzNew("JOKER"),
     });
 
     if (!ready) {
         return (
             <>
-                <Banner />
                 <div className="timerQuizzPage">
                     <div className="timerQuizzContent">
                         <h1>{loading ? "Chargement du quizz…" : "Ce quizz n'existe pas ou n'est pas accessible."}</h1>
@@ -51,12 +52,14 @@ export function JokerQuizzCreation() {
 
 /** Une colonne de l'éditeur : sélecteur filtré sur les modes autorisés + liste ordonnée des questions choisies. */
 function QuestionColumn({
+    step,
     title,
     allowedModes,
     selected,
     excludedIds,
     onToggle,
 }: {
+    step: number;
     title: string;
     allowedModes: string[];
     selected: QuestionSummary[];
@@ -69,8 +72,7 @@ function QuestionColumn({
         [results, allowedModes, excludedIds]
     );
     return (
-        <section className="timerSection">
-            <h2>{title} ({selected.length})</h2>
+        <CreationCard step={step} title={`${title} (${selected.length})`}>
             <ol>
                 {selected.map((q) => (
                     <li key={q.question_id}>
@@ -91,7 +93,7 @@ function QuestionColumn({
                     if (q) onToggle(q);
                 }}
             />
-        </section>
+        </CreationCard>
     );
 }
 
@@ -118,8 +120,6 @@ function JokerQuizzForm({ existingQuizz, isModifying }: { existingQuizz: Existin
     const [blockedCount, setBlockedCount] = useState(0);
     const [choice, setChoice] = useState<QuestionSummary[]>([]);
     const [free, setFree] = useState<QuestionSummary[]>([]);
-    const [messageInfo, setMessageInfo] = useState("");
-    const [showMessage, setShowMessage] = useState(false);
     const [error, setError] = useState("");
 
     useEffect(() => {
@@ -177,45 +177,63 @@ function JokerQuizzForm({ existingQuizz, isModifying }: { existingQuizz: Existin
                 setError(retour.error ?? "La sauvegarde a échoué.");
                 return;
             }
-            setMessageInfo(isModifying ? "Quizz Joker en folie mis à jour avec succès" : "Quizz Joker en folie créé avec succès");
-            setShowMessage(true);
+            if (isModifying) toast.success("Quizz « Joker en folie » mis à jour");
+            else toast.success("Quizz « Joker en folie » créé !", { celebrate: true });
+            navigate(-1);
         } catch (err) {
             setError(err instanceof Error ? err.message : "La sauvegarde a échoué.");
         }
     };
 
     const deleteQuizzHandler = async () => {
-        if (!window.confirm("Êtes-vous sûr de vouloir supprimer définitivement ce quizz ?")) return;
+        if (!(await confirmDialog({ title: "Supprimer ce quizz ?", message: "Cette action est définitive.", danger: true }))) return;
         const retour = await makeRequest("/quizz", "DELETE", { quizz_id: existingQuizz?.quizz_id });
-        if (retour.success) navigate(-1);
+        if (retour.success) {
+            toast.success("Quizz supprimé");
+            navigate(-1);
+        }
     };
 
+    let step = 0;
     return (
-        <div className="timerQuizzPage">
-            <Banner />
-            <div className="timerQuizzContent">
-                <h1>{isModifying ? "Modifier le quizz « Joker en folie »" : "Créer un quizz « Joker en folie »"}</h1>
-                {!isModifying && <QuizzModeNav />}
-                <p className="timerIntro">
-                    Trois manches : QCM, QCM rapidité, puis buzzer en réponse libre. Avant chaque question,
-                    les joueurs voient le thème et peuvent jouer un joker (block, steal, ×2).
-                </p>
+        <CreationPage
+            kicker="Bibliothèque · Quizz"
+            title={isModifying ? "Modifier le quizz « Joker en folie »" : "Créer un quizz « Joker en folie »"}
+            intro={<>
+                Trois manches : QCM, QCM rapidité, puis buzzer en réponse libre. Avant chaque question,
+                les joueurs voient le thème et peuvent jouer un joker (block, steal, ×2).
+            </>}
+            side={
+                <SaveCard notice={<>
+                    {problems.length > 0 && (
+                        <ul className="timerProblems">
+                            {problems.map((p) => <li key={p}>{p}</li>)}
+                        </ul>
+                    )}
+                    {error && <div className="login-error">{error}</div>}
+                </>}>
+                    <Button className="Button" disabled={problems.length > 0} onClick={sendData} startIcon={<SaveRounded />}>
+                        {isModifying ? "Enregistrer le quizz" : "Créer le quizz"}
+                    </Button>
+                    <Button className="Button outline" onClick={() => navigate(-1)}>Annuler</Button>
+                </SaveCard>
+            }
+        >
+            {!isModifying && <QuizzModeNav step={++step} />}
+            <CreationCard step={++step} title="Général">
+                <TextField label="Titre du quizz" value={title} onChange={(e) => setTitle(e.target.value)} fullWidth />
+                <label className="timerInlineLabel">
+                    Privé
+                    <Switch checked={isPrivate} onChange={() => setPrivate((p) => !p)} />
+                </label>
+                <PublicationBlockedNotice blockedCount={blockedCount} entityLabel="quizz" />
+            </CreationCard>
 
-                <section className="timerSection">
-                    <h2>Général</h2>
-                    <TextField label="Titre du quizz" value={title} onChange={(e) => setTitle(e.target.value)} fullWidth />
-                    <label className="timerInlineLabel">
-                        Privé
-                        <Switch checked={isPrivate} onChange={() => setPrivate((p) => !p)} />
-                    </label>
-                    <PublicationBlockedNotice blockedCount={blockedCount} entityLabel="quizz" />
-                </section>
-
+            <CreationCard step={++step} title="Remplissage">
                 <p className="timerHint">
                     {choice.length} à choix / {free.length} libres — 2/3 de questions à choix, 1/3 de réponses libres,
                     au moins 15 questions ; une DCC est jouée en Carré dans la colonne à choix, en Cash dans la colonne libre.
                 </p>
-
                 <AutoFillPanel
                     profile="JOKER"
                     current={{ ids: questionIds, choice: choice.length, free: free.length }}
@@ -224,40 +242,31 @@ function JokerQuizzForm({ existingQuizz, isModifying }: { existingQuizz: Existin
                         setFree((prev) => [...prev, ...questions.filter((q) => q.column === "free")]);
                     }}
                 />
-                <QuestionColumn
-                    title="Questions à choix (manches 1 et 2)"
-                    allowedModes={JOKER_CHOICE_MODES}
-                    selected={choice}
-                    excludedIds={free.map((q) => q.question_id)}
-                    onToggle={toggle(setChoice)}
-                />
-                <QuestionColumn
-                    title="Réponses libres (manche 3)"
-                    allowedModes={JOKER_FREE_MODES}
-                    selected={free}
-                    excludedIds={choice.map((q) => q.question_id)}
-                    onToggle={toggle(setFree)}
-                />
+            </CreationCard>
+            <QuestionColumn
+                step={++step}
+                title="Questions à choix (manches 1 et 2)"
+                allowedModes={JOKER_CHOICE_MODES}
+                selected={choice}
+                excludedIds={free.map((q) => q.question_id)}
+                onToggle={toggle(setChoice)}
+            />
+            <QuestionColumn
+                step={++step}
+                title="Réponses libres (manche 3)"
+                allowedModes={JOKER_FREE_MODES}
+                selected={free}
+                excludedIds={choice.map((q) => q.question_id)}
+                onToggle={toggle(setFree)}
+            />
 
-                {problems.length > 0 && (
-                    <ul className="timerProblems">
-                        {problems.map((p) => <li key={p}>{p}</li>)}
-                    </ul>
-                )}
-                {error && <div className="login-error">{error}</div>}
-
-                <div className="timerActions">
-                    <Button className="Button outline" onClick={() => navigate(-1)}>Annuler</Button>
-                    {isModifying && <DuplicateButton source={existingQuizz} idKey="quizz_id" createRoute="/create-a-joker-quizz" />}
-                    {isModifying && <Button className="Button destructive" onClick={deleteQuizzHandler}>Supprimer le quizz</Button>}
-                    <Button className="Button" disabled={problems.length > 0} onClick={sendData}>
-                        {isModifying ? "Sauvegarder le quizz" : "Créer le quizz"}
-                    </Button>
-                </div>
-            </div>
-
-            {showMessage && <Toast message={messageInfo} onClose={() => { setShowMessage(false); navigate(-1); }} />}
-        </div>
+            {isModifying && (
+                <OtherActionsCard text="Dupliquer crée une copie modifiable. La suppression est définitive.">
+                    <DuplicateButton source={existingQuizz} idKey="quizz_id" createRoute={ROUTES.quizzNew("JOKER")} />
+                    <Button className="Button destructive" onClick={deleteQuizzHandler}>Supprimer le quizz</Button>
+                </OtherActionsCard>
+            )}
+        </CreationPage>
     );
 }
 

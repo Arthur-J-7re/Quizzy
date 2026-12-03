@@ -41,4 +41,16 @@ routes.put(
   })
 );
 
+routes.delete(
+  "/:id",
+  token.verifyToken,
+  asyncHandler(async (req, res) => {
+    const notification_id = Number(req.params.id);
+    if (!Number.isFinite(notification_id)) {
+      throw new HttpError(400, "Identifiant de notification invalide.");
+    }
+    res.json(await notificationManager.remove(notification_id, getIdFromReq(req)));
+  })
+);
+
 export default routes;

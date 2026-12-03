@@ -1,0 +1,490 @@
+/* Page « Mes créations » (route /profil, préfixe mc). Couleur par type via
+   --mc : vert pour les questions, indigo pour les quizz, ambre pour les
+   thèmes, rose pour les émissions. Pas de carte qui bouge au survol. */
+
+.mcPage {
+    width: min(1100px, 100% - 32px);
+    margin: 28px auto 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.mcPage .question { --mc: #16a34a; --mc-soft: #dcfce7; }
+.mcPage .quizz { --mc: #5850e0; --mc-soft: #e0e7ff; }
+.mcPage .theme { --mc: #d97706; --mc-soft: #fef3c7; }
+.mcPage .emission { --mc: #db2777; --mc-soft: #fce7f3; }
+
+/* ---------- En-tête ---------- */
+
+.mcHero {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 22px 24px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--background);
+    box-shadow: var(--shadow-sm);
+}
+
+.mcHeroText {
+    flex: 1;
+    min-width: 0;
+}
+
+.mcKicker {
+    color: var(--primary-ink);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.mcHero h1 {
+    margin: 2px 0 4px;
+    font-size: clamp(1.6rem, 3vw, 2.1rem);
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.mcHero p {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-weight: 600;
+}
+
+.mcPrimary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 16px;
+    flex-shrink: 0;
+    border: 0;
+    border-radius: 12px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.mcPrimary:hover {
+    background: var(--primary-hover);
+}
+
+/* ---------- Alertes ---------- */
+
+.mcNotice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 12px 16px;
+    border: 1px solid #c7d2fe;
+    border-radius: 14px;
+    background: #eef2ff;
+    color: #3730a3;
+    font: inherit;
+    font-size: 0.92rem;
+    text-align: left;
+}
+
+.mcNotice span {
+    flex: 1;
+}
+
+.mcNotice.warn {
+    border-color: #fecaca;
+    background: #fef2f2;
+    color: #991b1b;
+}
+
+button.mcNotice {
+    cursor: pointer;
+}
+
+button.mcNotice:hover {
+    border-color: #f87171;
+}
+
+/* ---------- Cartes par type ---------- */
+
+.mcGrid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.mcCard {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--mc);
+    border-radius: 18px;
+    background: var(--background);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.mcCard:hover {
+    box-shadow: 0 10px 28px -16px rgba(0, 0, 0, 0.35);
+}
+
+.mcCardMain {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 18px 18px 14px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.mcIcon {
+    display: inline-grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: var(--mc-soft);
+    color: var(--mc);
+}
+
+.mcIcon.small {
+    width: 36px;
+    height: 36px;
+    margin: 0;
+    border-radius: 10px;
+}
+
+.mcIcon.small svg {
+    font-size: 20px;
+}
+
+.mcCount {
+    font-size: 2.2rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.mcLabel {
+    font-size: 1.05rem;
+    font-weight: 800;
+}
+
+.mcDesc {
+    color: var(--muted-foreground);
+    font-size: 0.85rem;
+    line-height: 1.35;
+}
+
+.mcStatus {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    margin-top: 10px;
+}
+
+.mcStatusBar {
+    display: flex;
+    gap: 2px;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--muted);
+}
+
+.mcStatusBar i {
+    flex-basis: 0;
+    min-width: 6px;
+}
+
+.mcStatusLegend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.mcStatusLegend i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 4px;
+    border-radius: 50%;
+}
+
+.mcStatus .approved { background: #16a34a; }
+.mcStatus .pending { background: #6366f1; }
+.mcStatus .rejected { background: #dc2626; }
+.mcStatus .private { background: #a1a1aa; }
+
+.mcCardFoot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px 10px 18px;
+    border-top: 1px solid var(--border);
+}
+
+.mcLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--mc);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.mcLink:hover {
+    text-decoration: underline;
+}
+
+.mcCreate {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    min-width: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--background);
+    color: var(--mc);
+    cursor: pointer;
+}
+
+.mcCreate:hover {
+    border-color: var(--mc);
+    background: var(--mc-soft);
+}
+
+/* ---------- Dernières créations ---------- */
+
+.mcRecent {
+    padding: 20px 22px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--background);
+    box-shadow: var(--shadow-sm);
+}
+
+.mcRecent h2 {
+    margin: 0 0 10px;
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+
+.mcRecentList {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.mcRecentItem {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.mcRecentItem:hover {
+    background: var(--muted);
+}
+
+.mcRecentText {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.mcRecentTitle {
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mcRecentMeta {
+    color: var(--muted-foreground);
+    font-size: 0.8rem;
+}
+
+.mcRecentArrow {
+    color: var(--muted-foreground);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.mcRecentItem:hover .mcRecentArrow,
+.mcRecentItem:focus-visible .mcRecentArrow {
+    opacity: 1;
+}
+
+.mcBadge {
+    flex-shrink: 0;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+}
+
+.mcBadge.approved { background: #dcfce7; color: #166534; }
+.mcBadge.pending { background: #e0e7ff; color: #3730a3; }
+.mcBadge.rejected { background: #fee2e2; color: #991b1b; }
+.mcBadge.private { background: var(--muted); color: var(--muted-foreground); }
+
+.mcSkeleton {
+    height: 52px;
+    border-radius: 12px;
+    background: linear-gradient(90deg, var(--muted) 25%, #fafafa 50%, var(--muted) 75%) 0 0 / 200% 100%;
+    animation: mcShimmer 1.2s linear infinite;
+}
+
+@keyframes mcShimmer {
+    to { background-position: -200% 0; }
+}
+
+/* ---------- États vides ---------- */
+
+.mcEmpty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 48px 24px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--background);
+    text-align: center;
+}
+
+.mcEmpty > svg {
+    font-size: 44px;
+    color: var(--primary);
+}
+
+.mcEmpty h1 {
+    margin: 0;
+    font-size: 1.5rem;
+}
+
+.mcEmpty p {
+    max-width: 440px;
+    margin: 0 0 8px;
+    color: var(--muted-foreground);
+}
+
+.mcEmpty.small {
+    padding: 20px;
+    border: 1px dashed var(--border);
+    box-shadow: none;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 960px) {
+    .mcGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .mcHero {
+        flex-wrap: wrap;
+        padding: 18px;
+    }
+
+    .mcPrimary {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .mcGrid {
+        gap: 10px;
+    }
+
+    .mcCardMain {
+        padding: 14px;
+    }
+
+    .mcCount {
+        font-size: 1.8rem;
+    }
+
+    .mcDesc {
+        display: none;
+    }
+
+    .mcRecent {
+        padding: 16px 12px;
+    }
+
+    .mcCardFoot {
+        padding: 8px 8px 8px 14px;
+    }
+
+    .mcCardFoot .fxKbdHint,
+    .mcRecentArrow {
+        display: none;
+    }
+
+    .mcRecentMeta {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* Le badge de statut devient une pastille : le titre garde la place (texte lu par les lecteurs d'écran). */
+    .mcBadge {
+        width: 10px;
+        height: 10px;
+        padding: 0;
+        overflow: hidden;
+        font-size: 0;
+    }
+
+    .mcBadge.approved { background: #16a34a; }
+    .mcBadge.pending { background: #6366f1; }
+    .mcBadge.rejected { background: #dc2626; }
+    .mcBadge.private { background: #a1a1aa; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mcSkeleton {
+        animation: none;
+    }
+}

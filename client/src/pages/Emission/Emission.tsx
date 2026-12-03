@@ -1,10 +1,9 @@
 import { Button, MenuItem, Select, Slider, Switch, TextField } from "@mui/material";
-import { Add } from "@mui/icons-material";
-import { Banner } from "../../component/Banner/Banner";
+import Add from "@mui/icons-material/Add";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useContext, useEffect, useMemo, useState, useRef } from "react";
 import { AuthContext } from "../../context/authentContext";
-import Toast from "../../tools/toast/toast";
+import { confirmDialog, errorMessage, toast } from "../../fx/toast";
 import { StepForm } from "../../component/StepForm/StepForm";
 import makeRequest from "../../tools/requestScheme";
 import { useEntityByIdResolver } from "../../tools/hooks/useEntityByIdResolver";
@@ -14,7 +13,10 @@ import "./emission.css";
 import {Step} from "../../tools/type/Step"
 import { EMISSION_BLUEPRINTS, recalcStepCounts } from "shared-types";
 import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
+import { CreationCard, CreationPage, OtherActionsCard, SaveCard } from "../../component/CreationLayout/CreationLayout";
+import SaveRounded from "@mui/icons-material/SaveRounded";
 
+import { ROUTES, isEditPath } from "../../routes";
 const DEFAULT_STEP: Step = {
   name: "",
   mode: "GRID",
@@ -38,19 +40,18 @@ const TEAM_SIZE = 2;
  */
 export function EmissionCreation() {
   const location = useLocation();
-  const isModifying = location.pathname.startsWith("/modify-an-emission");
+  const isModifying = isEditPath(location.pathname);
   const { entity: existingEmission, loading, ready } = useEntityByIdResolver({
     isModifying,
     entityKey: "emission",
     idParamName: "emission_id",
     byIdsUrl: (id) => `/emission/by-ids?ids=${id}`,
-    createRoute: "/create-an-emission",
+    createRoute: ROUTES.emissionNew,
   });
 
   if (!ready) {
     return (
       <div className="emissionCreationPage">
-        <Banner />
         <div className="emissionCreationContent">
           <h1>{loading ? "Chargement de l'émission…" : "Cette émission n'existe pas ou n'est pas accessible."}</h1>
         </div>
@@ -142,10 +143,6 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
     });
     return result;
   }, [steps]);
-
-  const [messageInfo, setMessageInfo] = useState("");
-  const [showMessage, setShowMessage] = useState(false);
-  const [endTaskToast, setEndTaskToast] = useState<() => void>(() => () => {});
   const fetched = useRef(false);
 
   useEffect(() => {
@@ -177,13 +174,24 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
 
   const validateEmission = () => {
     if (!title.trim()) {
-      setMessageInfo("Il faut un nom pour l'Émission !");
-      setShowMessage(true);
+      toast.warning("Il faut un nom pour l'Émission !");
       return false;
     }
     if (playerThemeEnabled && !steps.some((s) => s.dynamicThemeStep && (s.mode === "GRID" || s.mode === "TIMER"))) {
-      setMessageInfo("L'option « thème associé au joueur » nécessite au moins une étape Grid ou Timer réglée en « étape dynamique ».");
-      setShowMessage(true);
+      toast.warning("L'option « thème associé au joueur » nécessite au moins une étape Grid ou Timer réglée en « étape dynamique ».");
+      return false;
+    }
+    // Une émission sauvée avec une étape Grid sans quizz partait en partie
+    // puis restait bloquée sur « La grille se prépare » (le serveur la refuse
+    // aussi dès le lobby, cf. Thread.preflightError).
+    const missingQuizz = steps.findIndex((s) =>
+      ["LIST", "GRID", "PICKANDBAN", "TIMER", "DUEL"].includes(s.mode)
+      && !s.dynamicThemeStep
+      && (s.quizz === "" || s.quizz === null || s.quizz === undefined)
+    );
+    if (missingQuizz !== -1) {
+      const s = steps[missingQuizz];
+      toast.warning(`L'épreuve ${missingQuizz + 1}${s.name ? ` « ${s.name} »` : ""} n'a pas de quizz : choisis-en un.`);
       return false;
     }
     const needsHost = steps.some((s) => {
@@ -192,41 +200,40 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
       return Boolean(quizz?.hostModeEnabled);
     });
     if (needsHost && !hostModeEnabled) {
-      setMessageInfo("Une épreuve Timer « avec un présentateur » nécessite l'option « avec un présentateur » sur l'émission.");
-      setShowMessage(true);
+      toast.warning("Une épreuve Timer « avec un présentateur » nécessite l'option « avec un présentateur » sur l'émission.");
       return false;
     }
     return true;
   };
 
   const deleteEmission = async () => {
-    const confirmation = window.confirm(
-      "Êtes-vous sûr de vouloir supprimer définitivement l'émission ?"
-    );
+    const confirmation = await confirmDialog({
+      title: "Supprimer cette émission ?",
+      message: "Cette action est définitive.",
+      danger: true,
+    });
     if (confirmation) {
       try {
         const response = await makeRequest("/emission", "DELETE", {
           emission_id: emission.emission_id,
         });
         if (response.success) {
+          toast.success("Émission supprimée");
           navigate(-1);
         } else {
-          setMessageInfo("Erreur lors de la suppression");
-          setShowMessage(true);
+          toast.error("Erreur lors de la suppression");
         }
       } catch (err) {
         // makeRequest lève sur toute réponse non-2xx : sans ce catch, le clic
         // ne faisait rigoureusement rien de visible pour l'utilisateur.
-        setMessageInfo(err instanceof Error ? err.message : "Erreur réseau");
-        setShowMessage(true);
+        toast.error(errorMessage(err, "Erreur réseau"));
       }
     }
   };
 
-  const endTask = (message: string) => {
-    setMessageInfo(message);
-    setShowMessage(true);
-    setEndTaskToast(() => () => navigate(-1));
+  const endTask = (message: string, celebrate = false) => {
+    toast.success(message, { celebrate });
+    navigate(-1);
   };
 
   const setStep = (index: number, field: keyof Step, value: any) => {
@@ -249,10 +256,9 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
           data: { title, steps, options, private: isPrivate },
         });
         if (response.success) {
-          endTask("Émission mise à jour avec succès");
+          endTask("Émission mise à jour");
         } else {
-          setMessageInfo("Erreur lors de la mise à jour");
-          setShowMessage(true);
+          toast.error("Erreur lors de la mise à jour");
         }
       } else {
         // Postait sur /emission (404, "Cannot POST /emission") au lieu de
@@ -264,25 +270,22 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
           private: isPrivate,
         });
         if (response.success) {
-          endTask("Émission créée avec succès");
+          endTask("Émission créée !", true);
         } else {
-          setMessageInfo("Erreur lors de la création");
-          setShowMessage(true);
+          toast.error("Erreur lors de la création");
         }
       }
     } catch (err) {
-      setMessageInfo(err instanceof Error ? err.message : "Erreur réseau");
-      setShowMessage(true);
+      toast.error(errorMessage(err, "Erreur réseau"));
     }
   };
 
   if (!auth?.user) {
     return (
       <div className="emissionCreationPage">
-        <Banner />
         <div className="PleaseLogin">
           <h1>Veuillez-vous inscrire pour pouvoir créer une Émission</h1>
-          <Button className="linkLogin" onClick={() => navigate("/login")}>
+          <Button className="linkLogin" onClick={() => navigate(ROUTES.login)}>
             Page de connexion !
           </Button>
         </div>
@@ -290,188 +293,171 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
     );
   }
 
+  let card = 0;
   return (
-
-    <div className="emissionCreationPage">
-      <Banner />
-      <div className="emissionCreationContent">
-        <h1>{isModifying ? "Modifier l'émission" : "Créer une émission"}</h1>
-        <p className="emissionCreationIntro">
-            Enchaînez plusieurs épreuves (quizz classique, Grid, Pick & Ban, Timer) au sein d'une même émission.
-        </p>
-
-        {!isModifying && (
-          <section className="emissionSection">
-            <h2>Modèle</h2>
-            <Select
-              className="emissionBlueprintSelect"
-              value={blueprintId}
-              displayEmpty
-              fullWidth
-              onChange={(e) => applyBlueprint(e.target.value)}
-            >
-              <MenuItem value="">Vierge (construire le déroulé étape par étape)</MenuItem>
-              {EMISSION_BLUEPRINTS.map((b) => (
-                <MenuItem key={b.id} value={b.id}>{b.label}</MenuItem>
-              ))}
-            </Select>
-            {blueprintId && (
-              <p className="emissionHint">
-                {EMISSION_BLUEPRINTS.find((b) => b.id === blueprintId)?.description}
-                {" "}Le nom et le mode de chaque épreuve du modèle sont fixés — il reste à choisir un quizz (et ses réglages) pour chacune.
-              </p>
-            )}
-          </section>
-        )}
-
-        <section className="emissionSection">
-          <h2>Options générales</h2>
-          <TextField
-            className="emissionTitleInput"
-            label="Nom de l'émission"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            fullWidth
-          />
-
-          <div className="emissionOptionsGrid">
-            <label>
-              Nombre de joueurs : {numberOfPlayers}
-              <Slider value={numberOfPlayers} min={2} max={20} step={1}
-                onChange={(_, v) => setNumberOfPlayers(v as number)} />
-            </label>
-
-            <label className="emissionInlineLabel">
-              Privé
-              <Switch checked={isPrivate} onChange={() => setPrivate((p: boolean) => !p)} />
-            </label>
-
-            <label className="emissionInlineLabel">
-              Jeu par équipes
-              <Switch checked={teams} onChange={() => setTeams((t: boolean) => !t)} />
-            </label>
-
-            <label className="emissionInlineLabel">
-              Thème associé à chaque joueur
-              <Switch
-                checked={playerThemeEnabled}
-                onChange={() => setPlayerThemeEnabled((p: boolean) => !p)}
-              />
-            </label>
-
-            <label className="emissionInlineLabel">
-              Avec un présentateur
-              <Switch
-                checked={hostModeEnabled}
-                onChange={() => setHostModeEnabled((p: boolean) => !p)}
-              />
-            </label>
-          </div>
-          <PublicationBlockedNotice blockedCount={blockedCount} entityLabel="émission" />
-          {playerThemeEnabled && (
-            <p className="emissionHint">
-              Activez « étape dynamique » sur chaque épreuve Grid ou Timer qui doit
-              utiliser un thème par joueur (pas de quizz à choisir pour elle). Le MJ
-              devra assigner un thème à chaque joueur, pour chacune de ces étapes,
-              dans le salon avant de pouvoir lancer la partie. Les thèmes des
-              joueurs éliminés alimentent alors les cases neutres du Grid.
-            </p>
-          )}
-          {hostModeEnabled && (
-            <p className="emissionHint">
-              Le créateur du salon devient présentateur : il ne joue pas. Sur les
-              épreuves Timer, il juge lui-même chaque réponse au lieu d'une
-              validation automatique. À la fin de chaque épreuve, il peut aussi
-              ajuster les scores (bonus/malus) avant de passer à la suivante.
-            </p>
-          )}
-        </section>
-
-        <section className="emissionSection">
-          <h2>Déroulé de l'émission</h2>
-          <div className="emissionStepsList">
-            {steps.map((step, index) => (
-              <StepForm
-                key={index}
-                step={step}
-                quizz={quizzList}
-                hostModeEnabled={hostModeEnabled}
-                playerThemeEnabled={playerThemeEnabled}
-                teamsActive={teamsActiveByStep[index]}
-                locked={index < blueprintLockedCount}
-                number={index}
-                setStep={setStep}
-                onQuizzCreated={(newQuizz) => setQuizzList((prev) => [...prev, newQuizz])}
-                onDelete={(i: number) => {
-                  if (steps.length > 1) {
-                      const updatedSteps = steps.filter((_, idx) => idx !== i);
-                      setSteps(recalcStepCounts(updatedSteps, numberOfPlayers));
-                      setBlueprintLockedCount((c) => (i < c ? c - 1 : c));
-                  } else {
-                      setMessageInfo("Il doit y avoir au moins une étape.");
-                      setShowMessage(true);
-                  }
-                  }}
-                isFirst={index === 0}
-              />
-            ))}
-          </div>
-          <div className="emissionAddStepRow">
-              {
-              steps.length < 5
-              ?<Button
-                  className="Button"
-                  onClick={() => {
-                      const prevStep = steps[steps.length - 1];
-                      // outputCount est compté en équipes (pas en joueurs) dès
-                      // que teamsActiveByStep est vrai pour cette étape (cf.
-                      // recalcStepCounts) : un duo gagnant (outputCount === 1
-                      // en mode équipe) représente encore 2 joueurs, donc il
-                      // reste bien de quoi enchaîner une étape (typiquement un
-                      // DUEL) — sans cette conversion, outputCount === 1
-                      // était à tort traité comme "plus personne à départager".
-                      const prevStepTeamsActive = teamsActiveByStep[steps.length - 1] ?? false;
-                      const teamSize = prevStep.teamSize ?? TEAM_SIZE;
-                      const remainingParticipants = prevStepTeamsActive
-                          ? prevStep.outputCount * teamSize
-                          : prevStep.outputCount;
-                      if (remainingParticipants > 1){
-                      const newStep = { ...DEFAULT_STEP, outputCount: Math.max(1, prevStep.outputCount - 1) };
-                      setSteps(recalcStepCounts([...steps, newStep], numberOfPlayers));
-                      } else {
-                          setMessageInfo("vous avez une étape final dans vos étapes")
-                          setShowMessage(true)
-                      }
-                  }}
-              >
-              <Add /> Ajouter une étape
-              </Button> :
-              <span>limite du nombre d'étape atteinte</span>}
-          </div>
-        </section>
-
-        <div className="emissionActions">
-          {Boolean(emission?.emission_id) && (
-            <>
-              <DuplicateButton source={emission} idKey="emission_id" createRoute="/create-an-emission" />
-              <Button className="Button destructive" onClick={deleteEmission}>Supprimer l'émission</Button>
-            </>
-          )}
-          <Button className="Button" onClick={sendData}>
-            {isModifying ? "Sauvegarder l'émission" : "Créer l'émission"}
+    <CreationPage
+      kicker="Bibliothèque · Émission"
+      title={isModifying ? "Modifier l'émission" : "Créer une émission"}
+      intro="Enchaînez plusieurs épreuves (quizz classique, Grid, Pick & Ban, Timer) au sein d'une même émission."
+      side={
+        <SaveCard>
+          <Button className="Button" onClick={sendData} startIcon={<SaveRounded />}>
+            {isModifying ? "Enregistrer l'émission" : "Créer l'émission"}
           </Button>
-        </div>
+        </SaveCard>
+      }
+    >
+      {!isModifying && (
+        <CreationCard step={++card} title="Modèle">
+          <Select
+            className="emissionBlueprintSelect"
+            value={blueprintId}
+            displayEmpty
+            fullWidth
+            onChange={(e) => applyBlueprint(e.target.value)}
+          >
+            <MenuItem value="">Vierge (construire le déroulé étape par étape)</MenuItem>
+            {EMISSION_BLUEPRINTS.map((b) => (
+              <MenuItem key={b.id} value={b.id}>{b.label}</MenuItem>
+            ))}
+          </Select>
+          {blueprintId && (
+            <p className="emissionHint">
+              {EMISSION_BLUEPRINTS.find((b) => b.id === blueprintId)?.description}
+              {" "}Le nom et le mode de chaque épreuve du modèle sont fixés — il reste à choisir un quizz (et ses réglages) pour chacune.
+            </p>
+          )}
+        </CreationCard>
+      )}
 
-        {showMessage && (
-          <Toast
-            message={messageInfo}
-            onClose={() => {
-              setShowMessage(false);
-              endTaskToast();
-            }}
-          />
+      <CreationCard step={++card} title="Options générales">
+        <TextField
+          className="emissionTitleInput"
+          label="Nom de l'émission"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          fullWidth
+        />
+
+        <div className="emissionOptionsGrid">
+          <label>
+            Nombre de joueurs : {numberOfPlayers}
+            <Slider value={numberOfPlayers} min={2} max={20} step={1}
+              onChange={(_, v) => setNumberOfPlayers(v as number)} />
+          </label>
+
+          <label className="emissionInlineLabel">
+            Privé
+            <Switch checked={isPrivate} onChange={() => setPrivate((p: boolean) => !p)} />
+          </label>
+
+          <label className="emissionInlineLabel">
+            Jeu par équipes
+            <Switch checked={teams} onChange={() => setTeams((t: boolean) => !t)} />
+          </label>
+
+          <label className="emissionInlineLabel">
+            Thème associé à chaque joueur
+            <Switch
+              checked={playerThemeEnabled}
+              onChange={() => setPlayerThemeEnabled((p: boolean) => !p)}
+            />
+          </label>
+
+          <label className="emissionInlineLabel">
+            Avec un présentateur
+            <Switch
+              checked={hostModeEnabled}
+              onChange={() => setHostModeEnabled((p: boolean) => !p)}
+            />
+          </label>
+        </div>
+        <PublicationBlockedNotice blockedCount={blockedCount} entityLabel="émission" />
+        {playerThemeEnabled && (
+          <p className="emissionHint">
+            Activez « étape dynamique » sur chaque épreuve Grid ou Timer qui doit
+            utiliser un thème par joueur (pas de quizz à choisir pour elle). Le MJ
+            devra assigner un thème à chaque joueur, pour chacune de ces étapes,
+            dans le salon avant de pouvoir lancer la partie. Les thèmes des
+            joueurs éliminés alimentent alors les cases neutres du Grid.
+          </p>
         )}
-      </div>
-    </div>
+        {hostModeEnabled && (
+          <p className="emissionHint">
+            Le créateur du salon devient présentateur : il ne joue pas. Sur les
+            épreuves Timer, il juge lui-même chaque réponse au lieu d'une
+            validation automatique. À la fin de chaque épreuve, il peut aussi
+            ajuster les scores (bonus/malus) avant de passer à la suivante.
+          </p>
+        )}
+      </CreationCard>
+
+      <CreationCard step={++card} title="Déroulé de l'émission">
+        <div className="emissionStepsList">
+          {steps.map((step, index) => (
+            <StepForm
+              key={index}
+              step={step}
+              quizz={quizzList}
+              hostModeEnabled={hostModeEnabled}
+              playerThemeEnabled={playerThemeEnabled}
+              teamsActive={teamsActiveByStep[index]}
+              locked={index < blueprintLockedCount}
+              number={index}
+              setStep={setStep}
+              onQuizzCreated={(newQuizz) => setQuizzList((prev) => [...prev, newQuizz])}
+              onDelete={(i: number) => {
+                if (steps.length > 1) {
+                    const updatedSteps = steps.filter((_, idx) => idx !== i);
+                    setSteps(recalcStepCounts(updatedSteps, numberOfPlayers));
+                    setBlueprintLockedCount((c) => (i < c ? c - 1 : c));
+                } else {
+                    toast.warning("Il doit y avoir au moins une étape.");
+                }
+                }}
+              isFirst={index === 0}
+            />
+          ))}
+        </div>
+        <div className="emissionAddStepRow">
+            {
+            steps.length < 5
+            ?<Button
+                className="Button"
+                onClick={() => {
+                    const prevStep = steps[steps.length - 1];
+                    // outputCount est compté en équipes (pas en joueurs) dès
+                    // que teamsActiveByStep est vrai pour cette étape (cf.
+                    // recalcStepCounts) : un duo gagnant (outputCount === 1
+                    // en mode équipe) représente encore 2 joueurs, donc il
+                    // reste bien de quoi enchaîner une étape (typiquement un
+                    // DUEL) — sans cette conversion, outputCount === 1
+                    // était à tort traité comme "plus personne à départager".
+                    const prevStepTeamsActive = teamsActiveByStep[steps.length - 1] ?? false;
+                    const teamSize = prevStep.teamSize ?? TEAM_SIZE;
+                    const remainingParticipants = prevStepTeamsActive
+                        ? prevStep.outputCount * teamSize
+                        : prevStep.outputCount;
+                    if (remainingParticipants > 1){
+                    const newStep = { ...DEFAULT_STEP, outputCount: Math.max(1, prevStep.outputCount - 1) };
+                    setSteps(recalcStepCounts([...steps, newStep], numberOfPlayers));
+                    } else {
+                        toast.warning("Vous avez déjà une étape finale dans vos étapes.");
+                    }
+                }}
+            >
+            <Add /> Ajouter une étape
+            </Button> :
+            <span>limite du nombre d'étape atteinte</span>}
+        </div>
+      </CreationCard>
+
+      {Boolean(emission?.emission_id) && (
+        <OtherActionsCard text="Dupliquer crée une copie modifiable. La suppression est définitive.">
+          <DuplicateButton source={emission} idKey="emission_id" createRoute={ROUTES.emissionNew} />
+          <Button className="Button destructive" onClick={deleteEmission}>Supprimer l'émission</Button>
+        </OtherActionsCard>
+      )}
+    </CreationPage>
   );
 }

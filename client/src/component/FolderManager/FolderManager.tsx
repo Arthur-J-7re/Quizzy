@@ -1,8 +1,12 @@
 import { useState } from "react";
 import { Button, TextField } from "@mui/material";
-import { Delete, Edit, Check, Close } from "@mui/icons-material";
+import Delete from "@mui/icons-material/Delete";
+import Edit from "@mui/icons-material/Edit";
+import Check from "@mui/icons-material/Check";
+import Close from "@mui/icons-material/Close";
 import makeRequest from "../../tools/requestScheme";
 import "./FolderManager.css";
+import { confirmDialog, toast } from "../../fx/toast";
 
 export interface FolderSummary {
     folder_id: number;
@@ -49,11 +53,14 @@ export default function FolderManager({
     };
 
     const deleteFolder = async (folder_id: number) => {
-        const confirmation = window.confirm(
-            "Supprimer ce dossier ? Les questions qu'il contient repasseront en \"sans dossier\"."
-        );
+        const confirmation = await confirmDialog({
+            title: "Supprimer ce dossier ?",
+            message: "Les questions qu'il contient repasseront en « sans dossier ».",
+            danger: true,
+        });
         if (!confirmation) return;
         await makeRequest("/folder/delete", "DELETE", { folder_id });
+        toast.success("Dossier supprimé");
         onChanged();
     };
 

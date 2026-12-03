@@ -19,6 +19,11 @@ export default class Room implements RoomInterface {
     withPresentator: boolean;
     numberOfParticipantMax: number;
     players: { [name: string]: User };
+    /**
+     * Comptes invités par le chef depuis la bulle d'amis : ils entrent dans le
+     * salon privé sans mot de passe (l'invitation leur sert de laissez-passer).
+     */
+    invitedUserIds = new Set<number>();
 
     thread : Thread;
     onClose : (id : string) => void;
@@ -186,6 +191,16 @@ export default class Room implements RoomInterface {
         this.teams = [];
     }
 
+    /**
+     * Rejouer l'émission depuis le début : éliminations et équipes formées en
+     * cours de route sont un état de session, on les oublie. Les thèmes
+     * assignés par le MJ restent valables (même déroulé).
+     */
+    public resetSession(): void {
+        this.eliminatedPlayers.clear();
+        this.teams = [];
+    }
+
 
 
     /**
@@ -216,6 +231,7 @@ export default class Room implements RoomInterface {
                         role: user.role,
                         connected: user.connected,
                         score: user.score,
+                        avatar: user.avatar ?? null,
                         // Thèmes assignés à ce joueur pour chaque étape
                         // "dynamique" (Grid/Timer à thème par joueur), keyed
                         // par index d'étape.
