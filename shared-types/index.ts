@@ -24,3 +24,4 @@ export * from "./avatar"
 export * from "./rules"
 export * from "./social"
 export * from "./creations"
+export * from "./admin";

@@ -16,6 +16,11 @@ export class PresenceRegistry {
         return "away";
     }
 
+    /** Comptes ayant au moins un onglet ouvert (en ligne ou absents). */
+    onlineCount(): number {
+        return this.sockets.size;
+    }
+
     /** Enregistre l'état d'un onglet ; renvoie le nouveau statut du compte s'il a changé, sinon null. */
     set(userId: number, socketId: string, status: "online" | "away"): PresenceStatus | null {
         const before = this.statusOf(userId);

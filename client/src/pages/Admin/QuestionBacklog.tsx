@@ -19,6 +19,7 @@ import "../QuestionForm/QuestionForm.css";
 // même session SPA — d'où un rendu non centré quand ce n'était pas le cas.
 import "../../component/CreateQuestion/CreateQuestionCss.css";
 import "./AdminBacklog.css";
+import { AdminShell } from "./AdminShell";
 
 const PAGE_SIZE = 40;
 
@@ -167,18 +168,20 @@ export function QuestionBacklog() {
     const reviewedByOther = selected?.reviewingBy != null && !reviewedByMe;
 
     return (
-        <div>
-            <div className="profilBlock">
-                <h1>Backlog de modération ({total})</h1>
-                <div className="adminBacklogList">
-                    <CardArea title="" cards={questionCards} emptyText="Aucune question en attente" link="" draggable={false} setUsedCard={() => {}} />
-                    {questions.length < total && (
-                        <Button className="Button outline" disabled={loading} onClick={() => fetchBacklog(questions.length)}>
-                            {loading ? "Chargement…" : "Charger plus"}
-                        </Button>
-                    )}
-                </div>
-            </div>
+        <AdminShell
+            title="Modération"
+            subtitle={total > 0
+                ? `${total} question${total > 1 ? "s" : ""} en attente de validation. Ouvre une question pour la valider (avec corrections) ou la refuser avec un motif.`
+                : "Aucune question en attente : le backlog est vide."}
+        >
+            <section className="adminBacklogList">
+                <CardArea title="" cards={questionCards} emptyText="Aucune question en attente" link="" draggable={false} setUsedCard={() => {}} />
+                {questions.length < total && (
+                    <Button className="Button outline" disabled={loading} onClick={() => fetchBacklog(questions.length)}>
+                        {loading ? "Chargement…" : "Charger plus"}
+                    </Button>
+                )}
+            </section>
 
             {selected && (
                 <div className="adminBacklogModalBackdrop" onClick={() => setSelected(null)}>
@@ -299,7 +302,7 @@ export function QuestionBacklog() {
                     </div>
                 </div>
             )}
-        </div>
+        </AdminShell>
     );
 }
 

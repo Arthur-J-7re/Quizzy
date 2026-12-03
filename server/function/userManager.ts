@@ -140,7 +140,7 @@ const setRole = async (user_id : number, role : "user" | "admin") => {
 
 const listUsersByRole = async (role : UserRole) => {
     try {
-        return await User.find().select("user_id username email role").where("role").equals(role);
+        return await User.find().select("user_id username email role avatar createdAt").where("role").equals(role).sort({ username: 1 });
     } catch (error) {
         console.error("erreur lors de la récupération des utilisateurs par rôle", error);
         return [];

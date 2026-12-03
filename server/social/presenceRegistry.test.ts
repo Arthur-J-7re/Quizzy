@@ -36,4 +36,14 @@ describe("PresenceRegistry", () => {
         const r = new PresenceRegistry();
         expect(r.remove(1, "x")).toBeNull();
     });
+
+    it("compte les comptes connectés, pas les onglets", () => {
+        const r = new PresenceRegistry();
+        r.set(1, "a", "online");
+        r.set(1, "b", "away");
+        r.set(2, "c", "away");
+        expect(r.onlineCount()).toBe(2);
+        r.remove(2, "c");
+        expect(r.onlineCount()).toBe(1);
+    });
 });

@@ -1,112 +1,172 @@
-import { useCallback, useEffect, useState } from "react";
-import { Button } from "@mui/material";
+import { useCallback, useContext, useEffect, useState } from "react";
+import SearchRounded from "@mui/icons-material/SearchRounded";
+import PersonAddAlt1Rounded from "@mui/icons-material/PersonAddAlt1Rounded";
+import RemoveModeratorRounded from "@mui/icons-material/RemoveModeratorRounded";
+import GavelRounded from "@mui/icons-material/GavelRounded";
+import WorkspacePremiumRounded from "@mui/icons-material/WorkspacePremiumRounded";
+import type { AdminUser, AvatarConfig } from "shared-types";
+import { AuthContext } from "../../context/authentContext";
 import makeRequest from "../../tools/requestScheme";
+import { ago } from "../../tools/relativeTime";
+import { Avatar } from "../../component/Avatar/Avatar";
+import { confirmDialog, errorMessage, toast } from "../../fx/toast";
+import { AdminShell } from "./AdminShell";
 import "../CommonCss.css";
-import "../Profil/profil.css";
-import "./AdminUsers.css";
-
-interface AdminUser {
-    user_id: number;
-    username: string;
-    email?: string;
-    role: string;
-}
 
 interface SearchResult {
     user_id: number;
     username: string;
+    avatar: AvatarConfig | null;
 }
 
 /** Gestion des admins (cf. ROADMAP.md, Phase 6) : réservée aux superadmins, la route serveur (requireRole) fait foi. */
 export function AdminUsers() {
-    const [admins, setAdmins] = useState<AdminUser[]>([]);
-    const [searchQuery, setSearchQuery] = useState("");
-    const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
-    const [message, setMessage] = useState("");
+    const auth = useContext(AuthContext);
+    const myId = Number(auth?.user?.id);
+    const [team, setTeam] = useState<AdminUser[] | null>(null);
+    const [query, setQuery] = useState("");
+    const [results, setResults] = useState<SearchResult[] | null>(null);
+    const [busy, setBusy] = useState<number | null>(null);
 
-    const loadAdmins = useCallback(async () => {
+    const loadTeam = useCallback(async () => {
         try {
-            const [admins, superadmins] = await Promise.all([
+            const [admins, superadmins]: AdminUser[][] = await Promise.all([
                 makeRequest("/admin/users?role=admin"),
                 makeRequest("/admin/users?role=superadmin"),
             ]);
-            setAdmins([...(superadmins ?? []), ...(admins ?? [])]);
+            setTeam([...(superadmins ?? []), ...(admins ?? [])]);
         } catch (e) {
-            console.error("Erreur lors du chargement des admins", e);
+            toast.error(errorMessage(e, "Impossible de charger l'équipe."));
+            setTeam([]);
         }
     }, []);
 
-    useEffect(() => { loadAdmins(); }, [loadAdmins]);
+    useEffect(() => { void loadTeam(); }, [loadTeam]);
 
-    const search = async () => {
-        if (!searchQuery.trim()) { setSearchResults([]); return; }
+    // Recherche au fil de la frappe, 300 ms après la dernière touche.
+    useEffect(() => {
+        const q = query.trim();
+        if (!q) { setResults(null); return; }
+        const timer = window.setTimeout(() => {
+            makeRequest(`/user/search?q=${encodeURIComponent(q)}`)
+                .then((users: SearchResult[]) => setResults(users ?? []))
+                .catch(() => setResults([]));
+        }, 300);
+        return () => window.clearTimeout(timer);
+    }, [query]);
+
+    const roleOf = (id: number) => team?.find((u) => u.user_id === id)?.role;
+
+    const setRole = async (user: { user_id: number; username: string }, role: "admin" | "user") => {
+        const promote = role === "admin";
+        const ok = await confirmDialog(promote ? {
+            title: `Nommer ${user.username} admin ?`,
+            message: "Il pourra valider ou refuser les questions du backlog de modération.",
+            confirmLabel: "Nommer admin",
+        } : {
+            title: `Retirer les droits de ${user.username} ?`,
+            message: "Il redeviendra un joueur et n'aura plus accès à la modération.",
+            confirmLabel: "Retirer les droits",
+            danger: true,
+        });
+        if (!ok) return;
+        setBusy(user.user_id);
         try {
-            setSearchResults(await makeRequest(`/user/search?q=${encodeURIComponent(searchQuery.trim())}`));
+            await makeRequest(`/admin/users/${user.user_id}/role`, "PUT", { role });
+            toast.success(promote ? `${user.username} est maintenant admin.` : `${user.username} n'est plus admin.`);
+            await loadTeam();
         } catch (e) {
-            console.error("Erreur lors de la recherche d'utilisateurs", e);
+            toast.error(errorMessage(e, "Le changement de rôle a échoué."));
         }
+        setBusy(null);
     };
 
-    const promote = async (user_id: number) => {
-        try {
-            await makeRequest(`/admin/users/${user_id}/role`, "PUT", { role: "admin" });
-            setSearchResults((prev) => prev.filter((u) => u.user_id !== user_id));
-            await loadAdmins();
-        } catch (e: any) {
-            setMessage(e?.message ?? "La promotion a échoué.");
-        }
-    };
-
-    const demote = async (user_id: number) => {
-        try {
-            await makeRequest(`/admin/users/${user_id}/role`, "PUT", { role: "user" });
-            await loadAdmins();
-        } catch (e: any) {
-            setMessage(e?.message ?? "La rétrogradation a échoué.");
-        }
-    };
+    const adminCount = team?.filter((u) => u.role === "admin").length ?? 0;
 
     return (
-        <div>
-            <div className="profilBlock">
-                <h1>Gestion des admins</h1>
-
-                <div className="adminUsersSearch">
-                    <input
-                        type="text"
-                        placeholder="Rechercher un joueur à promouvoir..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        onKeyDown={(e) => { if (e.key === "Enter") search(); }}
-                    />
-                    <Button className="Button" onClick={search}>Chercher</Button>
+        <AdminShell
+            title="Admins"
+            subtitle="Les admins valident les questions du backlog. Les super admins voient aussi la vue d'ensemble et gèrent l'équipe."
+        >
+            <section className="adCard">
+                <div className="adCardHead">
+                    <h2>Nommer un admin</h2>
                 </div>
-                {message && <p className="adminUsersMessage">{message}</p>}
-                {searchResults.length > 0 && (
-                    <ul className="adminUsersList">
-                        {searchResults.map((u) => (
-                            <li key={u.user_id}>
-                                <span>{u.username}</span>
-                                <Button size="small" onClick={() => promote(u.user_id)}>Promouvoir admin</Button>
+                <label className="adSearch">
+                    <SearchRounded fontSize="small" />
+                    <input
+                        className="adField"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        placeholder="Rechercher un joueur par son pseudo"
+                        aria-label="Rechercher un joueur par son pseudo"
+                    />
+                </label>
+                {results?.length === 0 && <p className="adEmpty">Aucun joueur pour « {query.trim()} ».</p>}
+                {results && results.length > 0 && (
+                    <ul className="adPeople">
+                        {results.map((u) => {
+                            const role = roleOf(u.user_id);
+                            return (
+                                <li key={u.user_id} className="adPerson">
+                                    <Avatar config={u.avatar} name={u.username} size={40} />
+                                    <span className="adPersonText"><strong>{u.username}</strong></span>
+                                    {role ? (
+                                        <span className={`adRole ${role}`}>{role === "superadmin" ? "Super admin" : "Déjà admin"}</span>
+                                    ) : (
+                                        <button type="button" className="adBtn primary" disabled={busy === u.user_id} onClick={() => void setRole(u, "admin")}>
+                                            <PersonAddAlt1Rounded fontSize="small" /> Nommer admin
+                                        </button>
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
+            </section>
+
+            <section className="adCard">
+                <div className="adCardHead">
+                    <h2>L'équipe</h2>
+                    {team && <span className="adCardSub">{team.length - adminCount} super admin{team.length - adminCount > 1 ? "s" : ""} · {adminCount} admin{adminCount > 1 ? "s" : ""}</span>}
+                </div>
+                {!team && <div className="adSkeleton row" aria-hidden />}
+                {team?.length === 0 && <p className="adEmpty">Personne pour l'instant.</p>}
+                {team && team.length > 0 && (
+                    <ul className="adTeam">
+                        {team.map((u) => (
+                            <li key={u.user_id} className="adMember">
+                                <Avatar config={u.avatar ?? null} name={u.username} size={48} />
+                                <span className="adPersonText">
+                                    <strong>{u.username}{u.user_id === myId && <span className="adYou">Toi</span>}</strong>
+                                    <span className="adMemberMeta">
+                                        {u.email && <span className="adMuted">{u.email}</span>}
+                                        {u.createdAt && <span className="adMuted">Inscrit {ago(u.createdAt)}</span>}
+                                    </span>
+                                </span>
+                                <span className={`adRole ${u.role}`}>
+                                    {u.role === "superadmin"
+                                        ? <><WorkspacePremiumRounded fontSize="inherit" /> Super admin</>
+                                        : <><GavelRounded fontSize="inherit" /> Admin</>}
+                                </span>
+                                {u.role === "admin" && u.user_id !== myId && (
+                                    <button
+                                        type="button"
+                                        className="adIconBtn danger"
+                                        disabled={busy === u.user_id}
+                                        onClick={() => void setRole(u, "user")}
+                                        aria-label={`Retirer les droits de ${u.username}`}
+                                        title="Retirer les droits"
+                                    >
+                                        <RemoveModeratorRounded fontSize="small" />
+                                    </button>
+                                )}
                             </li>
                         ))}
                     </ul>
                 )}
-
-                <h2>Admins actuels</h2>
-                {admins.length === 0 && <p className="adminUsersEmpty">Aucun admin pour l'instant.</p>}
-                <ul className="adminUsersList">
-                    {admins.map((a) => (
-                        <li key={a.user_id}>
-                            <span>{a.username} <span className="adminUsersRole">({a.role})</span></span>
-                            {a.role === "admin" && (
-                                <Button size="small" color="error" onClick={() => demote(a.user_id)}>Rétrograder</Button>
-                            )}
-                        </li>
-                    ))}
-                </ul>
-            </div>
-        </div>
+            </section>
+        </AdminShell>
     );
 }
 

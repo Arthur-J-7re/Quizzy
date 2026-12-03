@@ -1,0 +1,732 @@
+/* Espace admin (préfixe ad) : en-tête foncé comme la bulle d'amis et la cloche,
+   cartes blanches, une couleur par type de contenu (mêmes teintes que « Mes
+   créations »). Chaque bouton fixe son padding : index.css en donne un à tout
+   <button>. Pas de carte qui bouge au survol. */
+
+.adPage {
+    width: min(1100px, 100% - 32px);
+    margin: 28px auto 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.adPage .user { --ad: #0284c7; --ad-soft: #e0f2fe; }
+.adPage .question { --ad: #16a34a; --ad-soft: #dcfce7; }
+.adPage .quizz { --ad: #5850e0; --ad-soft: #e0e7ff; }
+.adPage .theme { --ad: #d97706; --ad-soft: #fef3c7; }
+.adPage .emission { --ad: #db2777; --ad-soft: #fce7f3; }
+
+/* ---------- En-tête ---------- */
+
+.adHero {
+    padding: 22px 24px 0;
+    border-radius: 20px;
+    background: #18181b;
+    color: #fafafa;
+    box-shadow: var(--shadow-sm);
+}
+
+.adHeroTop {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding-bottom: 20px;
+}
+
+.adHeroText {
+    flex: 1;
+    min-width: 0;
+}
+
+.adKicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--primary);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* Couleur explicite : CommonCss.css colore tous les titres en sombre. */
+.adHero h1 {
+    margin: 4px 0 4px;
+    color: #fafafa;
+    font-size: clamp(1.6rem, 3vw, 2.1rem);
+    font-weight: 800;
+    line-height: 1.1;
+    text-align: left;
+}
+
+.adHero p {
+    max-width: 640px;
+    margin: 0;
+    color: #a1a1aa;
+    font-weight: 600;
+}
+
+.adHeroActions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.adGhostBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 14px 0 12px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 999px;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.adGhostBtn:hover:not(:disabled) {
+    border-color: rgba(255, 255, 255, 0.5);
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.adGhostBtn:disabled {
+    opacity: 0.7;
+    cursor: default;
+}
+
+.adSpin {
+    animation: adSpin 0.8s linear infinite;
+}
+
+@keyframes adSpin {
+    to { transform: rotate(360deg); }
+}
+
+.adTabs {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    margin: 0 -8px;
+    padding: 0 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.adTab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 12px 12px;
+    border-bottom: 3px solid transparent;
+    color: #a1a1aa;
+    font-size: 0.92rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.adTab:hover {
+    color: #fff;
+}
+
+.adTab.active {
+    border-bottom-color: var(--primary);
+    color: #fff;
+}
+
+/* ---------- Cartes ---------- */
+
+.adCard {
+    padding: 20px 22px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--background);
+    box-shadow: var(--shadow-sm);
+}
+
+.adCardHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-bottom: 12px;
+}
+
+.adCardHead h2 {
+    margin: 0 auto 0 0;
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+
+.adCardSub,
+.adMuted {
+    color: var(--muted-foreground);
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.adNotice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 12px 16px;
+    border: 1px solid #fecaca;
+    border-radius: 14px;
+    background: #fef2f2;
+    color: #991b1b;
+}
+
+.adEmpty {
+    margin: 8px 2px;
+    color: var(--muted-foreground);
+}
+
+/* ---------- À modérer ---------- */
+
+.adTodo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 16px 20px;
+    border: 1px solid;
+    border-radius: 18px;
+    font: inherit;
+    text-align: left;
+}
+
+button.adTodo {
+    cursor: pointer;
+}
+
+.adTodo.warn {
+    border-color: #fcd34d;
+    background: #fffbeb;
+    color: #78350f;
+}
+
+button.adTodo.warn:hover {
+    border-color: #f59e0b;
+}
+
+.adTodo.ok {
+    border-color: #bbf7d0;
+    background: #f0fdf4;
+    color: #14532d;
+}
+
+.adTodoIcon {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.7);
+}
+
+.adTodo.warn .adTodoIcon { color: #d97706; }
+.adTodo.ok .adTodoIcon { color: #16a34a; }
+
+.adTodoText {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 0.9rem;
+}
+
+.adTodoText strong {
+    font-size: 1.02rem;
+}
+
+.adTodoCta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: #f59e0b;
+    color: #fff;
+    font-weight: 800;
+}
+
+/* ---------- Chiffres clés ---------- */
+
+.adKpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px;
+}
+
+.adKpi {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px 18px 18px;
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--ad);
+    border-radius: 18px;
+    background: var(--background);
+    box-shadow: var(--shadow-sm);
+}
+
+.adKpiHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.adKpiIcon {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: var(--ad-soft);
+    color: var(--ad);
+}
+
+.adKpiIcon.small {
+    width: 32px;
+    height: 32px;
+}
+
+.adKpiLabel {
+    margin-right: auto;
+    font-weight: 800;
+}
+
+.adKpiWeek {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--ad-soft);
+    color: var(--ad);
+    font-size: 0.72rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.adKpiTotal {
+    font-size: 2.2rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.adOnline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted-foreground);
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.adOnline i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--primary);
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
+}
+
+.adChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.adChip {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--muted);
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.adSplit {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.adSplitBar {
+    display: flex;
+    gap: 2px;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--muted);
+}
+
+.adSplitBar i {
+    flex-basis: 0;
+    min-width: 6px;
+}
+
+.adSplitLegend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.adSplitLegend i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 4px;
+    border-radius: 50%;
+}
+
+.adSplit .approved,
+.adSplit .public { background: #16a34a; }
+.adSplit .pending { background: #6366f1; }
+.adSplit .rejected { background: #dc2626; }
+.adSplit .private { background: #a1a1aa; }
+
+/* ---------- Activité ---------- */
+
+.adFilters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.adFilter {
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--background);
+    color: var(--muted-foreground);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.adFilter:hover {
+    border-color: var(--foreground);
+    color: var(--foreground);
+}
+
+.adFilter.active,
+.adFilter.active:hover {
+    border-color: #18181b;
+    background: #18181b;
+    color: #fff;
+}
+
+.adActivity {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.adActivity li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: 12px;
+}
+
+.adActivity li:hover {
+    background: var(--muted);
+}
+
+.adActivityText {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.adActivityLabel {
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.adActivityMeta,
+.adActivityTime {
+    color: var(--muted-foreground);
+    font-size: 0.8rem;
+}
+
+.adActivityTime {
+    flex-shrink: 0;
+    font-weight: 600;
+}
+
+.adMore {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    padding: 10px;
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--muted-foreground);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.adMore:hover {
+    border-color: var(--foreground);
+    color: var(--foreground);
+}
+
+/* ---------- Admins ---------- */
+
+.adSearch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px;
+    border-radius: 12px;
+    background: var(--muted);
+    color: var(--muted-foreground);
+}
+
+.adSearch:focus-within {
+    box-shadow: 0 0 0 2px var(--ring);
+}
+
+/* Triple classe : CreateQuestionCss.css stylise tous les input (0,3,1 au focus). */
+.adPage .adField.adField.adField {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--foreground);
+    font: inherit;
+    outline: none;
+    box-shadow: none;
+}
+
+.adPeople,
+.adTeam {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.adTeam {
+    gap: 8px;
+    margin: 0;
+}
+
+.adPerson,
+.adMember {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: 14px;
+}
+
+.adPerson:hover {
+    background: var(--muted);
+}
+
+.adMember {
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+}
+
+.adPersonText {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.adMemberMeta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+}
+
+.adPersonText strong,
+.adPersonText .adMuted {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.adYou {
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--accent-soft, #dcfce7);
+    color: var(--primary-ink);
+    font-size: 0.7rem;
+    font-weight: 800;
+    vertical-align: 2px;
+}
+
+.adRole {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 800;
+}
+
+.adRole.admin { background: #e0e7ff; color: #3730a3; }
+.adRole.superadmin { background: #fef3c7; color: #92400e; }
+
+.adBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px 0 12px;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--background);
+    color: var(--foreground);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.adBtn.primary {
+    border-color: transparent;
+    background: var(--primary);
+    color: var(--primary-foreground);
+}
+
+.adBtn.primary:hover:not(:disabled) {
+    border-color: transparent;
+    background: var(--primary-hover);
+}
+
+.adBtn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.adIconBtn {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    min-width: 0;
+    padding: 0;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--background);
+    color: var(--muted-foreground);
+    cursor: pointer;
+}
+
+.adIconBtn.danger:hover:not(:disabled) {
+    border-color: #fca5a5;
+    background: #fef2f2;
+    color: #dc2626;
+}
+
+/* ---------- Chargement ---------- */
+
+.adSkeleton {
+    height: 150px;
+    border-radius: 18px;
+    background: linear-gradient(90deg, var(--muted) 25%, #fafafa 50%, var(--muted) 75%) 0 0 / 200% 100%;
+    animation: adShimmer 1.2s linear infinite;
+}
+
+.adSkeleton.row {
+    height: 72px;
+}
+
+@keyframes adShimmer {
+    to { background-position: -200% 0; }
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 600px) {
+    .adHero {
+        padding: 18px 16px 0;
+    }
+
+    .adHeroTop {
+        flex-wrap: wrap;
+    }
+
+    .adHeroText {
+        flex-basis: 100%;
+    }
+
+    .adCard {
+        padding: 16px 12px;
+    }
+
+    .adKpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .adKpi {
+        padding: 12px 12px 14px;
+    }
+
+    .adKpiTotal {
+        font-size: 1.8rem;
+    }
+
+    .adTodo {
+        flex-wrap: wrap;
+    }
+
+    .adTodoCta {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .adMember {
+        flex-wrap: wrap;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .adSkeleton,
+    .adSpin {
+        animation: none;
+    }
+}

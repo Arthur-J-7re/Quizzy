@@ -1,119 +1,204 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
+import RefreshRounded from "@mui/icons-material/RefreshRounded";
+import PeopleAltRounded from "@mui/icons-material/PeopleAltRounded";
+import HelpOutlineRounded from "@mui/icons-material/HelpOutlineRounded";
+import QuizOutlined from "@mui/icons-material/QuizOutlined";
+import LocalOfferOutlined from "@mui/icons-material/LocalOfferOutlined";
+import LiveTvOutlined from "@mui/icons-material/LiveTvOutlined";
+import GavelRounded from "@mui/icons-material/GavelRounded";
+import TaskAltRounded from "@mui/icons-material/TaskAltRounded";
+import ArrowForwardRounded from "@mui/icons-material/ArrowForwardRounded";
+import ErrorOutlineRounded from "@mui/icons-material/ErrorOutlineRounded";
+import type { ActivityType, AdminDashboard, PrivacySplit } from "shared-types";
 import makeRequest from "../../tools/requestScheme";
+import { ago } from "../../tools/relativeTime";
+import { AdminShell } from "./AdminShell";
 import "../CommonCss.css";
-import "../Profil/profil.css";
-import "./Dashboard.css";
 
-interface DashboardStats {
-    users: { total: number; byRole: Record<string, number> };
-    questions: { total: number; byStatus: Record<string, number> };
-    quizz: { total: number; public: number; private: number };
-    themes: { total: number; public: number; private: number };
-    emissions: { total: number; public: number; private: number };
-    backlogSize: number;
-    recentActivity: { type: string; label: string; createdAt: string }[];
+const TYPE: Record<ActivityType, { label: string; one: string; icon: ReactNode }> = {
+    user: { label: "Comptes", one: "Nouveau compte", icon: <PeopleAltRounded fontSize="small" /> },
+    question: { label: "Questions", one: "Nouvelle question", icon: <HelpOutlineRounded fontSize="small" /> },
+    quizz: { label: "Quizz", one: "Nouveau quizz", icon: <QuizOutlined fontSize="small" /> },
+    theme: { label: "Thèmes", one: "Nouveau thème", icon: <LocalOfferOutlined fontSize="small" /> },
+    emission: { label: "Émissions", one: "Nouvelle émission", icon: <LiveTvOutlined fontSize="small" /> },
+};
+const TYPES = Object.keys(TYPE) as ActivityType[];
+
+const ROLE_LABEL: Record<string, string> = { user: "joueur", admin: "admin", superadmin: "super admin" };
+/** Activité affichée avant « Afficher plus ». */
+const ACTIVITY_STEP = 8;
+
+const QUESTION_STATUS = [
+    { key: "approved", label: "Publiques" },
+    { key: "pending", label: "En validation" },
+    { key: "rejected", label: "Refusées" },
+    { key: "private", label: "Privées" },
+];
+
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
+
+/** Barre segmentée + légende (statuts des questions, public / privé). */
+function SplitBar({ parts }: { parts: { key: string; label: string; value: number }[] }) {
+    const shown = parts.filter((p) => p.value > 0);
+    if (shown.length === 0) return null;
+    return (
+        <div className="adSplit">
+            <div className="adSplitBar" aria-hidden>
+                {shown.map((p) => <i key={p.key} className={p.key} style={{ flexGrow: p.value }} />)}
+            </div>
+            <div className="adSplitLegend">
+                {shown.map((p) => (
+                    <span key={p.key}><i className={p.key} />{p.value} {(p.value > 1 ? p.label : p.label.replace(/s$/, "")).toLowerCase()}</span>
+                ))}
+            </div>
+        </div>
+    );
 }
 
-const ACTIVITY_LABEL: Record<string, string> = {
-    user: "Nouveau compte",
-    question: "Nouvelle question",
-    quizz: "Nouveau quizz",
-    theme: "Nouveau thème",
-    emission: "Nouvelle émission",
-};
+function Kpi({ type, total, week, children }: { type: ActivityType; total: number; week: number; children?: ReactNode }) {
+    return (
+        <article className={`adKpi ${type}`}>
+            <div className="adKpiHead">
+                <span className="adKpiIcon">{TYPE[type].icon}</span>
+                <span className="adKpiLabel">{TYPE[type].label}</span>
+                {week > 0 && <span className="adKpiWeek" title="Créations des 7 derniers jours">+{week} cette semaine</span>}
+            </div>
+            <span className="adKpiTotal">{total}</span>
+            {children}
+        </article>
+    );
+}
+
+const privacy = (s: PrivacySplit, fem = false) => [
+    { key: "public", label: fem ? "Publiques" : "Publics", value: s.public },
+    { key: "private", label: fem ? "Privées" : "Privés", value: s.private },
+];
 
 /** Vue d'ensemble super admin (cf. ROADMAP.md, Phase 6) : la route serveur (requireRole) fait foi pour l'accès. */
 export function Dashboard() {
-    const [stats, setStats] = useState<DashboardStats | null>(null);
+    const navigate = useNavigate();
+    const [stats, setStats] = useState<AdminDashboard | null>(null);
+    const [failed, setFailed] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [filter, setFilter] = useState<ActivityType | "all">("all");
+    const [shown, setShown] = useState(ACTIVITY_STEP);
 
-    useEffect(() => {
-        makeRequest("/admin/stats")
-            .then(setStats)
-            .catch((e) => console.error("Erreur lors du chargement des statistiques", e));
+    const load = useCallback(async () => {
+        setLoading(true);
+        try {
+            setStats(await makeRequest("/admin/stats"));
+            setFailed(false);
+        } catch (e) {
+            console.error("Erreur lors du chargement des statistiques", e);
+            setFailed(true);
+        }
+        setLoading(false);
     }, []);
 
-    if (!stats) {
-        return (
-            <div>
-                <div className="profilBlock"><p>Chargement...</p></div>
-            </div>
-        );
-    }
+    useEffect(() => { void load(); }, [load]);
+
+    const activity = stats?.recentActivity.filter((a) => filter === "all" || a.type === filter) ?? [];
 
     return (
-        <div>
-            <div className="profilBlock">
-                <h1>Dashboard</h1>
-                <div className="dashboardTiles">
-                    <div className="dashboardTile">
-                        <h3>Comptes</h3>
-                        <p className="dashboardTileTotal">{stats.users.total}</p>
-                        <ul>
-                            {Object.entries(stats.users.byRole).map(([role, count]) => (
-                                <li key={role}>{role} : {count}</li>
-                            ))}
-                        </ul>
-                    </div>
+        <AdminShell
+            title="Vue d'ensemble"
+            subtitle="L'état de Quizzy en un coup d'œil : comptes, contenus et modération."
+            actions={(
+                <button type="button" className="adGhostBtn" onClick={() => void load()} disabled={loading}>
+                    <RefreshRounded fontSize="small" className={loading ? "adSpin" : ""} /> Actualiser
+                </button>
+            )}
+        >
+            {failed && <p className="adNotice bad"><ErrorOutlineRounded fontSize="small" /> Impossible de charger les statistiques.</p>}
 
-                    <div className="dashboardTile">
-                        <h3>Questions</h3>
-                        <p className="dashboardTileTotal">{stats.questions.total}</p>
-                        <ul>
-                            {Object.entries(stats.questions.byStatus).map(([status, count]) => (
-                                <li key={status}>{status} : {count}</li>
-                            ))}
-                        </ul>
-                    </div>
-
-                    <div className="dashboardTile">
-                        <h3>Quizz</h3>
-                        <p className="dashboardTileTotal">{stats.quizz.total}</p>
-                        <ul>
-                            <li>publics : {stats.quizz.public}</li>
-                            <li>privés : {stats.quizz.private}</li>
-                        </ul>
-                    </div>
-
-                    <div className="dashboardTile">
-                        <h3>Thèmes</h3>
-                        <p className="dashboardTileTotal">{stats.themes.total}</p>
-                        <ul>
-                            <li>publics : {stats.themes.public}</li>
-                            <li>privés : {stats.themes.private}</li>
-                        </ul>
-                    </div>
-
-                    <div className="dashboardTile">
-                        <h3>Émissions</h3>
-                        <p className="dashboardTileTotal">{stats.emissions.total}</p>
-                        <ul>
-                            <li>publiques : {stats.emissions.public}</li>
-                            <li>privées : {stats.emissions.private}</li>
-                        </ul>
-                    </div>
-
-                    <a href="/admin/backlog" className="dashboardTile dashboardTileLink">
-                        <h3>Backlog de modération</h3>
-                        <p className="dashboardTileTotal">{stats.backlogSize}</p>
-                        <span>Voir le backlog →</span>
-                    </a>
+            {!stats && !failed && (
+                <div className="adKpis" aria-hidden>
+                    {[0, 1, 2, 3, 4].map((i) => <div key={i} className="adSkeleton" />)}
                 </div>
+            )}
 
-                <h2>Activité récente</h2>
-                <ul className="dashboardActivityList">
-                    {stats.recentActivity.length === 0 && <li className="dashboardEmpty">Aucune activité récente.</li>}
-                    {stats.recentActivity.map((entry, i) => (
-                        <li key={i}>
-                            <span className={`dashboardActivityType dashboardActivityType-${entry.type}`}>
-                                {ACTIVITY_LABEL[entry.type] ?? entry.type}
+            {stats && (
+                <>
+                    {stats.backlogSize > 0 ? (
+                        <button type="button" className="adTodo warn" onClick={() => navigate("/admin/backlog")}>
+                            <span className="adTodoIcon"><GavelRounded /></span>
+                            <span className="adTodoText">
+                                <strong>{plural(stats.backlogSize, "question")} en attente de validation</strong>
+                                <span>Les joueurs attendent que leurs questions deviennent publiques.</span>
                             </span>
-                            <span className="dashboardActivityLabel">{entry.label}</span>
-                            <span className="dashboardActivityDate">{new Date(entry.createdAt).toLocaleString()}</span>
-                        </li>
-                    ))}
-                </ul>
-            </div>
-        </div>
+                            <span className="adTodoCta">Modérer <ArrowForwardRounded fontSize="small" /></span>
+                        </button>
+                    ) : (
+                        <div className="adTodo ok">
+                            <span className="adTodoIcon"><TaskAltRounded /></span>
+                            <span className="adTodoText">
+                                <strong>Rien à modérer</strong>
+                                <span>Le backlog est vide : toutes les demandes de publication ont été traitées.</span>
+                            </span>
+                        </div>
+                    )}
+
+                    <section className="adKpis" aria-label="Chiffres clés">
+                        <Kpi type="user" total={stats.users.total} week={stats.newThisWeek.user}>
+                            <span className="adOnline" title="Comptes avec au moins un onglet ouvert"><i /> {stats.online} en ligne</span>
+                            <div className="adChips">
+                                {["user", "admin", "superadmin"].map((r) => (stats.users.byRole[r] ?? 0) > 0 && (
+                                    <span key={r} className="adChip">{plural(stats.users.byRole[r], ROLE_LABEL[r])}</span>
+                                ))}
+                            </div>
+                        </Kpi>
+                        <Kpi type="question" total={stats.questions.total} week={stats.newThisWeek.question}>
+                            <SplitBar parts={QUESTION_STATUS.map((s) => ({ ...s, value: stats.questions.byStatus[s.key] ?? 0 }))} />
+                        </Kpi>
+                        <Kpi type="quizz" total={stats.quizz.total} week={stats.newThisWeek.quizz}>
+                            <SplitBar parts={privacy(stats.quizz)} />
+                        </Kpi>
+                        <Kpi type="theme" total={stats.themes.total} week={stats.newThisWeek.theme}>
+                            <SplitBar parts={privacy(stats.themes)} />
+                        </Kpi>
+                        <Kpi type="emission" total={stats.emissions.total} week={stats.newThisWeek.emission}>
+                            <SplitBar parts={privacy(stats.emissions, true)} />
+                        </Kpi>
+                    </section>
+
+                    <section className="adCard">
+                        <div className="adCardHead">
+                            <h2>Activité récente</h2>
+                            <div className="adFilters" role="group" aria-label="Filtrer l'activité">
+                                <button type="button" className={`adFilter${filter === "all" ? " active" : ""}`} onClick={() => { setFilter("all"); setShown(ACTIVITY_STEP); }}>Tout</button>
+                                {TYPES.map((t) => (
+                                    <button key={t} type="button" className={`adFilter${filter === t ? " active" : ""}`} onClick={() => { setFilter(t); setShown(ACTIVITY_STEP); }}>
+                                        {TYPE[t].label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        {activity.length === 0 ? (
+                            <p className="adEmpty">Aucune activité récente{filter !== "all" ? " de ce type" : ""}.</p>
+                        ) : (
+                            <ul className="adActivity">
+                                {activity.slice(0, shown).map((a, i) => (
+                                    <li key={i} className={a.type}>
+                                        <span className="adKpiIcon small">{TYPE[a.type].icon}</span>
+                                        <span className="adActivityText">
+                                            <span className="adActivityLabel">{a.label}</span>
+                                            <span className="adActivityMeta">{TYPE[a.type].one}</span>
+                                        </span>
+                                        <time className="adActivityTime" dateTime={a.createdAt} title={new Date(a.createdAt).toLocaleString()}>{ago(a.createdAt)}</time>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                        {activity.length > shown && (
+                            <button type="button" className="adMore" onClick={() => setShown((n) => n + ACTIVITY_STEP * 2)}>
+                                Afficher plus ({activity.length - shown})
+                            </button>
+                        )}
+                    </section>
+                </>
+            )}
+        </AdminShell>
     );
 }
 

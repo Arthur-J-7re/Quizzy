@@ -1,6 +1,7 @@
 import { Router } from "express";
 import userManager from "../function/userManager";
 import statsManager from "../function/statsManager";
+import { presence } from "../social/socialSocket";
 import token from "../utils/jwt";
 import requireRole from "../utils/requireRole";
 import asyncHandler from "../utils/asyncHandler";
@@ -16,7 +17,7 @@ routes.use(token.verifyToken, requireRole(["superadmin"]));
 routes.get(
   "/stats",
   asyncHandler(async (_req, res) => {
-    res.json(await statsManager.getDashboard());
+    res.json({ ...(await statsManager.getDashboard()), online: presence.onlineCount() });
   })
 );
 
@@ -39,6 +40,11 @@ routes.put(
       throw new HttpError(400, "Identifiant d'utilisateur invalide.");
     }
     const { role } = setRoleSchema.parse(req.body);
+    // Un super admin ne se rétrograde pas par l'API (ni un autre, ni soi-même) :
+    // ce rôle ne se gère que par le script de bootstrap.
+    if ((await userManager.getRole(targetId)) === "superadmin") {
+      throw new HttpError(403, "Le rôle d'un super admin ne se modifie pas ici.");
+    }
 
     const retour = await userManager.setRole(targetId, role);
     if (!retour.success) {

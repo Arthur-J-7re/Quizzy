@@ -1,0 +1,53 @@
+import { useContext, type ReactNode } from "react";
+import { NavLink } from "react-router-dom";
+import ShieldRounded from "@mui/icons-material/ShieldRounded";
+import InsightsRounded from "@mui/icons-material/InsightsRounded";
+import GavelRounded from "@mui/icons-material/GavelRounded";
+import AdminPanelSettingsRounded from "@mui/icons-material/AdminPanelSettingsRounded";
+import { AuthContext } from "../../context/authentContext";
+import "./Admin.css";
+
+/**
+ * Habillage commun de l'espace admin (préfixe ad) : en-tête foncé et onglets
+ * Vue d'ensemble / Modération / Admins. Un admin simple ne voit que la
+ * modération (pas d'onglets) ; les routes serveur (requireRole) font foi.
+ */
+export function AdminShell({ title, subtitle, actions, children }: {
+    title: string;
+    subtitle?: ReactNode;
+    actions?: ReactNode;
+    children: ReactNode;
+}) {
+    const auth = useContext(AuthContext);
+    const superadmin = auth?.user?.role === "superadmin";
+    const tabs = [
+        ...(superadmin ? [{ to: "/admin/dashboard", label: "Vue d'ensemble", icon: <InsightsRounded fontSize="small" /> }] : []),
+        { to: "/admin/backlog", label: "Modération", icon: <GavelRounded fontSize="small" /> },
+        ...(superadmin ? [{ to: "/admin/users", label: "Admins", icon: <AdminPanelSettingsRounded fontSize="small" /> }] : []),
+    ];
+
+    return (
+        <div className="adPage">
+            <header className="adHero">
+                <div className="adHeroTop">
+                    <div className="adHeroText">
+                        <span className="adKicker"><ShieldRounded fontSize="inherit" /> Espace admin</span>
+                        <h1>{title}</h1>
+                        {subtitle && <p>{subtitle}</p>}
+                    </div>
+                    {actions && <div className="adHeroActions">{actions}</div>}
+                </div>
+                {tabs.length > 1 && (
+                    <nav className="adTabs" aria-label="Espace admin">
+                        {tabs.map((t) => (
+                            <NavLink key={t.to} to={t.to} className={({ isActive }) => `adTab${isActive ? " active" : ""}`}>
+                                {t.icon} {t.label}
+                            </NavLink>
+                        ))}
+                    </nav>
+                )}
+            </header>
+            {children}
+        </div>
+    );
+}

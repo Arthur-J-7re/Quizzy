@@ -61,14 +61,11 @@ const ProfileMenu = () => {
       >
         <MenuItem className="profilMenuItem" onClick={() => navigate("/profil")}>Voir vos créations</MenuItem>
         <MenuItem className="profilMenuItem" onClick={() => navigate("/modify-account")}>Paramètres du compte</MenuItem>
+        {/* Une seule entrée : l'espace admin a ses propres onglets (vue d'ensemble, modération, admins). */}
         {(auth?.user?.role === "admin" || auth?.user?.role === "superadmin") && (
-          <MenuItem className="profilMenuItem" onClick={() => navigate("/admin/backlog")}>Backlog de modération</MenuItem>
-        )}
-        {auth?.user?.role === "superadmin" && (
-          <>
-            <MenuItem className="profilMenuItem" onClick={() => navigate("/admin/dashboard")}>Dashboard</MenuItem>
-            <MenuItem className="profilMenuItem" onClick={() => navigate("/admin/users")}>Gestion des admins</MenuItem>
-          </>
+          <MenuItem className="profilMenuItem" onClick={() => navigate(auth.user?.role === "superadmin" ? "/admin/dashboard" : "/admin/backlog")}>
+            Espace admin
+          </MenuItem>
         )}
         <MenuItem className="profilMenuItem" onClick={() => {navigate("/");auth?.logout()}}>Déconnexion</MenuItem>
       </Menu>
