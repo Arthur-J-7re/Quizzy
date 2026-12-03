@@ -11,7 +11,7 @@ export interface QuestionAttachOptions {
 }
 
 /**
- * Create/update dispatch partagé par les 4 formulaires : `question_id === 0` => création, sinon mise à jour.
+ * Enregistrement d'une question (QuestionCreationForm) : `question_id === 0` => création, sinon mise à jour.
  * `attach` n'a de sens qu'à la création (la question doit exister avant d'être rattachée ou publiée) :
  * ignoré côté serveur sur la branche update, jamais transmis dans son payload ici non plus.
  */

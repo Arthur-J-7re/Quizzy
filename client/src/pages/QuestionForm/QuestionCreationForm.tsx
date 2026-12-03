@@ -1,46 +1,50 @@
-import { useState, useEffect} from 'react';
-import Button from '@mui/material/Button';
-import { MenuItem, Select } from '@mui/material';
-import { CreateQCMForm } from '../../component/CreateQuestion/CreateQcmForm';
-import { CreateFreeForm } from '../../component/CreateQuestion/CreateFreeForm';
-import { CreateDCCForm } from '../../component/CreateQuestion/CreateDccForm';
-import {CreateVfForm} from '../../component/CreateQuestion/CreateVfForm'
-import { CreateIntrusForm } from '../../component/CreateQuestion/CreateIntrusForm';
-import { CreateFaceAFaceForm } from '../../component/CreateQuestion/CreateFaceAFaceForm';
-import AttachToLibrarySelect from '../../component/CreateQuestion/AttachToLibrarySelect';
-import { useContext } from "react";
-import { useNavigate, useLocation, useParams } from 'react-router-dom';
+import { useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import Button from "@mui/material/Button";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { DUPLICATE_STATE_KEY, levelColor } from "shared-types";
+import ChecklistRounded from "@mui/icons-material/ChecklistRounded";
+import KeyboardRounded from "@mui/icons-material/KeyboardRounded";
+import ViewQuiltRounded from "@mui/icons-material/ViewQuiltRounded";
+import ThumbsUpDownRounded from "@mui/icons-material/ThumbsUpDownRounded";
+import PestControlRounded from "@mui/icons-material/PestControlRounded";
+import TipsAndUpdatesRounded from "@mui/icons-material/TipsAndUpdatesRounded";
+import CheckCircleRounded from "@mui/icons-material/CheckCircleRounded";
+import RadioButtonUncheckedRounded from "@mui/icons-material/RadioButtonUncheckedRounded";
+import SaveRounded from "@mui/icons-material/SaveRounded";
+import SendRounded from "@mui/icons-material/SendRounded";
+import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineRounded";
 import { AuthContext } from "../../context/authentContext";
-import "../CommonCss.css";
-import "./QuestionForm.css"
-import makeRequest from '../../tools/requestScheme';
-import { ModeTabs } from '../../component/QuizzModeNav/QuizzModeNav';
-import { levelColor } from 'shared-types';
-import { DUPLICATE_STATE_KEY } from "shared-types";
+import makeRequest from "../../tools/requestScheme";
+import AttachToLibrarySelect from "../../component/CreateQuestion/AttachToLibrarySelect";
+import submitQuestion from "../../component/CreateQuestion/submitQuestion";
+import { ChipListInput, ModeEditor } from "../../component/CreateQuestion/QuestionEditors";
+import { QuestionPreview } from "../../component/CreateQuestion/QuestionPreview";
+import {
+    MAX_TAGS,
+    buildPayload,
+    draftChecklist,
+    draftFromSeed,
+    type QuestionDraft,
+    type QuestionSeed,
+    type QuestionMode,
+} from "../../component/CreateQuestion/questionDraft";
 import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
 import { confirmDialog, toast } from "../../fx/toast";
+import { useHotkey } from "../../fx/hooks";
+import "../CommonCss.css";
+import "./QuestionForm.css";
+import "./QuestionCreation.css";
+
+const QUESTION_MODES: { key: QuestionMode; label: string; desc: string; icon: ReactNode }[] = [
+    { key: "QCM", label: "QCM", desc: "4 propositions, une bonne", icon: <ChecklistRounded /> },
+    { key: "FREE", label: "Réponse libre", desc: "Le joueur tape sa réponse", icon: <KeyboardRounded /> },
+    { key: "DCC", label: "Duo / Carré / Cash", desc: "2, 4 ou aucune proposition", icon: <ViewQuiltRounded /> },
+    { key: "VF", label: "Vrai ou faux", desc: "Une affirmation à juger", icon: <ThumbsUpDownRounded /> },
+    { key: "INTRUS", label: "Intrus", desc: "7 entrées, une fausse", icon: <PestControlRounded /> },
+    { key: "FACE_A_FACE", label: "Face à face", desc: "4 indices de plus en plus faciles", icon: <TipsAndUpdatesRounded /> },
+];
 
 const LEVEL_LABELS = { green: "Facile", orange: "Moyen", red: "Difficile" } as const;
-
-/** Niveau 1-10 avec la couleur et le nom de sa tranche (mêmes bornes que levelColor : 1-3, 4-7, 8-10). */
-function LevelChip({ level }: { level: number }) {
-    const color = levelColor(level);
-    return (
-        <span className={`levelChip levelChip-${color}`}>
-            <span className="levelChipDot" />
-            {level} · {LEVEL_LABELS[color]}
-        </span>
-    );
-}
-
-const QUESTION_MODES = [
-    { key: "QCM", label: "QCM" },
-    { key: "FREE", label: "Réponse libre" },
-    { key: "DCC", label: "Duo / Carré / Cash" },
-    { key: "VF", label: "Vrai ou faux" },
-    { key: "INTRUS", label: "Intrus" },
-    { key: "FACE_A_FACE", label: "Face à face" },
-];
 
 const QUESTION_STATUS_LABELS: Record<string, string> = {
     private: "Privée",
@@ -49,397 +53,309 @@ const QUESTION_STATUS_LABELS: Record<string, string> = {
     rejected: "Refusée",
 };
 
-export function QuestionCreationForm () {
-    const location = useLocation();
-    const { question_id: questionIdParam } = useParams();
-    // Ouverture directe (nouvel onglet, ctrl/cmd/molette-clic, lien partagé) :
-    // pas de location.state dans ce cas, on résout la question depuis l'id de
-    // l'URL plutôt que de se retrouver avec un formulaire de création vide.
-    const [_question, setQuestionData] = useState<any>(location.state?.question);
-    const [loadingQuestion, setLoadingQuestion] = useState(false);
+function Card({ step, title, children, aside }: { step?: number; title: string; children: ReactNode; aside?: ReactNode }) {
+    return (
+        <section className="qfCard">
+            <header className="qfCardHead">
+                {step !== undefined && <span className="qfStep">{step}</span>}
+                <h2>{title}</h2>
+                {aside}
+            </header>
+            {children}
+        </section>
+    );
+}
 
+/**
+ * Création et modification d'une question (6 formats). Formulaire à gauche ;
+ * à droite, colonne collante : ce qui manque encore et les boutons
+ * d'enregistrement (Ctrl+S) en haut, toujours visibles, puis l'aperçu côté joueur.
+ */
+export function QuestionCreationForm() {
+    const location = useLocation();
+    const navigate = useNavigate();
+    const auth = useContext(AuthContext);
+    const userId = auth?.user?.id || 0;
+    const { question_id: questionIdParam } = useParams();
+
+    // Ouverture directe (nouvel onglet, lien partagé) : pas de location.state,
+    // la question est chargée depuis l'id de l'URL.
+    const [question, setQuestion] = useState<QuestionSeed | undefined>(location.state?.question);
+    const [loadingQuestion, setLoadingQuestion] = useState(false);
     useEffect(() => {
-        if (_question || !questionIdParam) return;
+        if (question || !questionIdParam) return;
         setLoadingQuestion(true);
         makeRequest(`/question/by-ids?ids=${questionIdParam}`)
-            .then((qs: any[]) => setQuestionData(qs?.[0]))
+            .then((qs: QuestionSeed[]) => setQuestion(qs?.[0]))
             .catch((e) => console.error("Erreur lors du chargement de la question", e))
             .finally(() => setLoadingQuestion(false));
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [questionIdParam]);
 
-    // Point de départ des champs : la question modifiée, ou la copie apportée
-    // par « Dupliquer » (sans identifiant : elle sera créée, pas mise à jour).
-    const seed = _question ?? (location.state?.[DUPLICATE_STATE_KEY] as any);
-    const questionId = _question?.question_id ||0;
-    const [mode , setMode] = useState(seed?.mode ||"QCM");
-    const [title, setTitle] = useState(seed?.title || "");
-    const [level,setLevel] = useState(seed?.level || 1);
-    const [tags, setTags] = useState<string[]>(seed?.tags || []);
-    // Statut de modération (cf. ROADMAP.md, Phase 2) : jamais choisi ici, une
-    // question démarre toujours "private" et ne devient publique qu'après
-    // validation admin — cf. le bloc "Demander la publication" plus bas.
-    const [status, setStatus] = useState<string>(seed?.status ?? "private");
-    // Rattachement à des thèmes/quizz lists existants au moment de la création
-    // (cf. AttachToLibrarySelect) : n'a de sens qu'à la création, jamais
-    // réhydraté depuis `_question`.
+    // Point de départ : la question modifiée, ou la copie apportée par
+    // « Dupliquer » (sans identifiant : elle sera créée, pas mise à jour).
+    const [draft, setDraft] = useState<QuestionDraft>(() => draftFromSeed(question ?? location.state?.[DUPLICATE_STATE_KEY]));
+    const patch = (next: Partial<QuestionDraft>) => setDraft((d) => ({ ...d, ...next }));
+    // La question chargée après coup (fetch ci-dessus) remplit le formulaire.
+    useEffect(() => {
+        if (question) setDraft(draftFromSeed(question));
+    }, [question]);
+
+    const questionId: number = question?.question_id || 0;
+    const editing = Boolean(question);
+    // Statut de modération : une question démarre « private » et ne devient
+    // publique qu'après validation admin (cf. « Demander la publication »).
+    const [status, setStatus] = useState<string>("private");
+    useEffect(() => setStatus(question?.status ?? "private"), [question]);
+    // Rattachement à des thèmes / quizz Liste : seulement à la création.
     const [themeIds, setThemeIds] = useState<number[]>([]);
     const [quizzListIds, setQuizzListIds] = useState<number[]>([]);
-    const [carre, setCarre] = useState(seed?.carre || seed?.choices || {ans1 : "", ans2 : "", ans3: "", ans4: ""});
-    const [answers, setAnswers] = useState<string[]>(seed?.cash ||seed?.answers || []);
-    const [truth, setTruth] = useState(seed?.truth);
-    const [entries, setEntries] = useState<string[]>(seed?.entries || ["", "", "", "", "", "", ""]);
-    const [intrusIndex, setIntrusIndex] = useState<number>(seed?.intrusIndex ?? 0);
-    const [qcmTitle, setQcmTitle] = useState(seed?.qcmTitle || "");
-    const [clues, setClues] = useState<string[]>(seed?.clues || ["", "", "", ""]);
-    const auth = useContext(AuthContext);
-    const user_id = auth?.user?.id || 0;
 
-    // Les useState ci-dessus ne capturent `_question` qu'au premier rendu :
-    // si elle arrive après coup (fetch async ci-dessus), il faut re-remplir
-    // le formulaire explicitement une fois les données là.
-    useEffect(() => {
-        if (!_question) return;
-        setMode(_question.mode || "QCM");
-        setTitle(_question.title || "");
-        setLevel(_question.level || 1);
-        setTags(_question.tags || []);
-        setStatus(_question.status ?? "private");
-        setCarre(_question.carre || _question.choices || { ans1: "", ans2: "", ans3: "", ans4: "" });
-        setAnswers(_question.cash || _question.answers || []);
-        setTruth(_question.truth);
-        setEntries(_question.entries || ["", "", "", "", "", "", ""]);
-        setIntrusIndex(_question.intrusIndex ?? 0);
-        setQcmTitle(_question.qcmTitle || "");
-        setClues(_question.clues || ["", "", "", ""]);
-    }, [_question]);
+    const checklist = useMemo(() => draftChecklist(draft), [draft]);
+    const missing = checklist.filter((c) => !c.ok);
+    const ready = missing.length === 0;
+    const [saving, setSaving] = useState(false);
 
-    const [freeData, setFreeData] = useState({creator : user_id,mode : "FREE",title: title,level:level, tags: tags, answers: answers});
-    const [dccData, setDccData] = useState({creator : user_id,mode : "DCC",title: title,level:level, tags: tags, carre: carre, duo: seed?.duo ||2, answer: seed?.answer ||1, cash: answers});
-    const [qcmData, setQcmData] = useState({creator : user_id,mode : "QCM",title: title,level:level, tags: tags, choices: carre, answer: seed?.answer || 1});
-    const [vfData, setVfData] = useState({creator : user_id,mode : "VF",title: title, level:level,tags: tags, truth: truth});
-    const [intrusData, setIntrusData] = useState({creator : user_id,mode : "INTRUS",title: title,level:level, tags: tags, entries: entries, intrusIndex: intrusIndex, qcmTitle: qcmTitle});
-    const [faceAFaceData, setFaceAFaceData] = useState({creator : user_id,mode : "FACE_A_FACE",title: title,level:level, tags: tags, clues: clues, answers: answers});
-    const navigate = useNavigate();
-    //const socketRef = useRef(null);
-
-
-    const addAnswer = (answer : string) => {
-        if (!answers.includes(answer)) {
-            setAnswers([...answers, answer]);
+    const save = async (publish: boolean) => {
+        if (saving) return;
+        if (!ready) {
+            toast.warning(`Il manque encore : ${missing.map((m) => m.label.toLowerCase()).join(", ")}.`);
+            return;
+        }
+        setSaving(true);
+        try {
+            await submitQuestion(questionId, buildPayload(draft, userId), () => navigate(-1), { themeIds, quizzListIds, publish });
+        } finally {
+            setSaving(false);
         }
     };
-
-    const removeAnswer = (answerToRemove : string) => {
-        setAnswers(answers.filter(answer => answer !== answerToRemove));
-    };
-    const setEntry = (index: number, value: string) => {
-        setEntries(prev => { const next = [...prev]; next[index] = value; return next; });
-    };
-    const setClue = (index: number, value: string) => {
-        setClues(prev => { const next = [...prev]; next[index] = value; return next; });
-    };
-    const addTag = (tag : string) => {
-        if (!tags.includes(tag) && tags.length < 5) {
-            setTags([...tags, tag]);
-        }
-    };
-
-    const duoContain = (nombre : number) =>{
-        return (dccData.answer == nombre || dccData.duo == nombre);
-    };
-    
-    const manageDuo = (nombre : number) => {
-        if (dccData.answer !== nombre){
-            setDccData({...dccData, duo:nombre})
-        }
-    };
-
-    const removeTag = (tagToRemove : string) => {
-        setTags(tags.filter(tag => tag !== tagToRemove));  
-    };
-
-    const endTask = () => {navigate(-1)};
+    useHotkey("mod+s", (e) => {
+        e.preventDefault();
+        void save(false);
+    }, { enabled: Boolean(auth?.user), allowInInputs: true });
 
     const requestPublication = async () => {
-        const response = await makeRequest(`/question/${_question.question_id}/request-publication`, "POST");
+        const response = await makeRequest(`/question/${questionId}/request-publication`, "POST");
         if (response.success) {
             setStatus("pending");
+            toast.success("Demande de publication envoyée");
         }
     };
-
-    useEffect(() => {
-        setQcmData(prev => ({
-            ...prev,
-            title: title,
-            level:level,
-            tags: tags,
-            choices: carre,
-        }));
-        setFreeData(prev => ({
-            ...prev,
-            title: title,
-            level:level,
-            tags: tags,
-            answers:answers,
-        }));
-        setDccData(prev => ({
-            ...prev,
-            title: title,
-            level:level,
-            tags: tags,
-            carre: carre,
-            cash:answers,
-        }));
-        setVfData(prev => ({
-            ...prev,
-            title: title,
-            level:level,
-            tags: tags,
-        }));
-        setIntrusData(prev => ({
-            ...prev,
-            title: title,
-            level:level,
-            tags: tags,
-            entries: entries,
-            intrusIndex: intrusIndex,
-            qcmTitle: qcmTitle,
-        }));
-        setFaceAFaceData(prev => ({
-            ...prev,
-            title: title,
-            level:level,
-            tags: tags,
-            clues: clues,
-            answers: answers,
-        }));
-
-    }, [title, tags, carre, answers, mode, level, entries, intrusIndex, qcmTitle, clues]);
-
-    useEffect(() =>{
-        if (dccData.duo==dccData.answer){
-            if (dccData.answer == 1){
-                setDccData(prev => ({
-                    ...prev,
-                    duo:2
-                }));
-            } else {
-                setDccData(prev => ({
-                    ...prev,
-                    duo:1
-                }));
-            }
-        }
-
-    }, [dccData])
-
-    useEffect(() => {
-        setQcmData(prev => ({
-            ...prev,
-            creator: user_id
-        }));
-        setFreeData(prev => ({
-            ...prev,
-            creator: user_id
-        }));
-        setDccData(prev => ({
-            ...prev,
-            creator: user_id
-        }));
-        setVfData(prev => ({
-            ...prev,
-            creator: user_id
-        }));
-        setIntrusData(prev => ({
-            ...prev,
-            creator: user_id
-        }));
-        setFaceAFaceData(prev => ({
-            ...prev,
-            creator: user_id
-        }));
-    }, [user_id])
-
-    useEffect(() => {
-        setVfData(prev => ({
-            ...prev,
-            truth:truth
-        }));
-
-    }, [truth]);
 
     const deleteQuestion = async () => {
-        const confirmation = await confirmDialog({ title: "Supprimer cette question ?", message: "Elle sera aussi retirée des quizz et thèmes qui l'utilisent. Cette action est définitive.", danger: true });
-        if (confirmation) {
-            const response = await makeRequest("/question?question_id=" + _question.question_id, "DELETE");
-            if (response.success){
-                toast.success("Question supprimée");
-                navigate(-1)
-            }
+        const ok = await confirmDialog({
+            title: "Supprimer cette question ?",
+            message: "Elle sera aussi retirée des quizz et thèmes qui l'utilisent. Cette action est définitive.",
+            danger: true,
+        });
+        if (!ok) return;
+        const response = await makeRequest("/question?question_id=" + questionId, "DELETE");
+        if (response.success) {
+            toast.success("Question supprimée");
+            navigate(-1);
         }
-    } 
-
-    const renderContent = () => {
-        switch (mode) {
-            case "QCM":
-                return <CreateQCMForm
-                question_id={questionId}
-                endTask={endTask}
-                tags={tags} addTag={addTag} removeTag={removeTag}
-                carre={carre} setCarre={setCarre}
-                themeIds={themeIds} quizzListIds={quizzListIds}
-                qcmData={qcmData} setQcmData={setQcmData} />;
-            case "FREE":
-                return <CreateFreeForm
-                question_id={questionId}
-                endTask={endTask}
-                tags={tags} addTag={addTag} removeTag={removeTag}
-                answers={answers} addAnswer={addAnswer} removeAnswer={removeAnswer}
-                themeIds={themeIds} quizzListIds={quizzListIds}
-                freeData={freeData} />;
-            case "DCC":
-                return <CreateDCCForm
-                question_id={questionId}
-                endTask={endTask}
-                tags={tags} addTag={addTag} removeTag={removeTag}
-                answers={answers} addAnswer={addAnswer} removeAnswer={removeAnswer}
-                carre={carre} setCarre={setCarre}
-                duoContain={duoContain} manageDuo={manageDuo}
-                themeIds={themeIds} quizzListIds={quizzListIds}
-                dccData={dccData} setDccData={setDccData} />;
-            case "VF":
-                return <CreateVfForm
-                question_id={questionId}
-                endTask={endTask}
-                tags={tags} addTag={addTag} removeTag={removeTag}
-                truth={truth} setTruth={setTruth}
-                themeIds={themeIds} quizzListIds={quizzListIds}
-                vfData={vfData} />;
-            case "INTRUS":
-                return <CreateIntrusForm
-                question_id={questionId}
-                endTask={endTask}
-                tags={tags} addTag={addTag} removeTag={removeTag}
-                entries={entries} setEntry={setEntry}
-                intrusIndex={intrusIndex} setIntrusIndex={setIntrusIndex}
-                qcmTitle={qcmTitle} setQcmTitle={setQcmTitle}
-                themeIds={themeIds} quizzListIds={quizzListIds}
-                intrusData={intrusData} />;
-            case "FACE_A_FACE":
-                return <CreateFaceAFaceForm
-                question_id={questionId}
-                endTask={endTask}
-                tags={tags} addTag={addTag} removeTag={removeTag}
-                answers={answers} addAnswer={addAnswer} removeAnswer={removeAnswer}
-                clues={clues} setClue={setClue}
-                themeIds={themeIds} quizzListIds={quizzListIds}
-                faceAFaceData={faceAFaceData} />;
-            default:
-                return <CreateQCMForm
-                question_id={questionId}
-                endTask={endTask}
-                tags={tags} addTag={addTag} removeTag={removeTag}
-                carre={carre} setCarre={setCarre}
-                themeIds={themeIds} quizzListIds={quizzListIds}
-                qcmData={qcmData} setQcmData={setQcmData} />;
-          }
     };
 
-
-    if (questionIdParam && !_question) {
+    if (!auth?.user) {
         return (
-            <>
-                <div className="questionCreationPage">
-                    <div className="questionCreationContent">
-                        <h1>{loadingQuestion ? "Chargement de la question…" : "Cette question n'existe pas ou n'est pas accessible."}</h1>
-                    </div>
+            <div className="qfPage">
+                <div className="qfEmpty">
+                    <h1>Connecte-toi pour créer une question</h1>
+                    <Button className="Button" onClick={() => navigate("/login")}>Page de connexion</Button>
                 </div>
-            </>
+            </div>
         );
     }
 
-    return (
-        (auth && auth.user) ?
-            <>
-            <div className="questionCreationPage">
-            <div className="questionCreationContent">
-                <h1>{_question ? "Modifier la question" : "Créer une question"}</h1>
-                {!_question && (
-                    <ModeTabs
-                        label="Format de la question"
-                        items={QUESTION_MODES}
-                        selected={mode}
-                        onSelect={(next) => setMode(next)}
-                    />
-                )}
-                <section className="questionSection">
-                <div className='title'>
-                    <label className='questionCreation-label'>
-                        {mode === "FACE_A_FACE" ? "Nom interne (jamais montré aux joueurs — ils ne voient que les 4 indices)" : "Intitulé de la question"}
-                    </label>
-                    <input
-                        type='text'
-                        id="title"
-                        className='titre'
-                        value={title || ''}
-                        onChange={(e) => setTitle(e.target.value )}
-                        required
-                    />
+    if (questionIdParam && !question) {
+        return (
+            <div className="qfPage">
+                <div className="qfEmpty">
+                    <h1>{loadingQuestion ? "Chargement de la question…" : "Cette question n'existe pas ou n'est pas accessible."}</h1>
                 </div>
-                {_question && (
-                    <div className='questionStatusRow'>
-                        <span className={`questionStatusBadge status-${status}`}>{QUESTION_STATUS_LABELS[status] ?? status}</span>
-                        {status === "rejected" && _question.rejectionReason && (
-                            <p className='questionRejectionReason'>Motif du refus : {_question.rejectionReason}</p>
-                        )}
-                        {(status === "private" || status === "rejected") && (
-                            <Button className='Button' onClick={() => requestPublication()}>Demander la publication</Button>
-                        )}
+            </div>
+        );
+    }
+
+    const color = levelColor(draft.level);
+    const mode = QUESTION_MODES.find((m) => m.key === draft.mode) ?? QUESTION_MODES[0];
+    let step = 0;
+
+    return (
+        <div className="qfPage">
+            <header className="qfHead">
+                <span className="qfKicker">Bibliothèque · Question</span>
+                <h1>{editing ? "Modifier la question" : "Créer une question"}</h1>
+                {editing && (
+                    <div className="qfHeadMeta">
+                        <span className="qfModeBadge">{mode.icon} {mode.label}</span>
+                        <span className={`qfStatus status-${status}`}>{QUESTION_STATUS_LABELS[status] ?? status}</span>
                     </div>
                 )}
-                <div className="levelSelectRow">
-                    <label className="questionCreation-label" id="difficulty-level-label">Difficulté</label>
-                    <Select
-                        id="select-quizz"
-                        labelId="difficulty-level-label"
-                        value={level}
-                        size="small"
-                        onChange={(e) => setLevel(e.target.value)}
-                        renderValue={(value) => <LevelChip level={Number(value)} />}
-                    >
-                        {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-                            <MenuItem key={n} value={n}><LevelChip level={n} /></MenuItem>
-                        ))}
-                    </Select>
+            </header>
 
+            <div className="qfLayout">
+                <div className="qfMain">
+                    {!editing && (
+                        <Card step={++step} title="Format">
+                            <div className="qfModes" role="radiogroup" aria-label="Format de la question">
+                                {QUESTION_MODES.map((m) => (
+                                    <button
+                                        type="button"
+                                        key={m.key}
+                                        role="radio"
+                                        aria-checked={draft.mode === m.key}
+                                        className={`qfMode${draft.mode === m.key ? " on" : ""}`}
+                                        onClick={() => patch({ mode: m.key })}
+                                    >
+                                        <span className="qfModeIcon" aria-hidden>{m.icon}</span>
+                                        <span className="qfModeLabel">{m.label}</span>
+                                        <span className="qfModeDesc">{m.desc}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </Card>
+                    )}
+
+                    <Card step={++step} title="La question">
+                        <label className="qfField">
+                            <span className="qfLabel">{draft.mode === "FACE_A_FACE" ? "Nom interne" : "Intitulé"}</span>
+                            <textarea
+                                className="qfInput qfTextarea qfTitleInput"
+                                rows={2}
+                                autoFocus={!editing}
+                                value={draft.title}
+                                placeholder={draft.mode === "VF" ? "Ex. « La tour Eiffel a été repeinte en rouge à sa construction. »" : "Ex. « Quelle est la capitale de l'Australie ? »"}
+                                onChange={(e) => patch({ title: e.target.value })}
+                            />
+                            {draft.mode === "FACE_A_FACE" && (
+                                <span className="qfHelp">Jamais montré aux joueurs : ils ne voient que les 4 indices.</span>
+                            )}
+                        </label>
+                        <div className="qfField">
+                            <span className="qfLabel" id="qf-level">
+                                Difficulté <span className={`qfLevelName lvl-${color}`}>{draft.level} · {LEVEL_LABELS[color]}</span>
+                            </span>
+                            <div className="qfLevels" role="radiogroup" aria-labelledby="qf-level">
+                                {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+                                    <button
+                                        type="button"
+                                        key={n}
+                                        role="radio"
+                                        aria-checked={draft.level === n}
+                                        aria-label={`Niveau ${n}`}
+                                        className={`qfLevel lvl-${levelColor(n)}${n <= draft.level ? " filled" : ""}${n === draft.level ? " on" : ""}`}
+                                        onClick={() => patch({ level: n })}
+                                        data-sfx="off"
+                                    >
+                                        {n}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </Card>
+
+                    <Card step={++step} title="Réponses">
+                        <ModeEditor draft={draft} patch={patch} />
+                    </Card>
+
+                    <Card step={++step} title="Rangement">
+                        <div className="qfField">
+                            <span className="qfLabel">Tags</span>
+                            <ChipListInput
+                                values={draft.tags}
+                                onChange={(tags) => patch({ tags })}
+                                placeholder="Ex. histoire, cinéma… puis Entrée"
+                                label="Ajouter un tag"
+                                max={MAX_TAGS}
+                            />
+                            <span className="qfHelp">Les tags servent au tirage des questions dans les modes aléatoires.</span>
+                        </div>
+                        {!editing && (
+                            <div className="qfField">
+                                <span className="qfLabel">Ajouter directement à…</span>
+                                <AttachToLibrarySelect
+                                    themeIds={themeIds}
+                                    setThemeIds={setThemeIds}
+                                    quizzListIds={quizzListIds}
+                                    setQuizzListIds={setQuizzListIds}
+                                />
+                            </div>
+                        )}
+                    </Card>
+
+                    {editing && (
+                        <section className="qfCard qfDanger">
+                            <div>
+                                <h2>Autres actions</h2>
+                                <p>Dupliquer crée une copie modifiable. La suppression est définitive.</p>
+                            </div>
+                            <div className="qfDangerActions">
+                                <DuplicateButton source={question} idKey="question_id" createRoute="/create-a-question" />
+                                <Button className="Button destructive" onClick={() => void deleteQuestion()} startIcon={<DeleteOutlineRounded />}>
+                                    Supprimer
+                                </Button>
+                            </div>
+                        </section>
+                    )}
                 </div>
-                {!_question && (
-                    <AttachToLibrarySelect
-                        themeIds={themeIds}
-                        setThemeIds={setThemeIds}
-                        quizzListIds={quizzListIds}
-                        setQuizzListIds={setQuizzListIds}
-                    />
-                )}
-                </section>
-                {renderContent()}
-                {_question ? <div className='questionDeleteRow'>
-                    <DuplicateButton source={_question} idKey="question_id" createRoute="/create-a-question" />
-                    <Button className="Button destructive" onClick={() => deleteQuestion()}>Supprimer la question</Button>
-                </div> : ""}
 
-            </div>
-            </div>
+                <aside className="qfSide">
+                    <div className="qfSideCard">
+                        <h3 className="qfSideTitle">
+                            Avant d'enregistrer
+                            <span className="qfCount">{checklist.length - missing.length} / {checklist.length}</span>
+                        </h3>
+                        <ul className="qfChecklist">
+                            {checklist.map((c) => (
+                                <li key={c.label} className={c.ok ? "ok" : ""}>
+                                    {c.ok ? <CheckCircleRounded fontSize="small" /> : <RadioButtonUncheckedRounded fontSize="small" />}
+                                    {c.label}
+                                </li>
+                            ))}
+                        </ul>
+                        <div className="qfProgress" aria-hidden>
+                            <span style={{ width: `${((checklist.length - missing.length) / checklist.length) * 100}%` }} />
+                        </div>
 
-            </>
-        : <div className="questionCreationPage">
-            <div className='PleaseLogin'>
-                <h1>Veuillez-vous inscrire pour pouvoir créer une question</h1>
-                <Button className='linkLogin' onClick={() => navigate("/login")}>Page de connexion !</Button>
+                        {editing && status === "rejected" && question?.rejectionReason && (
+                            <p className="qfRejection">Motif du refus : {question.rejectionReason}</p>
+                        )}
+
+                        <div className="qfActions">
+                            <Button
+                                className={`Button${ready ? " fxPulse" : ""}`}
+                                disabled={saving}
+                                onClick={() => void save(false)}
+                                startIcon={<SaveRounded />}
+                            >
+                                {saving ? "Enregistrement…" : editing ? "Enregistrer" : "Enregistrer (privée)"}
+                                <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">Ctrl</kbd><kbd className="fxKbd">S</kbd></span>
+                            </Button>
+                            {!editing && (
+                                <Button className="Button outline" disabled={saving} onClick={() => void save(true)} startIcon={<SendRounded />}>
+                                    Enregistrer et publier
+                                </Button>
+                            )}
+                            {editing && (status === "private" || status === "rejected") && (
+                                <Button className="Button outline" onClick={() => void requestPublication()} startIcon={<SendRounded />}>
+                                    Demander la publication
+                                </Button>
+                            )}
+                        </div>
+                        {!editing && (
+                            <p className="qfSideHint">
+                                Privée : visible par toi seul, utilisable dans tes quizz. Publier : un admin vérifie la question avant qu'elle soit visible par tous.
+                            </p>
+                        )}
+                    </div>
+                    <div className="qfSideCard">
+                        <h3 className="qfSideTitle">Aperçu joueur</h3>
+                        <QuestionPreview draft={draft} />
+                    </div>
+
+                </aside>
             </div>
         </div>
-        
-    )
-};
-
+    );
+}

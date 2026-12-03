@@ -171,6 +171,9 @@ export function GlobalShortcuts() {
 
                         <h4>Paramètres du compte</h4>
                         <span className="fxShortcutsKeys"><Kbd>Ctrl</Kbd><Kbd>S</Kbd></span><span>Enregistrer l'avatar</span>
+
+                        <h4>Création de question</h4>
+                        <span className="fxShortcutsKeys"><Kbd>Ctrl</Kbd><Kbd>S</Kbd></span><span>Enregistrer la question</span>
                     </div>
                 </DialogContent>
             </Dialog>

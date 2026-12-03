@@ -89,7 +89,7 @@ export function QuestionBacklog() {
     const addAnswer = (a: string) => { if (!answers.includes(a)) setAnswers([...answers, a]); };
     const removeAnswer = (a: string) => setAnswers(answers.filter((x) => x !== a));
 
-    /** Coche affichée à la fois sur la bonne réponse et sur son duo (cf. CreateDccForm). */
+    /** Coche affichée à la fois sur la bonne réponse et sur son duo (cf. le Duo du DCC). */
     const duoContain = (n: number) => answer === n || duo === n;
     const manageDuo = (n: number) => { if (answer !== n) setDuo(n); };
     const selectDccAnswer = (n: number) => {

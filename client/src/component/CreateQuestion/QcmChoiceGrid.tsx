@@ -8,8 +8,8 @@ type ChoiceIndex = 1 | 2 | 3 | 4;
 const INDICES: ChoiceIndex[] = [1, 2, 3, 4];
 
 /**
- * Les 4 propositions de la grille QCM/DCC, partagées par CreateQcmForm et
- * CreateDccForm. Chaque proposition a un bouton radio « Bonne réponse »
+ * Les 4 propositions de la grille QCM/DCC, dans la correction admin
+ * (QuestionBacklog). Chaque proposition a un bouton radio « Bonne réponse »
  * explicite (la proposition choisie est encadrée en vert). `renderExtra`
  * (DCC : case « Proposée en Duo ») s'affiche à côté.
  */

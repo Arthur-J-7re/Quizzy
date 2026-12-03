@@ -1,5 +1,5 @@
 import CloseRounded from "@mui/icons-material/CloseRounded";
-/** Liste de réponses (ajout au Enter) partagée par CreateFreeForm et la section Cash de CreateDccForm. */
+/** Liste de réponses (ajout au Enter) utilisée par la correction admin (QuestionBacklog). */
 export default function AnswerListEditor({
     answers,
     addAnswer,
