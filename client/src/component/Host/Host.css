@@ -1,12 +1,12 @@
 /* ==========================================================================
-   Hank, l'animateur : dessin (HankCharacter) et explication des règles
-   avant la partie (HankRules, calque rendu via BodyPortal).
+   Les animateurs : dessin (HostCharacter) et explication des règles
+   avant la partie (HostRules, calque rendu via BodyPortal).
    Animations limitées à transform/opacity.
    ========================================================================== */
 
 /* ---------- Écran des règles ---------- */
 
-.hankRules {
+.hostRules {
     position: fixed;
     inset: 0;
     z-index: 1250;
@@ -14,11 +14,11 @@
     place-items: center;
     padding: 16px;
     background: rgba(240, 253, 244, 0.88);
-    animation: hankFadeIn 0.35s ease-out both;
+    animation: hostFadeIn 0.35s ease-out both;
 }
-@keyframes hankFadeIn { from { opacity: 0; } }
+@keyframes hostFadeIn { from { opacity: 0; } }
 
-.hankRulesStage {
+.hostRulesStage {
     display: flex;
     align-items: flex-end;
     gap: 8px;
@@ -26,7 +26,7 @@
     width: 100%;
 }
 
-.hankButton {
+.hostButton {
     position: relative;
     flex: none;
     display: block;
@@ -36,21 +36,21 @@
     cursor: pointer;
     line-height: 0;
     transform-origin: 50% 100%;
-    animation: hankArrive 0.7s var(--fx-spring, ease-out) both, hankIdle 3.2s ease-in-out 0.7s infinite;
+    animation: hostArrive 0.7s var(--fx-spring, ease-out) both, hostIdle 3.2s ease-in-out 0.7s infinite;
 }
-.hankButton:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: 16px; }
-@keyframes hankArrive {
+.hostButton:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: 16px; }
+@keyframes hostArrive {
     from { transform: translateX(-120px) rotate(-10deg); opacity: 0; }
 }
-@keyframes hankIdle {
+@keyframes hostIdle {
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-4px); }
 }
 
-.hankMuted {
+.hostMuted {
     position: absolute;
-    right: 24%;
-    top: 52%;
+    right: 6px;
+    bottom: 14px;
     display: grid;
     place-items: center;
     width: 26px;
@@ -62,40 +62,41 @@
     line-height: 1;
 }
 
-/* Bulle : à hauteur de la bouche de Hank, pointe vers lui. */
-.hankRulesBubble {
+/* Bulle : pointe vers l'animateur. */
+.hostRulesBubble {
     position: relative;
+    box-sizing: border-box;
     flex: 1;
     min-width: 0;
     margin-bottom: 110px;
     padding: 16px 20px 14px;
     border-radius: 22px 22px 22px 8px;
     background: var(--background, #fff);
-    border: 3px solid #a16207;
+    border: 3px solid var(--host-color, #a16207);
     box-shadow: 0 22px 44px -22px rgba(0, 0, 0, 0.45);
-    animation: hankBubbleIn 0.35s var(--fx-spring, ease-out) 0.35s both;
+    animation: hostBubbleIn 0.35s var(--fx-spring, ease-out) 0.35s both;
 }
-.hankRulesBubble::before {
+.hostRulesBubble::before {
     content: "";
     position: absolute;
     left: -16px;
     bottom: 16px;
     border: 9px solid transparent;
-    border-right: 14px solid #a16207;
+    border-right: 14px solid var(--host-color, #a16207);
     border-left-width: 0;
 }
-@keyframes hankBubbleIn { from { opacity: 0; transform: scale(0.88); transform-origin: left bottom; } }
+@keyframes hostBubbleIn { from { opacity: 0; transform: scale(0.88); transform-origin: left bottom; } }
 
-.hankBubbleName {
+.hostBubbleName {
     display: block;
     margin-bottom: 4px;
     font-size: 0.75rem;
     font-weight: 900;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #a16207;
+    color: var(--host-color, #a16207);
 }
-.hankBubbleText {
+.hostBubbleText {
     margin: 0;
     min-height: 3.2em;
     font-size: clamp(1.05rem, 2.2vw, 1.35rem);
@@ -104,9 +105,9 @@
     color: var(--foreground);
 }
 /* Le reste du texte, invisible, réserve la place : la bulle ne grandit pas pendant la frappe. */
-.hankBubbleRest { visibility: hidden; }
+.hostBubbleRest { visibility: hidden; }
 
-.hankRulesFooter {
+.hostRulesFooter {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -114,18 +115,18 @@
     gap: 10px;
     margin-top: 12px;
 }
-.hankRulesDots { display: inline-flex; gap: 6px; }
-.hankRulesDots i {
+.hostRulesDots { display: inline-flex; gap: 6px; }
+.hostRulesDots i {
     width: 9px;
     height: 9px;
     border-radius: 50%;
     background: #e4e4e7;
     transition: transform 0.25s var(--fx-spring, ease-out), background 0.25s;
 }
-.hankRulesDots i.done { background: #d97706; }
-.hankRulesDots i.now { background: #a16207; transform: scale(1.35); }
+.hostRulesDots i.done { background: var(--host-color, #a16207); opacity: 0.5; }
+.hostRulesDots i.now { background: var(--host-color, #a16207); transform: scale(1.35); }
 
-.hankRulesSkip {
+.hostRulesSkip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -139,51 +140,63 @@
     font-weight: 800;
     cursor: pointer;
 }
-.hankRulesSkip .fxKbd { background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.3); color: inherit; }
-.hankRulesWait { color: var(--muted-foreground); font-size: 0.85rem; font-weight: 600; }
+.hostRulesSkip .fxKbd { background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.3); color: inherit; }
+.hostRulesWait { color: var(--muted-foreground); font-size: 0.85rem; font-weight: 600; }
 
 @media (max-width: 640px) {
-    .hankRulesStage { flex-direction: column; align-items: center; }
-    .hankRulesBubble { margin-bottom: 0; border-radius: 22px; width: 100%; }
-    .hankRulesBubble::before { display: none; }
-    .hankRulesSkip .fxKbd { display: none; }
+    .hostRulesStage { flex-direction: column; align-items: center; }
+    .hostRulesBubble { margin-bottom: 0; border-radius: 22px; width: 100%; }
+    .hostRulesBubble::before { display: none; }
+    .hostRulesSkip .fxKbd { display: none; }
 }
 
-/* ---------- Le dessin (viewBox 320 × 400) ---------- */
+/* ---------- Le dessin (HostCharacter) ----------
+   Chaque calque animé reçoit `host-<anim>` et son transform-origin en style
+   (repère du viewBox, cf. hosts.ts). */
 
-.hank { overflow: visible; display: block; }
-.hank .hankBeard {
-    transform-box: view-box;
-    transform-origin: 160px 240px;
-    animation: hankBeard 2.4s ease-in-out infinite;
-}
-@keyframes hankBeard {
+.host { overflow: visible; display: block; }
+.host [class^="host-"] { transform-box: view-box; }
+
+.host .host-sway { animation: hostSway 2.4s ease-in-out infinite; }
+@keyframes hostSway {
     0%, 100% { transform: rotate(-4deg); }
     50% { transform: rotate(5deg); }
 }
-.hank .hankHat {
-    transform-box: view-box;
-    transform-origin: 160px 194px;
-    transition: transform 0.35s var(--fx-spring, ease-out);
+.host .host-wobble { animation: hostWobble 1.3s ease-in-out infinite; }
+.host .host-wobbleAlt { animation: hostWobble 1.1s ease-in-out infinite reverse; }
+@keyframes hostWobble {
+    0%, 100% { transform: rotate(-7deg); }
+    50% { transform: rotate(7deg); }
 }
-/* Content : il soulève son chapeau. */
-.hank-happy .hankHat { transform: translateY(-16px) rotate(-6deg); }
-/* Choqué : le chapeau saute. */
-.hank-shocked .hankHat { transform: translateY(-30px); }
-.hank .hankBrows { transition: transform 0.25s ease-out; transform-box: view-box; transform-origin: 160px 214px; }
-.hank-shocked .hankBrows { transform: translateY(-5px); }
+.host .host-stretch { animation: hostStretch 1.8s ease-in-out infinite; }
+@keyframes hostStretch {
+    0%, 100% { transform: scaleX(1) rotate(0deg); }
+    30% { transform: scaleX(1.07) rotate(-1.5deg); }
+    60% { transform: scaleX(0.96) rotate(1.5deg); }
+}
 
-.hank .hankMouthOpen { opacity: 0; }
-.hank.talking .hankMouthOpen { animation: hankTalk 0.24s steps(1, end) infinite; }
-.hank.talking .hankMouthClosed { animation: hankTalk 0.24s steps(1, end) infinite reverse; }
-@keyframes hankTalk {
+.host .host-lift { transition: transform 0.35s var(--fx-spring, ease-out); }
+/* Content : le chapeau (ou le monocle, les lunettes) se soulève. */
+.host-happy .host-lift { transform: translateY(-16px) rotate(-6deg); }
+/* Choqué : ça saute. */
+.host-shocked .host-lift { transform: translateY(-30px); }
+.host .host-brows { transition: transform 0.25s ease-out; }
+.host-shocked .host-brows { transform: translateY(-5px); }
+
+.host .host-mouthOpen { opacity: 0; }
+.host.talking .host-mouthOpen { animation: hostTalk 0.24s steps(1, end) infinite; }
+.host.talking .host-mouthClosed { animation: hostTalk 0.24s steps(1, end) infinite reverse; }
+@keyframes hostTalk {
     0% { opacity: 1; }
     50% { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .hankRules,
-    .hankButton,
-    .hankRulesBubble,
-    .hank .hankBeard { animation: none; }
+    .hostRules,
+    .hostButton,
+    .hostRulesBubble,
+    .host .host-sway,
+    .host .host-wobble,
+    .host .host-wobbleAlt,
+    .host .host-stretch { animation: none; }
 }

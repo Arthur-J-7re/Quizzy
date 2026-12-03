@@ -54,13 +54,13 @@ export default function roomSocket (io : any, socket : Socket) {
         room.taunt(data, socket, io);
     })
 
-    // Explication des règles par Hank : diffusée au salon, donc cadencée.
+    // Explication des règles par l'animateur : diffusée au salon, donc cadencée.
     let lastRulesAt = 0;
-    socket.on(RULES_ACTIONS.start, () => {
+    socket.on(RULES_ACTIONS.start, (data) => {
         const now = Date.now();
         if (now - lastRulesAt < 1000) return;
         lastRulesAt = now;
-        room.showRules(socket, io);
+        room.showRules(data, socket, io);
     })
 
     socket.on("ping", (data)=>{

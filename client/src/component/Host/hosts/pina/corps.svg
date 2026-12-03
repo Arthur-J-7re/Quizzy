@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -250 320 650">
+  <ellipse cx="160" cy="394" rx="74" ry="6" fill="#000" opacity="0.12"/>
+  <rect x="136" y="336" width="12" height="44" rx="5" fill="#e7e5e4"/>
+  <rect x="172" y="336" width="12" height="44" rx="5" fill="#e7e5e4"/>
+  <ellipse cx="140" cy="384" rx="15" ry="8" fill="#1f2937"/>
+  <ellipse cx="180" cy="384" rx="15" ry="8" fill="#1f2937"/>
+  <circle cx="160" cy="282" r="66" fill="#fcd9bd"/>
+  <ellipse cx="120" cy="246" rx="10" ry="6" fill="#fff" opacity="0.32" transform="rotate(-25 120 246)"/>
+  <circle cx="112" cy="284" r="9" fill="#fb7185" opacity="0.35"/>
+  <circle cx="208" cy="284" r="9" fill="#fb7185" opacity="0.35"/>
+  <!-- Châle à pois. -->
+  <path d="M95.5 296 Q160 326 224.5 296 A66 66 0 0 1 95.5 296 Z" fill="#7c3aed"/>
+  <g fill="#fff" opacity="0.6">
+    <circle cx="124" cy="324" r="4"/>
+    <circle cx="160" cy="336" r="4"/>
+    <circle cx="196" cy="324" r="4"/>
+    <circle cx="142" cy="344" r="3"/>
+    <circle cx="178" cy="344" r="3"/>
+  </g>
+  <circle cx="191" cy="300" r="2.5" fill="#78350f"/>
+  <path d="M191 300 Q196 293 194 288" stroke="#1f2937" stroke-width="1" fill="none"/>
+</svg>

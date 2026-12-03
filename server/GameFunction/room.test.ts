@@ -239,7 +239,7 @@ describe("salon : taunts", () => {
     });
 });
 
-describe("salon : règles expliquées par Hank", () => {
+describe("salon : règles expliquées par un animateur", () => {
     it("seul le chef du salon déclenche l'explication, relayée à tout le salon", async () => {
         const host = fakeSocket();
         const room_id = await createRoom(host);
@@ -250,10 +250,23 @@ describe("salon : règles expliquées par Hank", () => {
         const sent: { event: string; payload: any }[] = [];
         const io = { to: () => ({ emit: (event: string, payload: any) => sent.push({ event, payload }) }) };
 
-        room.showRules(alice, io);
+        room.showRules({ host: "pina" }, alice, io);
         expect(sent).toHaveLength(0);
-        room.showRules(host, io);
-        expect(sent).toEqual([{ event: "rules:show", payload: {} }]);
+        room.showRules({ host: "pina" }, host, io);
+        expect(sent).toEqual([{ event: "rules:show", payload: { host: "pina" } }]);
+    });
+
+    it("un animateur inconnu retombe sur Hank", async () => {
+        const host = fakeSocket();
+        const room_id = await createRoom(host);
+        await join(host, room_id, "hote");
+
+        const sent: { event: string; payload: any }[] = [];
+        const io = { to: () => ({ emit: (event: string, payload: any) => sent.push({ event, payload }) }) };
+
+        room.showRules({ host: "<script>" }, host, io);
+        room.showRules(undefined, host, io);
+        expect(sent.map((s) => s.payload)).toEqual([{ host: "hank" }, { host: "hank" }]);
     });
 });
 

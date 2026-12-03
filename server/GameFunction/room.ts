@@ -7,7 +7,7 @@ import logger from "../utils/logger";
 import themeManager from "../function/themeManager";
 import { canRoomUse, isThemeEffectivelyPublic } from "../function/publicationStatus";
 import { sanitizeAvatar, sanitizeTaunt, TAUNT_ACTIONS } from "../../shared-types/avatar";
-import { RULES_EVENTS } from "../../shared-types/rules";
+import { RULES_EVENTS, sanitizeHost } from "../../shared-types/rules";
 
 const rooms = new Map<string, Room>();
 
@@ -260,15 +260,16 @@ const taunt = (data : any, socket : any, io : any) => {
 }
 
 /**
- * Le chef du salon demande à Hank d'expliquer les règles avant de lancer :
+ * Le chef du salon demande à un animateur d'expliquer les règles avant de lancer :
  * relayé à tout le salon, tant que la partie (ou l'étape) n'a pas démarré.
  */
-const showRules = (socket : any, io : any) => {
+const showRules = (data : any, socket : any, io : any) => {
     const room = rooms.get(socket.data?.room_id);
     const player = room?.players[socket.data?.username];
     if (!room || !player || player.socketId !== socket.id || player.role !== "creator") return;
     if (room.getThread().started) return;
-    io.to(room.id).emit(RULES_EVENTS.show, {});
+    // Id d'une liste fixe : un id inconnu retombe sur Hank.
+    io.to(room.id).emit(RULES_EVENTS.show, { host: sanitizeHost(data?.host) });
 }
 
 const start = async (room_id : string, username : string) => {

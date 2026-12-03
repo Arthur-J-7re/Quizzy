@@ -1,12 +1,14 @@
 # ============================================================================
-#  RÉPLIQUES DE HANK, L'ANIMATEUR TEXAN
+#  RÉPLIQUES DES ANIMATEURS
 # ============================================================================
 #
-#  Hank n'apparaît plus qu'AVANT une partie, pour en expliquer les règles.
-#  Quand le chef du salon clique « Commencer », Hank débarque et dit :
-#    1. UNE réplique de [intro], tirée au hasard ;
-#    2. TOUTES les lignes de la section du mode, dans l'ordre, une par une ;
-#    3. UNE réplique de [outro], tirée au hasard.
+#  Un animateur n'apparaît qu'AVANT une partie, pour en expliquer les règles.
+#  Quand le chef du salon clique « Commencer », un animateur tiré au hasard
+#  (Hank, Sir Reginald, Nonna Pina ou Blorp) débarque et dit :
+#    1. UNE réplique de SON intro, tirée au hasard ([intro_hank]…) ;
+#    2. TOUTES les lignes de la section du mode, dans l'ordre, une par une
+#       (les règles sont communes à tous les animateurs) ;
+#    3. UNE réplique de SON outro, tirée au hasard ([outro_hank]…).
 #  Puis la partie démarre. Le chef du salon peut passer à tout moment.
 #
 #  COMMENT ÇA MARCHE
@@ -17,23 +19,65 @@
 #    partie démarre directement.
 #  - Ne renommez pas les [sections] : le jeu les cherche par leur nom.
 #
-#  Astuce : Hank est lu par une voix anglaise, donc le texte français sort
-#  avec un gros accent américain. Les phrases courtes passent mieux.
+#  Astuce : chaque animateur est lu par une voix étrangère (américaine pour
+#  Hank, anglaise pour Reginald, italienne pour Pina, suraiguë pour Blorp),
+#  donc le texte français sort avec l'accent. Les phrases courtes passent mieux.
 # ============================================================================
 
 
-[intro]
+# ------------------------------------------------------------- HANK, le Texan
+
+[intro_hank]
 # Avant les règles (une seule, au hasard).
 ICI CA QUIZZ j'AI PAS RAISON LA TEAM ????
 Yeehaw ! Bienvenue Emilien NIQUE TA RACE
 Moi c'est Hank, et ici on répond vite ou on se fait lyncher sur la place publique !
 
 
-[outro]
+[outro_hank]
 # Après les règles, juste avant le lancement (une seule, au hasard).
 Voilà, c'est tout. En selle, partner !
 Des questions ? Non ? Parfait. Yeehaw !
 Allez, que le meilleur cow-boy gagne.
+
+
+# ---------------------------------------------------- SIR REGINALD, le Lord
+
+[intro_reginald]
+Bonsoir, bonsoir. Sir Reginald, pour vous servir. Tenez-vous droits, je vous prie.
+Ah, des invités. Essuyez vos pieds, nous allons jouer.
+Silence dans les rangs. Le thé attendra, les règles d'abord.
+
+[outro_reginald]
+Voilà. Que le plus distingué l'emporte.
+Ce sera tout. Jouez proprement, ou ne jouez pas.
+Fort bien. Commençons, avant que mon thé ne refroidisse.
+
+
+# ----------------------------------------------------- NONNA PINA, la Mamma
+
+[intro_pina]
+Mamma mia, vous êtes tout maigres ! Asseyez-vous, Nonna va tout vous expliquer.
+Ciao les enfants ! Écoutez bien votre Nonna, elle ne le dira qu'une fois.
+Ah, enfin ! Les pâtes sont sur le feu, alors on fait vite.
+
+[outro_pina]
+Allez, au travail ! Et le premier qui triche, pas de dessert.
+Voilà, c'est simple comme une sauce tomate. Avanti !
+Bonne chance, mes chéris. Nonna vous regarde.
+
+
+# ------------------------------------------------- BLORP, l'Extraterrestre
+
+[intro_blorp]
+Blorp blorp ! Terriens, je viens en paix. Et pour le quizz.
+Salutations, petits humains. Mon vaisseau est garé en double file, alors écoutez vite.
+Bip. Bip. Analyse terminée : vous êtes prêts à perdre. Voici les règles.
+
+[outro_blorp]
+Fin de la transmission. Que le meilleur cerveau gagne. Blorp !
+Compris, Terriens ? Non ? Tant pis. Décollage !
+Les perdants seront emmenés sur ma planète. C'est une blague. Peut-être.
 
 
 # ---------------------------------------------------------------- RÈGLES

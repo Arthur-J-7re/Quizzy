@@ -27,7 +27,8 @@ import FinalRanking from "../../../component/FinalRanking/FinalRanking";
 import { GamePlayersProvider, PlayerTag, type GamePlayersValue } from "../../../component/GameUI/gamePlayers";
 import { PlayersArena } from "../../../component/GameUI/PlayersArena";
 import { BodyPortal } from "../../../fx/BodyPortal";
-import { HankRules } from "../../../component/Host/HankRules";
+import { HostRules } from "../../../component/Host/HostRules";
+import { pickHostId } from "../../../component/Host/hosts";
 import { hasRules } from "../../../component/Host/hostLines";
 import { confirmDialog, toast } from "../../../fx/toast";
 import { Avatar } from "../../../component/Avatar/Avatar";
@@ -83,7 +84,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     const [roomPassword, setRoomPassword] = useState<string | undefined>(undefined);
     const [inGame, setInGame] = useState(false)
     const [mode, setMode] = useState<string | null>(roomInfo?.mode ?? null)
-    // Hank explique les règles (entre le clic sur « Commencer » et le lancement).
+    // Un animateur explique les règles (entre le clic sur « Commencer » et le lancement).
     const [rulesActive, setRulesActive] = useState(false);
     const [availableThemes, setAvailableThemes] = useState<ThemeOption[]>([]);
     // Clé = `${stepIndex}:${username}` : une étape dynamique peut avoir besoin
@@ -306,13 +307,14 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         }
     }
 
-    // « Commencer » : Hank explique d'abord les règles du mode à tout le salon
-    // (relayé par le serveur), puis le chef lance la partie à la fin de
-    // l'explication — ou tout de suite s'il la passe (re-clic, Entrée, Espace).
+    // « Commencer » : un animateur tiré au hasard explique d'abord les règles
+    // du mode à tout le salon (relayé par le serveur), puis le chef lance la
+    // partie à la fin de l'explication — ou tout de suite s'il la passe
+    // (re-clic, Entrée, Espace).
     const requestStart = () => {
         if (!socket) return;
         if (rulesActive || !hasRules(mode)) startGame();
-        else socket.emit(RULES_ACTIONS.start);
+        else socket.emit(RULES_ACTIONS.start, { host: pickHostId() });
     }
 
     const assignTheme = (stepIndex: number, target: string) => {
@@ -660,14 +662,14 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     }
     const myTeamId = teams.find((t) => t.members.includes(username))?.id ?? null;
     // Toujours 1er enfant du GamePlayersProvider, dans le lobby comme en jeu :
-    // React le conserve d'un écran à l'autre (sinon GameFx et Hank étaient
+    // React le conserve d'un écran à l'autre (sinon GameFx et HostRules étaient
     // démontés à chaque « Starting game » / fin d'étape, minuteurs perdus).
     const fxLayer = (
         <>
             <GameFx socket={socket} aliases={[username, myTeamId]} />
             <BodyPortal><SoundToggle className="fxFloatingSound" /></BodyPortal>
-            {/* Hank explique les règles avant la partie (il n'apparaît plus pendant le jeu). */}
-            <HankRules socket={socket} mode={mode} isHost={isCreator} onLaunch={startGame} onActiveChange={setRulesActive} />
+            {/* Un animateur explique les règles avant la partie (il n'apparaît pas pendant le jeu). */}
+            <HostRules socket={socket} mode={mode} isHost={isCreator} onLaunch={startGame} onActiveChange={setRulesActive} />
         </>
     );
     const gamePlayers: GamePlayersValue = {

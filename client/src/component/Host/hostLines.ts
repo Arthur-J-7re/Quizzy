@@ -1,13 +1,15 @@
+import { HOST_IDS, type HostId } from "shared-types";
 import raw from "./repliques.txt?raw";
 
 /**
- * Répliques de Hank, lues depuis `repliques.txt` (fichier texte complété à la
- * main : une section `[nom]`, puis une réplique par ligne, `#` pour
- * commenter). Importé tel quel par Vite (`?raw`) : modifier le fichier suffit.
+ * Répliques des animateurs, lues depuis `repliques.txt` (fichier texte
+ * complété à la main : une section `[nom]`, puis une réplique par ligne, `#`
+ * pour commenter). Importé tel quel par Vite (`?raw`) : modifier le fichier suffit.
  *
- * Hank n'intervient plus qu'AVANT une partie, pour en expliquer les règles :
- * une réplique d'`[intro]` au hasard, TOUTES les lignes de la section du mode,
- * dans l'ordre, puis une réplique d'`[outro]` au hasard.
+ * L'animateur n'intervient qu'AVANT une partie, pour en expliquer les règles :
+ * une réplique de son `[intro_<id>]` au hasard, TOUTES les lignes de la
+ * section du mode (communes à tous les animateurs), dans l'ordre, puis une
+ * réplique de son `[outro_<id>]` au hasard.
  */
 
 /** Section de règles pour chaque mode de jeu (valeur `mode` du salon). */
@@ -36,7 +38,7 @@ export const MODE_LABEL: Record<string, string> = {
     TEAM_FORMATION: "Formation des équipes",
 };
 
-const KNOWN = new Set(["intro", "outro", ...Object.values(RULES_SECTION)]);
+const KNOWN = new Set([...HOST_IDS.flatMap((id) => [`intro_${id}`, `outro_${id}`]), ...Object.values(RULES_SECTION)]);
 
 export function parseLines(text: string): Record<string, string[]> {
     const out: Record<string, string[]> = {};
@@ -47,7 +49,7 @@ export function parseLines(text: string): Record<string, string[]> {
         const section = line.match(/^\[([a-z_]+)\]$/i);
         if (section) {
             current = section[1].toLowerCase();
-            if (!KNOWN.has(current) && import.meta.env.DEV) console.warn(`[Hank] section inconnue dans repliques.txt : [${current}]`);
+            if (!KNOWN.has(current) && import.meta.env.DEV) console.warn(`[Animateur] section inconnue dans repliques.txt : [${current}]`);
             out[current] ??= [];
             continue;
         }
@@ -56,17 +58,17 @@ export function parseLines(text: string): Record<string, string[]> {
     return out;
 }
 
-export const HANK_LINES = parseLines(raw);
+export const HOST_LINES = parseLines(raw);
 
 const pickOne = (lines: string[] | undefined) => (lines?.length ? [lines[Math.floor(Math.random() * lines.length)]] : []);
 
-/** Ce que Hank dit avant une partie de ce mode ; vide = rien à expliquer. */
-export function rulesScript(mode: string | null | undefined): string[] {
-    const rules = mode ? HANK_LINES[RULES_SECTION[mode]] ?? [] : [];
+/** Ce que dit l'animateur avant une partie de ce mode ; vide = rien à expliquer. */
+export function rulesScript(mode: string | null | undefined, host: HostId): string[] {
+    const rules = mode ? HOST_LINES[RULES_SECTION[mode]] ?? [] : [];
     if (!rules.length) return [];
-    return [...pickOne(HANK_LINES.intro), ...rules, ...pickOne(HANK_LINES.outro)];
+    return [...pickOne(HOST_LINES[`intro_${host}`]), ...rules, ...pickOne(HOST_LINES[`outro_${host}`])];
 }
 
 export function hasRules(mode: string | null | undefined): boolean {
-    return Boolean(mode && HANK_LINES[RULES_SECTION[mode]]?.length);
+    return Boolean(mode && HOST_LINES[RULES_SECTION[mode]]?.length);
 }

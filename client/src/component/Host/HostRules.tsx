@@ -1,34 +1,36 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Socket } from "socket.io-client";
-import { RULES_EVENTS } from "shared-types";
+import { RULES_EVENTS, sanitizeHost, type HostId } from "shared-types";
 import VolumeOffRounded from "@mui/icons-material/VolumeOffRounded";
 import FastForwardRounded from "@mui/icons-material/FastForwardRounded";
 import { BodyPortal } from "../../fx/BodyPortal";
 import { useHotkey } from "../../fx/hooks";
 import { isMuted, play } from "../../fx/sound";
-import { HankCharacter } from "./HankCharacter";
+import { HostCharacter } from "./HostCharacter";
+import { HOSTS } from "./hosts";
 import { MODE_LABEL, rulesScript } from "./hostLines";
-import { pickVoice, readVoicePref, saveVoicePref, stopSpeaking } from "./hankVoice";
-import "./Hank.css";
+import { pickVoice, readVoicePref, saveVoicePref, stopSpeaking } from "./hostVoice";
+import "./Host.css";
 
 const TYPE_MS = 26;
 /** Pause entre deux bulles. */
 const GAP_MS = 550;
 
 /**
- * Hank explique les règles du mode AVANT la partie, puis s'en va : il
- * n'apparaît plus pendant le jeu.
+ * Un animateur explique les règles du mode AVANT la partie, puis s'en va :
+ * il n'apparaît pas pendant le jeu.
  *
- * Déclenché par `rules:show` (le chef du salon a cliqué « Commencer », cf.
- * Room.requestStart), chez tout le monde en même temps. Il dit une réplique
- * d'intro, toutes les lignes de règles du mode, puis une d'outro (cf.
- * repliques.txt) : texte tapé à la machine + voix anglaise (accent texan),
- * ou marmonnement synthétisé sans voix disponible. À la fin, le client du chef
- * lance la partie (`onLaunch`) ; le chef peut aussi passer à tout moment
- * (bouton, Espace). Tout se ferme dès « Starting game » ou une erreur de
- * lancement. Cliquer sur Hank coupe/rétablit sa voix ; le mute global coupe tout.
+ * Déclenché par `rules:show { host }` (le chef du salon a cliqué
+ * « Commencer » et tiré un animateur, cf. Room.requestStart), chez tout le
+ * monde en même temps. Il dit une réplique de son intro, toutes les lignes de
+ * règles du mode, puis une de son outro (cf. repliques.txt) : texte tapé à la
+ * machine + voix étrangère (son accent), ou marmonnement synthétisé sans voix
+ * disponible. À la fin, le client du chef lance la partie (`onLaunch`) ; le
+ * chef peut aussi passer à tout moment (bouton, Espace). Tout se ferme dès
+ * « Starting game » ou une erreur de lancement. Cliquer sur l'animateur
+ * coupe/rétablit sa voix ; le mute global coupe tout.
  */
-export function HankRules({
+export function HostRules({
     socket,
     mode,
     isHost,
@@ -42,7 +44,7 @@ export function HankRules({
     onLaunch: () => void;
     onActiveChange?: (active: boolean) => void;
 }) {
-    const [script, setScript] = useState<{ id: number; lines: string[] } | null>(null);
+    const [script, setScript] = useState<{ id: number; host: HostId; lines: string[] } | null>(null);
     const [index, setIndex] = useState(0);
     const [shown, setShown] = useState(0);
     const [voiceOn, setVoiceOn] = useState(readVoicePref);
@@ -69,14 +71,15 @@ export function HankRules({
         if (!socket) return;
         // Charge la liste des voix (asynchrone dans Chrome).
         if (typeof speechSynthesis !== "undefined") speechSynthesis.getVoices();
-        const onShow = () => {
-            const lines = rulesScript(ctx.current.mode);
+        const onShow = (payload?: { host?: unknown }) => {
+            const host = sanitizeHost(payload?.host);
+            const lines = rulesScript(ctx.current.mode, host);
             if (!lines.length) {
                 if (ctx.current.isHost) ctx.current.onLaunch();
                 return;
             }
             play("whoosh");
-            setScript({ id: ++seq.current, lines });
+            setScript({ id: ++seq.current, host, lines });
             setIndex(0);
             ctx.current.onActiveChange?.(true);
         };
@@ -114,13 +117,14 @@ export function HankRules({
             }, GAP_MS);
         };
 
-        const voice = voiceOn && !isMuted() ? pickVoice() : null;
+        const spec = HOSTS[script.host].voice;
+        const voice = voiceOn && !isMuted() ? pickVoice(spec) : null;
         if (voice) {
             const u = new SpeechSynthesisUtterance(text);
             u.voice = voice;
             u.lang = voice.lang;
-            u.rate = 1.02;
-            u.pitch = 0.7;
+            u.rate = spec.rate;
+            u.pitch = spec.pitch;
             u.onstart = () => setTtsTalking(true);
             u.onend = () => {
                 setTtsTalking(false);
@@ -154,7 +158,8 @@ export function HankRules({
             setShown((n) => n + 1);
             const speaking = typeof speechSynthesis !== "undefined" && speechSynthesis.speaking;
             if (!speaking && voiceOn && shown % 3 === 0 && /[a-zà-ÿ]/i.test(text[shown] ?? "")) {
-                play("mumble", { pitch: 0.85 + Math.random() * 0.35, volume: 0.5 });
+                const base = HOSTS[script.host].mumblePitch;
+                play("mumble", { pitch: base * (1 + Math.random() * 0.4), volume: 0.5 });
             }
         }, TYPE_MS);
         return () => window.clearTimeout(t);
@@ -171,7 +176,9 @@ export function HankRules({
     const text = script.lines[index] ?? "";
     const typing = shown < text.length;
     const last = index === script.lines.length - 1;
-    const width = typeof window !== "undefined" && window.innerWidth < 640 ? 150 : 250;
+    const host = HOSTS[script.host];
+    // Les animateurs sont hauts (chapeau, chignon, antennes) : la hauteur suit l'écran.
+    const height = typeof window === "undefined" ? 360 : window.innerWidth < 640 ? Math.min(260, window.innerHeight * 0.4) : Math.min(480, window.innerHeight * 0.68);
     const toggleVoice = () => {
         const nextOn = !voiceOn;
         setVoiceOn(nextOn);
@@ -184,44 +191,49 @@ export function HankRules({
 
     return (
         <BodyPortal>
-            <div className="hankRules" role="region" aria-label="Hank explique les règles">
-                <div className="hankRulesStage">
+            <div
+                className="hostRules"
+                role="region"
+                aria-label={`${host.name} explique les règles`}
+                style={{ "--host-color": host.color } as CSSProperties}
+            >
+                <div className="hostRulesStage">
                     <button
                         type="button"
-                        className="hankButton"
+                        className="hostButton"
                         onClick={toggleVoice}
-                        title={voiceOn ? "Couper la voix de Hank" : "Rétablir la voix de Hank"}
+                        title={voiceOn ? `Couper la voix de ${host.name}` : `Rétablir la voix de ${host.name}`}
                         aria-pressed={!voiceOn}
                         data-sfx="off"
                     >
-                        <HankCharacter size={width} talking={typing || ttsTalking} mood={last ? "happy" : "neutral"} />
+                        <HostCharacter host={host.id} height={height} talking={typing || ttsTalking} mood={last ? "happy" : "neutral"} />
                         {!voiceOn && (
-                            <span className="hankMuted" aria-hidden>
+                            <span className="hostMuted" aria-hidden>
                                 <VolumeOffRounded fontSize="inherit" />
                             </span>
                         )}
                     </button>
-                    <div className="hankRulesBubble" aria-live="polite">
-                        <span className="hankBubbleName">
-                            Hank · Les règles{mode && MODE_LABEL[mode] ? ` · ${MODE_LABEL[mode]}` : ""}
+                    <div className="hostRulesBubble" aria-live="polite">
+                        <span className="hostBubbleName">
+                            {host.name}, {host.title} · Les règles{mode && MODE_LABEL[mode] ? ` · ${MODE_LABEL[mode]}` : ""}
                         </span>
-                        <p key={`${script.id}-${index}`} className="hankBubbleText">
+                        <p key={`${script.id}-${index}`} className="hostBubbleText">
                             {text.slice(0, shown)}
-                            <span className="hankBubbleRest" aria-hidden>{text.slice(shown)}</span>
+                            <span className="hostBubbleRest" aria-hidden>{text.slice(shown)}</span>
                         </p>
-                        <div className="hankRulesFooter">
-                            <span className="hankRulesDots" aria-label={`Bulle ${index + 1} sur ${script.lines.length}`}>
+                        <div className="hostRulesFooter">
+                            <span className="hostRulesDots" aria-label={`Bulle ${index + 1} sur ${script.lines.length}`}>
                                 {script.lines.map((_, i) => (
                                     <i key={i} className={i < index ? "done" : i === index ? "now" : ""} style={{ "--i": i } as CSSProperties} />
                                 ))}
                             </span>
                             {isHost ? (
-                                <button type="button" className="hankRulesSkip" onClick={launch}>
+                                <button type="button" className="hostRulesSkip" onClick={launch}>
                                     Passer et lancer <FastForwardRounded fontSize="small" />
                                     <kbd className="fxKbd">Espace</kbd>
                                 </button>
                             ) : (
-                                <span className="hankRulesWait">Le chef du salon peut passer les règles</span>
+                                <span className="hostRulesWait">Le chef du salon peut passer les règles</span>
                             )}
                         </div>
                     </div>

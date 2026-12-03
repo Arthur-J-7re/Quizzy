@@ -1,5 +1,5 @@
 /**
- * Dessins vectoriels rangés en fichiers `.svg` (avatars, Hank, illustrations
+ * Dessins vectoriels rangés en fichiers `.svg` (avatars, animateurs, illustrations
  * des modes), importés en texte brut (`?raw`) et injectés dans le `<svg>` du
  * composant. Chaque fichier reste un SVG autonome, ouvrable et modifiable dans
  * un navigateur ou un éditeur ; le composant ne garde que l'assemblage

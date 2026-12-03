@@ -37,7 +37,7 @@ export type SoundName =
     | "tauntRaspberry"
     | "tauntCuckoo"
     | "tauntCowbell"
-    // Marmonnement de Hank, l'animateur, quand la synthèse vocale est indisponible.
+    // Marmonnement des animateurs quand la synthèse vocale est indisponible.
     | "mumble"
     // Mise en scène du classement final.
     | "drumroll"

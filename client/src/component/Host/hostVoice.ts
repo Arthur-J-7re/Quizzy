@@ -1,16 +1,23 @@
+import type { HostVoice } from "./hosts";
+
 /**
- * Voix de Hank : synthèse vocale du navigateur avec une voix ANGLAISE (en-US
- * de préférence masculine) qui lit le texte français — d'où l'accent texan.
- * Préférence « voix coupée » mémorisée par navigateur (clic sur Hank).
+ * Voix des animateurs : synthèse vocale du navigateur avec une voix
+ * ÉTRANGÈRE qui lit le texte français, d'où l'accent (texan pour Hank,
+ * anglais pour Sir Reginald, italien pour Nonna Pina…). Préférence « voix
+ * coupée » mémorisée par navigateur (clic sur l'animateur).
  */
+// Clé historique (du temps où Hank était le seul animateur) : garde le choix déjà fait.
 const VOICE_KEY = "quizzy:hankVoice";
 
-export function pickVoice(): SpeechSynthesisVoice | null {
+export function pickVoice(spec: HostVoice): SpeechSynthesisVoice | null {
     if (typeof speechSynthesis === "undefined") return null;
     const voices = speechSynthesis.getVoices();
-    const us = voices.filter((v) => v.lang?.toLowerCase().startsWith("en-us"));
-    const male = /(male|guy|david|alex|fred|daniel|mark|tom|aaron|christopher|eric|roger|steffan)/i;
-    return us.find((v) => male.test(v.name)) ?? us[0] ?? voices.find((v) => v.lang?.toLowerCase().startsWith("en")) ?? null;
+    for (const lang of spec.langs) {
+        const matching = voices.filter((v) => v.lang?.toLowerCase().replace("_", "-").startsWith(lang));
+        if (!matching.length) continue;
+        return (spec.prefer && matching.find((v) => spec.prefer!.test(v.name))) || matching[0];
+    }
+    return null;
 }
 
 export function readVoicePref(): boolean {
