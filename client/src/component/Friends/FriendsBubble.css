@@ -80,38 +80,6 @@
     to { transform: scale(1); }
 }
 
-/* ---------- Avatar + statut ---------- */
-
-.fbAvatar {
-    position: relative;
-    display: inline-flex;
-    flex-shrink: 0;
-}
-
-.fbDot {
-    position: absolute;
-    right: -1px;
-    bottom: -1px;
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    box-shadow: 0 0 0 2px var(--background);
-}
-
-.fbDot.inline {
-    position: static;
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    margin-right: 6px;
-    box-shadow: none;
-    vertical-align: 1px;
-}
-
-.fbDot.online { background: var(--primary); }
-.fbDot.away { background: #f59e0b; }
-.fbDot.offline { background: #a1a1aa; }
-
 /* ---------- Panneau ---------- */
 
 .fbPanel {

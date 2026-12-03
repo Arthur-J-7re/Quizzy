@@ -61,6 +61,15 @@ export function useSocial(): SocialState {
 
 let socket: Socket | null = null;
 let myId: number | null = null;
+/** Conversation affichée par la page Messages : ses messages reçus sont lus, sans toast. */
+let readingPeer: number | null = null;
+
+export function setReadingPeer(peer: number | null) {
+    readingPeer = peer;
+}
+
+const isReading = (peer: number) =>
+    document.visibilityState === "visible" && (readingPeer === peer || (state.open && state.activePeer === peer));
 let navigateTo: (path: string) => void = (path) => { window.location.assign(path); };
 
 /** Branché par SocialSync pour naviguer sans recharger la page (invitation acceptée). */
@@ -130,8 +139,9 @@ export async function refreshFriends() {
             if (c.unreadCount) unread[c.peer_id] = c.unreadCount;
             preview[c.peer_id] = c.lastMessage;
         }
-        // Une conversation ouverte reste lue.
+        // Une conversation ouverte (bulle ou page Messages) reste lue.
         if (state.open && state.activePeer !== null) delete unread[state.activePeer];
+        if (readingPeer !== null) delete unread[readingPeer];
         set({ friends: friends ?? [], pending: pending ?? [], unread, preview, loaded: true });
     } catch (e) {
         console.error("Erreur lors du chargement des amis", e);
@@ -152,8 +162,7 @@ function onMessage(m: SocialMessage) {
     const peer = mine ? m.recipient : m.sender;
     appendToThread(peer, m);
     if (mine) return;
-    const reading = state.open && state.activePeer === peer && document.visibilityState === "visible";
-    if (reading) {
+    if (isReading(peer)) {
         void makeRequest(`/message/conversations/${peer}/read`, "PUT").catch(() => {});
         return;
     }
@@ -194,10 +203,16 @@ export function setPanelOpen(open: boolean) {
 }
 
 export async function openChat(peer: number) {
+    set({ open: true, activePeer: peer });
+    await loadThread(peer);
+}
+
+/** Charge une conversation (ce qui la marque lue côté serveur) et fait retomber ses non-lus. */
+export async function loadThread(peer: number) {
     set((st) => {
         const unread = { ...st.unread };
         delete unread[peer];
-        return { open: true, activePeer: peer, unread };
+        return { unread };
     });
     try {
         // Charger la conversation la marque aussi comme lue côté serveur.

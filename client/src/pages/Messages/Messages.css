@@ -185,9 +185,29 @@
 }
 
 .messagesFriendItem {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     padding: 10px;
     border-radius: var(--radius-md, 8px);
     cursor: pointer;
+}
+
+.messagesFriendItem.offline .fbAvatar {
+    filter: grayscale(0.85);
+    opacity: 0.6;
+}
+
+.messagesFriendText {
+    flex: 1;
+    min-width: 0;
+}
+
+.messagesPerson {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
 }
 
 .messagesFriendItem:hover {
@@ -213,6 +233,11 @@
     text-overflow: ellipsis;
 }
 
+.messagesFriendPreview.unread {
+    color: var(--foreground);
+    font-weight: 700;
+}
+
 .messagesUnreadBadge {
     background: #e53935;
     color: white;
@@ -234,8 +259,50 @@
     margin: 12px 0;
 }
 
+.messagesThreadHead {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+.messagesThreadHead h2 {
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+.messagesThreadStatus {
+    color: var(--muted-foreground);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.messagesThreadList {
+    max-height: 60vh;
+}
+
+.messagesMsg {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.messagesMsg.grouped {
+    margin-top: -4px;
+    padding-left: 36px;
+}
+
+.messagesMsg.mine {
+    justify-content: flex-end;
+    padding-left: 0;
+}
+
 .messagesBubble {
     align-self: flex-start;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
     background: #f0f0f4;
     border-radius: 12px;
     padding: 8px 14px;

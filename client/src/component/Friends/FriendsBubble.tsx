@@ -10,6 +10,8 @@ import PersonAddAlt1Rounded from "@mui/icons-material/PersonAddAlt1Rounded";
 import SportsEsportsRounded from "@mui/icons-material/SportsEsportsRounded";
 import SearchRounded from "@mui/icons-material/SearchRounded";
 import type { AvatarConfig, PresenceStatus, SocialFriend } from "shared-types";
+import { FriendAvatar } from "./FriendAvatar";
+import { STATUS_LABEL } from "./friendStatus";
 import { AuthContext } from "../../context/authentContext";
 import { Avatar } from "../Avatar/Avatar";
 import { BodyPortal } from "../../fx/BodyPortal";
@@ -23,17 +25,7 @@ import {
 } from "./socialStore";
 import "./FriendsBubble.css";
 
-const STATUS_LABEL: Record<PresenceStatus, string> = { online: "En ligne", away: "Absent", offline: "Hors ligne" };
 const STATUS_ORDER: PresenceStatus[] = ["online", "away", "offline"];
-
-function FriendAvatar({ name, avatar, status, size = 36 }: { name?: string; avatar: AvatarConfig | null; status?: PresenceStatus; size?: number }) {
-    return (
-        <span className="fbAvatar" style={{ width: size, height: size }}>
-            <Avatar config={avatar} name={name ?? ""} size={size} />
-            {status && <i className={`fbDot ${status}`} aria-label={STATUS_LABEL[status]} />}
-        </span>
-    );
-}
 
 interface SearchResult {
     user_id: number;
