@@ -6,6 +6,7 @@ import asyncHandler from "../utils/asyncHandler";
 import { HttpError } from "../utils/errorHandler";
 import { updateUsernameSchema } from "../validation/userSchemas";
 import { sanitizeAvatar } from "../../shared-types/avatar";
+import { getCreationsSummary } from "../function/creationsSummary";
 
 const routes = Router();
 
@@ -38,6 +39,15 @@ routes.put(
       throw new HttpError(500, "La mise à jour du nom d'utilisateur a échoué.");
     }
     res.json(retour);
+  })
+);
+
+// Tableau de bord de la page « Mes créations ».
+routes.get(
+  "/creations",
+  token.verifyToken,
+  asyncHandler(async (req, res) => {
+    res.json(await getCreationsSummary(getIdFromReq(req)));
   })
 );
 
