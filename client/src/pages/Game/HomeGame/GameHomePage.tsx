@@ -7,6 +7,7 @@ import "../../Home/Home.css"
 
 import CelebrationOutlined from "@mui/icons-material/CelebrationOutlined";
 import VpnKeyOutlined from "@mui/icons-material/VpnKeyOutlined";
+import { ROUTES } from "../../../routes";
 export function GameHome () {
     const navigate = useNavigate();
 
@@ -26,7 +27,7 @@ export function GameHome () {
                     Choisis un quizz, configure la partie et invite tes amis à te rejoindre.
                 </p>
                 <div className="card-actions">
-                    <Button variant="contained" className="card-button primary-button" onClick={() => {navigate("/play/test")}}>
+                    <Button variant="contained" className="card-button primary-button" onClick={() => {navigate(ROUTES.roomCreate)}}>
                         Créer un salon
                         <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">G</kbd><kbd className="fxKbd">S</kbd></span>
                     </Button>
@@ -40,7 +41,7 @@ export function GameHome () {
                     Tu as reçu un code de salon ? Entre-le pour rejoindre la partie en cours.
                 </p>
                 <div className="card-actions">
-                    <Button variant="contained" className="card-button secondary-button" onClick={() => {navigate("/play/join")}}>
+                    <Button variant="contained" className="card-button secondary-button" onClick={() => {navigate(ROUTES.roomJoin)}}>
                         Rejoindre un salon
                         <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">G</kbd><kbd className="fxKbd">J</kbd></span>
                     </Button>

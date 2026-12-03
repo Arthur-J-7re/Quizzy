@@ -1,6 +1,7 @@
 import { useContext, type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { AuthContext } from "../../context/authentContext";
+import { ROUTES } from "../../routes";
 
 /**
  * Garde d'une page admin tapée à la main : sans les droits, retour à l'accueil
@@ -15,6 +16,6 @@ export function AdminGuard({ superadmin = false, children }: { superadmin?: bool
     if (!auth?.user) return <Navigate to="/" replace />;
     if (!auth.roleChecked) return <div className="loading"><div className="spinner" /></div>;
     if (role === "superadmin") return <>{children}</>;
-    if (role === "admin") return superadmin ? <Navigate to="/admin/backlog" replace /> : <>{children}</>;
+    if (role === "admin") return superadmin ? <Navigate to={ROUTES.adminModeration} replace /> : <>{children}</>;
     return <Navigate to="/" replace />;
 }

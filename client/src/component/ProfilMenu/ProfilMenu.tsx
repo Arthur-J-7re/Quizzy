@@ -8,6 +8,7 @@ import "./ProfilMenu.css";
 import { Avatar } from "../Avatar/Avatar";
 import { useMyAvatar } from "../Avatar/avatarStore";
 import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
+import { ROUTES } from "../../routes";
 const ProfileMenu = () => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
@@ -60,10 +61,10 @@ const ProfileMenu = () => {
         }}
       >
         <MenuItem className="profilMenuItem" onClick={() => navigate("/profil")}>Voir vos créations</MenuItem>
-        <MenuItem className="profilMenuItem" onClick={() => navigate("/modify-account")}>Paramètres du compte</MenuItem>
+        <MenuItem className="profilMenuItem" onClick={() => navigate(ROUTES.accountEdit)}>Paramètres du compte</MenuItem>
         {/* Une seule entrée : l'espace admin a ses propres onglets (vue d'ensemble, modération, admins). */}
         {(auth?.user?.role === "admin" || auth?.user?.role === "superadmin") && (
-          <MenuItem className="profilMenuItem" onClick={() => navigate(auth.user?.role === "superadmin" ? "/admin/dashboard" : "/admin/backlog")}>
+          <MenuItem className="profilMenuItem" onClick={() => navigate(auth.user?.role === "superadmin" ? ROUTES.adminDashboard : ROUTES.adminModeration)}>
             Espace admin
           </MenuItem>
         )}

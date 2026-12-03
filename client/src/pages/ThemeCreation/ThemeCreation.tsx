@@ -5,11 +5,12 @@ import CreateThemeForm from "../../component/CreateTheme/CreateThemeForm"
 import { DUPLICATE_STATE_KEY } from "shared-types";
 import { confirmDialog, errorMessage, toast } from "../../fx/toast";
 
+import { ROUTES, isEditPath } from "../../routes";
 export function ThemeCreation () {
     const navigate = useNavigate();
     const location = useLocation();
     const { theme_id: themeIdParam } = useParams();
-    const isModifying = location.pathname.startsWith("/modify-a-theme");
+    const isModifying = isEditPath(location.pathname);
 
     // Ouverture directe (nouvel onglet, ctrl/cmd/molette-clic, lien partagé) :
     // pas de location.state dans ce cas, on résout le thème depuis l'id de
@@ -36,10 +37,10 @@ export function ThemeCreation () {
     useEffect(() => {
         if (!isModifying || existingTheme) return;
         if (themeIdParam) {
-            if (themeNotFound) navigate("/create-a-theme");
+            if (themeNotFound) navigate(ROUTES.themeNew);
             return;
         }
-        navigate("/create-a-theme");
+        navigate(ROUTES.themeNew);
     }, [existingTheme, isModifying, themeIdParam, themeNotFound, navigate])
 
     // Création : copie éventuelle (bouton « Dupliquer »), sans identifiant.

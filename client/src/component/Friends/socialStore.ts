@@ -7,6 +7,7 @@ import {
 import makeRequest, { getToken } from "../../tools/requestScheme";
 import { confirmDialog, toast } from "../../fx/toast";
 
+import { ROUTES } from "../../routes";
 /**
  * État de la bulle d'amis, partagé entre `SocialSync` (connexion, présence,
  * événements) et `FriendsBubble` (affichage), comme le store des toasts :
@@ -202,7 +203,7 @@ function onNotification(n: AppNotification) {
             toast.warning(n.message, {
                 title: "Question refusée",
                 duration: 10000,
-                action: question ? { label: "Corriger", onClick: () => navigateTo(`/modify-a-question/${question}`) } : undefined,
+                action: question ? { label: "Corriger", onClick: () => navigateTo(ROUTES.questionEdit(question)) } : undefined,
             });
             break;
         case "entity_unpublished":
@@ -218,9 +219,9 @@ function onNotification(n: AppNotification) {
 }
 
 async function joinInvite(roomId: string) {
-    const path = `/play/room/${roomId}`;
+    const path = ROUTES.room(roomId);
     if (location.pathname === path) return;
-    if (location.pathname.startsWith("/play/room/")) {
+    if (location.pathname.startsWith(ROUTES.room(""))) {
         const ok = await confirmDialog({ title: "Quitter le salon ?", message: "Tu vas rejoindre le salon de ton ami.", confirmLabel: "Rejoindre" });
         if (!ok) return;
     }

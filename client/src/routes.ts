@@ -1,0 +1,62 @@
+/**
+ * Toutes les URLs du site, en un seul endroit : les pages et les liens passent
+ * par ici plutôt que de recopier des chaînes. Les anciennes URLs (anglaises,
+ * /play/test…) redirigent vers celles-ci (cf. LEGACY_REDIRECTS dans main.tsx).
+ */
+type Id = string | number;
+
+/** Segment d'URL de chaque mode de quizz ("" = quizz classique, mode LIST). */
+export const QUIZZ_MODE_SLUG: Record<string, string> = {
+    LIST: "",
+    GRID: "grid",
+    PICKANDBAN: "pickban",
+    TIMER: "timer",
+    JOKER: "joker",
+};
+
+const quizzBase = (mode = "LIST") => {
+    const slug = QUIZZ_MODE_SLUG[mode] ?? "";
+    return slug ? `/quizz/${slug}` : "/quizz";
+};
+
+export const ROUTES = {
+    home: "/",
+    login: "/connexion",
+    profile: "/profil",
+    accountEdit: "/profil/modifier",
+    qrShare: "/qr",
+
+    play: "/jouer",
+    roomCreate: "/jouer/creer",
+    roomJoin: "/jouer/rejoindre",
+    room: (id: Id) => `/jouer/salon/${id}`,
+    roomScreen: (id: Id) => `/jouer/ecran/${id}`,
+
+    questions: "/questions",
+    questionNew: "/questions/nouvelle",
+    questionEdit: (id: Id) => `/questions/${id}/modifier`,
+
+    quizzes: "/quizz",
+    /** `mode` : valeur `mode` du quizz (LIST, GRID, PICKANDBAN, TIMER, JOKER). */
+    quizzNew: (mode?: string) => `${quizzBase(mode)}/nouveau`,
+    quizzEdit: (id: Id, mode?: string) => `${quizzBase(mode)}/${id}/modifier`,
+
+    themes: "/themes",
+    themeNew: "/themes/nouveau",
+    themeEdit: (id: Id) => `/themes/${id}/modifier`,
+
+    emissions: "/emissions",
+    emissionNew: "/emissions/nouvelle",
+    emissionEdit: (id: Id) => `/emissions/${id}/modifier`,
+
+    adminDashboard: "/admin",
+    adminModeration: "/admin/moderation",
+    adminTeam: "/admin/equipe",
+    adminHosts: "/admin/animateurs",
+} as const;
+
+/** Page de modification (`…/:id/modifier`) plutôt que de création. */
+export const isEditPath = (pathname: string) => pathname.endsWith("/modifier");
+
+/** Pages de jeu sous /jouer : elles partagent un même socket (cf. PlayRoutes). */
+export const isPlayPath = (pathname: string) => pathname === ROUTES.play || pathname.startsWith(`${ROUTES.play}/`);

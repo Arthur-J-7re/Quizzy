@@ -7,6 +7,7 @@ import ShareRounded from "@mui/icons-material/ShareRounded";
 import { toast } from "../fx/toast";
 import "../pages/Game/RoomPage/Room.css";
 
+import { ROUTES } from "../routes";
 /** Carte « Inviter » du salon : code, lien copiable, QR code et mot de passe éventuel. */
 export default function RoomLink({ roomId, password }: { roomId: string; password?: string }) {
     const [showQr, setShowQr] = useState(false);
@@ -27,7 +28,7 @@ export default function RoomLink({ roomId, password }: { roomId: string; passwor
             });
     }, []);
 
-    const link = `${origin}/play/room/${roomId}`;
+    const link = `${origin}${ROUTES.room(roomId)}`;
 
     const copy = async (text: string, what: string) => {
         try {

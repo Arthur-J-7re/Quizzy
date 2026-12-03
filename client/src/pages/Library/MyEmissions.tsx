@@ -9,6 +9,7 @@ import "../CommonCss.css";
 import "../Profil/profil.css";
 import "../../component/Card/Card.css";
 
+import { ROUTES } from "../../routes";
 /** Page "Mes émissions" : reprend le bloc émissions de l'ancien /profil, sans le reste. */
 export function MyEmissions() {
     const auth = useContext(AuthContext);
@@ -17,7 +18,7 @@ export function MyEmissions() {
     const [emissionCards, setEmissionCards] = useState<EmissionCard[]>([]);
 
     const buttonPressedEmission = (emissionCard: EmissionCard) => {
-        navigate(`/modify-an-emission/${emissionCard.getId()}`, { state: { emission: emissionCard.getContent() } });
+        navigate(ROUTES.emissionEdit(emissionCard.getId()), { state: { emission: emissionCard.getContent() } });
     };
 
     useEffect(() => {
@@ -34,7 +35,7 @@ export function MyEmissions() {
 
     useEffect(() => {
         setEmissionCards((emissions ?? []).map((emission: any) =>
-            new EmissionCard(emission, buttonPressedEmission, Number(auth?.user?.id), false, `/modify-an-emission/${emission.emission_id}`)
+            new EmissionCard(emission, buttonPressedEmission, Number(auth?.user?.id), false, ROUTES.emissionEdit(emission.emission_id))
         ));
     }, [emissions]);
 
@@ -43,7 +44,7 @@ export function MyEmissions() {
             <div>
                 <div className="PleaseLogin">
                     <h1>Veuillez-vous inscrire pour voir vos émissions</h1>
-                    <Button className="linkLogin" onClick={() => navigate("/login")}>Page de connection !</Button>
+                    <Button className="linkLogin" onClick={() => navigate(ROUTES.login)}>Page de connection !</Button>
                 </div>
             </div>
         );
@@ -53,7 +54,7 @@ export function MyEmissions() {
         <div>
             <div className="profilBlock">
                 <CardArea title="Vos Émissions" emptyText="Créez vos premières émissions"
-                    cards={emissionCards} link="/create-an-emission" draggable={false} setUsedCard={() => {}} />
+                    cards={emissionCards} link={ROUTES.emissionNew} draggable={false} setUsedCard={() => {}} />
             </div>
         </div>
     );

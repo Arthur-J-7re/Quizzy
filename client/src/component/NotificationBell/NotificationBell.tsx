@@ -18,6 +18,7 @@ import { ago } from "../../tools/relativeTime";
 import { respondToRequest, setPanelOpen, useSocial } from "../Friends/socialStore";
 import "./NotificationBell.css";
 
+import { ROUTES } from "../../routes";
 const KIND: Record<NotificationType, { icon: ReactNode; tone: string }> = {
     question_approved: { icon: <CheckCircleRounded fontSize="small" />, tone: "good" },
     question_rejected: { icon: <ReportRounded fontSize="small" />, tone: "bad" },
@@ -87,7 +88,7 @@ export default function NotificationBell() {
         const question = n.payload?.question_id;
         if ((n.type === "question_approved" || n.type === "question_rejected") && question) {
             close();
-            navigate(`/modify-a-question/${question}`);
+            navigate(ROUTES.questionEdit(question));
         } else if (n.type === "friend_accepted") {
             close();
             setPanelOpen(true);

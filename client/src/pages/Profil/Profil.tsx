@@ -20,6 +20,7 @@ import { ago } from "../../tools/relativeTime";
 import "../CommonCss.css";
 import "./MyCreations.css";
 
+import { ROUTES } from "../../routes";
 interface KindInfo {
     label: string;
     one: string;
@@ -35,19 +36,19 @@ interface KindInfo {
 const KINDS: Record<CreationKind, KindInfo> = {
     question: {
         label: "Questions", one: "Question", description: "La matière première de tous les quizz.",
-        icon: <HelpOutlineRounded />, list: "/my-questions", create: "/create-a-question", createLabel: "Nouvelle question", key: "Q",
+        icon: <HelpOutlineRounded />, list: ROUTES.questions, create: ROUTES.questionNew, createLabel: "Nouvelle question", key: "Q",
     },
     quizz: {
         label: "Quizz", one: "Quizz", description: "Des questions assemblées pour un mode de jeu.",
-        icon: <QuizOutlined />, list: "/my-quizzes", create: "/create-a-quizz", createLabel: "Nouveau quizz", key: "Z",
+        icon: <QuizOutlined />, list: ROUTES.quizzes, create: ROUTES.quizzNew(), createLabel: "Nouveau quizz", key: "Z",
     },
     theme: {
         label: "Thèmes", one: "Thème", description: "Des sujets pour tirer les questions au hasard.",
-        icon: <LocalOfferOutlined />, list: "/my-themes", create: "/create-a-theme", createLabel: "Nouveau thème", key: "T",
+        icon: <LocalOfferOutlined />, list: ROUTES.themes, create: ROUTES.themeNew, createLabel: "Nouveau thème", key: "T",
     },
     emission: {
         label: "Émissions", one: "Émission", description: "Une soirée complète, étape par étape.",
-        icon: <LiveTvOutlined />, list: "/my-emissions", create: "/create-an-emission", createLabel: "Nouvelle émission", key: "E",
+        icon: <LiveTvOutlined />, list: ROUTES.emissions, create: ROUTES.emissionNew, createLabel: "Nouvelle émission", key: "E",
     },
 };
 const ORDER: CreationKind[] = ["question", "quizz", "theme", "emission"];
@@ -66,17 +67,12 @@ const STATUS: { key: keyof CreationsSummary["questionStatus"]; label: string }[]
 
 const STATUS_LABEL: Record<string, string> = { approved: "Publique", pending: "En validation", rejected: "Refusée", private: "Privée" };
 
-const QUIZZ_EDIT: Record<string, string> = {
-    LIST: "/modify-a-quizz", GRID: "/modify-a-grid-quizz", PICKANDBAN: "/modify-a-pickban-quizz",
-    TIMER: "/modify-a-timer-quizz", JOKER: "/modify-a-joker-quizz",
-};
-
 const editPath = (c: RecentCreation): string => {
     switch (c.kind) {
-        case "question": return `/modify-a-question/${c.id}`;
-        case "quizz": return `${QUIZZ_EDIT[c.mode ?? ""] ?? "/modify-a-quizz"}/${c.id}`;
-        case "theme": return `/modify-a-theme/${c.id}`;
-        case "emission": return `/modify-an-emission/${c.id}`;
+        case "question": return ROUTES.questionEdit(c.id);
+        case "quizz": return ROUTES.quizzEdit(c.id, c.mode);
+        case "theme": return ROUTES.themeEdit(c.id);
+        case "emission": return ROUTES.emissionEdit(c.id);
     }
 };
 
@@ -107,7 +103,7 @@ export function Profil() {
                     <AutoAwesomeRounded />
                     <h1>Connecte-toi pour retrouver tes créations</h1>
                     <p>Questions, quizz, thèmes et émissions : tout ce que tu crées est rangé ici.</p>
-                    <Button className="Button" onClick={() => navigate("/login")}>Se connecter</Button>
+                    <Button className="Button" onClick={() => navigate(ROUTES.login)}>Se connecter</Button>
                 </div>
             </div>
         );
@@ -129,7 +125,7 @@ export function Profil() {
                             : <>{total} création{total > 1 ? "s" : ""}{qs && qs.approved > 0 && <> · {qs.approved} question{qs.approved > 1 ? "s" : ""} jouable{qs.approved > 1 ? "s" : ""} par tous</>}</>}
                     </p>
                 </div>
-                <button type="button" className="mcPrimary" onClick={() => navigate("/create-a-question")}>
+                <button type="button" className="mcPrimary" onClick={() => navigate(ROUTES.questionNew)}>
                     <AddRounded fontSize="small" /> Nouvelle question
                     <span className="fxKbdHint" aria-hidden><Kbd>G</Kbd><Kbd>C</Kbd></span>
                 </button>
@@ -137,7 +133,7 @@ export function Profil() {
 
             {failed && <p className="mcNotice warn"><ErrorOutlineRounded fontSize="small" /> Impossible de charger le résumé. Les pages ci-dessous restent accessibles.</p>}
             {qs && qs.rejected > 0 && (
-                <button type="button" className="mcNotice warn" onClick={() => navigate("/my-questions")}>
+                <button type="button" className="mcNotice warn" onClick={() => navigate(ROUTES.questions)}>
                     <ErrorOutlineRounded fontSize="small" />
                     <span><strong>{qs.rejected} question{qs.rejected > 1 ? "s" : ""} refusée{qs.rejected > 1 ? "s" : ""}</strong> : corrige-les et redemande la publication.</span>
                     <ArrowForwardRounded fontSize="small" />

@@ -11,6 +11,7 @@ import { useHotkey } from "../../fx/hooks";
 import "./profil.css";
 import makeRequest from "../../tools/requestScheme";
 
+import { ROUTES } from "../../routes";
 const sameAvatar = (a: AvatarConfig, b: AvatarConfig) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
@@ -78,7 +79,7 @@ export function AccountUpdate() {
             <div className="floatingForm">
                 <div className="accountCard accountCardCenter">
                     <h1 className="accountTitle">Connecte-toi pour modifier ton compte</h1>
-                    <Button className="update" onClick={() => navigate("/login")}>Page de connexion</Button>
+                    <Button className="update" onClick={() => navigate(ROUTES.login)}>Page de connexion</Button>
                 </div>
             </div>
         );

@@ -7,6 +7,7 @@ import { useState } from "react";
 
 
 import VpnKeyOutlined from "@mui/icons-material/VpnKeyOutlined";
+import { ROUTES } from "../../../routes";
 export function Joiner () {
     const navigate = useNavigate();
     const [room_id, setRoom_Id] = useState("")
@@ -23,7 +24,7 @@ export function Joiner () {
                 className="feature-card play-card"
                 onSubmit={(e) => {
                     e.preventDefault();
-                    if (room_id.trim()) navigate(`/play/room/${room_id.trim()}`);
+                    if (room_id.trim()) navigate(ROUTES.room(room_id.trim()));
                 }}
             >
                 <div className="card-icon"><VpnKeyOutlined fontSize="inherit" /></div>

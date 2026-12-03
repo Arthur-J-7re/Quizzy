@@ -47,6 +47,7 @@ import GroupsRounded from "@mui/icons-material/GroupsRounded";
 import CampaignRounded from "@mui/icons-material/CampaignRounded";
 import GavelRounded from "@mui/icons-material/GavelRounded";
 
+import { ROUTES } from "../../../routes";
 interface PlayerInfo {
     name: string;
     role: string;
@@ -610,7 +611,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                         <div className="roomPresentatorTools">
                             <a
                                 className="roomToolButton"
-                                href={`${window.location.origin}/play/show/${room_id}`}
+                                href={`${window.location.origin}${ROUTES.roomScreen(room_id)}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
                             >

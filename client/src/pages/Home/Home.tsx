@@ -8,6 +8,7 @@ import "./Home.css";
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import SportsEsportsOutlined from "@mui/icons-material/SportsEsportsOutlined";
 import LockOutlined from "@mui/icons-material/LockOutlined";
+import { ROUTES } from "../../routes";
 export function Home() {
   const auth = useContext(AuthContext);
   const navigate = useNavigate();
@@ -38,7 +39,7 @@ export function Home() {
             <Button
               variant="contained"
               className="card-button primary-button"
-              onClick={() => navigate(isConnected ? "/create-a-question" : "/login")}
+              onClick={() => navigate(isConnected ? ROUTES.questionNew : ROUTES.login)}
             >
               Créer une question
               <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">G</kbd><kbd className="fxKbd">C</kbd></span>
@@ -46,7 +47,7 @@ export function Home() {
             <Button
               variant="contained"
               className="card-button primary-button"
-              onClick={() => navigate(isConnected ? "/create-a-quizz" : "/login")}
+              onClick={() => navigate(isConnected ? ROUTES.quizzNew() : ROUTES.login)}
             >
               Créer un quizz
             </Button>
@@ -64,7 +65,7 @@ export function Home() {
             <Button
               variant="contained"
               className="card-button secondary-button"
-              onClick={() => navigate("/play")}
+              onClick={() => navigate(ROUTES.play)}
             >
               Commencer à jouer
               <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">G</kbd><kbd className="fxKbd">P</kbd></span>
@@ -84,7 +85,7 @@ export function Home() {
               <Button
                 variant="contained"
                 className="card-button accent-button"
-                onClick={() => navigate("/login")}
+                onClick={() => navigate(ROUTES.login)}
               >
                 Se connecter
               </Button>

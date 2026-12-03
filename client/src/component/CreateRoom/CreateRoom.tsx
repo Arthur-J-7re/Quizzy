@@ -23,6 +23,7 @@ import { play } from "../../fx/sound";
 import { useHotkey } from "../../fx/hooks";
 import "./createRoom.css";
 
+import { ROUTES } from "../../routes";
 interface ModeInfo {
     key: string;
     title: string;
@@ -223,7 +224,7 @@ export default function CreateRoom () {
                     return;
                 }
                 play("go");
-                navigate(`/play/room/${data.roomId}`);
+                navigate(ROUTES.room(data.roomId));
             })
         }
         return () => {
@@ -476,7 +477,7 @@ export default function CreateRoom () {
         switch (mode) {
             case "Personalise":
                 return availableEmissions.length === 0 ? (
-                    <p className="crEmpty">Tu n'as pas encore d'émission. <a href="/create-an-emission">Créer une émission</a></p>
+                    <p className="crEmpty">Tu n'as pas encore d'émission. <a href={ROUTES.emissionNew}>Créer une émission</a></p>
                 ) : (
                     <div className="crEmissionList">
                         {availableEmissions.map((emission: any) => (
@@ -508,7 +509,7 @@ export default function CreateRoom () {
                         value={quizzIdForModePoints}
                         onChange={setQuizzIdForModePoints}
                         emptyText="Aucun quizz Grid disponible."
-                        createHref="/create-a-grid-quizz"
+                        createHref={ROUTES.quizzNew("GRID")}
                     />
                 );
             case "PickBan":
@@ -519,7 +520,7 @@ export default function CreateRoom () {
                         value={quizzIdForModePoints}
                         onChange={setQuizzIdForModePoints}
                         emptyText="Aucun quizz Pick & Ban disponible."
-                        createHref="/create-a-pickban-quizz"
+                        createHref={ROUTES.quizzNew("PICKANDBAN")}
                     />
                 );
             case "Joker":
@@ -543,7 +544,7 @@ export default function CreateRoom () {
                                     value={quizzIdForModePoints}
                                     onChange={setQuizzIdForModePoints}
                                     emptyText="Aucun quizz Joker en folie disponible."
-                                    createHref="/create-a-joker-quizz"
+                                    createHref={ROUTES.quizzNew("JOKER")}
                                 />
                             </div>
                         ) : (
@@ -584,7 +585,7 @@ export default function CreateRoom () {
                                     value={quizzIdForModePoints}
                                     onChange={setQuizzIdForModePoints}
                                     emptyText="Aucun quizz disponible."
-                                    createHref="/create-a-quizz"
+                                    createHref={ROUTES.quizzNew()}
                                 />
                             </div>
                         ) : (

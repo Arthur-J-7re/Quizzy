@@ -8,6 +8,7 @@ import { BodyPortal } from "./BodyPortal";
 import { play, toggleMuted } from "./sound";
 import "./fx.css";
 
+import { ROUTES } from "../routes";
 interface NavTarget {
     key: string;
     path: string;
@@ -17,14 +18,14 @@ interface NavTarget {
 
 const NAV: NavTarget[] = [
     { key: "h", path: "/", label: "Accueil" },
-    { key: "p", path: "/play", label: "Jouer" },
-    { key: "j", path: "/play/join", label: "Rejoindre un salon" },
-    { key: "s", path: "/play/test", label: "Créer un salon" },
-    { key: "q", path: "/my-questions", label: "Mes questions", auth: true },
-    { key: "z", path: "/my-quizzes", label: "Mes quizz", auth: true },
-    { key: "t", path: "/my-themes", label: "Mes thèmes", auth: true },
-    { key: "e", path: "/my-emissions", label: "Mes émissions", auth: true },
-    { key: "c", path: "/create-a-question", label: "Nouvelle question", auth: true },
+    { key: "p", path: ROUTES.play, label: "Jouer" },
+    { key: "j", path: ROUTES.roomJoin, label: "Rejoindre un salon" },
+    { key: "s", path: ROUTES.roomCreate, label: "Créer un salon" },
+    { key: "q", path: ROUTES.questions, label: "Mes questions", auth: true },
+    { key: "z", path: ROUTES.quizzes, label: "Mes quizz", auth: true },
+    { key: "t", path: ROUTES.themes, label: "Mes thèmes", auth: true },
+    { key: "e", path: ROUTES.emissions, label: "Mes émissions", auth: true },
+    { key: "c", path: ROUTES.questionNew, label: "Nouvelle question", auth: true },
 ];
 
 const CHORD_TIMEOUT = 1500;
@@ -100,7 +101,7 @@ export function GlobalShortcuts() {
             if (!target) return;
             e.preventDefault();
             play("pop");
-            navigate(target.auth && !connected ? "/login" : target.path);
+            navigate(target.auth && !connected ? ROUTES.login : target.path);
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
