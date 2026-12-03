@@ -61,7 +61,6 @@
   border-radius: 20px;
   padding: 40px 30px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -71,15 +70,9 @@
   animation: fadeIn 1s ease;
 }
 
-.feature-card:hover {
-  transform: translateY(-10px);
-  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.2);
-}
-
 .card-icon {
   font-size: 4rem;
   margin-bottom: 20px;
-  animation: bounce 2s infinite;
 }
 
 .card-title {
@@ -204,15 +197,6 @@
   }
 }
 
-@keyframes bounce {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
-}
-
 /* Responsive */
 @media (max-width: 768px) {
   .hero-title {
@@ -248,15 +232,6 @@
   animation-fill-mode: backwards;
 }
 
-.feature-card .card-icon {
-  transition: transform 0.35s var(--fx-spring, ease);
-}
-
-.feature-card:hover .card-icon {
-  animation-play-state: paused;
-  transform: scale(1.18) rotate(-8deg);
-}
-
 .card-button .fxKbd {
   background: rgba(255, 255, 255, 0.55);
   border-color: rgba(5, 46, 22, 0.25);
@@ -268,16 +243,4 @@
   .card-button .fxKbdHint {
     display: none;
   }
-}
-
-/* /play : cartes posées, sans lévitation au survol ni icônes qui rebondissent. */
-.noFloat .feature-card:hover {
-  transform: none;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
-}
-
-.noFloat .card-icon,
-.noFloat .feature-card:hover .card-icon {
-  animation: none;
-  transform: none;
 }

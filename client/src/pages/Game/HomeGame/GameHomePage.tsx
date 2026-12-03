@@ -18,7 +18,7 @@ export function GameHome () {
             <p className="hero-subtitle">Lance un salon pour tes amis, ou rejoins celui de quelqu'un d'autre.</p>
         </div>
 
-        <div className="cards-container noFloat">
+        <div className="cards-container">
             <div className="feature-card create-card">
                 <div className="card-icon"><CelebrationOutlined fontSize="inherit" /></div>
                 <h2 className="card-title">Créer un salon</h2>

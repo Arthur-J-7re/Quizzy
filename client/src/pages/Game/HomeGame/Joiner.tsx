@@ -18,7 +18,7 @@ export function Joiner () {
             <p className="hero-subtitle">Entre le code partagé par l'hôte pour rejoindre la partie.</p>
         </div>
 
-        <div className="cards-container single-card-container noFloat">
+        <div className="cards-container single-card-container">
             <form
                 className="feature-card play-card"
                 onSubmit={(e) => {
