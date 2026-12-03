@@ -321,8 +321,34 @@
     font-size: 1.12rem;
 }
 
+.frActions {
+    display: flex;
+    justify-content: center;
+    margin-top: 18px;
+}
+.frContinue {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font: inherit;
+    font-weight: 800;
+    font-size: 1rem;
+    cursor: pointer;
+    box-shadow: 0 4px 0 var(--primary-ink);
+}
+.frContinue:hover { background: var(--primary-hover); }
+.frContinue:focus-visible { outline: 3px solid rgba(34, 197, 94, 0.45); outline-offset: 2px; }
+.frContinue .fxKbd { margin-left: 4px; }
+
 @media (max-width: 560px) {
     .finalRanking { border-radius: 18px; }
+    .frContinue .fxKbd { display: none; }
     .frSkip .fxKbd { display: none; }
     .frFinalist { padding: 8px; }
     .frPlateScore { font-size: 0.9em; }

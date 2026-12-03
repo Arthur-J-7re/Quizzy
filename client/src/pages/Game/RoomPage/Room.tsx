@@ -240,6 +240,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
             socket.on("Starting game", () => {
                 setInGame(true);
                 setStepBanner(null);
+                // Revanche lancée pendant que ce joueur regardait encore le classement final.
+                setEmissionFinished(null);
             })
             socket.on("emission:error", ({ message }: { message: string }) => {
                 toast.error(message);
@@ -292,6 +294,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     // au moment de l'appui via la ref, renseignée plus bas.
     const tryStartRef = useRef<() => void>(() => {});
     useHotkey("Enter", (e) => {
+        // Entrée maintenue depuis le classement final : pas de relance involontaire.
+        if (e.repeat) return;
         e.preventDefault();
         tryStartRef.current();
     }, { enabled: isCreator && !inGame && !bonusMalus && !emissionFinished });
@@ -559,6 +563,9 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                 currentUsername={teams.find((t) => t.members.includes(username))?.id ?? username}
                 getDisplayName={displayName}
                 renderScore={(r) => finalRankingLabel(r, emissionFinished.ranking)}
+                // Chacun revient au salon quand il veut ; le chef peut y relancer
+                // l'émission depuis le début (le serveur la remet à zéro).
+                onContinue={() => setEmissionFinished(null)}
             />
         );
     }
@@ -585,7 +592,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                         <span className="roomChip"><GroupsRounded fontSize="inherit" /> {player.length} / {room.numberOfParticipantMax} joueurs</span>
                         {stepProgress.totalSteps > 1 && (
                             <span className="roomChip accent">
-                                Étape {Math.min(stepProgress.currentStep + 1, stepProgress.totalSteps)} / {stepProgress.totalSteps}
+                                Étape {stepProgress.currentStep >= stepProgress.totalSteps ? 1 : stepProgress.currentStep + 1} / {stepProgress.totalSteps}
                             </span>
                         )}
                         {roomPassword && <span className="roomChip"><LockRounded fontSize="inherit" /> Privé</span>}

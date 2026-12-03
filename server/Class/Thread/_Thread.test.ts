@@ -277,6 +277,29 @@ describe("Thread", () => {
             room.dispose();
         });
 
+        it("relancer une émission terminée la rejoue depuis le début, scores à zéro", async () => {
+            vi.useFakeTimers();
+            const players = { alice: makePlayer("alice", "creator"), bob: makePlayer("bob", "player") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            const thread = room.getThread();
+
+            await thread.start("alice");
+            thread.answer("alice", 2);
+            thread.answer("bob", 4);
+            await vi.advanceTimersByTimeAsync(4000 + 10);
+            expect(eventsOf("emission:finished")).toHaveLength(1);
+            expect(players.alice.score).toBe(1);
+            room.eliminatePlayer("bob", 0);
+
+            await thread.start("alice");
+            expect(thread.started).toBe(true);
+            expect(thread.currentStep).toBe(0);
+            expect(players.alice.score).toBe(0);
+            expect(room.isEliminated("bob")).toBe(false);
+            expect(eventsOf("Starting game")).toHaveLength(2);
+            room.dispose();
+        });
+
         it("passe à l'étape suivante quand ce n'est pas la dernière", async () => {
             vi.useFakeTimers();
             const players = { alice: makePlayer("alice", "creator") };

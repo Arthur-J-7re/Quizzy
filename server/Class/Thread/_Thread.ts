@@ -104,6 +104,14 @@ export default class Thread {
             return;
         }
 
+        // Émission terminée : relancer depuis le salon, c'est rejouer depuis le
+        // début (questions régénérées pour une émission automatique).
+        if (this.stepRunner.isOver()) {
+            this.stepRunner.restart();
+            this.autoQuizzes = null;
+            logger.debug(`[thread ${this.room.id}] émission relancée depuis le début`);
+        }
+
         const step = this.stepRunner.currentStepData();
         if (!step) {
             logger.debug("[thread] aucune étape à jouer");

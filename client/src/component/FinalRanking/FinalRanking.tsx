@@ -4,6 +4,7 @@ import "./FinalRanking.css";
 
 import EmojiEventsRounded from "@mui/icons-material/EmojiEventsRounded";
 import FastForwardRounded from "@mui/icons-material/FastForwardRounded";
+import MeetingRoomRounded from "@mui/icons-material/MeetingRoomRounded";
 import { AnimatedNumber } from "../../fx/AnimatedNumber";
 import { play } from "../../fx/sound";
 import { burst, cannons, fireworks, reducedMotion, vibrate } from "../../fx/celebrate";
@@ -208,6 +209,8 @@ export default function FinalRanking({
     renderBadge,
     className,
     celebrate = true,
+    onContinue,
+    continueLabel = "Revenir au salon",
 }: {
     ranking: FinalRankingEntry[];
     title?: string;
@@ -218,6 +221,9 @@ export default function FinalRanking({
     className?: string;
     /** Sons, confettis et mise en scène (désactivable pour un affichage secondaire). */
     celebrate?: boolean;
+    /** Bouton affiché une fois la cérémonie finie (aussi sur `Entrée`). */
+    onContinue?: () => void;
+    continueLabel?: string;
 }) {
     const sorted = useMemo(() => [...ranking].sort((a, b) => a.rank - b.rank), [ranking]);
     const [first, second, third] = sorted;
@@ -351,6 +357,12 @@ export default function FinalRanking({
         e.preventDefault();
         reveal();
     }, { enabled: phase !== "done" });
+    // Entrée maintenue après « Passer » : la répétition ne doit pas enchaîner sur la sortie.
+    useHotkey("Enter", (e) => {
+        if (e.repeat) return;
+        e.preventDefault();
+        onContinue?.();
+    }, { enabled: phase === "done" && Boolean(onContinue) });
 
     const score = (entry: FinalRankingEntry, delay = 0) =>
         renderScore ? renderScore(entry) : <AnimatedNumber value={entry.score} suffix=" pts" duration={1} delay={delay} />;
@@ -555,6 +567,20 @@ export default function FinalRanking({
                     </motion.p>
                 )}
             </AnimatePresence>
+
+            {done && onContinue && (
+                <motion.div
+                    className="frActions"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35, delay: cinematic ? 1.4 : 0 }}
+                >
+                    <button type="button" className="frContinue" onClick={onContinue}>
+                        <MeetingRoomRounded fontSize="small" /> {continueLabel}
+                        <kbd className="fxKbd">Entrée</kbd>
+                    </button>
+                </motion.div>
+            )}
         </div>
     );
 }

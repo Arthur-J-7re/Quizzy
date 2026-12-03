@@ -186,6 +186,16 @@ export default class Room implements RoomInterface {
         this.teams = [];
     }
 
+    /**
+     * Rejouer l'émission depuis le début : éliminations et équipes formées en
+     * cours de route sont un état de session, on les oublie. Les thèmes
+     * assignés par le MJ restent valables (même déroulé).
+     */
+    public resetSession(): void {
+        this.eliminatedPlayers.clear();
+        this.teams = [];
+    }
+
 
 
     /**

@@ -163,6 +163,7 @@ export function GlobalShortcuts() {
                         <span className="fxShortcutsKeys"><Kbd>Espace</Kbd></span><span>Hôte : question suivante</span>
                         <span className="fxShortcutsKeys"><Kbd>T</Kbd></span><span>Chambrer les autres joueurs</span>
                         <span className="fxShortcutsKeys"><Kbd>Espace</Kbd><Kbd>Entrée</Kbd></span><span>Classement final : passer la cérémonie</span>
+                        <span className="fxShortcutsKeys"><Kbd>Entrée</Kbd></span><span>Fin de partie : revenir au salon</span>
 
                         <h4>Salon</h4>
                         <span className="fxShortcutsKeys"><Kbd>Entrée</Kbd></span><span>Hôte : lancer la partie</span>
