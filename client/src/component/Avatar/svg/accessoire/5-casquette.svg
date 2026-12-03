@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <g>
+    <path d="M22 33 Q24 9 50 9 Q76 9 78 33 Z" fill="var(--av-dark, #15803d)"/>
+    <path d="M50 30 L92 30 Q94 37 84 38 L50 38 Z" fill="var(--av-dark, #15803d)"/>
+    <circle cx="50" cy="10" r="3" fill="#fff" opacity="0.8"/>
+  </g>
+</svg>
