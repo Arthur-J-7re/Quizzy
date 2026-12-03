@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Socket } from "socket.io-client";
-import { TAUNT_ACTIONS, TAUNT_COOLDOWN_MS, TAUNTS } from "shared-types";
+import { TAUNT_ACTIONS, TAUNT_COOLDOWN_MS, TAUNT_FIGURES } from "shared-types";
 import CampaignRounded from "@mui/icons-material/CampaignRounded";
 import { Avatar } from "../Avatar/Avatar";
 import { useGamePlayers } from "./gamePlayers";
@@ -29,8 +29,8 @@ interface Taunt {
     kind: number;
 }
 
-/** Durée de la bulle de taunt au-dessus de l'arène. */
-const TAUNT_MS = 3200;
+/** Durée d'un taunt : la plus longue figure (cf. GameUI.css, .fig-*) et le sautillement des autres. */
+const TAUNT_MS = 1600;
 
 const BUBBLE: Partial<Record<Verdict, string>> = {
     wrong: "✗",
@@ -46,11 +46,11 @@ const BUBBLE: Partial<Record<Verdict, string>> = {
  * les ratés des AUTRES font un petit bruit comique, plus discret que le son
  * du joueur lui-même (celui-là reste à GameFx).
  *
- * Bouton « Chambrer » (ou `T`) : envoie un taunt de la liste fixe TAUNTS,
- * relayé par le serveur à tout le salon. Tous les avatars sautillent, celui
- * du taunteur fait une pirouette, la phrase s'affiche au-dessus de l'arène et
- * un bruitage propre à la phrase (TAUNT_SOUNDS : kazoo, canard, klaxon…)
- * joue chez chacun.
+ * Bouton « Chambrer » (ou `T`) : envoie un taunt (index d'une figure de
+ * TAUNT_FIGURES, tirée au hasard), relayé par le serveur à tout le salon.
+ * Chez chacun, le taunteur fait sa figure (salto, vrille, toupie…), les
+ * autres avatars sautillent, et le bruitage de la figure joue (TAUNT_SOUNDS,
+ * même index : kazoo, canard, klaxon…). Pas de texte.
  *
  * Purement décoratif, comme GameFx : alimenté par `onOutcomes`.
  */
@@ -72,11 +72,6 @@ export function PlayersArena({
     const [out, setOut] = useState<Set<string>>(new Set());
     const [hidden, setHidden] = useState(false);
     const [taunt, setTaunt] = useState<Taunt | null>(null);
-    /** Position de la bulle de taunt (px dans l'arène) et décalage de sa pointe vers le taunteur. */
-    const [tauntPos, setTauntPos] = useState<{ left: number; tail: number } | null>(null);
-    const arenaRef = useRef<HTMLDivElement>(null);
-    const bubbleRef = useRef<HTMLDivElement>(null);
-    const chipRefs = useRef<Record<string, HTMLLIElement | null>>({});
     const [cooldown, setCooldown] = useState(false);
     const seq = useRef(0);
     const timers = useRef<number[]>([]);
@@ -135,7 +130,7 @@ export function PlayersArena({
         });
 
         const onTaunt = ({ name, kind }: { name: string; kind: number }) => {
-            if (!TAUNTS[kind]) return;
+            if (!TAUNT_FIGURES[kind]) return;
             const id = ++seq.current;
             setTaunt({ id, name, kind });
             const fromMe = ctx.current.aliases.includes(name);
@@ -173,49 +168,18 @@ export function PlayersArena({
     const sendTaunt = () => {
         if (!socket || cooldown) return;
         // Le serveur limite aussi la cadence (TAUNT_COOLDOWN_MS) : ceci n'est que l'affichage.
-        socket.emit(TAUNT_ACTIONS.send, { kind: Math.floor(Math.random() * TAUNTS.length) });
+        socket.emit(TAUNT_ACTIONS.send, { kind: Math.floor(Math.random() * TAUNT_FIGURES.length) });
         setCooldown(true);
         timers.current.push(window.setTimeout(() => setCooldown(false), TAUNT_COOLDOWN_MS));
     };
     useHotkey("t", sendTaunt, { enabled: canTaunt && !cooldown });
-
-    // La bulle se place au-dessus du taunteur (et non au centre de l'arène),
-    // en restant dans l'écran ; sa pointe vise toujours l'avatar.
-    useLayoutEffect(() => {
-        if (!taunt) return setTauntPos(null);
-        const arena = arenaRef.current;
-        const chip = chipRefs.current[taunt.name];
-        const bubble = bubbleRef.current;
-        if (!arena || !chip || !bubble) return setTauntPos(null);
-        const a = arena.getBoundingClientRect();
-        const c = chip.getBoundingClientRect();
-        const half = bubble.offsetWidth / 2;
-        const x = c.left + c.width / 2 - a.left;
-        const min = half + 8 - a.left;
-        const max = window.innerWidth - 8 - half - a.left;
-        const left = Math.min(Math.max(x, min), Math.max(min, max));
-        const tail = Math.max(-(half - 18), Math.min(half - 18, x - left));
-        setTauntPos({ left, tail });
-    }, [taunt]);
 
     if (hidden || players.length === 0) return null;
     const size = players.length > 10 ? 36 : players.length > 6 ? 42 : 48;
 
     return (
         <BodyPortal>
-        <div className="gArena" aria-label="Joueurs de la partie" ref={arenaRef}>
-            {taunt && (
-                <div
-                    key={taunt.id}
-                    ref={bubbleRef}
-                    className="gArenaTaunt"
-                    role="status"
-                    style={tauntPos ? ({ left: tauntPos.left, "--tail": `${tauntPos.tail}px` } as CSSProperties) : { visibility: "hidden" }}
-                >
-                    <Avatar config={avatars[taunt.name]} name={taunt.name} size={26} />
-                    <span><strong>{taunt.name === me ? "Toi" : taunt.name}</strong> {TAUNTS[taunt.kind]}</span>
-                </div>
-            )}
+        <div className="gArena" aria-label="Joueurs de la partie">
             <ul className={`gArenaList${taunt ? " taunting" : ""}`}>
                 {players.map((name, i) => {
                     const st = status[name];
@@ -225,13 +189,12 @@ export function PlayersArena({
                     return (
                         <li
                             key={name}
-                            ref={(el) => { chipRefs.current[name] = el; }}
                             className={`gArenaPlayer${isYou ? " you" : ""}${isOut ? " out" : ""}${tone ? ` ${tone}` : ""}`}
                             style={{ "--i": i } as CSSProperties}
                             title={name}
                         >
                             {/* Les clés relancent les animations à chaque taunt et à chaque nouveau résultat. */}
-                            <span key={taunt ? `t${taunt.id}` : "calm"} className={`gArenaHop${taunt?.name === name ? " taunter" : ""}`}>
+                            <span key={taunt ? `t${taunt.id}` : "calm"} className={`gArenaHop${taunt?.name === name ? ` taunter fig-${TAUNT_FIGURES[taunt.kind]}` : ""}`}>
                             <span key={st?.id ?? "idle"} className="gArenaAura">
                                 <Avatar config={avatars[name]} name={name} size={size} ring={isYou ? "var(--primary)" : undefined} />
                                 {st && (

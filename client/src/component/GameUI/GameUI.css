@@ -928,64 +928,101 @@
 
 .gArenaList { flex: 1; min-width: 0; }
 
-/* Tous les avatars sautillent en cascade, le taunteur fait une pirouette. */
+/* Tous les avatars sautillent en cascade ; le taunteur fait sa figure. */
 .gArenaList.taunting .gArenaHop {
     display: inline-flex;
     animation: gArenaHop 0.5s ease-out calc(var(--i, 0) * 50ms) 2 both;
-}
-.gArenaList.taunting .gArenaHop.taunter {
-    animation: gArenaTaunter 0.9s var(--fx-spring, ease-out) both;
 }
 .gArenaHop { display: inline-flex; }
 @keyframes gArenaHop {
     0%, 100% { transform: translateY(0); }
     40% { transform: translateY(-9px); }
 }
-@keyframes gArenaTaunter {
-    0% { transform: translateY(0) rotate(0) scale(1); }
-    35% { transform: translateY(-22px) rotate(-200deg) scale(1.2); }
-    70% { transform: translateY(0) rotate(-360deg) scale(1); }
-    85% { transform: scale(1.1, 0.9); }
-    100% { transform: rotate(-360deg) scale(1); }
-}
 
-.gArenaTaunt {
-    position: absolute;
-    left: 50%;
-    bottom: calc(100% + 12px);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 14px 6px 6px;
-    background: var(--foreground, #18181b);
-    color: var(--background, #fff);
-    font-weight: 700;
-    /* Phrases absurdes parfois longues : retour à la ligne, jamais plus large que l'écran. */
-    width: max-content;
-    max-width: min(420px, calc(100vw - 24px));
-    line-height: 1.25;
-    border-radius: 18px;
-    box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.5);
-    transform: translateX(-50%);
-    animation: gArenaTauntIn 3.2s ease-out forwards;
-    pointer-events: none;
+/*
+ * Figures du taunteur (TAUNT_FIGURES, shared-types/avatar.ts) : une classe
+ * .fig-<nom> par figure. Montée maximale 24 px : la liste ne réserve que
+ * 30 px au-dessus des avatars (overflow-x: auto rogne aussi en hauteur).
+ * Durée max 1,4 s (cf. TAUNT_MS dans PlayersArena).
+ */
+.gArenaList.taunting .gArenaHop.taunter { transform-origin: 50% 70%; }
+.gArenaList.taunting .gArenaHop.fig-salto-arriere { animation: figSaltoArriere 0.9s var(--fx-spring, ease-out) both; }
+.gArenaList.taunting .gArenaHop.fig-salto-avant { animation: figSaltoAvant 0.9s var(--fx-spring, ease-out) both; }
+.gArenaList.taunting .gArenaHop.fig-vrille { animation: figVrille 1s ease-in-out both; }
+.gArenaList.taunting .gArenaHop.fig-super-saut { animation: figSuperSaut 1s ease-in-out both; transform-origin: 50% 100%; }
+.gArenaList.taunting .gArenaHop.fig-toupie { animation: figToupie 1.1s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.gArenaList.taunting .gArenaHop.fig-dandinement { animation: figDandinement 1.2s ease-in-out both; transform-origin: 50% 100%; }
+.gArenaList.taunting .gArenaHop.fig-trampoline { animation: figTrampoline 1.4s ease-in-out both; }
+.gArenaList.taunting .gArenaHop.fig-gelee { animation: figGelee 1s ease-in-out both; transform-origin: 50% 100%; }
+
+@keyframes figSaltoArriere {
+    0% { transform: translateY(0) rotate(0); }
+    20% { transform: translateY(2px) scale(1.08, 0.9); }
+    55% { transform: translateY(-22px) rotate(-220deg); }
+    85% { transform: translateY(0) rotate(-360deg) scale(1.1, 0.9); }
+    100% { transform: translateY(0) rotate(-360deg); }
 }
-.gArenaTaunt::after {
-    content: "";
-    position: absolute;
-    /* Pointe décalée vers l'avatar du taunteur (cf. PlayersArena, --tail). */
-    left: calc(50% + var(--tail, 0px));
-    top: 100%;
-    border: 7px solid transparent;
-    border-top-color: var(--foreground, #18181b);
-    transform: translateX(-50%);
+@keyframes figSaltoAvant {
+    0% { transform: translateY(0) rotate(0); }
+    20% { transform: translateY(2px) scale(1.08, 0.9); }
+    55% { transform: translateY(-22px) rotate(220deg); }
+    85% { transform: translateY(0) rotate(360deg) scale(1.1, 0.9); }
+    100% { transform: translateY(0) rotate(360deg); }
 }
-@keyframes gArenaTauntIn {
-    0% { opacity: 0; transform: translate(-50%, 10px) scale(0.6); }
-    10% { opacity: 1; transform: translate(-50%, 0) scale(1.06); }
-    18% { transform: translate(-50%, 0) scale(1); }
-    85% { opacity: 1; }
-    100% { opacity: 0; transform: translate(-50%, -6px); }
+/* Vrille : deux tours sur lui-même (axe vertical simulé par scaleX). */
+@keyframes figVrille {
+    0% { transform: translateY(0) scaleX(1); }
+    15% { transform: translateY(-14px) scaleX(-1); }
+    30% { transform: translateY(-20px) scaleX(1); }
+    45% { transform: translateY(-20px) scaleX(-1); }
+    60% { transform: translateY(-14px) scaleX(1); }
+    80% { transform: translateY(0) scale(1.1, 0.9); }
+    100% { transform: translateY(0) scale(1); }
+}
+/* Super saut : il s'accroupit, s'étire vers le ciel, s'écrase à l'atterrissage. */
+@keyframes figSuperSaut {
+    0% { transform: translateY(0) scale(1); }
+    25% { transform: translateY(0) scale(1.25, 0.7); }
+    50% { transform: translateY(-24px) scale(0.8, 1.3); }
+    75% { transform: translateY(0) scale(1.3, 0.7); }
+    90% { transform: translateY(0) scale(0.95, 1.05); }
+    100% { transform: translateY(0) scale(1); }
+}
+@keyframes figToupie {
+    0% { transform: translateY(0) rotate(0); }
+    20% { transform: translateY(-10px) rotate(300deg); }
+    100% { transform: translateY(0) rotate(1080deg); }
+}
+/* Dandinement : il se trémousse de gauche à droite en sautillant. */
+@keyframes figDandinement {
+    0%, 100% { transform: translate(0, 0) rotate(0); }
+    12% { transform: translate(-6px, -8px) rotate(-18deg); }
+    25% { transform: translate(6px, 0) rotate(18deg); }
+    37% { transform: translate(-6px, -8px) rotate(-18deg); }
+    50% { transform: translate(6px, 0) rotate(18deg); }
+    62% { transform: translate(-6px, -8px) rotate(-18deg); }
+    75% { transform: translate(6px, 0) rotate(18deg); }
+    88% { transform: translate(0, -4px) rotate(0); }
+}
+/* Trampoline : trois rebonds de plus en plus hauts. */
+@keyframes figTrampoline {
+    0%, 22%, 50%, 85%, 100% { transform: translateY(0) scale(1); }
+    11% { transform: translateY(-8px); }
+    20% { transform: translateY(0) scale(1.08, 0.92); }
+    36% { transform: translateY(-16px); }
+    48% { transform: translateY(0) scale(1.12, 0.88); }
+    68% { transform: translateY(-24px) rotate(10deg); }
+    83% { transform: translateY(0) scale(1.18, 0.82); }
+}
+/* Gelée : il tremble comme un flan qu'on pose sur la table. */
+@keyframes figGelee {
+    0%, 100% { transform: scale(1); }
+    15% { transform: translateY(-10px) scale(0.85, 1.2); }
+    30% { transform: translateY(0) scale(1.3, 0.75); }
+    45% { transform: scale(0.85, 1.15); }
+    60% { transform: scale(1.12, 0.9); }
+    75% { transform: scale(0.95, 1.05); }
+    90% { transform: scale(1.03, 0.97); }
 }
 
 .gArenaTauntButton {
@@ -1025,12 +1062,10 @@
 @media (max-width: 640px) {
     .gArenaTauntButton { height: 36px; padding: 0 9px; }
     .gArenaTauntButton .fxKbd { display: none; }
-    .gArenaTaunt { font-size: 0.85rem; }
 }
 @media (prefers-reduced-motion: reduce) {
     .gArenaList.taunting .gArenaHop,
-    .gArenaList.taunting .gArenaHop.taunter,
-    .gArenaTaunt { animation: none; }
+    .gArenaList.taunting .gArenaHop.taunter { animation: none !important; }
 }
 
 /* Avatar d'équipe (duo) : les deux membres empilés en diagonale. */

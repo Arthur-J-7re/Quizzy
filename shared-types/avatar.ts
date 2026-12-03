@@ -72,37 +72,32 @@ export function randomAvatar(): AvatarConfig {
 }
 
 /**
- * Taunts (chambrage) : un joueur fait réagir les avatars de l'arène en jeu.
- * Liste fixe — le client n'envoie qu'un index, jamais de texte libre, pour
- * qu'aucun message arbitraire ne soit diffusé à tout le salon.
+ * Taunts (chambrage) : le taunteur fait une figure en bondissant, les autres
+ * avatars de l'arène sautillent. Pas de texte (décision produit) : le client
+ * n'envoie que l'index d'une figure de cette liste fixe, validé par le serveur.
+ * Chaque figure a son bruitage (cf. TAUNT_SOUNDS côté client, même index).
  */
-export const TAUNTS = [
-  "Mon poisson rouge vote à droite.",
-  "J'ai échangé ma tante contre une tartiflette.",
-  "Les pigeons connaissent ton adresse.",
-  "Je suis allergique aux mardis.",
-  "Ton frigo me doit encore 40 balles.",
-  "Quelqu'un a vu mon canoë ?",
-  "Je mange des radiateurs au petit-déjeuner.",
-  "La lune est un fromage et j'ai des preuves.",
-  "J'ai un permis de pêche pour les nuages.",
-  "Les escargots, c'est juste des chiens très lents.",
-  "Mon horoscope dit que tu sens la soupe.",
-  "Je parle couramment le grille-pain.",
-  "Toc toc. Qui est là ? Un concombre.",
-  "J'ai déjà gagné, mais dans une autre dimension.",
+export const TAUNT_FIGURES = [
+  "salto-arriere",
+  "salto-avant",
+  "vrille",
+  "super-saut",
+  "toupie",
+  "dandinement",
+  "trampoline",
+  "gelee",
 ] as const;
 
 /** Délai minimal entre deux taunts d'un même joueur (côté serveur). */
 export const TAUNT_COOLDOWN_MS = 2500;
 
 export const TAUNT_ACTIONS = {
-  /** Client → serveur : `{ kind: number }` (index dans TAUNTS). */
+  /** Client → serveur : `{ kind: number }` (index dans TAUNT_FIGURES). */
   send: "player:taunt",
   /** Serveur → salon : `{ name: string, kind: number }`. */
   received: "player:taunted",
 } as const;
 
 export function sanitizeTaunt(kind: unknown): number | null {
-  return Number.isInteger(kind) && (kind as number) >= 0 && (kind as number) < TAUNTS.length ? (kind as number) : null;
+  return Number.isInteger(kind) && (kind as number) >= 0 && (kind as number) < TAUNT_FIGURES.length ? (kind as number) : null;
 }
