@@ -37,14 +37,19 @@ interface ActiveQuestion {
  * Les couleurs des cases fermées ne sont tout simplement pas dans le state
  * reçu hors phase de mémorisation, donc rien à cacher côté client.
  */
+const NUMBERS_DELAY_MS = 10_000;
+
 export default function GridBoard({
     socket,
     username,
     isReferee = false,
+    numbersDelayMs = NUMBERS_DELAY_MS,
 }: {
     socket: Socket;
     username: string;
     isReferee?: boolean;
+    /** Délai d'affichage des numéros (0 dans l'aperçu de l'éditeur). */
+    numbersDelayMs?: number;
 }) {
     const [state, setState] = useState<GridState | null>(null);
     const [active, setActive] = useState<ActiveQuestion | null>(null);
@@ -52,6 +57,7 @@ export default function GridBoard({
     const [ranking, setRanking] = useState<GridRanking[] | null>(null);
     const [error, setError] = useState("");
     const [countdown, setCountdown] = useState<number | null>(null);
+    const [showNumbers, setShowNumbers] = useState(false);
 
     const countdownTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -81,6 +87,16 @@ export default function GridBoard({
         countdownTimer.current = null;
         setCountdown(null);
     };
+
+    // Numéros affichés 10 s après la disparition des couleurs : de quoi
+    // laisser jouer la mémoire, puis nommer une case à l'oral (« la 12 »).
+    const memorizing = !state || state.phase === "memorize";
+    useEffect(() => {
+        setShowNumbers(false);
+        if (memorizing) return;
+        const t = setTimeout(() => setShowNumbers(true), numbersDelayMs);
+        return () => clearTimeout(t);
+    }, [memorizing, numbersDelayMs]);
 
     useEffect(() => {
         const onState = (next: GridState) => {
@@ -225,7 +241,7 @@ export default function GridBoard({
 
                     <div
                         className={`gridBoard ${state.phase === "memorize" ? "memorizing" : ""}`}
-                        style={{ gridTemplateColumns: `repeat(${state.width}, 1fr)` }}
+                        style={{ gridTemplateColumns: `repeat(${state.width}, minmax(0, 1fr))`, ["--g-cols" as string]: state.width, ["--g-rows" as string]: state.height }}
                     >
                         {state.cells.map((cell) => {
                             const revealed = cell.color !== undefined;
@@ -256,7 +272,7 @@ export default function GridBoard({
                                             {cell.success ? <CheckRounded fontSize="inherit" /> : <CloseRounded fontSize="inherit" />}
                                         </span>
                                     ) : (
-                                        <span className="gridCellIndex">{cell.index + 1}</span>
+                                        <span className={`gridCellIndex${showNumbers ? " shown" : ""}`}>{cell.index + 1}</span>
                                     )}
                                 </button>
                             );

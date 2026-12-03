@@ -91,6 +91,14 @@
     justify-content: center;
 }
 
+.gridCellIndex {
+    opacity: 0;
+    transition: opacity 0.6s ease;
+}
+.gridCellIndex.shown {
+    opacity: 1;
+}
+
 .gridBoard.memorizing .gridCell {
     color: rgba(255, 255, 255, 0.85);
 }
@@ -220,6 +228,14 @@
    ============================================================ */
 
 .gBoard .gridBoard {
+    /* Tenir dans l'écran sans défiler : la largeur suit la hauteur disponible
+       (cases carrées). --g-reserve = bandeau, tour, marges et arène des joueurs. */
+    --g-reserve: 380px;
+    --g-cell: calc((100dvh - var(--g-reserve) - 12px * (var(--g-rows) - 1)) / var(--g-rows));
+    width: 100%;
+    max-width: max(120px, calc(var(--g-cols) * var(--g-cell) + 12px * (var(--g-cols) - 1) + 36px));
+    align-self: center;
+    flex: none;
     gap: clamp(6px, 1vw, 12px);
     padding: clamp(10px, 2vw, 18px);
     border-radius: 24px;

@@ -114,12 +114,6 @@
     font-size: 0.9rem;
 }
 
-.pbCellTitle {
-    font-weight: 600;
-    color: var(--primary-deep);
-    text-align: center;
-}
-
 .pbCellMeta {
     display: flex;
     justify-content: center;
@@ -371,8 +365,39 @@
 }
 
 .gBoard .pbThemeBoard {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 14px;
+    /* Tenir dans l'écran sans défiler : par ligne, vignette 4/3 + ~50px
+       (cadre et bouton). --pb-reserve = bandeau, marges et arène des joueurs. */
+    --pb-reserve: 250px;
+    --pb-cell: calc(((100dvh - var(--pb-reserve) - 12px * (var(--pb-rows) - 1)) / var(--pb-rows) - 50px) / 0.75);
+    grid-template-columns: repeat(var(--pb-cols), minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+    max-width: max(200px, calc(var(--pb-cols) * var(--pb-cell) + 12px * (var(--pb-cols) - 1)));
+    justify-self: center;
+}
+
+/* Cellule compacte : étiquette posée sur la vignette, bouton dessous. */
+.gBoard .pbCell {
+    position: relative;
+    padding: 6px;
+}
+.gBoard .pbCellMeta {
+    position: absolute;
+    top: 10px;
+    left: 0;
+    right: 0;
+    min-height: 0;
+    pointer-events: none;
+}
+.gBoard .pbCellMeta .pbTag {
+    background-color: #fff !important;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.2);
+}
+@media (max-width: 900px) {
+    .gBoard .pbThemeBoard {
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        max-width: none;
+    }
 }
 
 .gBoard .pbCell {

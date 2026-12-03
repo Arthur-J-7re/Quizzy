@@ -794,6 +794,8 @@
 
 /* Place réservée sous le plateau pour que l'arène ne cache rien. */
 .roomInGame { padding-bottom: 96px; }
+/* L'arène a déjà sa réserve : pas de marge vide en plus sous le plateau (sinon on défile pour rien). */
+.roomInGame .gBoard { padding-bottom: 16px; }
 
 @media (max-width: 640px) {
     .gArena {

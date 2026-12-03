@@ -23,12 +23,15 @@ export default function AutoFillPanel({
     forcedType,
     current,
     defaultCount,
+    excludedIds,
     onFilled,
 }: {
     profile: AutoFillProfile;
     forcedType?: ForcedQuestionType;
     current: { ids: number[]; choice?: number; free?: number };
     defaultCount?: number;
+    /** Questions à ne pas tirer, sans compter dans la sélection (ex. Grid : questions des thèmes). */
+    excludedIds?: number[];
     onFilled: (questions: AutoFillResponse["questions"]) => void;
 }) {
     const suggested = Math.max(defaultCount ?? AUTO_FILL_MIN[profile] ?? 10, current.ids.length);
@@ -55,7 +58,7 @@ export default function AutoFillPanel({
                 excludedTags: tags.excludedTagNames,
                 level,
                 forcedType,
-                excludedIds: current.ids,
+                excludedIds: [...current.ids, ...(excludedIds ?? [])],
                 currentCount: current.ids.length,
                 currentChoice: current.choice,
                 currentFree: current.free,

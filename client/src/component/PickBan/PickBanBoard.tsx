@@ -260,7 +260,14 @@ export default function PickBanBoard({
                 </div>
             ) : (
             <div className="pbBoardLayout">
-                <div className="pbThemeBoard">
+                <div
+                    className="pbThemeBoard"
+                    style={{
+                        // Colonnes réglées dans le quizz ; --pb-rows sert à tenir la grille dans l'écran.
+                        ["--pb-cols" as string]: Math.max(1, state.columns || 6),
+                        ["--pb-rows" as string]: Math.max(1, Math.ceil(state.themes.length / Math.max(1, state.columns || 6))),
+                    }}
+                >
                     {state.themes.map((theme) => {
                         const isMine = theme.owner === myIdentity;
                         const canAct = myTurn && state.phase === "draft" && theme.status === "available";
@@ -291,7 +298,6 @@ export default function PickBanBoard({
                                 ) : (
                                     <div className="pbCellImgPlaceholder">{theme.title}</div>
                                 )}
-                                <div className="pbCellTitle">{theme.title}</div>
                                 <div className="pbCellMeta">
                                     {theme.status === "banned" && <span className="pbTag banned">Banni</span>}
                                     {theme.status === "owned" && (
