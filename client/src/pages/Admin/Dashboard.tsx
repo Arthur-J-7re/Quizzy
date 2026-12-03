@@ -44,11 +44,11 @@ function SplitBar({ parts }: { parts: { key: string; label: string; value: numbe
     const shown = parts.filter((p) => p.value > 0);
     if (shown.length === 0) return null;
     return (
-        <div className="adSplit">
-            <div className="adSplitBar" aria-hidden>
+        <div className="adminSplit">
+            <div className="adminSplitBar" aria-hidden>
                 {shown.map((p) => <i key={p.key} className={p.key} style={{ flexGrow: p.value }} />)}
             </div>
-            <div className="adSplitLegend">
+            <div className="adminSplitLegend">
                 {shown.map((p) => (
                     <span key={p.key}><i className={p.key} />{p.value} {(p.value > 1 ? p.label : p.label.replace(/s$/, "")).toLowerCase()}</span>
                 ))}
@@ -59,13 +59,13 @@ function SplitBar({ parts }: { parts: { key: string; label: string; value: numbe
 
 function Kpi({ type, total, week, children }: { type: ActivityType; total: number; week: number; children?: ReactNode }) {
     return (
-        <article className={`adKpi ${type}`}>
-            <div className="adKpiHead">
-                <span className="adKpiIcon">{TYPE[type].icon}</span>
-                <span className="adKpiLabel">{TYPE[type].label}</span>
-                {week > 0 && <span className="adKpiWeek" title="Créations des 7 derniers jours">+{week} cette semaine</span>}
+        <article className={`adminKpi ${type}`}>
+            <div className="adminKpiHead">
+                <span className="adminKpiIcon">{TYPE[type].icon}</span>
+                <span className="adminKpiLabel">{TYPE[type].label}</span>
+                {week > 0 && <span className="adminKpiWeek" title="Créations des 7 derniers jours">+{week} cette semaine</span>}
             </div>
-            <span className="adKpiTotal">{total}</span>
+            <span className="adminKpiTotal">{total}</span>
             {children}
         </article>
     );
@@ -106,46 +106,46 @@ export function Dashboard() {
             title="Vue d'ensemble"
             subtitle="L'état de Quizzy en un coup d'œil : comptes, contenus et modération."
             actions={(
-                <button type="button" className="adGhostBtn" onClick={() => void load()} disabled={loading}>
-                    <RefreshRounded fontSize="small" className={loading ? "adSpin" : ""} /> Actualiser
+                <button type="button" className="adminGhostBtn" onClick={() => void load()} disabled={loading}>
+                    <RefreshRounded fontSize="small" className={loading ? "adminSpin" : ""} /> Actualiser
                 </button>
             )}
         >
-            {failed && <p className="adNotice bad"><ErrorOutlineRounded fontSize="small" /> Impossible de charger les statistiques.</p>}
+            {failed && <p className="adminNotice bad"><ErrorOutlineRounded fontSize="small" /> Impossible de charger les statistiques.</p>}
 
             {!stats && !failed && (
-                <div className="adKpis" aria-hidden>
-                    {[0, 1, 2, 3, 4].map((i) => <div key={i} className="adSkeleton" />)}
+                <div className="adminKpis" aria-hidden>
+                    {[0, 1, 2, 3, 4].map((i) => <div key={i} className="adminSkeleton" />)}
                 </div>
             )}
 
             {stats && (
                 <>
                     {stats.backlogSize > 0 ? (
-                        <button type="button" className="adTodo warn" onClick={() => navigate(ROUTES.adminModeration)}>
-                            <span className="adTodoIcon"><GavelRounded /></span>
-                            <span className="adTodoText">
+                        <button type="button" className="adminTodo warn" onClick={() => navigate(ROUTES.adminModeration)}>
+                            <span className="adminTodoIcon"><GavelRounded /></span>
+                            <span className="adminTodoText">
                                 <strong>{plural(stats.backlogSize, "question")} en attente de validation</strong>
                                 <span>Les joueurs attendent que leurs questions deviennent publiques.</span>
                             </span>
-                            <span className="adTodoCta">Modérer <ArrowForwardRounded fontSize="small" /></span>
+                            <span className="adminTodoCta">Modérer <ArrowForwardRounded fontSize="small" /></span>
                         </button>
                     ) : (
-                        <div className="adTodo ok">
-                            <span className="adTodoIcon"><TaskAltRounded /></span>
-                            <span className="adTodoText">
+                        <div className="adminTodo ok">
+                            <span className="adminTodoIcon"><TaskAltRounded /></span>
+                            <span className="adminTodoText">
                                 <strong>Rien à modérer</strong>
                                 <span>Le backlog est vide : toutes les demandes de publication ont été traitées.</span>
                             </span>
                         </div>
                     )}
 
-                    <section className="adKpis" aria-label="Chiffres clés">
+                    <section className="adminKpis" aria-label="Chiffres clés">
                         <Kpi type="user" total={stats.users.total} week={stats.newThisWeek.user}>
-                            <span className="adOnline" title="Comptes avec au moins un onglet ouvert"><i /> {stats.online} en ligne</span>
-                            <div className="adChips">
+                            <span className="adminOnline" title="Comptes avec au moins un onglet ouvert"><i /> {stats.online} en ligne</span>
+                            <div className="adminChips">
                                 {["user", "admin", "superadmin"].map((r) => (stats.users.byRole[r] ?? 0) > 0 && (
-                                    <span key={r} className="adChip">{plural(stats.users.byRole[r], ROLE_LABEL[r])}</span>
+                                    <span key={r} className="adminChip">{plural(stats.users.byRole[r], ROLE_LABEL[r])}</span>
                                 ))}
                             </div>
                         </Kpi>
@@ -163,36 +163,36 @@ export function Dashboard() {
                         </Kpi>
                     </section>
 
-                    <section className="adCard">
-                        <div className="adCardHead">
+                    <section className="adminCard">
+                        <div className="adminCardHead">
                             <h2>Activité récente</h2>
-                            <div className="adFilters" role="group" aria-label="Filtrer l'activité">
-                                <button type="button" className={`adFilter${filter === "all" ? " active" : ""}`} onClick={() => { setFilter("all"); setShown(ACTIVITY_STEP); }}>Tout</button>
+                            <div className="adminFilters" role="group" aria-label="Filtrer l'activité">
+                                <button type="button" className={`adminFilter${filter === "all" ? " active" : ""}`} onClick={() => { setFilter("all"); setShown(ACTIVITY_STEP); }}>Tout</button>
                                 {TYPES.map((t) => (
-                                    <button key={t} type="button" className={`adFilter${filter === t ? " active" : ""}`} onClick={() => { setFilter(t); setShown(ACTIVITY_STEP); }}>
+                                    <button key={t} type="button" className={`adminFilter${filter === t ? " active" : ""}`} onClick={() => { setFilter(t); setShown(ACTIVITY_STEP); }}>
                                         {TYPE[t].label}
                                     </button>
                                 ))}
                             </div>
                         </div>
                         {activity.length === 0 ? (
-                            <p className="adEmpty">Aucune activité récente{filter !== "all" ? " de ce type" : ""}.</p>
+                            <p className="adminEmpty">Aucune activité récente{filter !== "all" ? " de ce type" : ""}.</p>
                         ) : (
-                            <ul className="adActivity">
+                            <ul className="adminActivity">
                                 {activity.slice(0, shown).map((a, i) => (
                                     <li key={i} className={a.type}>
-                                        <span className="adKpiIcon small">{TYPE[a.type].icon}</span>
-                                        <span className="adActivityText">
-                                            <span className="adActivityLabel">{a.label}</span>
-                                            <span className="adActivityMeta">{TYPE[a.type].one}</span>
+                                        <span className="adminKpiIcon small">{TYPE[a.type].icon}</span>
+                                        <span className="adminActivityText">
+                                            <span className="adminActivityLabel">{a.label}</span>
+                                            <span className="adminActivityMeta">{TYPE[a.type].one}</span>
                                         </span>
-                                        <time className="adActivityTime" dateTime={a.createdAt} title={new Date(a.createdAt).toLocaleString()}>{ago(a.createdAt)}</time>
+                                        <time className="adminActivityTime" dateTime={a.createdAt} title={new Date(a.createdAt).toLocaleString()}>{ago(a.createdAt)}</time>
                                     </li>
                                 ))}
                             </ul>
                         )}
                         {activity.length > shown && (
-                            <button type="button" className="adMore" onClick={() => setShown((n) => n + ACTIVITY_STEP * 2)}>
+                            <button type="button" className="adminMore" onClick={() => setShown((n) => n + ACTIVITY_STEP * 2)}>
                                 Afficher plus ({activity.length - shown})
                             </button>
                         )}
