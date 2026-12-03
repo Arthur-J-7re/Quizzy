@@ -166,6 +166,10 @@ export function GlobalShortcuts() {
 
                         <h4>Salon</h4>
                         <span className="fxShortcutsKeys"><Kbd>Entrée</Kbd></span><span>Hôte : lancer la partie</span>
+                        <span className="fxShortcutsKeys"><Kbd>Espace</Kbd></span><span>Hôte : passer les règles de l'animateur</span>
+
+                        <h4>Paramètres du compte</h4>
+                        <span className="fxShortcutsKeys"><Kbd>Ctrl</Kbd><Kbd>S</Kbd></span><span>Enregistrer l'avatar</span>
                     </div>
                 </DialogContent>
             </Dialog>

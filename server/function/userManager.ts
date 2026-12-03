@@ -4,6 +4,7 @@ import {hashPassword, comparePassword} from '../utils/encryptPassword';
 import { signUserToken } from '../utils/jwt';
 import type { LoginInput, RegisterInput } from "../validation/userSchemas";
 import type { UserRole } from "../../shared-types/user";
+import { sanitizeAvatar, type AvatarConfig } from "../../shared-types/avatar";
 
 const regexEmail = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
@@ -76,6 +77,19 @@ const updateUsername = async (id : number, username : string) => {
         console.error("Erreur lors de l'update du username", error);
         return ({success : false});
     }
+};
+
+
+/** Avatar du compte, ou null s'il n'en a pas choisi (ou si la donnée stockée est invalide). */
+const getAvatar = async (id : number) : Promise<AvatarConfig | null> => {
+    const user = await User.findOne({ user_id: id }).select("avatar").lean();
+    return sanitizeAvatar(user?.avatar);
+};
+
+/** `avatar` doit déjà être passé par sanitizeAvatar. */
+const updateAvatar = async (id : number, avatar : AvatarConfig) : Promise<boolean> => {
+    const result = await User.updateOne({ user_id: id }, { $set: { avatar } });
+    return result.matchedCount > 0;
 };
 
 
@@ -159,6 +173,6 @@ const getUsernameById = async (user_id : number) : Promise<string | undefined> =
 
 
 
-export default {login, register, updateUsername,
+export default {login, register, updateUsername, getAvatar, updateAvatar,
 usernameExist, emailExist,
 getRole, setRole, listUsersByRole, searchUsers, getUsernameById};

@@ -5,6 +5,7 @@ import getIdFromReq from "../utils/getIdFromReq";
 import asyncHandler from "../utils/asyncHandler";
 import { HttpError } from "../utils/errorHandler";
 import { updateUsernameSchema } from "../validation/userSchemas";
+import { sanitizeAvatar } from "../../shared-types/avatar";
 
 const routes = Router();
 
@@ -37,6 +38,30 @@ routes.put(
       throw new HttpError(500, "La mise à jour du nom d'utilisateur a échoué.");
     }
     res.json(retour);
+  })
+);
+
+// Avatar du compte : le client le recharge à la connexion, et l'enregistre
+// depuis les paramètres du profil ou quand il le modifie dans un salon.
+routes.get(
+  "/avatar",
+  token.verifyToken,
+  asyncHandler(async (req, res) => {
+    res.json({ avatar: await userManager.getAvatar(getIdFromReq(req)) });
+  })
+);
+
+routes.put(
+  "/avatar",
+  token.verifyToken,
+  asyncHandler(async (req, res) => {
+    // Uniquement des index dans les listes fixes : jamais de SVG ni de couleur libre.
+    const avatar = sanitizeAvatar(req.body?.avatar);
+    if (!avatar) throw new HttpError(400, "Avatar invalide.");
+    if (!(await userManager.updateAvatar(getIdFromReq(req), avatar))) {
+      throw new HttpError(404, "Compte introuvable.");
+    }
+    res.json({ avatar });
   })
 );
 

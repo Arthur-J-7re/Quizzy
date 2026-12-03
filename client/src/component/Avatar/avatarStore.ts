@@ -3,7 +3,8 @@ import { sanitizeAvatar, type AvatarConfig } from "shared-types";
 
 /**
  * Avatar du joueur sur CE navigateur (invité ou connecté) : mémorisé en
- * localStorage, réutilisé à chaque salon rejoint. `null` tant qu'il n'en a
+ * localStorage, réutilisé à chaque salon rejoint. Pour un compte connecté,
+ * avatarAccount.ts le garde aligné avec l'avatar enregistré sur le serveur. `null` tant qu'il n'en a
  * pas choisi un (on affiche alors l'avatar par défaut dérivé du pseudo).
  */
 const KEY = "quizzy:avatar";
@@ -33,7 +34,7 @@ export function setMyAvatar(avatar: AvatarConfig) {
     listeners.forEach((l) => l());
 }
 
-function subscribe(listener: () => void) {
+export function subscribeMyAvatar(listener: () => void) {
     listeners.add(listener);
     return () => {
         listeners.delete(listener);
@@ -41,5 +42,5 @@ function subscribe(listener: () => void) {
 }
 
 export function useMyAvatar() {
-    return useSyncExternalStore(subscribe, getMyAvatar, getMyAvatar);
+    return useSyncExternalStore(subscribeMyAvatar, getMyAvatar, getMyAvatar);
 }

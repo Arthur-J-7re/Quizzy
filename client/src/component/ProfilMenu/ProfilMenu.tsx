@@ -69,7 +69,7 @@ const ProfileMenu = () => {
         }}
       >
         <MenuItem className="profilMenuItem" onClick={() => navigate("/profil")}>Voir vos créations</MenuItem>
-        <MenuItem className="profilMenuItem" onClick={() => navigate("/modify-account")}>Modifier le compte </MenuItem>
+        <MenuItem className="profilMenuItem" onClick={() => navigate("/modify-account")}>Paramètres du compte</MenuItem>
         <MenuItem className="profilMenuItem" onClick={() => navigate("/messages")}>
           Messages{unreadMessages > 0 ? ` (${unreadMessages})` : ""}
         </MenuItem>
