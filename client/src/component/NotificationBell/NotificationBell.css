@@ -4,6 +4,7 @@
 
 .notificationMenu .MuiPaper-root {
     max-width: 360px;
+    max-height: min(520px, calc(100vh - 96px));
 }
 
 .notificationItem {
@@ -26,15 +27,15 @@
     overflow: hidden;
 }
 
-.notificationViewAll,
 .notificationMarkAll {
     justify-content: center;
     color: var(--primary-color, #5a54e8);
     font-weight: 600;
 }
 
-.notificationViewAll {
-    border-top: 1px solid var(--border-color, #eee);
+/* En tête de liste : elle défile, le bouton resterait sinon tout en bas. */
+.notificationMarkAll {
+    border-bottom: 1px solid var(--border-color, #eee);
 }
 
 .notificationFriendRequest {

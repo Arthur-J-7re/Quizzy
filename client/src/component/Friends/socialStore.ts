@@ -34,10 +34,12 @@ export interface SocialState {
     open: boolean;
     /** Ami dont la conversation est ouverte dans la bulle. */
     activePeer: number | null;
+    /** Vue « Ajouter un ami » (recherche par pseudo), distincte de la liste. */
+    adding: boolean;
 }
 
 const INITIAL: SocialState = {
-    connected: false, loaded: false, friends: [], pending: [], unread: {}, preview: {}, threads: {}, open: false, activePeer: null,
+    connected: false, loaded: false, friends: [], pending: [], unread: {}, preview: {}, threads: {}, open: false, activePeer: null, adding: false,
 };
 
 let state: SocialState = INITIAL;
@@ -61,15 +63,12 @@ export function useSocial(): SocialState {
 
 let socket: Socket | null = null;
 let myId: number | null = null;
-/** Conversation affichée par la page Messages : ses messages reçus sont lus, sans toast. */
-let readingPeer: number | null = null;
+/** Numéro de la connexion en cours : une connexion doublée pendant l'import de socket.io-client restait ouverte. */
+let generation = 0;
 
-export function setReadingPeer(peer: number | null) {
-    readingPeer = peer;
-}
-
+/** Conversation ouverte dans la bulle : ses messages reçus sont lus, sans toast. */
 const isReading = (peer: number) =>
-    document.visibilityState === "visible" && (readingPeer === peer || (state.open && state.activePeer === peer));
+    document.visibilityState === "visible" && state.open && state.activePeer === peer;
 let navigateTo: (path: string) => void = (path) => { window.location.assign(path); };
 
 /** Branché par SocialSync pour naviguer sans recharger la page (invitation acceptée). */
@@ -81,11 +80,12 @@ const server_url = import.meta.env.VITE_SERVER_URL;
 
 /** Ouvre le socket /social du compte connecté (socket.io-client chargé à la demande). */
 export async function connectSocial(userId: number) {
-    if (socket && myId === userId) return;
+    if (myId === userId) return;
     disconnectSocial();
     myId = userId;
+    const mine = generation;
     const { io } = await import("socket.io-client");
-    if (myId !== userId) return; // déconnecté pendant le chargement
+    if (mine !== generation) return; // déconnecté (ou reconnecté) pendant le chargement
     // Même règle que socketContext : hors localhost, on passe par le proxy de la page.
     const isLocalHost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
     const url = (isLocalHost && server_url ? server_url : "") + SOCIAL_NAMESPACE;
@@ -109,6 +109,7 @@ export async function connectSocial(userId: number) {
 }
 
 export function disconnectSocial() {
+    generation++;
     socket?.disconnect();
     socket = null;
     myId = null;
@@ -139,9 +140,8 @@ export async function refreshFriends() {
             if (c.unreadCount) unread[c.peer_id] = c.unreadCount;
             preview[c.peer_id] = c.lastMessage;
         }
-        // Une conversation ouverte (bulle ou page Messages) reste lue.
+        // La conversation ouverte reste lue.
         if (state.open && state.activePeer !== null) delete unread[state.activePeer];
-        if (readingPeer !== null) delete unread[readingPeer];
         set({ friends: friends ?? [], pending: pending ?? [], unread, preview, loaded: true });
     } catch (e) {
         console.error("Erreur lors du chargement des amis", e);
@@ -198,12 +198,17 @@ async function joinInvite(roomId: string) {
 
 // ---------- Actions de la bulle ----------
 
+/** Fermer la bulle la remet sur la liste : on la rouvre toujours là. */
 export function setPanelOpen(open: boolean) {
-    set({ open });
+    set(open ? { open } : { open, activePeer: null, adding: false });
+}
+
+export function setAdding(adding: boolean) {
+    set({ adding, activePeer: null });
 }
 
 export async function openChat(peer: number) {
-    set({ open: true, activePeer: peer });
+    set({ open: true, activePeer: peer, adding: false });
     await loadThread(peer);
 }
 
@@ -271,43 +276,5 @@ export async function sendFriendRequest(user_id: number): Promise<boolean> {
     } catch (e) {
         toast.error(e instanceof Error ? e.message : "Demande impossible.");
         return false;
-    }
-}
-
-// ---------- Invitations en attente d'un salon ----------
-
-/**
- * « Inviter à jouer » hors d'un salon : on mémorise les amis à inviter, on
- * part créer le salon, et la bulle du salon envoie les invitations dès que
- * l'hôte y est entré.
- */
-const PENDING_KEY = "quizzy:pendingInvites";
-
-export function queueInvite(friendId: number) {
-    const list = takePendingInvites();
-    if (!list.includes(friendId)) list.push(friendId);
-    sessionStorage.setItem(PENDING_KEY, JSON.stringify(list));
-}
-
-export function hasPendingInvites(): boolean {
-    return sessionStorage.getItem(PENDING_KEY) !== null;
-}
-
-function takePendingInvites(): number[] {
-    try {
-        const list = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? "[]");
-        return Array.isArray(list) ? list.filter((n) => Number.isFinite(n)) : [];
-    } catch {
-        return [];
-    }
-}
-
-export async function flushPendingInvites(roomId: string) {
-    const list = takePendingInvites();
-    sessionStorage.removeItem(PENDING_KEY);
-    for (const id of list) {
-        const res = await inviteToRoom(id, roomId);
-        if (res.ok) toast.success(`Invitation envoyée à ${friendName(id)}.`);
-        else toast.warning(`${friendName(id)} : ${res.message ?? "invitation impossible"}`);
     }
 }

@@ -1,9 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Menu, MenuItem, Button } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { useContext } from "react";
 import { AuthContext } from "../../context/authentContext";
-import makeRequest from "../../tools/requestScheme";
 import "./ProfilMenu.css";
 
 import { Avatar } from "../Avatar/Avatar";
@@ -14,16 +13,8 @@ const ProfileMenu = () => {
   const open = Boolean(anchorEl);
   const auth = useContext(AuthContext);
   const navigate = useNavigate();
-  const [unreadMessages, setUnreadMessages] = useState(0);
   const myAvatar = useMyAvatar();
   const username: string = auth?.user?.Username ?? "";
-
-  useEffect(() => {
-    if (!auth?.user) return;
-    makeRequest("/message/unread-count")
-      .then((retour) => setUnreadMessages(retour?.unreadCount ?? 0))
-      .catch((e) => console.error("Erreur lors du chargement des messages non lus", e));
-  }, [auth?.user]);
 
   // Ouvrir le menu
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -70,9 +61,6 @@ const ProfileMenu = () => {
       >
         <MenuItem className="profilMenuItem" onClick={() => navigate("/profil")}>Voir vos créations</MenuItem>
         <MenuItem className="profilMenuItem" onClick={() => navigate("/modify-account")}>Paramètres du compte</MenuItem>
-        <MenuItem className="profilMenuItem" onClick={() => navigate("/messages")}>
-          Messages{unreadMessages > 0 ? ` (${unreadMessages})` : ""}
-        </MenuItem>
         {(auth?.user?.role === "admin" || auth?.user?.role === "superadmin") && (
           <MenuItem className="profilMenuItem" onClick={() => navigate("/admin/backlog")}>Backlog de modération</MenuItem>
         )}

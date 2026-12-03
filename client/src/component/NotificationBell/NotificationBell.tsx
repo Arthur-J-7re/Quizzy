@@ -15,10 +15,11 @@ interface NotificationItem {
     payload?: { friendship_id?: number; question_id?: number };
 }
 
-/** La cloche ne montre qu'un aperçu récent — l'historique complet, filtrable, vit sur /messages (onglet Notifications). */
-const BELL_PREVIEW_COUNT = 8;
-
-/** Notifications système (Phase 4) + demandes d'amis (Phase 5, ROADMAP.md) dans le même inbox. */
+/**
+ * Notifications système (Phase 4) + demandes d'amis (Phase 5, ROADMAP.md) dans
+ * le même inbox : les 50 dernières (limite serveur), dans un menu qui défile,
+ * depuis le retrait de la page /messages qui en gardait l'historique.
+ */
 export default function NotificationBell() {
     const auth = useContext(AuthContext);
     const navigate = useNavigate();
@@ -94,8 +95,13 @@ export default function NotificationBell() {
                 </Badge>
             </IconButton>
             <Menu anchorEl={anchorEl} open={open} onClose={handleClose} className="notificationMenu">
+                {unreadCount > 0 && (
+                    <MenuItem className="notificationMarkAll" onClick={() => markAllRead()}>
+                        Tout marquer comme lu
+                    </MenuItem>
+                )}
                 {items.length === 0 && <MenuItem disabled>Aucune notification</MenuItem>}
-                {items.slice(0, BELL_PREVIEW_COUNT).map((n) => (
+                {items.map((n) => (
                     n.type === "friend_request" ? (
                         <MenuItem
                             key={n.notification_id}
@@ -120,14 +126,6 @@ export default function NotificationBell() {
                         </MenuItem>
                     )
                 ))}
-                <MenuItem className="notificationViewAll" onClick={() => { handleClose(); navigate("/messages?tab=notifications"); }}>
-                    Voir tout{unreadCount > 0 ? ` (${unreadCount} non lue${unreadCount > 1 ? "s" : ""})` : ""}
-                </MenuItem>
-                {unreadCount > 0 && (
-                    <MenuItem className="notificationMarkAll" onClick={() => markAllRead()}>
-                        Tout marquer comme lu
-                    </MenuItem>
-                )}
             </Menu>
         </>
     );

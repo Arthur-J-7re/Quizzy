@@ -24,7 +24,6 @@ const NAV: NavTarget[] = [
     { key: "z", path: "/my-quizzes", label: "Mes quizz", auth: true },
     { key: "t", path: "/my-themes", label: "Mes thèmes", auth: true },
     { key: "e", path: "/my-emissions", label: "Mes émissions", auth: true },
-    { key: "m", path: "/messages", label: "Messages", auth: true },
     { key: "c", path: "/create-a-question", label: "Nouvelle question", auth: true },
 ];
 

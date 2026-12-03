@@ -56,11 +56,14 @@ export function Banner () {
                 </nav>
                 <div className='menuButtonContainer'>
                     <SoundToggle className="bannerIconButton" />
-                    {connected && <FriendsBubble />}
                     {connected && <NotificationBell />}
                     <CreateMenu/>
                     {connected ? (
-                        <ProfileMenu />
+                        <>
+                            <ProfileMenu />
+                            {/* Tout à droite : le panneau, aligné sur le bouton, s'ouvre contre le bord droit. */}
+                            <FriendsBubble />
+                        </>
                     ) : (
                         <Button
                             className="bannerButton primary"
