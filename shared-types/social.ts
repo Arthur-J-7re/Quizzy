@@ -16,7 +16,7 @@ export function sanitizeOwnStatus(input: unknown): "online" | "away" {
 }
 
 export const SOCIAL_ACTIONS = {
-  /** Client → serveur : `{ status: "online" | "away" }` (onglet caché ou inactif). */
+  /** Client → serveur : `{ status: "online" | "away" }` (5 min sans activité dans l'onglet). */
   setStatus: "presence:set",
   /** Client → serveur : `{ to, room_id }`, avec accusé `{ ok, message? }`. */
   invite: "social:invite",
