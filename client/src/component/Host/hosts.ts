@@ -78,9 +78,9 @@ export const HOSTS: Record<HostId, HostDef> = {
             { part: "corps" },
             // Son point rebondit sous lui comme une balle.
             { part: "point", anim: "bounce", origin: "176px 442px" },
-            { part: "sourcils", anim: "brows", origin: "182px 46px" },
+            // Pas de bouche : quand il parle, seuls ses gros yeux et ses sourcils bougent.
+            { part: "sourcils", anim: "brows", origin: "180px 0px" },
             ...EYES(),
-            ...MOUTH,
         ],
         voice: { langs: ["fr"], pitch: 1.35, rate: 1.12 },
         mumblePitch: 1.5,

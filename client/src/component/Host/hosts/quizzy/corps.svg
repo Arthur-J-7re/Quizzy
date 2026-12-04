@@ -10,6 +10,4 @@
   <path d="M100 138 C96 80 132 40 180 40 C228 40 262 74 262 118 C262 160 232 178 206 196 C184 212 176 232 176 262 L176 290" stroke="#27e168" stroke-width="84" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M240 150 C226 172 206 186 196 194" stroke="#1aa34f" stroke-width="14" fill="none" stroke-linecap="round" opacity="0.6"/>
   <path d="M78 150 C74 132 75 114 80 100" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" opacity="0.35"/>
-  <ellipse cx="112" cy="102" rx="9" ry="5" fill="#f472b6" opacity="0.45"/>
-  <ellipse cx="252" cy="102" rx="9" ry="5" fill="#f472b6" opacity="0.45"/>
 </svg>

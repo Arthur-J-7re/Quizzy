@@ -191,6 +191,13 @@
 .host-shocked .host-lift { transform: translateY(-30px); }
 .host .host-brows { transition: transform 0.25s ease-out; }
 .host-shocked .host-brows { transform: translateY(-5px); }
+/* Quizzy n'a pas de bouche : quand il parle, ce sont ses sourcils qui s'agitent. */
+.host-quizzy.host-happy .host-brows { transform: translateY(-6px); }
+.host-quizzy.talking .host-brows { animation: hostBrowsTalk 0.32s ease-in-out infinite alternate; }
+@keyframes hostBrowsTalk {
+    from { transform: translateY(0); }
+    to { transform: translateY(-7px); }
+}
 
 .host .host-mouthOpen { opacity: 0; }
 .host.talking .host-mouthOpen { animation: hostTalk 0.24s steps(1, end) infinite; }
@@ -208,5 +215,6 @@
     .host .host-wobble,
     .host .host-wobbleAlt,
     .host .host-stretch,
-    .host .host-bounce { animation: none; }
+    .host .host-bounce,
+    .host-quizzy.talking .host-brows { animation: none; }
 }
