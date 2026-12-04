@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -60 320 520">
   <!-- Gros yeux globuleux, un de chaque côté : ils dépassent de la boucle. -->
-  <ellipse cx="86" cy="50" rx="27" ry="33" fill="#fff" stroke="#1f2937" stroke-width="4"/>
-  <ellipse cx="274" cy="50" rx="27" ry="33" fill="#fff" stroke="#1f2937" stroke-width="4"/>
-  <circle cx="93" cy="56" r="13" fill="#1f2937"/>
-  <circle cx="97" cy="51" r="4.2" fill="#fff"/>
-  <circle cx="267" cy="56" r="13" fill="#1f2937"/>
-  <circle cx="271" cy="51" r="4.2" fill="#fff"/>
+  <ellipse cx="72" cy="84" rx="27" ry="33" fill="#fff" stroke="#1f2937" stroke-width="4"/>
+  <ellipse cx="288" cy="84" rx="27" ry="33" fill="#fff" stroke="#1f2937" stroke-width="4"/>
+  <circle cx="79" cy="90" r="13" fill="#1f2937"/>
+  <circle cx="83" cy="85" r="4.2" fill="#fff"/>
+  <circle cx="281" cy="90" r="13" fill="#1f2937"/>
+  <circle cx="285" cy="85" r="4.2" fill="#fff"/>
 </svg>

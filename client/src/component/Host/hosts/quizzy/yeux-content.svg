@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -60 320 520">
   <!-- Content : gros yeux plissés par le bas, regard vers le haut. -->
-  <ellipse cx="86" cy="50" rx="27" ry="33" fill="#fff"/>
-  <circle cx="90" cy="43" r="13" fill="#1f2937"/>
-  <circle cx="94" cy="38" r="4.2" fill="#fff"/>
+  <ellipse cx="72" cy="84" rx="27" ry="33" fill="#fff"/>
+  <circle cx="76" cy="77" r="13" fill="#1f2937"/>
+  <circle cx="80" cy="72" r="4.2" fill="#fff"/>
   <!-- Paupière du bas, relevée en sourire, découpée sur le bas de l'œil. -->
-  <path d="M61.2 63 Q86 45 110.8 63 A27 33 0 0 1 61.2 63 Z" fill="#27e168"/>
-  <ellipse cx="86" cy="50" rx="27" ry="33" fill="none" stroke="#1f2937" stroke-width="4"/>
-  <path d="M61.2 63 Q86 45 110.8 63" stroke="#1f2937" stroke-width="4" fill="none" stroke-linecap="round"/>
-  <ellipse cx="274" cy="50" rx="27" ry="33" fill="#fff"/>
-  <circle cx="270" cy="43" r="13" fill="#1f2937"/>
-  <circle cx="274" cy="38" r="4.2" fill="#fff"/>
+  <path d="M47.2 97 Q72 79 96.8 97 A27 33 0 0 1 47.2 97 Z" fill="#27e168"/>
+  <ellipse cx="72" cy="84" rx="27" ry="33" fill="none" stroke="#1f2937" stroke-width="4"/>
+  <path d="M47.2 97 Q72 79 96.8 97" stroke="#1f2937" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <ellipse cx="288" cy="84" rx="27" ry="33" fill="#fff"/>
+  <circle cx="284" cy="77" r="13" fill="#1f2937"/>
+  <circle cx="288" cy="72" r="4.2" fill="#fff"/>
   <!-- Paupière du bas, relevée en sourire, découpée sur le bas de l'œil. -->
-  <path d="M249.2 63 Q274 45 298.8 63 A27 33 0 0 1 249.2 63 Z" fill="#27e168"/>
-  <ellipse cx="274" cy="50" rx="27" ry="33" fill="none" stroke="#1f2937" stroke-width="4"/>
-  <path d="M249.2 63 Q274 45 298.8 63" stroke="#1f2937" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M263.2 97 Q288 79 312.8 97 A27 33 0 0 1 263.2 97 Z" fill="#27e168"/>
+  <ellipse cx="288" cy="84" rx="27" ry="33" fill="none" stroke="#1f2937" stroke-width="4"/>
+  <path d="M263.2 97 Q288 79 312.8 97" stroke="#1f2937" stroke-width="4" fill="none" stroke-linecap="round"/>
 </svg>
