@@ -13,9 +13,9 @@ export type HostMood = "neutral" | "happy" | "shocked";
 /**
  * Animation CSS d'un calque (Host.css), autour de `origin` (repère du viewBox) :
  * - `sway` : se balance (barbe, chignon) ;
- * - `wobble` / `wobbleAlt` : oscille vite, en sens opposés (antennes) ;
- * - `stretch` : s'étire en largeur (moustache) ;
- * - `lift` : se soulève quand il est content, saute quand il est choqué (chapeau, monocle, lunettes, ver) ;
+ * - `wobble` / `wobbleAlt` : oscille vite, en sens opposés (antennes, chauve-souris) ;
+ * - `stretch` : s'étire en largeur ;
+ * - `lift` : se soulève quand il est content, saute quand il est choqué (chapeau, lunettes, ver, revolvers) ;
  * - `bounce` : rebondit sans arrêt, avec écrasement à l'atterrissage (`origin` = point de contact au sol) ;
  * - `brows` : monte quand il est choqué ;
  * - `mouthOpen` / `mouthClosed` : alternent quand il parle.
@@ -104,23 +104,25 @@ export const HOSTS: Record<HostId, HostDef> = {
         voice: { langs: ["fr-ca", "fr"], prefer: MALE, pitch: 0.7, rate: 1.02 },
         mumblePitch: 0.85,
     },
-    reginald: {
-        id: "reginald",
-        name: "Sir Reginald",
-        title: "le Lord",
-        color: "#4338ca",
-        viewBox: "0 110 360 300",
+    carcasse: {
+        id: "carcasse",
+        name: "Kid Carcasse",
+        title: "le Squelette flingueur",
+        color: "#b91c1c",
+        viewBox: "0 0 420 400",
         layers: [
             { part: "corps" },
-            { part: "sourcils", anim: "brows", origin: "180px 192px" },
+            // Deux revolvers démesurés, levés au ciel quand il est content.
+            { part: "flingue-gauche", anim: "lift", origin: "108px 214px" },
+            { part: "flingue-droit", anim: "lift", origin: "312px 214px" },
+            { part: "chauve-souris", anim: "wobble", origin: "261px 50px" },
+            { part: "sourcils", anim: "brows", origin: "210px 108px" },
             ...EYES(),
-            { part: "nez" },
             ...MOUTH,
-            { part: "moustache", anim: "stretch", origin: "180px 232px" },
-            { part: "monocle", anim: "lift", origin: "200px 206px" },
         ],
-        voice: { langs: ["fr-be", "fr-ch", "fr"], prefer: MALE, pitch: 0.9, rate: 0.92 },
-        mumblePitch: 1,
+        // Voix d'outre-tombe : très grave et lente.
+        voice: { langs: ["fr"], prefer: MALE, pitch: 0.45, rate: 0.85 },
+        mumblePitch: 0.55,
     },
     pina: {
         id: "pina",

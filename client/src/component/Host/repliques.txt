@@ -4,7 +4,7 @@
 #
 #  Un animateur n'apparaît qu'AVANT une partie, pour en expliquer les règles.
 #  Quand le chef du salon clique « Commencer », un animateur tiré au hasard
-#  (Quizzy, Hank, Sir Reginald, Nonna Pina, Blorp ou l'Homme-Poire)
+#  (Quizzy, Hank, Kid Carcasse, Nonna Pina, Blorp ou l'Homme-Poire)
 #  débarque et dit :
 #    1. UNE réplique de SON intro, tirée au hasard ([intro_hank]…) ;
 #    2. TOUTES les lignes de la section du mode, dans l'ordre, une par une
@@ -20,7 +20,7 @@
 #    partie démarre directement.
 #  - Ne renommez pas les [sections] : le jeu les cherche par leur nom.
 #  - {surnom} est remplacé par un surnom de l'animateur ([surnoms_hank]…),
-#    tiré au hasard : « partner » pour Hank, « mon cher » pour Reginald…
+#    tiré au hasard : « partner » pour Hank, « étranger » pour Kid Carcasse…
 #  - Un super admin peut remplacer intro, outro, surnoms et couper la voix
 #    depuis Admin › Animateurs : ce fichier ne sert plus alors pour cet
 #    animateur.
@@ -68,21 +68,21 @@ partner
 cow-boy
 
 
-# ---------------------------------------------------- SIR REGINALD, le Lord
+# ------------------------------------- KID CARCASSE, le Squelette flingueur
 
-[intro_reginald]
-Bonsoir, bonsoir. Sir Reginald, pour vous servir. Tenez-vous droits, je vous prie.
-Ah, des invités. Essuyez vos pieds, nous allons jouer.
-Silence dans les rangs. Le thé attendra, les règles d'abord.
+[intro_carcasse]
+Personne ne bouge. Kid Carcasse est en ville, et il a des règles à vous lire.
+Bienvenue dans mon saloon d'outre-tombe. Asseyez-vous, et écoutez bien.
+Du calme, {surnom}. Je ne tire que sur les mauvaises réponses.
 
-[outro_reginald]
-Voilà. Que le plus distingué l'emporte.
-Ce sera tout. Jouez proprement, ou ne jouez pas.
-Fort bien. Commençons, avant que mon thé ne refroidisse.
+[outro_carcasse]
+Voilà. Le premier qui triche, je le hante jusqu'à la fin de ses jours.
+C'est tout. Dégainez vos neurones, {surnom}.
+Que le meilleur gagne. Les autres, on se reverra au cimetière.
 
-[surnoms_reginald]
-mon cher
-très cher
+[surnoms_carcasse]
+étranger
+pied-tendre
 
 
 # ----------------------------------------------------- NONNA PINA, la Mamma

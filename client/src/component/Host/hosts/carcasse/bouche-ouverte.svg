@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 400">
+  <!-- Mâchoire décrochée quand il parle. -->
+  <path d="M184 168 L236 168 L236 186 L184 186 Z" fill="#1f2937"/>
+  <path d="M182 166 L238 166 L238 174 L182 174 Z" fill="#f5f5f4" stroke="#1f2937" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M184 184 L236 184 L234 196 Q210 206 186 196 Z" fill="#f5f5f4" stroke="#1f2937" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M192 166 L192 174 M201 166 L201 174 M210 166 L210 174 M219 166 L219 174 M228 166 L228 174 M192 184 L192 193 M201 184 L201 193 M210 184 L210 193 M219 184 L219 193 M228 184 L228 193 " stroke="#1f2937" stroke-width="2.5" fill="none"/>
+</svg>

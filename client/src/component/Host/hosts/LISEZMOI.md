@@ -1,12 +1,12 @@
 # Dessins des animateurs
 
-Un dossier par animateur (`quizzy/`, `hank/`, `reginald/`, `pina/`, `blorp/`, `poire/`). Chaque partie est un SVG autonome. Toutes les parties d'un même animateur partagent le même `viewBox`, donc elles se superposent sans décalage. Ce `viewBox` est aussi celui déclaré dans `../hosts.ts`.
+Un dossier par animateur (`quizzy/`, `hank/`, `carcasse/`, `pina/`, `blorp/`, `poire/`). Chaque partie est un SVG autonome. Toutes les parties d'un même animateur partagent le même `viewBox`, donc elles se superposent sans décalage. Ce `viewBox` est aussi celui déclaré dans `../hosts.ts`.
 
 | Animateur | `viewBox` | Parties animées |
 |---|---|---|
 | Quizzy, le Point d'interrogation (par défaut) | `0 -60 320 520` | `point` (rebondit) |
 | Hank, le Texan | `-60 -300 440 700` | `barbe` (se balance), `chapeau` (se soulève / saute) |
-| Sir Reginald, le Lord | `0 110 360 300` | `moustache` (s'étire), `monocle` (se soulève / saute) |
+| Kid Carcasse, le Squelette flingueur | `0 0 420 400` | `flingue-gauche`, `flingue-droit` (se lèvent / sautent), `chauve-souris` (oscille) |
 | Nonna Pina, la Mamma | `0 -250 320 650` | `chignon` (se balance), `lunettes` (se soulèvent / sautent) |
 | Blorp, l'Extraterrestre | `0 -130 320 530` | `antenne-gauche`, `antenne-droite` (oscillent) |
 | L'Homme-Poire, le Fruit philosophe | `0 -40 320 490` | `tige` (queue et feuille, se balance), `ver` (Gaston, derrière la poire : se soulève / saute) |
