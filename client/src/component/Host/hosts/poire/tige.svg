@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -40 320 490">
+  <!-- Queue et feuille géante, plaquée comme une banane de rockeur. -->
+  <path d="M158 78 C154 52 160 30 172 14" stroke="#1f2937" stroke-width="13" fill="none" stroke-linecap="round"/>
+  <path d="M158 78 C154 52 160 30 172 14" stroke="#78350f" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <path d="M168 26 C196 -18 262 -30 302 -12 C284 26 222 46 168 26 Z" fill="#65a30d" stroke="#1f2937" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M174 24 C214 10 256 -4 292 -10" stroke="#3f6212" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <ellipse cx="226" cy="-4" rx="14" ry="5" fill="#fff" opacity="0.3" transform="rotate(-15 226 -4)"/>
+</svg>

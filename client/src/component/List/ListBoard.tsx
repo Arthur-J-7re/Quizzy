@@ -19,6 +19,7 @@ import { GameHud } from "../GameUI/GameHud";
 import { GameWaiting } from "../GameUI/GameWaiting";
 import { HostBar } from "../GameUI/HostBar";
 import { ResultReveal } from "../GameUI/ResultReveal";
+import { AnswerReveal, hasAnswerReveal } from "../GameUI/AnswerReveal";
 import "./ListBoard.css";
 
 /**
@@ -180,23 +181,21 @@ export default function ListBoard({
                 suspense pendant les questions. */}
             {!finished && !lastResult && (
                 <div className="gStage">
-                    {active?.question && !hasAnswered && (
+                    {/* Après l'envoi, la carte reste affichée (réponse verrouillée) jusqu'au résultat. */}
+                    {active?.question && (
                         <GameQuestionAnswer
                             question={active.question}
                             socket={socket}
                             room_id=""
                             username={username}
-                            canAnswer={true}
+                            canAnswer={!hasAnswered}
                             answerEvent={LIST_ACTIONS.answer}
                         />
                     )}
                     {active && hasAnswered && (
-                        <GameWaiting
-                            username={username}
-                            tone="success"
-                            title="Réponse verrouillée !"
-                            hint={`${state.answeredNames.length} joueur${state.answeredNames.length > 1 ? "s ont" : " a"} répondu`}
-                        />
+                        <p className="gLockedNote" role="status">
+                            Réponse verrouillée · {state.answeredNames.length} joueur{state.answeredNames.length > 1 ? "s ont" : " a"} répondu
+                        </p>
                     )}
                     {!active && (
                         <GameWaiting
@@ -207,9 +206,16 @@ export default function ListBoard({
                 </div>
             )}
 
-            {lastResult && (
+            {lastResult && hasAnswerReveal(lastResult.question) && (
+                <div className="gStage">
+                    <AnswerReveal question={lastResult.question} answers={lastResult.answers} username={username} next={finished ? undefined : nextLabel} />
+                </div>
+            )}
+            {/* Sous la carte révélée, le détail par joueur ne sert plus qu'à l'arbitre (corrections). */}
+            {lastResult && (isReferee || !hasAnswerReveal(lastResult.question)) && (
                 <ResultReveal
                     question={lastResult.question}
+                    showQuestion={!hasAnswerReveal(lastResult.question)}
                     next={finished ? undefined : nextLabel}
                     username={username}
                     rows={lastResult.answers.map((a) => ({

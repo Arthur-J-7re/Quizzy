@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -40 320 490">
+  <ellipse cx="160" cy="440" rx="72" ry="7" fill="#000" opacity="0.12"/>
+  <!-- Bras et jambes minuscules, dessinés avant la poire qui cache leurs attaches. -->
+  <path d="M142 390 L140 426 M178 390 L180 426" stroke="#1f2937" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="133" cy="430" rx="13" ry="7" fill="#1f2937"/>
+  <ellipse cx="187" cy="430" rx="13" ry="7" fill="#1f2937"/>
+  <path d="M70 272 Q40 282 36 306" stroke="#1f2937" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <circle cx="35" cy="312" r="8" fill="#fff" stroke="#1f2937" stroke-width="3"/>
+  <path d="M250 270 Q282 258 286 232" stroke="#1f2937" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <circle cx="287" cy="226" r="8" fill="#fff" stroke="#1f2937" stroke-width="3"/>
+  <!-- La poire. -->
+  <path d="M160 70 C196 70 214 100 214 140 C214 176 232 196 248 222 C270 258 268 330 240 362 C214 392 186 400 160 400 C134 400 106 392 80 362 C52 330 50 258 72 222 C88 196 106 176 106 140 C106 100 124 70 160 70 Z" fill="#d9e45a" stroke="#1f2937" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M238 252 C262 300 254 360 212 388 C238 350 246 300 238 252 Z" fill="#a3ae2f" opacity="0.55"/>
+  <ellipse cx="204" cy="318" rx="32" ry="24" fill="#f97316" opacity="0.22"/>
+  <g fill="#8a9a2a" opacity="0.7">
+    <circle cx="100" cy="300" r="2.2"/>
+    <circle cx="122" cy="342" r="2"/>
+    <circle cx="212" cy="276" r="2.2"/>
+    <circle cx="186" cy="356" r="2"/>
+    <circle cx="90" cy="252" r="1.8"/>
+    <circle cx="146" cy="236" r="2"/>
+    <circle cx="232" cy="330" r="1.8"/>
+    <circle cx="150" cy="372" r="2"/>
+  </g>
+  <ellipse cx="124" cy="104" rx="8" ry="15" fill="#fff" opacity="0.35" transform="rotate(20 124 104)"/>
+  <ellipse cx="94" cy="272" rx="12" ry="26" fill="#fff" opacity="0.3" transform="rotate(18 94 272)"/>
+  <ellipse cx="128" cy="156" rx="8" ry="5" fill="#f472b6" opacity="0.4"/>
+  <ellipse cx="192" cy="156" rx="8" ry="5" fill="#f472b6" opacity="0.4"/>
+  <!-- Nœud papillon, au milieu de nulle part. -->
+  <path d="M160 200 L136 188 L136 212 Z M160 200 L184 188 L184 212 Z" fill="#dc2626" stroke="#1f2937" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="160" cy="200" r="5" fill="#b91c1c" stroke="#1f2937" stroke-width="3"/>
+</svg>

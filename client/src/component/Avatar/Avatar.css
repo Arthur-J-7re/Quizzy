@@ -13,6 +13,12 @@
     overflow: visible;
 }
 
+/* Masque du motif : la silhouette du corps, en blanc (= zone visible). */
+.avatarMask * {
+    fill: #fff !important;
+    stroke: #fff !important;
+}
+
 .avatarBadge {
     position: absolute;
     right: -4px;

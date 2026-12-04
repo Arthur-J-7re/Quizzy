@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -120 440 560">
+  <!-- Lunettes 3D en carton, remontées sur le front. -->
+  <path d="M128 116 L104 124 M232 116 L256 124" stroke="#f8fafc" stroke-width="6" stroke-linecap="round"/>
+  <path d="M128 116 L104 124 M232 116 L256 124" stroke="#1f2937" stroke-width="2" stroke-linecap="round"/>
+  <rect x="126" y="102" width="50" height="30" rx="7" fill="#f8fafc" stroke="#1f2937" stroke-width="3"/>
+  <rect x="184" y="102" width="50" height="30" rx="7" fill="#f8fafc" stroke="#1f2937" stroke-width="3"/>
+  <rect x="133" y="108" width="36" height="18" rx="4" fill="#ef4444" opacity="0.85"/>
+  <rect x="191" y="108" width="36" height="18" rx="4" fill="#22d3ee" opacity="0.85"/>
+  <path d="M176 112 Q180 108 184 112" stroke="#1f2937" stroke-width="3" fill="none"/>
+  <path d="M137 112 L146 112 M195 112 L204 112" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+</svg>

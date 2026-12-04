@@ -31,6 +31,7 @@ import { PlayersArena } from "../../../component/GameUI/PlayersArena";
 import { BodyPortal } from "../../../fx/BodyPortal";
 import { HostRules } from "../../../component/Host/HostRules";
 import { pickHostId } from "../../../component/Host/hosts";
+import { CarcassePunisher } from "../../../component/Host/CarcassePunisher";
 import { hasRules } from "../../../component/Host/hostLines";
 import { confirmDialog, toast } from "../../../fx/toast";
 import { Avatar } from "../../../component/Avatar/Avatar";
@@ -214,6 +215,45 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
             socket.offAny(onAny);
         };
     }, [socket]);
+
+    // Le serveur envoie l'état et la 1re question ~5 ms après « Starting game »,
+    // sans attendre personne : le plateau, monté au rendu qui suit
+    // `setInGame(true)`, branchait ses écouteurs trop tard et restait pour
+    // toujours sur « La partie va commencer ». On garde donc les événements
+    // reçus entre-temps, et on les rejoue une fois le plateau monté, aux seuls
+    // écouteurs apparus depuis leur réception (GameFx, l'arène… les ont déjà eus).
+    const pendingGameEvents = useRef<{ event: string; args: unknown[]; known: Set<unknown> }[] | null>(null);
+    useEffect(() => {
+        if (!socket) return;
+        let expire: number | undefined;
+        const onAny = (event: string, ...args: unknown[]) => {
+            if (event === "Starting game") {
+                pendingGameEvents.current = [];
+                // Filet : si aucun plateau ne vient (inGame déjà vrai…), on n'accumule pas sans fin.
+                window.clearTimeout(expire);
+                expire = window.setTimeout(() => { pendingGameEvents.current = null; }, 5000);
+                return;
+            }
+            // onAny passe avant les écouteurs : `known` = ceux qui vont recevoir l'événement.
+            pendingGameEvents.current?.push({ event, args, known: new Set(socket.listeners(event)) });
+        };
+        socket.onAny(onAny);
+        return () => {
+            socket.offAny(onAny);
+            window.clearTimeout(expire);
+        };
+    }, [socket]);
+    // Les effets des enfants (le plateau et ses socket.on) passent avant celui-ci.
+    useEffect(() => {
+        const pending = pendingGameEvents.current;
+        if (!inGame || !socket || !pending) return;
+        pendingGameEvents.current = null;
+        for (const { event, args, known } of pending) {
+            for (const listener of socket.listeners(event)) {
+                if (!known.has(listener)) listener(...args);
+            }
+        }
+    }, [inGame, socket]);
 
     useEffect(() => {
         if (socket){
@@ -685,6 +725,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
             <BodyPortal><SoundToggle className="fxFloatingSound" /></BodyPortal>
             {/* Un animateur explique les règles avant la partie (il n'apparaît pas pendant le jeu). */}
             <HostRules socket={socket} mode={mode} isHost={isCreator} onLaunch={startGame} onActiveChange={setRulesActive} />
+            {/* Si Kid Carcasse anime la partie, il punit les mauvaises réponses du joueur. */}
+            <CarcassePunisher socket={socket} aliases={[username, myTeamId]} active={inGame} />
         </>
     );
     const gamePlayers: GamePlayersValue = {

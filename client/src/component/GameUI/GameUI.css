@@ -1081,3 +1081,105 @@
 .gTeamAvatarMember.m0 { left: 0; top: 0; }
 .gTeamAvatarMember.m1 { right: 0; bottom: 0; }
 .gTeamAvatarMember.m1 .avatar { box-shadow: 0 0 0 2px var(--background, #fff); }
+
+/* ---------- AnswerReveal : la carte de la question, révélée ---------- */
+/* Mêmes cases que pendant la question (classes de AnswerCard) : pas de
+   nouvelle entrée en glissé, seules les couleurs changent. */
+.answerReveal > .intitulé,
+.answerReveal .gameAnswerQcm.gaReveal {
+    animation: none;
+}
+.answerReveal .gameAnswerQcm.gaReveal {
+    flex-direction: column;
+    gap: 4px;
+    /* De la place en haut pour les avatars et le verdict, dans les angles. */
+    padding-top: 22px;
+}
+.answerReveal .gameAnswerQcm.gaCorrect {
+    border-color: #16a34a;
+    background: #dcfce7;
+    color: #14532d;
+    box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.25);
+    animation: gaPop 0.4s var(--fx-spring, ease) backwards;
+}
+.answerReveal .gameAnswerQcm.gaWrong {
+    border-color: #dc2626;
+    background: #fee2e2;
+    color: #7f1d1d;
+    box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.2);
+    animation: gaWrongShake 0.45s ease backwards;
+}
+.answerReveal .gameAnswerQcm.gaOther {
+    opacity: 0.6;
+}
+@keyframes gaWrongShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(5px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(2px); }
+}
+.gaVerdict {
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 0.95rem;
+    color: #fff;
+}
+.gaCorrect .gaVerdict { background: #16a34a; }
+.gaWrong .gaVerdict { background: #dc2626; }
+.gaRevealKicker {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.75;
+}
+/* Qui a choisi cette case : avatars empilés dans l'angle haut droit. */
+.gaVoters {
+    position: absolute;
+    top: -12px;
+    right: 6px;
+    display: inline-flex;
+    align-items: center;
+}
+.gaVoter {
+    display: inline-flex;
+    margin-left: -8px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--background, #fff);
+    animation: gaVoterIn 0.35s var(--fx-spring, ease) backwards;
+    animation-delay: calc(var(--i, 0) * 70ms + 150ms);
+}
+.gaVoter:first-child { margin-left: 0; }
+@keyframes gaVoterIn {
+    from { opacity: 0; transform: translateY(6px) scale(0.6); }
+}
+.gaVotersMore {
+    margin-left: 4px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--foreground, #18181b);
+    color: var(--background, #fff);
+    font-size: 0.72rem;
+    font-weight: 800;
+}
+/* Pendant la question, une fois la réponse envoyée. */
+.gLockedNote {
+    margin: 4px 0 0;
+    text-align: center;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+}
+@media (prefers-reduced-motion: reduce) {
+    .answerReveal .gameAnswerQcm.gaCorrect,
+    .answerReveal .gameAnswerQcm.gaWrong,
+    .gaVoter { animation: none; }
+}

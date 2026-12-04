@@ -11,6 +11,7 @@ type Trait = keyof AvatarConfig;
 const TABS: { key: Trait; label: string }[] = [
     { key: "color", label: "Couleur" },
     { key: "shape", label: "Forme" },
+    { key: "pattern", label: "Motif" },
     { key: "eyes", label: "Yeux" },
     { key: "mouth", label: "Bouche" },
     { key: "accessory", label: "Accessoire" },

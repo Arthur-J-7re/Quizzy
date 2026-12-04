@@ -15,6 +15,7 @@ import "./Room.css";
 import { RoomLogo } from "./RoomLogo";
 import { roomTokenKey, roomUsernameKey } from "../../../tools/roomStorage";
 import { toast } from "../../../fx/toast";
+import { useHotkey } from "../../../fx/hooks";
 
 
 
@@ -105,6 +106,21 @@ export default function RoomHub (){
     console.log("roomHub montée");
 
     const myAvatar = useMyAvatar();
+    const joinRef = useRef<() => void>(() => {});
+
+    // Entrée = « C'est parti ! » partout sur la page. Le submit natif du
+    // formulaire ne part que si le focus est dans un champ : un compte
+    // connecté (pas de champ pseudo) ou un clic dans l'éditeur d'avatar
+    // laissait la touche sans effet, ou recliquait le dernier bouton touché.
+    useHotkey(
+        "Enter",
+        // Ignoré dans un champ : le formulaire s'en charge déjà (pas de double envoi).
+        (e) => {
+            e.preventDefault();
+            joinRef.current();
+        },
+        { enabled: connected && Boolean(roomName) && !inGame },
+    );
 
     const joinRoom = () => {
         if (!name.trim()) {
@@ -125,6 +141,7 @@ export default function RoomHub (){
             }))
         }
     }
+    joinRef.current = joinRoom;
     useEffect(()=>{
         if (uncontext){
             uncontext.setName(name);

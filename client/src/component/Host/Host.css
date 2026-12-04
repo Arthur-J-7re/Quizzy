@@ -143,6 +143,26 @@
 .hostRulesSkip .fxKbd { background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.3); color: inherit; }
 .hostRulesWait { color: var(--muted-foreground); font-size: 0.85rem; font-weight: 600; }
 
+/* Thème sombre (Kid Carcasse) : fond noir avec une lueur rouge, bulle sombre. */
+.hostRulesDark {
+    background:
+        radial-gradient(ellipse at 30% 60%, rgba(127, 29, 29, 0.55), transparent 60%),
+        rgba(9, 9, 11, 0.94);
+}
+.hostRulesDark .hostRulesBubble {
+    background: #18181b;
+    box-shadow: 0 22px 50px -18px rgba(185, 28, 28, 0.55);
+}
+/* La couleur de l'animateur (#b91c1c) manque de contraste sur fond sombre. */
+.hostRulesDark .hostBubbleName { color: #f87171; }
+.hostRulesDark .hostBubbleText { color: #fafafa; }
+.hostRulesDark .hostRulesDots i { background: #3f3f46; }
+.hostRulesDark .hostRulesDots i.done,
+.hostRulesDark .hostRulesDots i.now { background: #ef4444; }
+.hostRulesDark .hostRulesSkip { background: #b91c1c; color: #fff; }
+.hostRulesDark .hostRulesWait { color: #a1a1aa; }
+.hostRulesDark .hostMuted { background: #fafafa; color: #18181b; }
+
 @media (max-width: 640px) {
     .hostRulesStage { flex-direction: column; align-items: center; }
     .hostRulesBubble { margin-bottom: 0; border-radius: 22px; width: 100%; }
@@ -175,6 +195,15 @@
     60% { transform: scaleX(0.96) rotate(1.5deg); }
 }
 
+/* Le point de Quizzy : monte en ralentissant, retombe en accélérant, s'écrase au sol. */
+.host .host-bounce { animation: hostBounce 0.9s infinite; }
+@keyframes hostBounce {
+    0%, 100% { transform: translateY(0) scale(1.14, 0.86); animation-timing-function: ease-out; }
+    12% { transform: translateY(-4px) scale(0.94, 1.06); animation-timing-function: ease-out; }
+    50% { transform: translateY(-26px) scale(1, 1); animation-timing-function: ease-in; }
+    90% { transform: translateY(0) scale(0.96, 1.04); }
+}
+
 .host .host-lift { transition: transform 0.35s var(--fx-spring, ease-out); }
 /* Content : le chapeau (ou le monocle, les lunettes) se soulève. */
 .host-happy .host-lift { transform: translateY(-16px) rotate(-6deg); }
@@ -182,6 +211,36 @@
 .host-shocked .host-lift { transform: translateY(-30px); }
 .host .host-brows { transition: transform 0.25s ease-out; }
 .host-shocked .host-brows { transform: translateY(-5px); }
+/* Animateur en image (Kid Carcasse) : il s'étire de haut en bas quand il parle. */
+.host.talking .host-squash { animation: hostSquash 0.34s ease-in-out infinite alternate; }
+@keyframes hostSquash {
+    from { transform: scale(1, 1); }
+    to { transform: scale(0.97, 1.06); }
+}
+/* … et son humeur s'affiche au-dessus de lui : « ! » content, « ?! » choqué. */
+.host .host-mark {
+    font-family: "Open Sans", system-ui, sans-serif;
+    font-weight: 900;
+    stroke: #1f2937;
+    stroke-width: 6px;
+    paint-order: stroke;
+    animation: hostMarkPop 0.45s var(--fx-spring, ease-out) both, hostMarkWiggle 1.2s 0.45s ease-in-out infinite;
+}
+@keyframes hostMarkPop {
+    from { transform: scale(0) rotate(-20deg); opacity: 0; }
+    to { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+@keyframes hostMarkWiggle {
+    0%, 100% { transform: rotate(-6deg); }
+    50% { transform: rotate(6deg); }
+}
+/* Quizzy n'a pas de bouche : quand il parle, ce sont ses sourcils qui s'agitent. */
+.host-quizzy.host-happy .host-brows { transform: translateY(-6px); }
+.host-quizzy.talking .host-brows { animation: hostBrowsTalk 0.32s ease-in-out infinite alternate; }
+@keyframes hostBrowsTalk {
+    from { transform: translateY(0); }
+    to { transform: translateY(-7px); }
+}
 
 .host .host-mouthOpen { opacity: 0; }
 .host.talking .host-mouthOpen { animation: hostTalk 0.24s steps(1, end) infinite; }
@@ -198,5 +257,9 @@
     .host .host-sway,
     .host .host-wobble,
     .host .host-wobbleAlt,
-    .host .host-stretch { animation: none; }
+    .host .host-stretch,
+    .host .host-bounce,
+    .host.talking .host-squash,
+    .host .host-mark,
+    .host-quizzy.talking .host-brows { animation: none; }
 }

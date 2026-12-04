@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -60 320 520">
+  <!-- Sourcils épais et mobiles : sans bouche, ce sont eux qui parlent. -->
+  <path d="M52 78 Q88 56 128 72" stroke="#1f2937" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <path d="M232 72 Q272 56 308 78" stroke="#1f2937" stroke-width="10" fill="none" stroke-linecap="round"/>
+</svg>

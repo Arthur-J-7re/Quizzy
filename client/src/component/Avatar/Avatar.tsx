@@ -1,4 +1,4 @@
-import { memo, type CSSProperties, type ReactNode } from "react";
+import { memo, useId, type CSSProperties, type ReactNode } from "react";
 import { AVATAR_OPTION_COUNTS, defaultAvatar, type AvatarConfig } from "shared-types";
 import { numberedSvgs, svgHtml } from "../svgAsset";
 import visageSvg from "./svg/visage.svg?raw";
@@ -24,10 +24,21 @@ export const AVATAR_COLORS = [
 ];
 
 export const AVATAR_LABELS = {
-    shape: ["Rond", "Carré", "Patate", "Œuf"],
-    eyes: ["Points", "Joyeux", "Grands yeux", "Clin d'œil", "Endormi", "Étoiles"],
-    mouth: ["Sourire", "Rire", "Surpris", "Langue", "Neutre", "Malicieux"],
-    accessory: ["Aucun", "Chapeau de fête", "Couronne", "Lunettes", "Casque audio", "Casquette", "Nœud", "Auréole"],
+    shape: ["Rond", "Carré", "Patate", "Œuf", "Fantôme"],
+    eyes: [
+        "Points", "Joyeux", "Grands yeux", "Clin d'œil", "Endormi", "Étoiles", "Cœurs", "Spirales", "Colère", "Cyclope",
+        "Pétillants", "Louchon", "Larmes", "K.O.", "Blasé", "Robot", "Reptile", "Trois yeux", "Cils", "Méfiant",
+    ],
+    mouth: [
+        "Sourire", "Rire", "Surpris", "Langue", "Neutre", "Malicieux", "Triste",
+        "Bisou", "Crocs", "Dents de lapin", "Grimace", "Nauséeux", "Bec", "Grand sourire",
+    ],
+    accessory: [
+        "Aucun", "Chapeau de fête", "Couronne", "Lunettes", "Casque audio", "Casquette", "Nœud", "Auréole",
+        "Haut-de-forme", "Moustache", "Fleur", "Cornes", "Antennes", "Bonnet", "Chapeau de sorcier", "Cache-œil",
+        "Lunettes de soleil", "Monocle", "Masque de héros", "Bandeau", "Casquette à hélice", "Toque de chef", "Casque de viking", "Écharpe",
+    ],
+    pattern: ["Aucun", "Taches", "Marinière", "Pois", "Ventre", "Tigre", "Étoiles", "Trempé"],
 };
 
 // Un dossier par trait, un fichier par variante (cf. svg/LISEZMOI.md).
@@ -36,12 +47,14 @@ const glob = {
     eyes: import.meta.glob<string>("./svg/yeux/*.svg", { query: "?raw", import: "default", eager: true }),
     mouth: import.meta.glob<string>("./svg/bouche/*.svg", { query: "?raw", import: "default", eager: true }),
     accessory: import.meta.glob<string>("./svg/accessoire/*.svg", { query: "?raw", import: "default", eager: true }),
+    pattern: import.meta.glob<string>("./svg/motif/*.svg", { query: "?raw", import: "default", eager: true }),
 };
 const LAYERS = {
     shape: numberedSvgs(glob.shape),
     eyes: numberedSvgs(glob.eyes),
     mouth: numberedSvgs(glob.mouth),
     accessory: numberedSvgs(glob.accessory),
+    pattern: numberedSvgs(glob.pattern),
 };
 const FACE = svgHtml(visageSvg);
 
@@ -57,13 +70,20 @@ if (import.meta.env.DEV) {
 }
 
 /**
- * Calques dans l'ordre : corps, reflet et joues, yeux, bouche, accessoire
- * (devant). Les couleurs du joueur passent par `--av-body` et `--av-dark`,
- * utilisées dans les fichiers (`fill="var(--av-body, #22c55e)"`).
+ * Calques dans l'ordre : corps, motif, reflet et joues, yeux, bouche,
+ * accessoire (devant). Les couleurs du joueur passent par `--av-body` et
+ * `--av-dark`, utilisées dans les fichiers (`fill="var(--av-body, #22c55e)"`).
+ *
+ * Le motif déborde volontairement : il est découpé par un `<mask>` qui
+ * reprend le fichier du corps (peint en blanc par `.avatarMask`). L'id du
+ * masque vient de `useId`, unique par avatar affiché : un id écrit dans les
+ * fichiers serait en double dès deux avatars sur la page.
  */
 function AvatarSvg({ config, title }: { config: AvatarConfig; title?: string }) {
+    const maskId = `avm${useId().replace(/:/g, "")}`;
     const color = AVATAR_COLORS[config.color] ?? AVATAR_COLORS[0];
     const layer = (trait: keyof typeof LAYERS) => LAYERS[trait][config[trait]] ?? LAYERS[trait][0];
+    const pattern = layer("pattern");
     return (
         <svg
             viewBox="0 0 100 100"
@@ -74,6 +94,12 @@ function AvatarSvg({ config, title }: { config: AvatarConfig; title?: string }) 
         >
             {title && <title>{title}</title>}
             <g dangerouslySetInnerHTML={layer("shape")} />
+            {pattern.__html && (
+                <>
+                    <mask id={maskId} className="avatarMask" dangerouslySetInnerHTML={layer("shape")} />
+                    <g mask={`url(#${maskId})`} dangerouslySetInnerHTML={pattern} />
+                </>
+            )}
             <g dangerouslySetInnerHTML={FACE} />
             <g dangerouslySetInnerHTML={layer("eyes")} />
             <g dangerouslySetInnerHTML={layer("mouth")} />

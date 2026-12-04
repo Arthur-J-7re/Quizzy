@@ -8,7 +8,7 @@ import {
     type PointsState,
 } from "../../../shared-types/points";
 import { verify } from "../../GameFunction/threadHelper";
-import { enforceDccMode, sanitizeQuestionForBroadcast } from "../../GameFunction/questionSanitizer";
+import { enforceDccMode, revealQuestionForBroadcast, sanitizeQuestionForBroadcast } from "../../GameFunction/questionSanitizer";
 import logger from "../../utils/logger";
 import { BaseScoringConfig, DEFAULT_DCC_POINTS, ForcedQuestionType, pointsForLevel } from "../../../shared-types/scoring";
 import PhaseTimerEngine, { ANSWER_GRACE_MS } from "../PhaseTimerEngine";
@@ -191,7 +191,7 @@ export default class PointsGame extends PhaseTimerEngine<PointsPhase, PointsRank
         this.io.to(this.roomId).emit(POINTS_EVENTS.result, {
             index: this.currentIndex,
             total: this.config.roundCount,
-            question: this.currentQuestion,
+            question: this.revealQuestion(this.currentQuestion),
             answers,
         });
         this.broadcastState();
@@ -239,7 +239,7 @@ export default class PointsGame extends PhaseTimerEngine<PointsPhase, PointsRank
         this.io.to(this.roomId).emit(POINTS_EVENTS.result, {
             index: this.currentIndex,
             total: this.config.roundCount,
-            question: this.currentQuestion,
+            question: this.revealQuestion(this.currentQuestion),
             answers,
         });
         this.broadcastState();
@@ -288,6 +288,11 @@ export default class PointsGame extends PhaseTimerEngine<PointsPhase, PointsRank
     /** Retire la bonne réponse avant de diffuser la question à tous. */
     private sanitizeQuestion(question: any): any {
         return sanitizeQuestionForBroadcast(question, { roomId: this.roomId, forcedType: this.config.forcedType });
+    }
+
+    /** Question révélée au résultat : réponse comprise, et cases dans l'ordre où les joueurs les ont vues. */
+    private revealQuestion(question: any): any {
+        return revealQuestionForBroadcast(question, { roomId: this.roomId, forcedType: this.config.forcedType });
     }
 
     /** Le serveur impose le sous-mode DCC (Carré/Cash, jamais laissé au choix du joueur). */
