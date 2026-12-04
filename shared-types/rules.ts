@@ -17,9 +17,10 @@ export const RULES_EVENTS = {
 /**
  * Animateurs disponibles (dessins et voix dans client/src/component/Host).
  * Le client du chef en tire un au hasard ; le serveur ne relaie qu'un id de
- * cette liste, pour que tout le salon voie le même.
+ * cette liste, pour que tout le salon voie le même. Le premier, Quizzy (la
+ * mascotte du logo), est l'animateur par défaut : un id inconnu donne lui.
  */
-export const HOST_IDS = ["hank", "reginald", "pina", "blorp"] as const;
+export const HOST_IDS = ["quizzy", "hank", "reginald", "pina", "blorp", "poire"] as const;
 export type HostId = (typeof HOST_IDS)[number];
 
 /**

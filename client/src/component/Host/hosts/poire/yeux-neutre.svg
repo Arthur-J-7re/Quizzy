@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -40 320 490">
+  <!-- Paupières mi-closes : rien ne presse, chez une poire. -->
+  <circle cx="144" cy="128" r="11" fill="#fff" stroke="#1f2937" stroke-width="3"/>
+  <circle cx="176" cy="128" r="11" fill="#fff" stroke="#1f2937" stroke-width="3"/>
+  <circle cx="144" cy="132" r="5" fill="#1f2937"/>
+  <circle cx="176" cy="132" r="5" fill="#1f2937"/>
+  <path d="M133 128 A11 11 0 0 1 155 128 Z M165 128 A11 11 0 0 1 187 128 Z" fill="#c4cf45" stroke="#1f2937" stroke-width="3" stroke-linejoin="round"/>
+</svg>

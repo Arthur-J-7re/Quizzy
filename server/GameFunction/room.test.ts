@@ -257,7 +257,7 @@ describe("salon : règles expliquées par un animateur", () => {
         expect(sent).toEqual([{ event: "rules:show", payload: { host: "pina" } }]);
     });
 
-    it("un animateur inconnu retombe sur Hank", async () => {
+    it("un animateur inconnu retombe sur Quizzy, l'animateur par défaut", async () => {
         const host = fakeSocket();
         const room_id = await createRoom(host);
         await join(host, room_id, "hote");
@@ -267,7 +267,7 @@ describe("salon : règles expliquées par un animateur", () => {
 
         room.showRules({ host: "<script>" }, host, io);
         room.showRules(undefined, host, io);
-        expect(sent.map((s) => s.payload)).toEqual([{ host: "hank" }, { host: "hank" }]);
+        expect(sent.map((s) => s.payload)).toEqual([{ host: "quizzy" }, { host: "quizzy" }]);
     });
 });
 

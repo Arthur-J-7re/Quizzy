@@ -14,11 +14,12 @@ export type HostMood = "neutral" | "happy" | "shocked";
  * - `sway` : se balance (barbe, chignon) ;
  * - `wobble` / `wobbleAlt` : oscille vite, en sens opposés (antennes) ;
  * - `stretch` : s'étire en largeur (moustache) ;
- * - `lift` : se soulève quand il est content, saute quand il est choqué (chapeau, monocle, lunettes) ;
+ * - `lift` : se soulève quand il est content, saute quand il est choqué (chapeau, monocle, lunettes, toque, ver) ;
+ * - `bounce` : rebondit sans arrêt, avec écrasement à l'atterrissage (`origin` = point de contact au sol) ;
  * - `brows` : monte quand il est choqué ;
  * - `mouthOpen` / `mouthClosed` : alternent quand il parle.
  */
-export type HostAnim = "sway" | "wobble" | "wobbleAlt" | "stretch" | "lift" | "brows" | "mouthOpen" | "mouthClosed";
+export type HostAnim = "sway" | "wobble" | "wobbleAlt" | "stretch" | "lift" | "bounce" | "brows" | "mouthOpen" | "mouthClosed";
 
 interface HostLayer {
     /** Nom du fichier dans `hosts/<id>/`, sans `.svg`. */
@@ -66,6 +67,24 @@ const MALE = /(\bmale|paul|henri|claude|guillaume|antoine|jean|thomas|remy|rémy
 const FEMALE = /(female|hortense|julie|denise|sylvie|amelie|amélie|caroline|ariane|eloise|éloïse|josephine|joséphine|brigitte|celeste|céleste|coralie|vivienne|audrey|marie|aurelie|aurélie|virginie)/i;
 
 export const HOSTS: Record<HostId, HostDef> = {
+    quizzy: {
+        id: "quizzy",
+        name: "Quizzy",
+        title: "le Point d'interrogation",
+        color: "#16a34a",
+        viewBox: "0 -60 320 520",
+        layers: [
+            { part: "corps" },
+            // Son point rebondit sous lui comme une balle.
+            { part: "point", anim: "bounce", origin: "176px 442px" },
+            { part: "sourcils", anim: "brows", origin: "182px 12px" },
+            ...EYES(),
+            ...MOUTH,
+            { part: "toque", anim: "lift", origin: "236px 12px" },
+        ],
+        voice: { langs: ["fr"], pitch: 1.35, rate: 1.12 },
+        mumblePitch: 1.5,
+    },
     hank: {
         id: "hank",
         name: "Hank",
@@ -138,6 +157,25 @@ export const HOSTS: Record<HostId, HostDef> = {
         ],
         voice: { langs: ["fr"], pitch: 2, rate: 1.3 },
         mumblePitch: 2,
+    },
+    poire: {
+        id: "poire",
+        name: "L'Homme-Poire",
+        title: "le Fruit philosophe",
+        color: "#d97706",
+        viewBox: "0 -40 320 490",
+        layers: [
+            // Derrière la poire : seules la feuille et la tête du ver dépassent.
+            { part: "tige", anim: "sway", origin: "160px 76px" },
+            { part: "ver", anim: "lift", origin: "110px 200px" },
+            { part: "corps" },
+            { part: "sourcils", anim: "brows", origin: "160px 112px" },
+            ...EYES(),
+            ...MOUTH,
+        ],
+        // Grave et lent : une poire ne se presse jamais.
+        voice: { langs: ["fr"], prefer: MALE, pitch: 0.6, rate: 0.82 },
+        mumblePitch: 0.7,
     },
 };
 

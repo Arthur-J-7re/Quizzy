@@ -4,7 +4,8 @@
 #
 #  Un animateur n'apparaît qu'AVANT une partie, pour en expliquer les règles.
 #  Quand le chef du salon clique « Commencer », un animateur tiré au hasard
-#  (Hank, Sir Reginald, Nonna Pina ou Blorp) débarque et dit :
+#  (Quizzy, Hank, Sir Reginald, Nonna Pina, Blorp ou l'Homme-Poire)
+#  débarque et dit :
 #    1. UNE réplique de SON intro, tirée au hasard ([intro_hank]…) ;
 #    2. TOUTES les lignes de la section du mode, dans l'ordre, une par une
 #       (les règles sont communes à tous les animateurs) ;
@@ -24,10 +25,27 @@
 #    depuis Admin › Animateurs : ce fichier ne sert plus alors pour cet
 #    animateur.
 #
-#  Astuce : chaque animateur est lu par une voix étrangère (américaine pour
-#  Hank, anglaise pour Reginald, italienne pour Pina, suraiguë pour Blorp),
-#  donc le texte français sort avec l'accent. Les phrases courtes passent mieux.
+#  Astuce : chaque animateur a sa voix de synthèse (hauteur et débit propres :
+#  suraiguë pour Blorp, grave et lente pour l'Homme-Poire…). Les phrases
+#  courtes passent mieux.
 # ============================================================================
+
+
+# ---------------------------------- QUIZZY, le Point d'interrogation (défaut)
+
+[intro_quizzy]
+Salut, c'est Quizzy ! Oui, le point d'interrogation du logo. Je suis sorti de l'écran pour vous expliquer les règles.
+Bienvenue chez moi ! Ici, c'est moi qui pose les questions. Logique, je suis un point d'interrogation.
+Coucou ! Ne faites pas attention à mon point, il rebondit tout seul depuis que je suis né.
+
+[outro_quizzy]
+Des questions ? Normal, c'est mon rayon. Allez, on joue !
+C'est parti ! Et rappelez-vous : sans point d'interrogation, pas de quizz.
+À vous de jouer, {surnom}. Mon point et moi, on vous regarde.
+
+[surnoms_quizzy]
+champion
+petit génie
 
 
 # ------------------------------------------------------------- HANK, le Texan
@@ -99,6 +117,23 @@ Les perdants seront emmenés sur ma planète. C'est une blague. Peut-être.
 [surnoms_blorp]
 Terrien
 petit humain
+
+
+# ------------------------------------------ L'HOMME-POIRE, le Fruit philosophe
+
+[intro_poire]
+Bonjour. Je suis l'Homme-Poire. Non, pas un homme déguisé en poire. Ni une poire déguisée en homme. C'est compliqué.
+Ah, vous voilà. Asseyez-vous, prenez une pomme. Pas une poire, s'il vous plaît.
+Bonsoir. Gaston, mon ver, et moi-même allons vous expliquer les règles. Lentement.
+
+[outro_poire]
+Voilà. Jouez bien, et surtout, ne me transformez pas en compote.
+C'est tout. Gaston vous souhaite bonne chance. Moi aussi, mais plus lentement.
+Allez, {surnom}. Que le meilleur pépin gagne.
+
+[surnoms_poire]
+mon pépin
+mon petit fruit
 
 
 # ---------------------------------------------------------------- RÈGLES

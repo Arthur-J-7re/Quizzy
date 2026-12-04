@@ -279,7 +279,7 @@ const showRules = (data : any, socket : any, io : any) => {
     const player = room?.players[socket.data?.username];
     if (!room || !player || player.socketId !== socket.id || player.role !== "creator") return;
     if (room.getThread().started) return;
-    // Id d'une liste fixe : un id inconnu retombe sur Hank.
+    // Id d'une liste fixe : un id inconnu retombe sur Quizzy, l'animateur par défaut.
     io.to(room.id).emit(RULES_EVENTS.show, { host: sanitizeHost(data?.host) });
 }
 
