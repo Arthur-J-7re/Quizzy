@@ -40,18 +40,25 @@ interface Impact {
 
 let nextId = 0;
 
+// Écart minimal entre deux tirs : plus serrés, les détonations se mêlaient
+// et on ne comptait plus les impacts. Un peu de jeu pour ne pas sonner mécanique.
+const SHOT_GAP_MS = 300;
+const SHOT_JITTER_MS = 60;
+
 function makeImpacts(count: number): Impact[] {
     const n = Math.min(count, MAX_IMPACTS);
-    // Plus il y en a, plus ils s'enchaînent vite (rafale).
-    const step = n > 6 ? 90 : 160;
-    return Array.from({ length: n }, (_, i) => ({
-        id: ++nextId,
-        x: 8 + Math.random() * 84,
-        y: 12 + Math.random() * 72,
-        size: 170 + Math.random() * 90,
-        rotate: Math.random() * 360,
-        delay: i * step,
-    }));
+    let delay = 0;
+    return Array.from({ length: n }, (_, i) => {
+        if (i > 0) delay += SHOT_GAP_MS + Math.random() * SHOT_JITTER_MS;
+        return {
+            id: ++nextId,
+            x: 8 + Math.random() * 84,
+            y: 12 + Math.random() * 72,
+            size: 170 + Math.random() * 90,
+            rotate: Math.random() * 360,
+            delay: Math.round(delay),
+        };
+    });
 }
 
 export function CarcassePunisher({
@@ -66,7 +73,7 @@ export function CarcassePunisher({
     active: boolean;
 }) {
     const [peek, setPeek] = useState<number | null>(null);
-    const [aura, setAura] = useState<number | null>(null);
+    const [aura, setAura] = useState<{ id: number; ms: number } | null>(null);
     const [impacts, setImpacts] = useState<Impact[]>([]);
     const [lurking, setLurking] = useState(false);
 
@@ -114,9 +121,10 @@ export function CarcassePunisher({
         };
         const showAura = (ms: number) => {
             const id = ++nextId;
-            setAura(id);
-            later(() => setAura((cur) => (cur === id ? null : cur)), ms);
+            setAura({ id, ms });
+            later(() => setAura((cur) => (cur?.id === id ? null : cur)), ms);
         };
+        /** Lance la rafale ; renvoie sa durée totale, fondu de sortie compris. */
         const shoot = (count: number) => {
             const list = makeImpacts(count);
             setImpacts(list);
@@ -131,7 +139,9 @@ export function CarcassePunisher({
                 }, impact.delay),
             );
             const ids = new Set(list.map((l) => l.id));
-            later(() => setImpacts((cur) => (cur.some((l) => ids.has(l.id)) ? [] : cur)), IMPACTS_MS + list[list.length - 1].delay);
+            const total = IMPACTS_MS + list[list.length - 1].delay;
+            later(() => setImpacts((cur) => (cur.some((l) => ids.has(l.id)) ? [] : cur)), total);
+            return total;
         };
 
         const punish = (level: number) => {
@@ -141,8 +151,8 @@ export function CarcassePunisher({
                 showPeek();
             } else if (level === 3) shoot(3);
             else {
-                shoot(level);
-                showAura(IMPACTS_MS);
+                // L'aura couvre toute la rafale, si longue soit-elle.
+                showAura(shoot(level));
                 setLurking(true);
             }
         };
@@ -177,7 +187,7 @@ export function CarcassePunisher({
     return (
         <BodyPortal>
             <div className="cpLayer" aria-hidden>
-                {aura !== null && <div key={aura} className="cpAura" />}
+                {aura !== null && <div key={aura.id} className="cpAura" style={{ animationDuration: `${aura.ms}ms` }} />}
                 {impacts.map((impact) => (
                     <div
                         key={impact.id}
