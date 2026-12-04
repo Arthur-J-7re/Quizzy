@@ -1,4 +1,4 @@
-# Quizzy — notes pour Claude
+﻿# Quizzy — notes pour Claude
 
 Plateforme de quiz multijoueur en temps réel. Le setup, l'organisation et les modes de jeu sont détaillés dans [README.md](README.md) ; la dette technique et les phases dans [ROADMAP.md](ROADMAP.md) et [CODE_QUALITY.md](CODE_QUALITY.md). Les specs et plans de features sont dans `docs/superpowers/`.
 
@@ -138,7 +138,7 @@ Les 9 plateaux (List, Points, BR, Grid, Pick & Ban, Timer, Duel, Face à face, 9
 - **Sir Reginald, le Lord** : moustache en guidon trois fois plus large que sa tête, monocle géant, minuscule haut-de-forme ;
 - **Nonna Pina, la Mamma** : chignon-tour trois fois plus haut qu'elle (aiguilles à tricoter, pelote), énormes lunettes ;
 - **Blorp, l'Extraterrestre** : cyclope vert à trois pattes, un seul sourcil, antennes qui oscillent ;
-- **Quizzy, le Point d'interrogation (2026-12-04)** : le « ? » vert du logo (favicon) en personnage, **animateur par défaut** (1er de `HOST_IDS`, donc celui que `sanitizeHost` renvoie pour un id inconnu). Vert du logo (`#27e168`), pas de bouche mais de gros yeux globuleux, un de chaque côté de la boucle, et des sourcils épais qui s'agitent quand il parle, et son point qui rebondit sous lui comme une balle ;
+- **Quizzy, le Point d'interrogation (2026-12-04)** : le « ? » vert du logo (favicon) en personnage, **animateur par défaut** (1er de `HOST_IDS`, donc celui que `sanitizeHost` renvoie pour un id inconnu). Vert du logo (`#27e168`), pas de bouche mais de gros yeux ronds, un de chaque côté de la boucle, et des sourcils épais qui s'agitent quand il parle, et son point qui rebondit sous lui comme une balle ;
 - **L'Homme-Poire, le Fruit philosophe (2026-12-04)** : poire énorme sur des jambes minuscules, nœud papillon, feuille géante sur la queue, paupières mi-closes, voix grave et lente. Gaston, un ver à lunettes, dépasse de derrière lui.
 
 - **Registre** : `hosts.ts` (`HOSTS`) déclare, pour chacun, nom, sous-titre, couleur de bulle, `viewBox`, calques (fichiers `hosts/<id>/*.svg`, animation et centre de rotation de chaque partie) et voix. `HostCharacter` (props `host`, `height`, `talking`, `mood` : `neutral`, `happy`, `shocked`) assemble les calques. Les animations sont génériques dans `Host.css` (`host-sway`, `host-wobble`, `host-stretch`, `host-lift`, `host-bounce`, `host-brows`, `host-mouthOpen/Closed`). Les ids autorisés sont dans `HOST_IDS` (`shared-types/rules.ts`). **Nouvel animateur : voir `hosts/LISEZMOI.md`.**
