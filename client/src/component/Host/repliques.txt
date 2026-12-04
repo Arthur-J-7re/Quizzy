@@ -34,14 +34,14 @@
 # ---------------------------------- QUIZZY, le Point d'interrogation (défaut)
 
 [intro_quizzy]
-Salut, c'est Quizzy ! Oui, le point d'interrogation du logo. Je suis sorti de l'écran pour vous expliquer les règles.
-Bienvenue chez moi ! Ici, c'est moi qui pose les questions. Logique, je suis un point d'interrogation.
-Coucou ! Ne faites pas attention à mon point, il rebondit tout seul depuis que je suis né.
+Salut, c'est Quizzy ! Oui, le goat, le supreme leader, l'annihileur de monde, le destructeur de pu$$ies. Je vais humblement vous expliquer les règles.
+Bienvenue chez moi ! Ici, c'est moi qui pose les questions. Et pas l'inverse, bah oui sinon ca devient vite très con j'ai pas raison ?
+Coucou ! Ne faites pas attention à mon point, il rebondit tout seul depuis que je suis né. Il fait ca quand je suis excité de jouer ^^ M'enfin bref
 
 [outro_quizzy]
 Des questions ? Normal, c'est mon rayon. Allez, on joue !
-C'est parti ! Et rappelez-vous : sans point d'interrogation, pas de quizz.
-À vous de jouer, {surnom}. Mon point et moi, on vous regarde.
+C'est parti ! Et rappelez-vous : pas de quizz, sans fun, et pas de fun sans quizz.
+À vous de jouer, {surnom}. Mon point et moi, on vous regarde. Allez. Joue la. Et gagne.
 
 [surnoms_quizzy]
 champion
