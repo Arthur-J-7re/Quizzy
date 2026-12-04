@@ -4,7 +4,7 @@ Un dossier par animateur (`quizzy/`, `hank/`, `reginald/`, `pina/`, `blorp/`, `p
 
 | Animateur | `viewBox` | Parties animées |
 |---|---|---|
-| Quizzy, le Point d'interrogation (par défaut) | `0 -60 320 520` | `point` (rebondit), `toque` (se soulève / saute) |
+| Quizzy, le Point d'interrogation (par défaut) | `0 -60 320 520` | `point` (rebondit) |
 | Hank, le Texan | `-60 -300 440 700` | `barbe` (se balance), `chapeau` (se soulève / saute) |
 | Sir Reginald, le Lord | `0 110 360 300` | `moustache` (s'étire), `monocle` (se soulève / saute) |
 | Nonna Pina, la Mamma | `0 -250 320 650` | `chignon` (se balance), `lunettes` (se soulèvent / sautent) |
