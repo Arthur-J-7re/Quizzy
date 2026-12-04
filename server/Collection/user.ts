@@ -3,7 +3,8 @@ import { USER_ROLE_VALUES } from "../../shared-types/user";
 const AutoIncrement = require('mongoose-sequence')(mongoose);
 
 const AvatarSchema = new mongoose.Schema(
-    { color: Number, shape: Number, eyes: Number, mouth: Number, accessory: Number },
+    // Schéma strict : un trait absent d'ici serait jeté à l'enregistrement.
+    { color: Number, shape: Number, eyes: Number, mouth: Number, accessory: Number, pattern: Number },
     { _id: false },
 );
 

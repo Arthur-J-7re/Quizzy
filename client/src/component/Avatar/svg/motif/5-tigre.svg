@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <g fill="var(--av-dark, #15803d)" opacity="0.6">
+    <path d="M44 16 Q50 30 56 16 Z"/>
+    <path d="M8 34 Q22 34 29 39 Q21 42 8 42 Z"/>
+    <path d="M8 52 Q20 51 26 56 Q19 59 8 59 Z"/>
+    <path d="M8 70 Q22 69 30 74 Q21 77 8 77 Z"/>
+    <path d="M92 34 Q78 34 71 39 Q79 42 92 42 Z"/>
+    <path d="M92 52 Q80 51 74 56 Q81 59 92 59 Z"/>
+    <path d="M92 70 Q78 69 70 74 Q79 77 92 77 Z"/>
+  </g>
+</svg>
