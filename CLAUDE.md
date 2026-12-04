@@ -1,4 +1,4 @@
-﻿# Quizzy — notes pour Claude
+# Quizzy — notes pour Claude
 
 Plateforme de quiz multijoueur en temps réel. Le setup, l'organisation et les modes de jeu sont détaillés dans [README.md](README.md) ; la dette technique et les phases dans [ROADMAP.md](ROADMAP.md) et [CODE_QUALITY.md](CODE_QUALITY.md). Les specs et plans de features sont dans `docs/superpowers/`.
 
