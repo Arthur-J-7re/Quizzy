@@ -25,11 +25,18 @@ export const AVATAR_COLORS = [
 
 export const AVATAR_LABELS = {
     shape: ["Rond", "Carré", "Patate", "Œuf", "Fantôme"],
-    eyes: ["Points", "Joyeux", "Grands yeux", "Clin d'œil", "Endormi", "Étoiles", "Cœurs", "Spirales", "Colère", "Cyclope", "Pétillants", "Louchon"],
-    mouth: ["Sourire", "Rire", "Surpris", "Langue", "Neutre", "Malicieux"],
+    eyes: [
+        "Points", "Joyeux", "Grands yeux", "Clin d'œil", "Endormi", "Étoiles", "Cœurs", "Spirales", "Colère", "Cyclope",
+        "Pétillants", "Louchon", "Larmes", "K.O.", "Blasé", "Robot", "Reptile", "Trois yeux", "Cils", "Méfiant",
+    ],
+    mouth: [
+        "Sourire", "Rire", "Surpris", "Langue", "Neutre", "Malicieux", "Triste",
+        "Bisou", "Crocs", "Dents de lapin", "Grimace", "Nauséeux", "Bec", "Grand sourire",
+    ],
     accessory: [
         "Aucun", "Chapeau de fête", "Couronne", "Lunettes", "Casque audio", "Casquette", "Nœud", "Auréole",
         "Haut-de-forme", "Moustache", "Fleur", "Cornes", "Antennes", "Bonnet", "Chapeau de sorcier", "Cache-œil",
+        "Lunettes de soleil", "Monocle", "Masque de héros", "Bandeau", "Casquette à hélice", "Toque de chef", "Casque de viking", "Écharpe",
     ],
     pattern: ["Aucun", "Taches", "Marinière", "Pois", "Ventre", "Tigre", "Étoiles", "Trempé"],
 };
