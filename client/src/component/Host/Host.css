@@ -143,6 +143,26 @@
 .hostRulesSkip .fxKbd { background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.3); color: inherit; }
 .hostRulesWait { color: var(--muted-foreground); font-size: 0.85rem; font-weight: 600; }
 
+/* Thème sombre (Kid Carcasse) : fond noir avec une lueur rouge, bulle sombre. */
+.hostRulesDark {
+    background:
+        radial-gradient(ellipse at 30% 60%, rgba(127, 29, 29, 0.55), transparent 60%),
+        rgba(9, 9, 11, 0.94);
+}
+.hostRulesDark .hostRulesBubble {
+    background: #18181b;
+    box-shadow: 0 22px 50px -18px rgba(185, 28, 28, 0.55);
+}
+/* La couleur de l'animateur (#b91c1c) manque de contraste sur fond sombre. */
+.hostRulesDark .hostBubbleName { color: #f87171; }
+.hostRulesDark .hostBubbleText { color: #fafafa; }
+.hostRulesDark .hostRulesDots i { background: #3f3f46; }
+.hostRulesDark .hostRulesDots i.done,
+.hostRulesDark .hostRulesDots i.now { background: #ef4444; }
+.hostRulesDark .hostRulesSkip { background: #b91c1c; color: #fff; }
+.hostRulesDark .hostRulesWait { color: #a1a1aa; }
+.hostRulesDark .hostMuted { background: #fafafa; color: #18181b; }
+
 @media (max-width: 640px) {
     .hostRulesStage { flex-direction: column; align-items: center; }
     .hostRulesBubble { margin-bottom: 0; border-radius: 22px; width: 100%; }

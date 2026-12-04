@@ -194,7 +194,7 @@ export function HostRules({
     return (
         <BodyPortal>
             <div
-                className="hostRules"
+                className={`hostRules${host.theme === "dark" ? " hostRulesDark" : ""}`}
                 role="region"
                 aria-label={`${host.name} explique les règles`}
                 style={{ "--host-color": host.color } as CSSProperties}

@@ -54,6 +54,8 @@ export interface HostDef {
      * viewBox, qui garde de la place au-dessus pour les « ! » / « ?! ».
      */
     image?: { src: string; width: number; height: number };
+    /** `dark` : l'écran des règles passe en sombre pendant qu'il parle. */
+    theme?: "dark";
     voice: HostVoice;
     /** Hauteur du marmonnement sans voix de synthèse. */
     mumblePitch: number;
@@ -117,6 +119,7 @@ export const HOSTS: Record<HostId, HostDef> = {
         // Pas de calques : une image (client/public), étirée quand il parle,
         // avec « ! » ou « ?! » au-dessus de lui selon l'humeur.
         image: { src: "/12779.jpg", width: 473, height: 709 },
+        theme: "dark",
         viewBox: "0 -150 473 859",
         layers: [],
         // Voix d'outre-tombe : très grave et lente.
