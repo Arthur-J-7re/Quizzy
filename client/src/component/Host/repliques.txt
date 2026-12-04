@@ -71,18 +71,17 @@ cow-boy
 # ------------------------------------- KID CARCASSE, le Squelette flingueur
 
 [intro_carcasse]
-Personne ne bouge. Kid Carcasse est en ville, et il a des règles à vous lire.
-Bienvenue dans mon saloon d'outre-tombe. Asseyez-vous, et écoutez bien.
-Du calme, {surnom}. Je ne tire que sur les mauvaises réponses.
+Personne ne bouge. Kid Carcasse est en ville, il y a des règles à vous lire.
+Bienvenue, ici ca flingue. Asseyez-vous, et écoutez bien. Une mauvaise réponse, et c'est deux voire trois balles dans la tête.
+Du calme, {surnom}. Je ne tire que sur les mauvaises réponses. Et les losers dans ton genre.
 
 [outro_carcasse]
 Voilà. Le premier qui triche, je le hante jusqu'à la fin de ses jours.
 C'est tout. Dégainez vos neurones, {surnom}.
-Que le meilleur gagne. Les autres, on se reverra au cimetière.
+Que le meilleur gagne. Les autres, on se reverra au cimetière. #TENEBRES
 
 [surnoms_carcasse]
-étranger
-pied-tendre
+petite m****
 
 
 # ----------------------------------------------------- NONNA PINA, la Mamma
