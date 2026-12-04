@@ -49,6 +49,11 @@ export interface HostDef {
     color: string;
     viewBox: string;
     layers: HostLayer[];
+    /**
+     * Animateur en image plutôt qu'en calques SVG : posée en (0, 0) du
+     * viewBox, qui garde de la place au-dessus pour les « ! » / « ?! ».
+     */
+    image?: { src: string; width: number; height: number };
     voice: HostVoice;
     /** Hauteur du marmonnement sans voix de synthèse. */
     mumblePitch: number;
@@ -109,17 +114,11 @@ export const HOSTS: Record<HostId, HostDef> = {
         name: "Kid Carcasse",
         title: "le Squelette flingueur",
         color: "#b91c1c",
-        viewBox: "0 0 420 400",
-        layers: [
-            { part: "corps" },
-            // Deux revolvers démesurés, levés au ciel quand il est content.
-            { part: "flingue-gauche", anim: "lift", origin: "108px 214px" },
-            { part: "flingue-droit", anim: "lift", origin: "312px 214px" },
-            { part: "chauve-souris", anim: "wobble", origin: "261px 50px" },
-            { part: "sourcils", anim: "brows", origin: "210px 108px" },
-            ...EYES(),
-            ...MOUTH,
-        ],
+        // Pas de calques : une image (client/public), étirée quand il parle,
+        // avec « ! » ou « ?! » au-dessus de lui selon l'humeur.
+        image: { src: "/12779.jpg", width: 473, height: 709 },
+        viewBox: "0 -150 473 859",
+        layers: [],
         // Voix d'outre-tombe : très grave et lente.
         voice: { langs: ["fr"], prefer: MALE, pitch: 0.45, rate: 0.85 },
         mumblePitch: 0.55,

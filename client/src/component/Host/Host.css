@@ -191,6 +191,29 @@
 .host-shocked .host-lift { transform: translateY(-30px); }
 .host .host-brows { transition: transform 0.25s ease-out; }
 .host-shocked .host-brows { transform: translateY(-5px); }
+/* Animateur en image (Kid Carcasse) : il s'étire de haut en bas quand il parle. */
+.host.talking .host-squash { animation: hostSquash 0.34s ease-in-out infinite alternate; }
+@keyframes hostSquash {
+    from { transform: scale(1, 1); }
+    to { transform: scale(0.97, 1.06); }
+}
+/* … et son humeur s'affiche au-dessus de lui : « ! » content, « ?! » choqué. */
+.host .host-mark {
+    font-family: "Open Sans", system-ui, sans-serif;
+    font-weight: 900;
+    stroke: #1f2937;
+    stroke-width: 6px;
+    paint-order: stroke;
+    animation: hostMarkPop 0.45s var(--fx-spring, ease-out) both, hostMarkWiggle 1.2s 0.45s ease-in-out infinite;
+}
+@keyframes hostMarkPop {
+    from { transform: scale(0) rotate(-20deg); opacity: 0; }
+    to { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+@keyframes hostMarkWiggle {
+    0%, 100% { transform: rotate(-6deg); }
+    50% { transform: rotate(6deg); }
+}
 /* Quizzy n'a pas de bouche : quand il parle, ce sont ses sourcils qui s'agitent. */
 .host-quizzy.host-happy .host-brows { transform: translateY(-6px); }
 .host-quizzy.talking .host-brows { animation: hostBrowsTalk 0.32s ease-in-out infinite alternate; }
@@ -216,5 +239,7 @@
     .host .host-wobbleAlt,
     .host .host-stretch,
     .host .host-bounce,
+    .host.talking .host-squash,
+    .host .host-mark,
     .host-quizzy.talking .host-brows { animation: none; }
 }

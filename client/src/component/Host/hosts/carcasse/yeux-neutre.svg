@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 400">
-  <!-- Orbites noires, avec une braise rouge au fond. -->
-  <ellipse cx="190" cy="124" rx="14" ry="15" fill="#1f2937"/>
-  <ellipse cx="230" cy="124" rx="14" ry="15" fill="#1f2937"/>
-  <circle cx="191" cy="126" r="8" fill="#ef4444" opacity="0.3"/>
-  <circle cx="229" cy="126" r="8" fill="#ef4444" opacity="0.3"/>
-  <circle cx="191" cy="126" r="4.5" fill="#f87171"/>
-  <circle cx="229" cy="126" r="4.5" fill="#f87171"/>
-</svg>
