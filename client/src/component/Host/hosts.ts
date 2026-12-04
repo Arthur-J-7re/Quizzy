@@ -1,11 +1,12 @@
 import { HOST_IDS, type HostId } from "shared-types";
 import { svgHtml } from "../svgAsset";
+import { getHostPreference } from "./hostPreference";
 
 /**
  * Les animateurs qui expliquent les règles avant une partie. Chacun est
  * dessiné en parties dans `hosts/<id>/*.svg` (cf. hosts/LISEZMOI.md), avec
  * sa voix et ses répliques d'intro/outro (repliques.txt). Le client du chef
- * en tire un au hasard à chaque partie ; tout le salon voit le même.
+ * choisit (préférence ou tirage, cf. pickHostId) ; tout le salon voit le même.
  */
 export type HostMood = "neutral" | "happy" | "shocked";
 
@@ -200,8 +201,13 @@ if (import.meta.env.DEV) {
 
 const LAST_KEY = "quizzy:lastHost";
 
-/** Animateur tiré au hasard, jamais deux fois de suite le même sur ce navigateur. */
+/**
+ * Animateur de la partie : celui choisi dans les paramètres, sinon (réglage
+ * « aléatoire ») un tirage, jamais deux fois de suite le même sur ce navigateur.
+ */
 export function pickHostId(): HostId {
+    const preference = getHostPreference();
+    if (preference !== "random") return preference;
     let last: string | null = null;
     try {
         last = sessionStorage.getItem(LAST_KEY);
