@@ -41,6 +41,9 @@ const MINE_LABEL: Record<RowState, string> = {
  * 4. les autres joueurs, justes d'abord, puis faux, puis absents ;
  * 5. `next` : l'attente de la question suivante, intégrée en pied de carte
  *    (avant, un second bloc « Question suivante » doublonnait celui-ci).
+ *
+ * `showQuestion={false}` : la question est déjà remontrée au-dessus, cases
+ * colorées (AnswerReveal) ; on n'en répète ni l'intitulé ni la bonne réponse.
  */
 export function ResultReveal({
     question,
@@ -48,6 +51,7 @@ export function ResultReveal({
     username,
     title,
     next,
+    showQuestion = true,
 }: {
     question?: Question | null;
     rows: RevealRow[];
@@ -55,8 +59,9 @@ export function ResultReveal({
     title?: ReactNode;
     /** Texte d'attente de la suite (« Question suivante », « Le présentateur prépare la suite »…). */
     next?: ReactNode;
+    showQuestion?: boolean;
 }) {
-    const answer = correctAnswerText(question);
+    const answer = showQuestion ? correctAnswerText(question) : "";
     const mine = rows.find((r) => r.player === username);
     const mineState = mine ? stateOf(mine) : null;
     const rank = (r: RevealRow) => ({ ok: 0, ko: 1, none: 2 })[stateOf(r)];
@@ -73,7 +78,7 @@ export function ResultReveal({
                             ? "Personne n'a trouvé !"
                             : `${goodCount} bonne${goodCount > 1 ? "s" : ""} réponse${goodCount > 1 ? "s" : ""} sur ${rows.length}`}
                 </span>
-                <h3>{title ?? question?.title}</h3>
+                {showQuestion && <h3>{title ?? question?.title}</h3>}
             </header>
 
             {answer && (
@@ -90,7 +95,7 @@ export function ResultReveal({
                     <span className="gRevealMineIcon" aria-hidden>{STATE_ICON[mineState]}</span>
                     <span className="gRevealMineText">
                         <strong>{MINE_LABEL[mineState]}</strong>
-                        {mineState === "ko" && <span>Tu as répondu « {mine.given} »</span>}
+                        {mineState === "ko" && showQuestion && <span>Tu as répondu « {mine.given} »</span>}
                     </span>
                     {mine.badge && <span className="gRevealBadge">{mine.badge}</span>}
                     {mine.action}
