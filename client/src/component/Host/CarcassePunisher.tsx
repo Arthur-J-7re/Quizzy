@@ -40,10 +40,9 @@ interface Impact {
 
 let nextId = 0;
 
-// Écart minimal entre deux tirs : plus serrés, les détonations se mêlaient
-// et on ne comptait plus les impacts. Un peu de jeu pour ne pas sonner mécanique.
-const SHOT_GAP_MS = 300;
-const SHOT_JITTER_MS = 60;
+// Écart minimal entre deux tirs : plus serrés, les détonations se mêlaient. Un peu de jeu pour ne pas sonner mécanique.
+const SHOT_GAP_MS = 150;
+const SHOT_JITTER_MS = 40;
 
 function makeImpacts(count: number): Impact[] {
     const n = Math.min(count, MAX_IMPACTS);
