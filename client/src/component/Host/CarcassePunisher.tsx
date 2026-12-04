@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Socket } from "socket.io-client";
 import { RULES_EVENTS, sanitizeHost, type HostId } from "shared-types";
 import { onOutcomes } from "../../fx/outcomes";
-import { play } from "../../fx/sound";
+import { play, preloadSound } from "../../fx/sound";
 import { shake, vibrate } from "../../fx/celebrate";
 import { BodyPortal } from "../../fx/BodyPortal";
 import { HOSTS } from "./hosts";
@@ -101,7 +101,10 @@ export function CarcassePunisher({
             reset();
             host.current = sanitizeHost(payload?.host);
             // Préchargée : le premier tir ne doit pas attendre l'image.
-            if (host.current === ME) new Image().src = GLASS_SRC;
+            if (host.current === ME) {
+                new Image().src = GLASS_SRC;
+                preloadSound("gunshot");
+            }
         };
 
         const showPeek = () => {
