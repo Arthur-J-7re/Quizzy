@@ -279,6 +279,12 @@ const showRules = (data : any, socket : any, io : any) => {
     const player = room?.players[socket.data?.username];
     if (!room || !player || player.socketId !== socket.id || player.role !== "creator") return;
     if (room.getThread().started) return;
+    // Refus avant les règles : sinon tout le salon écoute l'animateur pour rien.
+    const alone = room.getThread().aloneError();
+    if (alone) {
+        socket.emit("emission:error", { message: alone });
+        return;
+    }
     // Id d'une liste fixe : un id inconnu retombe sur Hank.
     io.to(room.id).emit(RULES_EVENTS.show, { host: sanitizeHost(data?.host) });
 }

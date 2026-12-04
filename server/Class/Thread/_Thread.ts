@@ -96,11 +96,25 @@ export default class Thread {
         return this.stepRunner.getMode();
     }
 
+    /**
+     * Un salon se joue à plusieurs : en production, refus de lancer seul
+     * (présentateur compris). En local on garde la partie solo pour tester.
+     */
+    public aloneError(): string | null {
+        if (process.env.NODE_ENV !== "production" || Object.keys(this.players).length >= 2) return null;
+        return "Il faut au moins 2 joueurs dans le salon : invite des amis avec le lien du salon.";
+    }
+
     /** Seul le créateur du salon peut lancer la partie. */
     public async start(username: string): Promise<void> {
         if (this.started) return;
         if (this.players[username]?.role !== "creator") {
             logger.debug(`[thread] ${username} a tenté de lancer sans être créateur`);
+            return;
+        }
+        const alone = this.aloneError();
+        if (alone) {
+            io.to(String(this.room.id)).emit("emission:error", { message: alone });
             return;
         }
 

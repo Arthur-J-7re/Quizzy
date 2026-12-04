@@ -420,7 +420,9 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
             .filter((name) => !players[name]?.eliminated && !isPlayerPresentator(name) && !players[name]?.themes?.[s.index])
             .map((name) => `${name} (étape ${s.index + 1})`)
     );
-    const canStart = missingTheme.length === 0;
+    // Miroir du refus serveur (Thread.aloneError) : en prod, un salon se joue à plusieurs.
+    const alone = import.meta.env.PROD && player.length < 2;
+    const canStart = missingTheme.length === 0 && !alone;
     tryStartRef.current = () => {
         if (canStart) requestStart();
         else play("wrong");
@@ -643,7 +645,12 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                                             {canStart && <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">Entrée</kbd></span>}
                                         </Button>
                                         {lobbyError && <div className="emissionStartHint">{lobbyError}</div>}
-                                        {!canStart && (
+                                        {alone && (
+                                            <div className="emissionStartHint">
+                                                Il faut au moins 2 joueurs : invite des amis avec le lien du salon.
+                                            </div>
+                                        )}
+                                        {missingTheme.length > 0 && (
                                             <div className="emissionStartHint">
                                                 Il manque un thème pour : {missingTheme.join(", ")}
                                             </div>

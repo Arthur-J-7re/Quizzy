@@ -537,6 +537,29 @@ describe("Thread", () => {
         });
     });
 
+    describe("salon à un seul joueur", () => {
+        const env = process.env.NODE_ENV;
+        afterEach(() => { process.env.NODE_ENV = env; });
+
+        it("refuse de lancer en production", async () => {
+            process.env.NODE_ENV = "production";
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: { alice: makePlayer("alice", "creator") } });
+            await room.getThread().start("alice");
+            expect(emissions.find((e) => e.event === "emission:error")?.payload.message).toMatch(/au moins 2 joueurs/);
+            expect(emissions.some((e) => e.event === "Starting game")).toBe(false);
+            room.dispose();
+        });
+
+        it("lance à deux en production", async () => {
+            process.env.NODE_ENV = "production";
+            const players = { alice: makePlayer("alice", "creator"), bob: makePlayer("bob", "player") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            await room.getThread().start("alice");
+            expect(emissions.some((e) => e.event === "Starting game")).toBe(true);
+            room.dispose();
+        });
+    });
+
     describe("quizz JOKER — nombre de joueurs", () => {
         it("refuse de lancer à un seul joueur, depuis le lobby", async () => {
             const players = { alice: makePlayer("alice", "creator") };
