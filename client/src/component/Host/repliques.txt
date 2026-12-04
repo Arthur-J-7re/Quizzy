@@ -4,7 +4,8 @@
 #
 #  Un animateur n'apparaît qu'AVANT une partie, pour en expliquer les règles.
 #  Quand le chef du salon clique « Commencer », un animateur tiré au hasard
-#  (Quizzy, Hank, Kid Carcasse, Nonna Pina, Blorp ou l'Homme-Poire)
+#  (Quizzy, Hank, Kid Carcasse, Nonna Pina, Blorp, l'Homme-Poire ou
+#  Trompe-l'Œil)
 #  débarque et dit :
 #    1. UNE réplique de SON intro, tirée au hasard ([intro_hank]…) ;
 #    2. TOUTES les lignes de la section du mode, dans l'ordre, une par une
@@ -133,6 +134,27 @@ Allez, {surnom}. Que le meilleur pépin gagne.
 [surnoms_poire]
 mon pépin
 mon petit fruit
+
+
+# ------------------------------------ TROMPE-L'ŒIL, l'Éléphant cinéphile
+
+[intro_elephant]
+Silence, on tourne ! Moteur… et… Trompe-l'Œil, prise une. Bonsoir.
+Installez-vous, éteignez vos portables, et passez-moi le pop-corn. Le film commence.
+Ah, {surnom} ! Pile à l'heure pour la séance. Je vous lis le scénario.
+Mesdames et messieurs, ce soir en exclusivité mondiale : les règles du jeu. En version originale.
+
+[outro_elephant]
+Coupez ! C'est dans la boîte. À vous de jouer, {surnom}.
+Fin de la bande-annonce. Le vrai film commence maintenant.
+Et l'Oscar de la meilleure réponse est attribué à… on verra bien. Action !
+Voilà. Pas de spoilers, s'il vous plaît. Moteur !
+
+[surnoms_elephant]
+mon petit figurant
+ma doublure
+mon cascadeur
+ma future star
 
 
 # ---------------------------------------------------------------- RÈGLES

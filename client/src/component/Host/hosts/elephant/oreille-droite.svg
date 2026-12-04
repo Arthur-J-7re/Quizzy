@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -120 440 560">
+  <!-- Oreille droite : symétrique de la gauche. -->
+  <path d="M 244 112 C 290 30 398 40 394 160 C 390 268 320 318 252 238 Z" fill="#a8b5c7" stroke="#1f2937" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 252 132 C 288 70 366 78 366 164 C 364 240 314 274 262 220 Z" fill="#f6b8cb"/>
+  <path d="M 252 132 C 288 70 366 78 366 164 C 364 240 314 274 262 220 Z" fill="none" stroke="#7d8ba1" stroke-width="2" opacity="0.6"/>
+</svg>

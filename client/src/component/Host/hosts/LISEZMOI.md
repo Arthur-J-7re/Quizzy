@@ -1,6 +1,6 @@
 # Dessins des animateurs
 
-Un dossier par animateur (`quizzy/`, `hank/`, `pina/`, `blorp/`, `poire/`). Chaque partie est un SVG autonome. Toutes les parties d'un même animateur partagent le même `viewBox`, donc elles se superposent sans décalage. Ce `viewBox` est aussi celui déclaré dans `../hosts.ts`.
+Un dossier par animateur (`quizzy/`, `hank/`, `pina/`, `blorp/`, `poire/`, `elephant/`). Chaque partie est un SVG autonome. Toutes les parties d'un même animateur partagent le même `viewBox`, donc elles se superposent sans décalage. Ce `viewBox` est aussi celui déclaré dans `../hosts.ts`.
 
 | Animateur | `viewBox` | Parties animées |
 |---|---|---|
@@ -10,6 +10,7 @@ Un dossier par animateur (`quizzy/`, `hank/`, `pina/`, `blorp/`, `poire/`). Chaq
 | Nonna Pina, la Mamma | `0 -250 320 650` | `chignon` (se balance), `lunettes` (se soulèvent / sautent) |
 | Blorp, l'Extraterrestre | `0 -130 320 530` | `antenne-gauche`, `antenne-droite` (oscillent) |
 | L'Homme-Poire, le Fruit philosophe | `0 -40 320 490` | `tige` (queue et feuille, se balance), `ver` (Gaston, derrière la poire : se soulève / saute) |
+| Trompe-l'Œil, l'Éléphant cinéphile | `-40 -120 440 560` | `oreille-gauche`, `oreille-droite` (battent), `trompe` (avec le clap, se balance), `lunettes` (3D, se soulèvent / sautent) |
 
 Tous les animateurs ont aussi :
 

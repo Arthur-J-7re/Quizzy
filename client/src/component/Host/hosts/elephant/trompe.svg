@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -120 440 560">
+  <!-- Le clap, brandi au bout de la trompe : « Silence, on tourne ! » -->
+  <g transform="rotate(-10 310 104)">
+    <rect x="266" y="82" width="88" height="56" rx="4" fill="#1f2937"/>
+    <path d="M276 100 H344 M276 114 H330 M276 126 H338" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+    <g transform="rotate(-22 266 80)">
+      <rect x="266" y="66" width="88" height="15" rx="2" fill="#fff" stroke="#1f2937" stroke-width="3"/>
+      <path d="M270 67.5 L280 67.5 L274 79.5 L264 79.5 Z" fill="#1f2937"/>
+      <path d="M288 67.5 L298 67.5 L292 79.5 L282 79.5 Z" fill="#1f2937"/>
+      <path d="M306 67.5 L316 67.5 L310 79.5 L300 79.5 Z" fill="#1f2937"/>
+      <path d="M324 67.5 L334 67.5 L328 79.5 L318 79.5 Z" fill="#1f2937"/>
+      <path d="M342 67.5 L352 67.5 L346 79.5 L336 79.5 Z" fill="#1f2937"/>
+    </g>
+    <circle cx="268" cy="80" r="3.5" fill="#fff" stroke="#1f2937" stroke-width="2"/>
+  </g>
+  <!-- Trompe : un trait épais (foncé, puis gris par-dessus). -->
+  <path d="M180 208 C176 256 196 290 232 290 C270 290 288 252 284 214 C282 186 290 162 302 140" stroke="#1f2937" stroke-width="38" fill="none" stroke-linecap="round"/>
+  <path d="M180 208 C176 256 196 290 232 290 C270 290 288 252 284 214 C282 186 290 162 302 140" stroke="#a8b5c7" stroke-width="30" fill="none" stroke-linecap="round"/>
+  <path d="M194.7 248.9 Q185.2 255.2 173.8 255.9" stroke="#7d8ba1" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M205.1 267.5 Q199 277.2 188.9 282.4" stroke="#7d8ba1" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M220.2 277.3 Q219.8 288.7 213.6 298.3" stroke="#7d8ba1" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M247.8 275.7 Q255.1 284.5 257 295.7" stroke="#7d8ba1" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M264.4 260.5 Q275.3 263.7 283.1 272" stroke="#7d8ba1" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M272.9 235.1 Q284.2 233.5 294.7 237.9" stroke="#7d8ba1" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M272.8 201.3 Q283.9 198.7 294.7 202" stroke="#7d8ba1" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M276.1 175.9 Q287.5 175.5 297.5 180.9" stroke="#7d8ba1" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="303" cy="139" rx="12" ry="7" fill="#7d8ba1" stroke="#1f2937" stroke-width="3" transform="rotate(-30 303 139)"/>
+</svg>

@@ -181,6 +181,28 @@ export const HOSTS: Record<HostId, HostDef> = {
         voice: { langs: ["fr"], prefer: MALE, pitch: 0.6, rate: 0.82 },
         mumblePitch: 0.7,
     },
+    elephant: {
+        id: "elephant",
+        name: "Trompe-l'Œil",
+        title: "l'Éléphant cinéphile",
+        color: "#7c3aed",
+        viewBox: "-40 -120 440 560",
+        layers: [
+            // Derrière la tête : ses oreilles géantes battent sans arrêt.
+            { part: "oreille-gauche", anim: "wobble", origin: "112px 176px" },
+            { part: "oreille-droite", anim: "wobbleAlt", origin: "248px 176px" },
+            { part: "corps" },
+            // La trompe et son clap se balancent, comme pour lancer « Action ! ».
+            { part: "trompe", anim: "sway", origin: "180px 208px" },
+            { part: "sourcils", anim: "brows", origin: "180px 140px" },
+            ...EYES(),
+            { part: "lunettes", anim: "lift", origin: "180px 118px" },
+            ...MOUTH,
+        ],
+        // Voix de bande-annonce : grave, posée, un peu théâtrale.
+        voice: { langs: ["fr"], prefer: MALE, pitch: 0.75, rate: 0.92 },
+        mumblePitch: 0.8,
+    },
 };
 
 const files = import.meta.glob<string>("./hosts/*/*.svg", { query: "?raw", import: "default", eager: true });
