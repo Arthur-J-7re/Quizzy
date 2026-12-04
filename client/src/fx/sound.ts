@@ -44,7 +44,10 @@ export type SoundName =
     | "crash"
     | "heartbeat"
     | "riser"
-    | "impact";
+    | "impact"
+    // Kid Carcasse punit les mauvaises réponses : coup de feu, vitre brisée.
+    | "gunshot"
+    | "glass";
 
 const STORAGE_KEY = "quizzy:muted";
 const MASTER_VOLUME = 0.22;
@@ -374,6 +377,17 @@ const SOUNDS: Record<SoundName, (c: AudioContext, out: AudioNode, opts: { pitch:
         tone(c, o, { freq: 110, to: 38, duration: 0.6, type: "sine", gain: 1 });
         noise(c, o, { duration: 0.5, from: 3000, to: 400, gain: 0.4, attack: 0.02 });
         [NOTE.C4, NOTE.G4, NOTE.C5].forEach((f) => tone(c, o, { freq: f, duration: 0.7, type: "sawtooth", gain: 0.09 }));
+    },
+    gunshot: (c, o) => {
+        noise(c, o, { duration: 0.28, from: 5000, to: 250, gain: 0.95, attack: 0.01 });
+        tone(c, o, { freq: 160, to: 38, duration: 0.22, type: "sine", gain: 1 });
+    },
+    glass: (c, o) => {
+        noise(c, o, { duration: 0.35, from: 9000, to: 5000, gain: 0.3, attack: 0.01 });
+        // Éclats : petites notes aiguës, au hasard.
+        for (let i = 0; i < 7; i++) {
+            tone(c, o, { freq: 2200 + Math.random() * 3800, start: 0.03 + Math.random() * 0.35, duration: 0.09 + Math.random() * 0.12, type: "sine", gain: 0.18 });
+        }
     },
 };
 
