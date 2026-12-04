@@ -2,14 +2,12 @@
   <!-- Content : gros yeux plissés par le bas, regard vers le haut. -->
   <circle cx="92" cy="124" r="40" fill="#fff"/>
   <circle cx="97.8" cy="114.4" r="18" fill="#1f2937"/>
-  <circle cx="103.2" cy="107.2" r="6" fill="#fff"/>
   <!-- Paupière du bas, relevée en sourire, découpée sur le bas de l'œil. -->
   <path d="M56.3 142 Q92 116.8 127.7 142 A40 40 0 0 1 56.3 142 Z" fill="#27e168"/>
   <circle cx="92" cy="124" r="40" fill="none" stroke="#1f2937" stroke-width="4"/>
   <path d="M56.3 142 Q92 116.8 127.7 142" stroke="#1f2937" stroke-width="4" fill="none" stroke-linecap="round"/>
   <circle cx="268" cy="124" r="40" fill="#fff"/>
   <circle cx="262.2" cy="114.4" r="18" fill="#1f2937"/>
-  <circle cx="267.6" cy="107.2" r="6" fill="#fff"/>
   <!-- Paupière du bas, relevée en sourire, découpée sur le bas de l'œil. -->
   <path d="M232.3 142 Q268 116.8 303.7 142 A40 40 0 0 1 232.3 142 Z" fill="#27e168"/>
   <circle cx="268" cy="124" r="40" fill="none" stroke="#1f2937" stroke-width="4"/>
