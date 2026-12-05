@@ -4,6 +4,11 @@ const fakeIo: any = vi.hoisted(() => ({ to: () => ({ emit: () => {} }) }));
 // Évite de charger le vrai server/index.ts (Mongo, listen) via Thread.
 vi.mock("../index", () => ({ io: fakeIo }));
 vi.mock("../function/themeManager", () => ({ default: {} }));
+const recordRankedDuel = vi.hoisted(() => vi.fn(async () => ({ Ana: { before: 1000, after: 1020 }, Bob: { before: 1000, after: 980 } })));
+vi.mock("../function/duelRatingManager", () => ({
+    getRatings: async (ids: number[]) => new Map(ids.map((id) => [id, { elo: id === 1 ? 1100 : 950, games: 3 }])),
+    recordRankedDuel,
+}));
 
 import room from "./room";
 import * as duelRoomModule from "./duelRoom";
@@ -354,5 +359,38 @@ describe("salon de duel au hasard", () => {
         await join(s1, String(duel.id), "Ana");
         expect(duel.getInfo().duel).toMatchObject({ format: { kind: "BR", variant: 3 }, ranked: false, ready: [] });
         expect(duel.getInfo().duel?.readyEndsAt).toBeGreaterThan(Date.now());
+    });
+
+    it("duel classé : Elo de chacun dans le lobby, puis enregistré et diffusé en fin de partie", async () => {
+        const sent: { target: string; event: string; payload: any }[] = [];
+        const io: any = { to: (target: string) => ({ emit: (event: string, payload: any) => sent.push({ target, event, payload }) }) };
+        const s1 = fakeSocket(1), s2 = fakeSocket(2);
+        const duel = createDuelRoom({ kind: "POINTS", variant: 20 }, true, [{ socketId: s1.id, userId: 1 }, { socketId: s2.id, userId: 2 }], io, () => {});
+        await join(s1, String(duel.id), "Ana");
+        await join(s2, String(duel.id), "Bob");
+        await new Promise((r) => setTimeout(r, 0));
+        expect(duel.getInfo().duel?.elo).toEqual({ Ana: 1100, Bob: 950 });
+
+        (duel.getThread() as any).stepRunner.onEmissionFinished([{ name: "Ana", score: 12 }, { name: "Bob", score: 8 }]);
+        await new Promise((r) => setTimeout(r, 0));
+        expect(recordRankedDuel).toHaveBeenCalledWith({ kind: "POINTS", variant: 20, forfeit: false, winnerUserId: 1,
+            players: [{ userId: 1, name: "Ana", score: 12 }, { userId: 2, name: "Bob", score: 8 }] });
+        expect(sent.find((e) => e.event === "match:result")?.payload).toEqual({ winner: "Ana", forfeit: false,
+            elo: { Ana: { before: 1000, after: 1020 }, Bob: { before: 1000, after: 980 } } });
+        expect(duel.getInfo().duel?.elo).toEqual({ Ana: 1020, Bob: 980 });
+    });
+
+    it("duel libre : résultat sans Elo, rien d'enregistré", async () => {
+        recordRankedDuel.mockClear();
+        const sent: { event: string; payload: any }[] = [];
+        const io: any = { to: () => ({ emit: (event: string, payload: any) => sent.push({ event, payload }) }) };
+        const s1 = fakeSocket(1), s2 = fakeSocket();
+        const duel = createDuelRoom({ kind: "BR", variant: 3 }, false, [{ socketId: s1.id, userId: 1 }, { socketId: s2.id }], io, () => {});
+        await join(s1, String(duel.id), "Ana");
+        await join(s2, String(duel.id), "Bob");
+        (duel.getThread() as any).stepRunner.onEmissionFinished([{ name: "Bob", score: 1 }, { name: "Ana", score: 0 }]);
+        await new Promise((r) => setTimeout(r, 0));
+        expect(recordRankedDuel).not.toHaveBeenCalled();
+        expect(sent.find((e) => e.event === "match:result")?.payload).toEqual({ winner: "Bob", forfeit: false, elo: {} });
     });
 });

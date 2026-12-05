@@ -50,6 +50,24 @@ export class DuelLobby {
         return this.seats.some((seat) => seat.socketId === socketId || (userId !== undefined && seat.userId === userId));
     }
 
+    /** Elo des comptes des deux sièges (duel classé), recopié par pseudo une fois les joueurs entrés. */
+    public setUserElo(eloByUser: Map<number, number>): void {
+        this.eloByUser = eloByUser;
+        this.refreshElo();
+    }
+
+    private eloByUser = new Map<number, number>();
+
+    private refreshElo(): void {
+        const elo: Record<string, number> = {};
+        for (const seat of this.seats) {
+            const name = this.names.get(seat.socketId);
+            const value = seat.userId === undefined ? undefined : this.eloByUser.get(seat.userId);
+            if (name !== undefined && value !== undefined) elo[name] = value;
+        }
+        this.elo = elo;
+    }
+
     public bindName(socketId: string, userId: number | undefined, name: string): void {
         const seat = this.seats.find((s) => s.socketId === socketId || (userId !== undefined && s.userId === userId));
         if (!seat) return;
@@ -57,6 +75,7 @@ export class DuelLobby {
         this.names.delete(seat.socketId);
         seat.socketId = socketId;
         this.names.set(socketId, name);
+        this.refreshElo();
     }
 
     public seatOf(name: string): DuelSeat | undefined {
