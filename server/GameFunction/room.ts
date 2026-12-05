@@ -520,6 +520,10 @@ const masqueMotReveal = (room_id : string, username : string, visible : unknown)
     room.getThread().masqueMotReveal(username, visible);
 }
 
+const masqueMotSync = (room_id : string, username : string) => {
+    rooms.get(room_id)?.getThread().masqueMotSync(username);
+}
+
 const masqueMotNext = (room_id : string, username : string) => {
     const room = rooms.get(room_id);
     if (!room) return;
@@ -700,5 +704,5 @@ export default {create, getInfo, connect,ping,start, inviteToRoom, autoConnect, 
     gridPick, gridAnswer: gameAnswer, timerHostJudge, timerClaimTurn, timerPickTheme, duelHostJudge, duelChoose, duelBuzz,
     pbDraftPick, pbDraftGive, pbDraftBan, pbChoose,
     assignPlayerTheme, eliminatePlayer, confirmBonusMalus, resetScores,
-    listHostAdvance, ninePointsBuzz, ninePointsHostJudge, jokerUse, jokerBuzz, pointsHostAdvance, brHostAdvance, masqueMotReveal, masqueMotNext, refereeOverride, setShowView,
+    listHostAdvance, ninePointsBuzz, ninePointsHostJudge, jokerUse, jokerBuzz, pointsHostAdvance, brHostAdvance, masqueMotReveal, masqueMotNext, masqueMotSync, refereeOverride, setShowView,
     /*getDccMode, setDccMode, getGameMode*/};

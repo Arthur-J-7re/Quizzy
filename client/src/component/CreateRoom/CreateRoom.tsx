@@ -54,7 +54,7 @@ const randomName = (current?: string) => {
 };
 
 /** Compteur −/+ tactile (remplace les petits champs numériques). */
-function Stepper({ label, value, onChange, min = 1, max = 99, step = 1, hint }: {
+export function Stepper({ label, value, onChange, min = 1, max = 99, step = 1, hint }: {
     label: string;
     value: number;
     onChange: (v: number) => void;

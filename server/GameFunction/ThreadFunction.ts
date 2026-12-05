@@ -256,6 +256,12 @@ export default function threadSocket (io : any, socket : Socket) {
         room.gridAnswer(room_id, username, data?.answer);
     })
 
+    socket.on(MASQUE_MOT_ACTIONS.sync, () => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        room.masqueMotSync(room_id, username);
+    })
+
     socket.on(MASQUE_MOT_ACTIONS.next, () => {
         const { room_id, username } = socket.data ?? {};
         if (!room_id || !username) return;

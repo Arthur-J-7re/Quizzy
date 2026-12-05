@@ -866,6 +866,10 @@ export default class Thread {
         this.masqueMot?.reveal(username, visible);
     }
 
+    public masqueMotSync(username: string): void {
+        this.masqueMot?.sendStateTo(username);
+    }
+
     public masqueMotNext(username: string): void {
         this.masqueMot?.next(username);
     }

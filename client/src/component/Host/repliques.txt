@@ -161,6 +161,15 @@ Bloque un adversaire, vole-lui ses points, ou double les tiens. Choisis bien ton
 À la troisième manche, c'est au buzzer : Espace ou B, et vite.
 
 
+[regles_masque_mot]
+# Masque-mot (duo coopératif).
+Masque-mot, {surnom} : vous jouez ensemble, pas l'un contre l'autre.
+L'un de vous voit la question, sans la réponse, et cache le plus de mots possible.
+L'autre ne voit que les mots restés visibles, et doit taper la réponse.
+Chaque mot affiché coûte dix points : cent points si vous trouvez avec rien du tout.
+À chaque manche, vous échangez les rôles. Bonne chance aux deux.
+
+
 [regles_equipes]
 # Formation des équipes (émission).
 On forme les équipes, {surnom}. Trouvez-vous un binôme et serrez-vous la main.

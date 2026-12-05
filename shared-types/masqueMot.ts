@@ -149,4 +149,6 @@ export const MASQUE_MOT_ACTIONS = {
   reveal: "masquemot:reveal",
   answer: "masquemot:answer",
   next: "masquemot:next",
+  /** Le plateau vient de monter : l'état de départ a pu partir avant ses écouteurs. */
+  sync: "masquemot:sync",
 } as const;
