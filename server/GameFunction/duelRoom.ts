@@ -27,8 +27,10 @@ export function createDuelRoom(format: DuelFormat, ranked: boolean, seats: [Duel
         startRules: () => io.to(roomId).emit(RULES_EVENTS.show, { host: HOST_IDS[Math.floor(Math.random() * HOST_IDS.length)] }),
         startGame: () => { void room.getThread().start("", true); },
         expire: (readySockets, idleSockets) => {
+            // L'autre a fermé son onglet (revanche) : ce n'est pas à toi qu'on reproche d'avoir traîné.
+            const opponentGone = Object.values(room.players).some((p) => !p.connected);
             for (const socketId of idleSockets) {
-                io.to(socketId).emit(MATCH_EVENTS.expired, { message: "Tu n'as pas confirmé à temps." });
+                io.to(socketId).emit(MATCH_EVENTS.expired, { message: opponentGone ? "Ton adversaire est parti." : "Tu n'as pas confirmé à temps." });
             }
             removeRoom(roomId);
             for (const socketId of readySockets) {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import RoomLink from "../../../tools/RoomLink";
 import { useSocket } from "../../../context/socketContext";
 import { Button, MenuItem, Select, TextField } from "@mui/material";
@@ -12,7 +12,7 @@ import TimerBoard from "../../../component/Timer/TimerBoard";
 import DuelBoard from "../../../component/Duel/DuelBoard";
 import NinePointsBoard from "../../../component/NinePoints/NinePointsBoard";
 import JokerBoard from "../../../component/Joker/JokerBoard";
-import { AVATAR_ACTIONS, RULES_ACTIONS, JOKER_EVENTS, NINE_POINTS_EVENTS, defaultAvatar, type AvatarConfig, type JokerState, type NinePointsQuestionPayload, type NinePointsState } from "shared-types";
+import { AVATAR_ACTIONS, MATCH_ACTIONS, MATCH_EVENTS, DUEL_KIND_LABEL, type DuelFormat, type DuelResult, type DuelRoomInfo, RULES_ACTIONS, JOKER_EVENTS, NINE_POINTS_EVENTS, defaultAvatar, type AvatarConfig, type JokerState, type NinePointsQuestionPayload, type NinePointsState } from "shared-types";
 import PointsBoard from "../../../component/Points/PointsBoard";
 import BrBoard from "../../../component/BR/BrBoard";
 import "../../Emission/emission.css";
@@ -195,6 +195,10 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     // démarré. Les plateaux, sans état, restaient sinon sur leur écran
     // d'attente pour toujours (l'erreur n'y était pas affichée).
     const [startFailure, setStartFailure] = useState<string | null>(null);
+    // Duel au hasard (infoRoom.duel) : lobby « Prêt » sans chef, et résultat (Elo, forfait) en fin de partie.
+    const [duel, setDuel] = useState<DuelRoomInfo | null>(null);
+    const [duelResult, setDuelResult] = useState<DuelResult | null>(null);
+    const navigate = useNavigate();
     const engineAlive = useRef(false);
     useEffect(() => {
         if (!socket) return;
@@ -230,6 +234,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                 setMode(data.mode ?? null);
                 setStepProgress({ currentStep: data.currentStep ?? 0, totalSteps: data.totalSteps ?? 1 });
                 setTeams(data.teams ?? []);
+                setDuel(data.duel ?? null);
                 if (data.started) setInGame(true);
             })
             socket.on("ownerOfRoom", () => {
@@ -245,6 +250,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                 setStepBanner(null);
                 // Revanche lancée pendant que ce joueur regardait encore le classement final.
                 setEmissionFinished(null);
+                setDuelResult(null);
             })
             socket.on("emission:error", ({ message }: { message: string }) => {
                 toast.error(message);
@@ -275,6 +281,30 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         }
     },[socket])
 
+    // Duel au hasard. Retirés au démontage : ces écouteurs naviguent, ils ne
+    // doivent pas survivre à la page (le socket est partagé par tout /jouer).
+    useEffect(() => {
+        if (!socket) return;
+        const onResult = (data: DuelResult) => setDuelResult(data);
+        // Lobby abandonné (pas prêt à temps, adversaire parti) : retour à la page Duo.
+        const onExpired = ({ message }: { message: string }) => {
+            toast.info(message);
+            navigate(ROUTES.playDuo);
+        };
+        // Prêt, mais l'adversaire ne l'était pas : le serveur nous a remis en tête de file.
+        const onSearching = (data: { format: DuelFormat; ranked: boolean; message?: string }) => {
+            navigate(ROUTES.playDuel("hasard"), { state: { searching: true, format: data.format, ranked: data.ranked, message: data.message } });
+        };
+        socket.on(MATCH_EVENTS.result, onResult);
+        socket.on(MATCH_EVENTS.expired, onExpired);
+        socket.on(MATCH_EVENTS.searching, onSearching);
+        return () => {
+            socket.off(MATCH_EVENTS.result, onResult);
+            socket.off(MATCH_EVENTS.expired, onExpired);
+            socket.off(MATCH_EVENTS.searching, onSearching);
+        };
+    }, [socket, navigate]);
+
     // Le MJ a besoin de la liste de ses thèmes disponibles pour les distribuer.
     useEffect(() => {
         if (!isCreator || dynamicSteps.length === 0) return;
@@ -302,6 +332,25 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         e.preventDefault();
         tryStartRef.current();
     }, { enabled: isCreator && !inGame && !bonusMalus && !emissionFinished });
+
+    // Duel au hasard : compte à rebours du « Prêt », et Entrée pour se déclarer prêt.
+    const [duelNow, setDuelNow] = useState(Date.now());
+    useEffect(() => {
+        if (!duel?.readyEndsAt) return;
+        const id = window.setInterval(() => setDuelNow(Date.now()), 500);
+        return () => window.clearInterval(id);
+    }, [duel?.readyEndsAt]);
+    const iAmReady = Boolean(duel?.ready.includes(username));
+    const sendReady = () => {
+        if (!socket || iAmReady || !duel?.readyEndsAt) return;
+        play("submit");
+        socket.emit(MATCH_ACTIONS.ready);
+    };
+    useHotkey("Enter", (e) => {
+        if (e.repeat) return;
+        e.preventDefault();
+        sendReady();
+    }, { enabled: Boolean(duel) && !iAmReady && !inGame && !emissionFinished });
 
     if (!room_id){
         return (<div className="roomMissingPage">Cette page n'existe pas</div>)
@@ -352,6 +401,52 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         if (room.withRef) return { icon: <GavelRounded fontSize="inherit" />, text: "Arbitre" };
         return { icon: <WorkspacePremiumRounded fontSize="inherit" />, text: "Hôte" };
     };
+
+    const renderDuelVersus = () => {
+        if (!duel) return null;
+        const [a, b] = player;
+        const card = (name: string | undefined) => {
+            if (!name) return (
+                <div className="roomDuelCard free">
+                    <span className="roomFreeAvatar">?</span>
+                    <span className="roomPlayerCardName">En attente de l'adversaire…</span>
+                </div>
+            );
+            const ready = duel.ready.includes(name);
+            return (
+                <div className={`roomDuelCard${name === username ? " me" : ""}${ready ? " ready" : ""}`}>
+                    <Avatar config={players[name]?.avatar ?? null} name={name} size={88} bounce={ready} />
+                    <span className="roomPlayerCardName">{name}{name === username ? " (toi)" : ""}</span>
+                    {duel.ranked && <span className="roomDuelElo">{duel.elo[name] !== undefined ? `Elo ${duel.elo[name]}` : ""}</span>}
+                    <span className={`roomDuelReady${ready ? " ok" : ""}`}>{ready ? "✓ Prêt" : "En attente…"}</span>
+                </div>
+            );
+        };
+        return (
+            <div className="roomDuelVs">
+                {card(a)}
+                <span className="roomDuelVsMark" aria-hidden>VS</span>
+                {card(b)}
+            </div>
+        );
+    }
+
+    const renderDuelFoot = () => {
+        if (!duel) return null;
+        const left = duel.readyEndsAt ? Math.max(0, Math.ceil((duel.readyEndsAt - duelNow) / 1000)) : null;
+        const bothReady = duel.ready.length >= 2;
+        return (
+            <>
+                <Button className={`roomStartButton${!iAmReady ? " fxPulse" : ""}`} disabled={iAmReady || left === null} onClick={sendReady} data-sfx="off">
+                    <PlayArrowRounded /> {iAmReady ? "Prêt !" : "Je suis prêt"}
+                    {!iAmReady && left !== null && <span className="fxKbdHint" aria-hidden><kbd className="fxKbd">Entrée</kbd></span>}
+                </Button>
+                <p className="roomWaiting">
+                    {bothReady ? "C'est parti !" : `La partie démarre quand vous êtes prêts tous les deux${left !== null ? ` · ${left} s` : ""}`}
+                </p>
+            </>
+        );
+    }
 
     const renderPlayerList = () => {
         const max = room.numberOfParticipantMax || 0;
@@ -559,15 +654,24 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         );
     }
 
+    const duelBadge = (result: DuelResult, name: string) => {
+        const elo = result.elo[name];
+        if (!elo) return null;
+        const delta = elo.after - elo.before;
+        return <span className={`roomEloDelta${delta > 0 ? " up" : delta < 0 ? " down" : ""}`}>{delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : "±0"} Elo</span>;
+    }
+
     const renderFinalRanking = () => {
         if (!emissionFinished) return null;
         return (
             <FinalRanking
-                title="Émission terminée !"
+                title={duel ? "Duel terminé !" : "Émission terminée !"}
                 ranking={emissionFinished.ranking}
                 currentUsername={teams.find((t) => t.members.includes(username))?.id ?? username}
                 getDisplayName={displayName}
                 renderScore={(r) => finalRankingLabel(r, emissionFinished.ranking)}
+                renderBadge={duelResult ? (r) => duelBadge(duelResult, r.name) : undefined}
+                subtitle={duelResult?.forfeit ? "Victoire par abandon" : undefined}
                 // Chacun revient au salon quand il veut ; le chef peut y relancer
                 // l'émission depuis le début (le serveur la remet à zéro).
                 onContinue={() => setEmissionFinished(null)}
@@ -596,7 +700,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
             <FriendsBubble roomId={room_id} inRoom={player} className="roomFriends" />
             <div className="roomContent">
                 <header className="roomHero">
-                    <span className="roomHeroKicker">{room.emission?.title || "Salon de jeu"}</span>
+                    <span className="roomHeroKicker">{duel ? `Duel ${duel.ranked ? "classé" : "libre"} · ${DUEL_KIND_LABEL[duel.format.kind]} ${duel.format.variant}` : room.emission?.title || "Salon de jeu"}</span>
                     <h1>{roomName}</h1>
                     <div className="roomHeroChips">
                         <span className="roomChip"><GroupsRounded fontSize="inherit" /> {player.length} / {room.numberOfParticipantMax} joueurs</span>
@@ -636,9 +740,9 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                                     Joueurs <motion.span key={player.length} className="roomPlayerCount" initial={{ scale: 1.6 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 14 }}>{player.length}</motion.span>
                                 </h2>
                             </div>
-                            {renderPlayerList()}
+                            {duel ? renderDuelVersus() : renderPlayerList()}
                             <div className="roomStageFoot">
-                                {isCreator ? (
+                                {duel ? renderDuelFoot() : isCreator ? (
                                     <>
                                         <Button className={`roomStartButton${canStart ? " fxPulse" : ""}`} disabled={!canStart} onClick={()=>requestStart()} data-sfx="off">
                                             <PlayArrowRounded /> {stepBanner ? "Lancer l'étape suivante" : "Lancer la partie"}
@@ -667,9 +771,12 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                         {renderTeams()}
                         {renderThemeAssignment()}
                     </div>
-                    <aside className="roomLobbySide">
-                        <RoomLink roomId={room_id} password={roomPassword} />
-                    </aside>
+                    {/* Duel au hasard : salon réservé aux deux joueurs, rien à partager. */}
+                    {!duel && (
+                        <aside className="roomLobbySide">
+                            <RoomLink roomId={room_id} password={roomPassword} />
+                        </aside>
+                    )}
                 </div>
             </div>
 
@@ -691,7 +798,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
             <GameFx socket={socket} aliases={[username, myTeamId]} />
             <BodyPortal><SoundToggle className="fxFloatingSound" /></BodyPortal>
             {/* Un animateur explique les règles avant la partie (il n'apparaît pas pendant le jeu). */}
-            <HostRules socket={socket} mode={mode} isHost={isCreator} onLaunch={startGame} onActiveChange={setRulesActive} />
+            <HostRules socket={socket} mode={mode} isHost={isCreator || Boolean(duel)}
+                onLaunch={duel ? () => socket?.emit(MATCH_ACTIONS.rulesDone) : startGame} onActiveChange={setRulesActive} />
         </>
     );
     const gamePlayers: GamePlayersValue = {

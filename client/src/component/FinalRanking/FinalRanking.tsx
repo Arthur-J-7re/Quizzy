@@ -211,6 +211,7 @@ export default function FinalRanking({
     celebrate = true,
     onContinue,
     continueLabel = "Revenir au salon",
+    subtitle,
 }: {
     ranking: FinalRankingEntry[];
     title?: string;
@@ -224,6 +225,8 @@ export default function FinalRanking({
     /** Bouton affiché une fois la cérémonie finie (aussi sur `Entrée`). */
     onContinue?: () => void;
     continueLabel?: string;
+    /** Ligne sous le titre (ex. « Victoire par abandon » d'un duel). */
+    subtitle?: ReactNode;
 }) {
     const sorted = useMemo(() => [...ranking].sort((a, b) => a.rank - b.rank), [ranking]);
     const [first, second, third] = sorted;
@@ -490,6 +493,7 @@ export default function FinalRanking({
             )}
 
             <h2 className="finalRankingTitle">{title}</h2>
+            {subtitle && <p className="finalRankingSubtitle">{subtitle}</p>}
 
             <div className="frCaptionSlot" aria-live="polite">
                 <AnimatePresence mode="wait">
