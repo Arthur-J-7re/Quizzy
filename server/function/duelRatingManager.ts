@@ -1,7 +1,8 @@
 import DuelRating from "../Collection/duelRating";
 import DuelMatch from "../Collection/duelMatch";
 import { ELO_START, eloAfter, type DuelScore } from "./elo";
-import type { DuelKind } from "../../shared-types/duelMatch";
+import User from "../Collection/user";
+import { DUEL_KINDS, LEADERBOARD_MIN_GAMES, LEADERBOARD_SIZE, type DuelKind, type Leaderboard, type LeaderboardRow, type MyDuelRatings } from "../../shared-types/duelMatch";
 
 export interface RatedPlayer { userId: number; name: string; score: number }
 
@@ -49,4 +50,34 @@ export async function recordRankedDuel(input: {
     return deltas;
 }
 
-export default { getRatings, recordRankedDuel };
+/** Top 50 d'un mode (5 duels classés au moins), plus la ligne du joueur connecté s'il est classé hors du top. */
+export async function leaderboard(kind: DuelKind, userId?: number): Promise<Leaderboard> {
+    const eligible = { kind, games: { $gte: LEADERBOARD_MIN_GAMES } };
+    const top: any[] = await DuelRating.find(eligible).sort({ elo: -1, games: -1 }).limit(LEADERBOARD_SIZE).lean();
+    let mine: any = null;
+    let myRank = 0;
+    if (userId !== undefined && !top.some((r) => r.user_id === userId)) {
+        mine = await DuelRating.findOne({ ...eligible, user_id: userId }).lean();
+        if (mine) myRank = 1 + await DuelRating.countDocuments({ ...eligible, elo: { $gt: mine.elo } });
+    }
+    const ids = [...top, ...(mine ? [mine] : [])].map((r) => r.user_id);
+    const users: any[] = ids.length ? await User.find({ user_id: { $in: ids } }, { user_id: 1, username: 1, avatar: 1 }).lean() : [];
+    const byId = new Map(users.map((u) => [u.user_id, u]));
+    const row = (r: any, rank: number): LeaderboardRow => ({
+        rank,
+        userId: r.user_id,
+        username: byId.get(r.user_id)?.username ?? "Joueur supprimé",
+        avatar: byId.get(r.user_id)?.avatar ?? null,
+        elo: r.elo,
+        games: r.games,
+    });
+    return { kind, rows: top.map((r, i) => row(r, i + 1)), me: mine ? row(mine, myRank) : null };
+}
+
+/** Elo du compte dans chaque mode (1000 et 0 duel s'il n'a jamais joué en classé). */
+export async function myRatings(userId: number): Promise<MyDuelRatings> {
+    const entries = await Promise.all(DUEL_KINDS.map(async (kind) => [kind, (await getRatings([userId], kind)).get(userId)!] as const));
+    return Object.fromEntries(entries) as MyDuelRatings;
+}
+
+export default { getRatings, recordRankedDuel, leaderboard, myRatings };

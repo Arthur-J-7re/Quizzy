@@ -5,6 +5,8 @@
  * seule étape : les moteurs et plateaux existants servent tels quels.
  */
 
+import type { AvatarConfig } from "./avatar";
+
 export type DuelKind = "POINTS" | "BR" | "CHRONO";
 
 export interface DuelFormat {
@@ -117,3 +119,26 @@ export interface DuelResult {
 export const DUEL_READY_MS = 30_000;
 export const DUEL_FORFEIT_MS = 30_000;
 export const DUEL_SUGGEST_FRIEND_MS = 60_000;
+
+/** Il faut ce nombre de duels classés dans un mode pour figurer au classement. */
+export const LEADERBOARD_MIN_GAMES = 5;
+export const LEADERBOARD_SIZE = 50;
+
+export interface LeaderboardRow {
+  rank: number;
+  userId: number;
+  username: string;
+  avatar: AvatarConfig | null;
+  elo: number;
+  games: number;
+}
+
+export interface Leaderboard {
+  kind: DuelKind;
+  rows: LeaderboardRow[];
+  /** Le joueur connecté, s'il est classé mais hors du top. */
+  me: LeaderboardRow | null;
+}
+
+/** `GET /duel/ratings/me` */
+export type MyDuelRatings = Record<DuelKind, { elo: number; games: number }>;
