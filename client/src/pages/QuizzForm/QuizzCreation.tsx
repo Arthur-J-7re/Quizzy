@@ -20,7 +20,8 @@ import { DUPLICATE_STATE_KEY } from "shared-types";
 import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
 import { CreationCard, CreationPage, OtherActionsCard, SaveCard } from "../../component/CreationLayout/CreationLayout";
 import SaveRounded from "@mui/icons-material/SaveRounded";
-import { confirmDialog, toast } from "../../fx/toast";
+import EmojiEventsRounded from "@mui/icons-material/EmojiEventsRounded";
+import { confirmDialog, errorMessage, toast } from "../../fx/toast";
 import { ROUTES, isEditPath } from "../../routes";
 export function QuizzCreation () {
     const navigate = useNavigate();
@@ -210,7 +211,20 @@ export function QuizzCreation () {
         navigate(-1);
     }
 
-    const sendData = async () => {
+    // Défi : enregistrer d'abord, puis proposer ; un refus (questions pas encore publiques…) laisse le quizz enregistré.
+    const proposeChallenge = async (quizzId: number) => {
+        try {
+            await makeRequest(`/quizz/${quizzId}/propose-challenge`, "POST");
+            toast.success("Défi proposé : il passe en modération.", { celebrate: true });
+        } catch (err) {
+            toast.error(errorMessage(err, "Le défi n'a pas pu être proposé."), { title: "Quizz enregistré, défi refusé" });
+        }
+        navigate(-1);
+    };
+
+    const challenge: string = quizz?.challenge ?? "none";
+
+    const sendData = async (propose = false) => {
         if (validateQuizz()) {
             const questionList = selectedQuestions.map((question) => question.question_id);
             if (creating){
@@ -227,7 +241,8 @@ export function QuizzCreation () {
                     scoring: { correctPoints: correctPoints, wrongPoints: wrongPoints }
                 });
                 if (retour.success){
-                    endTask();
+                    if (propose) await proposeChallenge(retour.quizz_id);
+                    else endTask();
                 }
             } else {
                 const retour = await makeRequest("/quizz/update", "PUT", {
@@ -244,7 +259,8 @@ export function QuizzCreation () {
                     scoring: { correctPoints: correctPoints, wrongPoints: wrongPoints }
                 });
                 if (retour.success){
-                    endTask();
+                    if (propose) await proposeChallenge(quizz.quizz_id);
+                    else endTask();
                 }
             }
         }
@@ -278,13 +294,27 @@ export function QuizzCreation () {
             title={creating ? "Créer un quizz « Liste »" : "Modifier le quizz"}
             intro="Choisissez librement des questions et l'ordre dans lequel elles seront posées."
             side={
-                <SaveCard checklist={[
-                    { label: "Un titre", ok: Boolean(title?.trim()) },
-                    { label: "Au moins une question", ok: selectedQuestions.length > 0 },
-                ]}>
+                <SaveCard
+                    checklist={[
+                        { label: "Un titre", ok: Boolean(title?.trim()) },
+                        { label: "Au moins une question", ok: selectedQuestions.length > 0 },
+                    ]}
+                    notice={challenge !== "none" ? (
+                        <span className="quizzChallengeNotice">
+                            {challenge === "approved" && "Ce quizz est un défi en ligne : le modifier le renverra en modération."}
+                            {challenge === "pending" && "Défi en attente de modération : le modifier le laisse en attente."}
+                            {challenge === "rejected" && `Défi refusé${quizz?.challengeRejectReason ? ` : ${quizz.challengeRejectReason}` : ""}. Corrige-le et propose-le à nouveau.`}
+                        </span>
+                    ) : undefined}
+                >
                     <Button className="Button" onClick={() => sendData()} startIcon={<SaveRounded />}>
                         {creating ? "Créer le quizz" : "Enregistrer le quizz"}
                     </Button>
+                    {challenge !== "pending" && challenge !== "approved" && (
+                        <Button className="Button outline" onClick={() => sendData(true)} startIcon={<EmojiEventsRounded />}>
+                            {creating ? "Créer et proposer en défi" : "Enregistrer et proposer en défi"}
+                        </Button>
+                    )}
                 </SaveCard>
             }
         >

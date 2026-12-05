@@ -59,6 +59,7 @@ export const ROUTES = {
 
     adminDashboard: "/admin",
     adminModeration: "/admin/moderation",
+    adminChallenges: "/admin/defis",
     adminTeam: "/admin/equipe",
     adminHosts: "/admin/animateurs",
 } as const;

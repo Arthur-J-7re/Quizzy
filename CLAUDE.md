@@ -128,6 +128,14 @@ Les avatars (`component/Avatar/svg/`), les animateurs (`component/Host/hosts/<id
 - **Elo** (`server/function/elo.ts`, FIDE) : départ 1000, K = 40 pour les 30 premiers duels du mode puis 20, pas de palier à 2400, **égalité = +0 pour les deux** (décision). Un Elo par mode (collection `duelratings`), historique dans `duelmatches`. Seuls les duels de la file classée comptent.
 - **Classements** (`/jouer/classements?mode=POINTS|BR|CHRONO`) : `GET /duel/leaderboard/:kind` (top 50, au moins 5 duels, plus la ligne du joueur s'il est hors du top) ; `GET /duel/ratings/me`.
 
+### Solo : entraînement et défis (branche `feat/solo`)
+
+- **Parties solo par requêtes HTTP** (`/solo/*`, `server/routes/soloRoutes.ts`), pas de salon : le serveur envoie chaque question **sans sa réponse** (`stripAnswerFields`), note l'heure, corrige avec `verify` et mesure le temps lui-même (`SoloSessions`, `server/function/soloSessions.ts`, avec la marge `ANSWER_GRACE_MS`). Une question expirée ou passée compte sans réponse ; une seule réponse par question (vérification synchrone). Identité : le JWT, sinon l'en-tête `X-Solo-Guest` (uuid en `sessionStorage`, `pages/Game/Solo/soloApi.ts`).
+- **Entraînement** (`/jouer/solo/entrainement`, `trainingPlay.ts`) : tags (noms, via `TagFilterPicker`) et formats, sans chrono, sans fin, sans répétition, récap par tag ; rien en base, série oubliée après 1 h.
+- **Défis** : un quizz Liste avec le champ `challenge` (`none`/`pending`/`approved`/`rejected`, `challengeManager.ts`). « Créer / Enregistrer et proposer en défi » dans `QuizzCreation` (au moins 5 questions, toutes `approved` ; la proposition rend le quizz public). Modération : onglet **Défis** de l'espace admin (`/admin/defis`, `ChallengeBacklog`), notifications `challenge_approved`/`challenge_rejected`. Toute modification du quizz, ou d'une de ses questions approuvées, ou la suppression d'une question, le remet en `pending`.
+- **Points** (`challengeScoring.ts`) : ramenés sur 1000, part = 1000 / N, bonne réponse = 80 % de la part + jusqu'à 20 % selon le temps restant. Seule la 1ʳᵉ tentative classée compte (compte connecté, pas le créateur) : collection `challengeattempts` (index unique compte × défi, réponses brutes et `scoringVersion` pour recalculer). Une tentative reprend après un rechargement.
+- **Classement** : onglet « Défis » de `/jouer/classements?mode=DEFIS` (`challengeLeaderboard.ts`) : somme des points des défis **approuvés** (un défi retiré perd ses points, qui reviennent à la réapprobation).
+
 ### Plateaux de jeu : kit `component/GameUI`
 
 Les 9 plateaux (List, Points, BR, Grid, Pick & Ban, Timer, Duel, Face à face, 9 points, Joker) partagent le même habillage. **Un nouveau plateau doit l'utiliser** :
