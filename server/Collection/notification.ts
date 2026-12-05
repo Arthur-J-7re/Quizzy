@@ -13,7 +13,7 @@ const NotificationSchema = new mongoose.Schema({
     recipient: { type: Number, required: true },
     type: {
         type: String,
-        enum: ["question_approved", "question_rejected", "entity_unpublished", "friend_request", "friend_accepted"],
+        enum: ["question_approved", "question_rejected", "entity_unpublished", "friend_request", "friend_accepted", "challenge_approved", "challenge_rejected"],
         required: true,
     },
     message: { type: String, required: true },

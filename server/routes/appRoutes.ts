@@ -9,6 +9,7 @@ import tagRoutes from "./tagRoutes";
 import themeTagRoutes from "./themeTagRoutes";
 import adminRoutes from "./adminRoutes";
 import adminQuestionRoutes from "./adminQuestionRoutes";
+import adminChallengeRoutes from "./adminChallengeRoutes";
 import notificationRoutes from "./notificationRoutes";
 import friendRoutes from "./friendRoutes";
 import duelRoutes from "./duelRoutes";
@@ -46,6 +47,7 @@ routes.use("/message", messageRoutes);
 // intercepte aussi "/admin/questions/*" avant qu'Express n'ait la chance de
 // tester adminQuestionRoutes.
 routes.use("/admin/questions", adminQuestionRoutes);
+routes.use("/admin/challenges", adminChallengeRoutes);
 routes.use("/admin", adminRoutes);
 
 // Réglages des animateurs (voix, répliques) : publics, lus par chaque salon ; modifiés via /admin/hosts.
