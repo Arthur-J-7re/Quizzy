@@ -129,11 +129,12 @@ export async function startChallenge(quizzId: number, owner: string, userId?: nu
     return { attemptId: session.id, title: quizz.title, total: questionIds.length, durationMs, ranked: false, unrankedReason: reason, myPoints };
 }
 
-export async function nextQuestion(attemptId: string, owner: string): Promise<SoloQuestion | { finished: true; points: number }> {
+export async function nextQuestion(attemptId: string, owner: string): Promise<SoloQuestion | { finished: true; points: number; correct: number }> {
     const session = soloSessions.get(attemptId, owner);
     const served = soloSessions.serve(session);
     await persist(session);
-    if (!served) return { finished: true, points: scoreOf(session) };
+    // Le nombre de bonnes réponses vient du serveur : après un rechargement, le client l'a perdu.
+    if (!served) return { finished: true, points: scoreOf(session), correct: session.answers.filter((a) => a.correct).length };
     return toSoloQuestion(session, served, await loadQuestion(served.questionId));
 }
 

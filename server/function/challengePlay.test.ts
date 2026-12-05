@@ -68,6 +68,8 @@ describe("challengePlay", () => {
         expect(attempts[0].finishedAt).toBeTruthy();
         expect(r2.total).toBeGreaterThanOrEqual(400);
 
+        expect(await nextQuestion(start.attemptId, "user:3")).toEqual({ finished: true, points: r2.total, correct: 1 });
+
         const again = await startChallenge(1, "user:3", 3);
         expect(again).toMatchObject({ ranked: false, unrankedReason: "alreadyPlayed", myPoints: r2.total });
     });

@@ -48,3 +48,26 @@
     color: #92400e;
     font-weight: 700;
 }
+.soloListBar { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.soloCheck { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; }
+.soloChallenges { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.soloChallenge {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border: 2px solid #e4e4e7;
+    border-radius: 14px;
+    background: #fff;
+    text-align: left;
+    cursor: pointer;
+}
+.soloChallenge:hover { border-color: #22c55e; }
+.soloChallengeMain { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.soloChallengeMain strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.soloChallengeMain small { color: #71717a; }
+.soloDone { font-size: 0.8rem; font-weight: 800; color: #15803d; background: #dcfce7; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+.soloEnd { align-items: center; text-align: center; }
+.soloBig small { font-size: 1.2rem; color: #71717a; }
+.soloPoints { font-weight: 800; color: #15803d; margin: 0; }
