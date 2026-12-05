@@ -32,10 +32,9 @@ describe("MatchQueue", () => {
 
     it("front : le joueur remis en file passe en tête", () => {
         const q = new MatchQueue();
-        q.enqueue(e("a", { userId: 1 }));
+        // b et c sont le même compte : c ne peut pas être apparié à b, il attend devant lui.
         q.enqueue(e("b", { userId: 1 }));
-        q.removeSocket("a");
-        q.enqueue(e("c", { userId: 2 }), { front: true });
+        expect(q.enqueue(e("c", { userId: 1 }), { front: true })).toBeNull();
         expect(q.enqueue(e("d", { userId: 3 }))?.[0].socketId).toBe("c");
     });
 
