@@ -3,7 +3,11 @@ import { userIdFromToken } from "../utils/jwt";
 import asyncHandler from "../utils/asyncHandler";
 import { HttpError } from "../utils/errorHandler";
 import { createLimiter } from "../utils/rateLimit";
-import { answerQuestion, nextQuestion, startChallenge } from "../function/challengePlay";
+import { answerQuestion, nextQuestion, soloSessions, startChallenge } from "../function/challengePlay";
+import { answerTraining, nextTraining, startTraining, stopTraining } from "../function/trainingPlay";
+import { listApprovedChallenges } from "../function/challengeManager";
+import { challengeLeaderboard } from "../function/challengeLeaderboard";
+import { TRAINING_IDLE_MS } from "../../shared-types/solo";
 
 const routes = Router();
 
@@ -45,5 +49,38 @@ routes.post("/attempt/:attemptId/next", asyncHandler(async (req, res) => {
 routes.post("/attempt/:attemptId/answer", asyncHandler(async (req, res) => {
   res.json(await answerQuestion(String(req.params.attemptId), soloIdentity(req).owner, req.body?.given));
 }));
+
+routes.get("/challenges", asyncHandler(async (req, res) => {
+  const userId = userIdFromToken(req.headers["authorization"]?.split(" ")[1]);
+  res.json(await listApprovedChallenges(userId, {
+    search: typeof req.query.search === "string" ? req.query.search : undefined,
+    notPlayed: req.query.notPlayed === "1",
+  }));
+}));
+
+routes.get("/leaderboard", asyncHandler(async (req, res) => {
+  res.json(await challengeLeaderboard(userIdFromToken(req.headers["authorization"]?.split(" ")[1])));
+}));
+
+routes.post("/training/start", asyncHandler(async (req, res) => {
+  const tags = Array.isArray(req.body?.tags) ? req.body.tags : null;
+  const formats = Array.isArray(req.body?.formats) ? req.body.formats : [];
+  res.json(await startTraining(soloIdentity(req).owner, { tags, formats }));
+}));
+
+routes.post("/training/:id/next", asyncHandler(async (req, res) => {
+  res.json(await nextTraining(String(req.params.id), soloIdentity(req).owner));
+}));
+
+routes.post("/training/:id/answer", asyncHandler(async (req, res) => {
+  res.json(await answerTraining(String(req.params.id), soloIdentity(req).owner, req.body?.given));
+}));
+
+routes.post("/training/:id/stop", asyncHandler(async (req, res) => {
+  res.json(await stopTraining(String(req.params.id), soloIdentity(req).owner));
+}));
+
+// Séries et parties abandonnées : oubliées après 1 h sans requête (une tentative classée reste en base).
+setInterval(() => soloSessions.sweep(TRAINING_IDLE_MS), 10 * 60_000).unref();
 
 export default routes;
