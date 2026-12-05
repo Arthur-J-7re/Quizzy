@@ -65,6 +65,11 @@ describe("trainingPlay", () => {
         await expect(nextTraining(sessionId, "guest:a")).rejects.toMatchObject({ status: 404 });
     });
 
+    it("les tags bloqués sont exclus du tirage", async () => {
+        await startTraining("guest:a", { tags: null, excludedTags: [2], formats: ["QCM"] });
+        expect(draws[0].excludedTags).toEqual([2]);
+    });
+
     it("refuse une série sans format", async () => {
         await expect(startTraining("guest:a", { tags: null, formats: [] })).rejects.toThrow("Choisis au moins un format.");
     });

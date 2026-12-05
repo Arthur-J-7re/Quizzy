@@ -10,6 +10,7 @@ import type { SoloAnswerResult, SoloQuestion, TrainingRecap, TrainingStart } fro
 async function draw(session: SoloSession): Promise<boolean> {
     const doc = await getterPlay.getRandomDocWithTags({
         wantedTags: session.data.tags ?? undefined,
+        excludedTags: session.data.excludedTags,
         allowedModes: session.data.formats,
         excludedQuestionIds: session.questionIds,
     });
@@ -19,13 +20,13 @@ async function draw(session: SoloSession): Promise<boolean> {
     return true;
 }
 
-export async function startTraining(owner: string, opts: { tags: number[] | null; formats: string[] }): Promise<TrainingStart> {
+export async function startTraining(owner: string, opts: { tags: number[] | null; excludedTags?: number[]; formats: string[] }): Promise<TrainingStart> {
     const formats = (opts.formats ?? []).map(String);
     if (formats.length === 0) throw new HttpError(400, "Choisis au moins un format.");
     const tags = opts.tags === null ? null : (opts.tags ?? []).map(Number).filter(Number.isFinite);
     if (tags !== null && tags.length === 0) throw new HttpError(400, "Choisis au moins un thème.");
     const session = soloSessions.create(owner, [], null);
-    Object.assign(session.data, { tags, formats, tagsOf: {} as Record<number, number[]>, training: true });
+    Object.assign(session.data, { tags, excludedTags: (opts.excludedTags ?? []).map(Number).filter(Number.isFinite), formats, tagsOf: {} as Record<number, number[]>, training: true });
     if (!(await draw(session))) {
         soloSessions.remove(session.id);
         throw new HttpError(400, "Aucune question ne correspond à ces thèmes.");

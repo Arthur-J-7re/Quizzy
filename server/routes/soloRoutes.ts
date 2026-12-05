@@ -7,6 +7,7 @@ import { answerQuestion, nextQuestion, soloSessions, startChallenge } from "../f
 import { answerTraining, nextTraining, startTraining, stopTraining } from "../function/trainingPlay";
 import { listApprovedChallenges } from "../function/challengeManager";
 import { challengeLeaderboard } from "../function/challengeLeaderboard";
+import tagManager from "../function/tagManager";
 import { TRAINING_IDLE_MS } from "../../shared-types/solo";
 
 const routes = Router();
@@ -63,9 +64,13 @@ routes.get("/leaderboard", asyncHandler(async (req, res) => {
 }));
 
 routes.post("/training/start", asyncHandler(async (req, res) => {
-  const tags = Array.isArray(req.body?.tags) ? req.body.tags : null;
-  const formats = Array.isArray(req.body?.formats) ? req.body.formats : [];
-  res.json(await startTraining(soloIdentity(req).owner, { tags, formats }));
+  // Le sélecteur de tags du client travaille en noms (comme pour Points/BR) ; aucun nom choisi = tous les thèmes.
+  const names = (raw: unknown) => (Array.isArray(raw) ? raw.map(String).slice(0, 200) : []);
+  const wanted = names(req.body?.tagNames);
+  const tags = wanted.length ? await tagManager.lookupTagIds(wanted) : null;
+  const excludedTags = await tagManager.lookupTagIds(names(req.body?.excludedTagNames));
+  const formats = names(req.body?.formats);
+  res.json(await startTraining(soloIdentity(req).owner, { tags, excludedTags, formats }));
 }));
 
 routes.post("/training/:id/next", asyncHandler(async (req, res) => {
