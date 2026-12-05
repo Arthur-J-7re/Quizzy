@@ -35,6 +35,10 @@ export const ROUTES = {
     /** Choix d'un duel : contre un inconnu (file d'attente) ou un ami (salon par code). */
     playDuel: (opponent: "hasard" | "ami") => `/jouer/duo/duel/${opponent}`,
     leaderboard: "/jouer/classements",
+    playSolo: "/jouer/solo",
+    playTraining: "/jouer/solo/entrainement",
+    playChallenges: "/jouer/solo/defis",
+    playChallenge: (id: Id) => `/jouer/solo/defis/${id}`,
 
     questions: "/questions",
     questionNew: "/questions/nouvelle",
