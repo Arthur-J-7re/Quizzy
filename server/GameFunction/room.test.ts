@@ -6,6 +6,7 @@ vi.mock("../index", () => ({ io: fakeIo }));
 vi.mock("../function/themeManager", () => ({ default: {} }));
 
 import room from "./room";
+import * as duelRoomModule from "./duelRoom";
 
 let nextId = 0;
 function fakeSocket(userId?: number) {
@@ -321,5 +322,37 @@ describe("salon : changer de salon avec le même socket", () => {
         await room.leave(host, fakeIo);
         expect(host.rooms.has(B)).toBe(false);
         expect(host.data.room_id).toBeUndefined();
+    });
+});
+
+describe("salon de duel au hasard", () => {
+    const { createDuelRoom } = duelRoomModule;
+
+    it("refuse un socket hors des deux sièges", async () => {
+        const s1 = fakeSocket(), s2 = fakeSocket(), intrus = fakeSocket();
+        const duel = createDuelRoom({ kind: "POINTS", variant: 20 }, false, [{ socketId: s1.id }, { socketId: s2.id }], fakeIo, () => {});
+        expect((await join(intrus, String(duel.id), "Zoe"))).toEqual({ success: false, message: "Ce duel est réservé à ses deux joueurs." });
+        expect((await join(s1, String(duel.id), "Ana")).success).toBe(true);
+        expect((await join(s2, String(duel.id), "Bob")).success).toBe(true);
+    });
+
+    it("startGame et rules:start sont ignorés : pas de chef", async () => {
+        const s1 = fakeSocket(), s2 = fakeSocket();
+        const duel = createDuelRoom({ kind: "POINTS", variant: 20 }, false, [{ socketId: s1.id }, { socketId: s2.id }], fakeIo, () => {});
+        await join(s1, String(duel.id), "Ana");
+        await join(s2, String(duel.id), "Bob");
+        const sent: any[] = [];
+        room.showRules({ host: "pina" }, s1, { to: () => ({ emit: (...a: any[]) => sent.push(a) }) });
+        await room.start(String(duel.id), "Ana");
+        expect(sent).toHaveLength(0);
+        expect(duel.getThread().started).toBe(false);
+    });
+
+    it("expose l'état du lobby dans infoRoom", async () => {
+        const s1 = fakeSocket(), s2 = fakeSocket();
+        const duel = createDuelRoom({ kind: "BR", variant: 3 }, false, [{ socketId: s1.id }, { socketId: s2.id }], fakeIo, () => {});
+        await join(s1, String(duel.id), "Ana");
+        expect(duel.getInfo().duel).toMatchObject({ format: { kind: "BR", variant: 3 }, ranked: false, ready: [] });
+        expect(duel.getInfo().duel?.readyEndsAt).toBeGreaterThan(Date.now());
     });
 });

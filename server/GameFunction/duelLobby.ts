@@ -24,6 +24,8 @@ const RULES_FALLBACK_MS = 90_000;
  */
 export class DuelLobby {
     public elo: Record<string, number> = {};
+    /** Au moins une partie jouée : quitter le salon prive alors l'autre de sa revanche. */
+    public playedOnce = false;
 
     private readonly names = new Map<string, string>(); // socketId du siège → pseudo
     private ready = new Set<string>();
@@ -109,6 +111,7 @@ export class DuelLobby {
     }
 
     public gameOver(): void {
+        this.playedOnce = true;
         this.clearForfeitTimers();
     }
 

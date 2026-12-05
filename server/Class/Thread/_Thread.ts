@@ -105,10 +105,13 @@ export default class Thread {
         return "Il faut au moins 2 joueurs dans le salon : invite des amis avec le lien du salon.";
     }
 
-    /** Seul le créateur du salon peut lancer la partie. */
-    public async start(username: string): Promise<void> {
+    /**
+     * Seul le créateur du salon peut lancer la partie. `bySystem` : lancement
+     * décidé par le serveur (lobby d'un duel au hasard, qui n'a pas de chef).
+     */
+    public async start(username: string, bySystem = false): Promise<void> {
         if (this.started) return;
-        if (this.players[username]?.role !== "creator") {
+        if (!bySystem && this.players[username]?.role !== "creator") {
             logger.debug(`[thread] ${username} a tenté de lancer sans être créateur`);
             return;
         }
@@ -199,6 +202,25 @@ export default class Thread {
                 logger.debug(`[thread] mode non implémenté : ${step.mode}`);
                 break;
         }
+    }
+
+    /** Fin de toute l'émission, avec le classement de sa dernière étape (résultat d'un duel). */
+    public onEmissionFinished(callback: ((stepRanking: { name: string; score: number }[]) => void) | null): void {
+        this.stepRunner.onEmissionFinished = callback;
+    }
+
+    /**
+     * Duel au hasard : le joueur absent depuis trop longtemps perd sur
+     * tapis vert. Éliminé, il passe derrière le présent au classement final
+     * quel que soit son score.
+     */
+    public forfeit(loserName: string): void {
+        if (!this.started) return;
+        const winner = Object.keys(this.players).find((name) => name !== loserName);
+        if (!winner) return;
+        this.disposeGames();
+        this.room.eliminatePlayer(loserName, this.currentStep);
+        this.stepRunner.finishStep([{ name: winner, score: 1 }, { name: loserName, score: 0 }], { keepOrder: true });
     }
 
     /** Relayé au moteur actif, quel qu'il soit, via `onFinished` : nettoie le moteur puis délègue l'avancement de l'émission. */

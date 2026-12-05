@@ -26,6 +26,8 @@ export interface FinishStepOpts {
 export default class EmissionStepRunner {
     public started = false;
     public currentStep = 0;
+    /** Appelé après `emission:finished`, avec le classement de la dernière étape (cf. Thread.onEmissionFinished). */
+    public onEmissionFinished: ((stepRanking: { name: string; score: number }[]) => void) | null = null;
 
     /**
      * Score brut de l'épreuve qui vient de se terminer, en attente de
@@ -239,6 +241,7 @@ export default class EmissionStepRunner {
             // classement final reflète ce qu'ils ont réellement gagné.
             const finalRanking = this.buildFinalRanking();
             this.io.to(roomId).emit("emission:finished", { ranking: finalRanking });
+            this.onEmissionFinished?.(ranking);
             logger.debug(`[thread] émission terminée`);
         }
     }

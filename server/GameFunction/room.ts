@@ -8,6 +8,7 @@ import themeManager from "../function/themeManager";
 import { canRoomUse, isThemeEffectivelyPublic } from "../function/publicationStatus";
 import { sanitizeAvatar, sanitizeTaunt, TAUNT_ACTIONS } from "../../shared-types/avatar";
 import { RULES_EVENTS, sanitizeHost } from "../../shared-types/rules";
+import { MATCH_EVENTS } from "../../shared-types/duelMatch";
 
 const rooms = new Map<string, Room>();
 
@@ -59,6 +60,17 @@ const create = async (data : any, socket : any, io : any) => {
     socket.emit("roomCreated", ({success : true, roomId : String(roomId)}));
 }
 
+/** Enregistre un salon construit par le serveur lui-même (duel au hasard). */
+export const registerRoom = (build : (id : string, onClose : (id : string) => void) => Room) : Room => {
+    const newRoom = build(createRoomId(), deleteRoom);
+    rooms.set(String(newRoom.id), newRoom);
+    return newRoom;
+}
+
+export const removeRoom = (room_id : string) => deleteRoom(room_id);
+
+export const getRoom = (room_id : string) : Room | undefined => rooms.get(room_id);
+
 const createRoomId = () : string => {
     var roomId = createId();
     while (rooms.has(roomId)){
@@ -102,6 +114,15 @@ const connect = (data: any, socket: any, io : any) => {
     const room = rooms.get(data?.room_id);
     if (!room){
         socket.emit("connexion", ({success : false, message: "No room with this id."}));
+        return;
+    }
+    // Duel au hasard : seuls les deux joueurs appariés entrent, sans mot de passe.
+    if (room.duel){
+        if (!room.duel.isSeat(socket.id, socket.data?.userId)){
+            socket.emit("connexion", ({success : false, message : "Ce duel est réservé à ses deux joueurs."}));
+            return;
+        }
+        joinRoom(socket, data, io);
         return;
     }
     // L'hôte entre dans son propre salon sans retaper le mot de passe, comme
@@ -160,6 +181,7 @@ const resumePlayer = async (socket : any, io : any, room : Room, player : User) 
     player.connected = true;
     await bindSocket(socket, room, player.name, io);
     logger.debug(player.name, "reconnecté à la room ", room.id);
+    room.duel?.playerBack(player.name);
     io.to(room.id).emit("infoRoom", room.getInfo());
     socket.emit("connexion", ({success : true, resumeToken : player.resumeToken}));
     if (player.role === "creator"){
@@ -241,6 +263,10 @@ const joinRoom = async (socket : any, data : any, io : any) => {
         socket.emit("ownerOfRoom");
     } else if (existing || Object.keys(room.getPlayers()).length < room.numberOfParticipantMax){
         await createUser(socket,data,io,room,"player");
+        if (room.duel && room.players[name]?.socketId === socket.id){
+            room.duel.bindName(socket.id, socket.data?.userId, name);
+            io.to(room.id).emit("infoRoom", room.getInfo());
+        }
     } else {
         socket.emit("connexion", ({success : false, message : "Le salon est plein."}))
     }
@@ -278,7 +304,7 @@ const showRules = (data : any, socket : any, io : any) => {
     const room = rooms.get(socket.data?.room_id);
     const player = room?.players[socket.data?.username];
     if (!room || !player || player.socketId !== socket.id || player.role !== "creator") return;
-    if (room.getThread().started) return;
+    if (room.getThread().started || room.duel) return;
     // Refus avant les règles : sinon tout le salon écoute l'animateur pour rien.
     const alone = room.getThread().aloneError();
     if (alone) {
@@ -291,7 +317,8 @@ const showRules = (data : any, socket : any, io : any) => {
 
 const start = async (room_id : string, username : string) => {
     const room = rooms.get(room_id);
-    if (!room) return;
+    // Duel au hasard : c'est le lobby (les deux « Prêt ») qui lance, jamais un joueur.
+    if (!room || room.duel) return;
     room.touch();
     await room.getThread().start(username);
 }
@@ -573,6 +600,7 @@ const disconnect = (socket : any, io : any) => {
     // doit pas écraser son état "connected" avec la déconnexion de l'ancien.
     if (player && player.socketId === socket.id){
         player.connected = false;
+        room.duel?.playerLeft(username, room.getThread().started);
         io.to(room_id).emit("infoRoom", room.getInfo());
     }
 }
@@ -586,6 +614,12 @@ const leave = async (socket : any, io : any) => {
     const room_id = socket.data?.room_id;
     if (!room_id) return;
     disconnect(socket, io);
+    // Duel au hasard entre deux parties : sans adversaire, plus de revanche possible.
+    const duelRoom = rooms.get(room_id);
+    if (duelRoom?.duel?.playedOnce && !duelRoom.getThread().started){
+        socket.to(room_id).emit(MATCH_EVENTS.expired, { message: "Ton adversaire est parti." });
+        deleteRoom(room_id);
+    }
     await socket.leave(room_id);
     delete socket.data.room_id;
     delete socket.data.username;
@@ -611,6 +645,7 @@ const inviteToRoom = (roomId : string, inviterUserId : number, inviteeUserId : n
 const deleteRoom = (room_id : string) => {
     const room = rooms.get(room_id);
     room?.getThread().dispose();
+    room?.duel?.dispose();
     room?.dispose();
     rooms.delete(room_id);
 }
