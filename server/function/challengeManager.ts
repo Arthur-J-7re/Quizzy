@@ -51,6 +51,9 @@ export async function requeueChallengesWithQuestions(questionIds: number[]): Pro
 
 export async function approveChallenge(quizzId: number): Promise<void> {
     const quizz = await getQuizz(quizzId);
+    // Le défi a pu changer depuis sa proposition (question privée ajoutée) : on revérifie au moment d'approuver.
+    const blocking = await getQuizzBlockingCount(quizz);
+    if (blocking > 0) throw new HttpError(400, `${blocking} question(s) ne sont pas encore publiques.`);
     await ListQuizzModel.updateOne(
         { quizz_id: quizzId },
         { $set: { challenge: "approved", challengeApprovedAt: new Date() }, $unset: { challengeRejectReason: "" } },

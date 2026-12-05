@@ -59,6 +59,13 @@ describe("challengeManager", () => {
         expect(updates[0].update.$set).toMatchObject({ challenge: "pending" });
     });
 
+    it("approuver revérifie que toutes les questions sont publiques", async () => {
+        quizzes.set(1, list(5, { challenge: "pending" }));
+        blocking = 1;
+        await expect(approveChallenge(1)).rejects.toThrow("1 question(s) ne sont pas encore publiques.");
+        expect(updates).toHaveLength(0);
+    });
+
     it("approuver notifie le créateur", async () => {
         quizzes.set(1, list(5, { challenge: "pending" }));
         await approveChallenge(1);
