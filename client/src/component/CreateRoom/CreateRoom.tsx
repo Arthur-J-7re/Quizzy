@@ -93,7 +93,7 @@ function Stepper({ label, value, onChange, min = 1, max = 99, step = 1, hint }: 
 }
 
 /** Choix exclusif en pastilles (remplace un Select à 2 options). */
-function Segmented<T extends string>({ value, onChange, options }: {
+export function Segmented<T extends string>({ value, onChange, options }: {
     value: T;
     onChange: (v: T) => void;
     options: { value: T; label: string }[];
