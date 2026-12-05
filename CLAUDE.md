@@ -136,6 +136,14 @@ Les avatars (`component/Avatar/svg/`), les animateurs (`component/Host/hosts/<id
 - **Points** (`challengeScoring.ts`) : ramenés sur 1000, part = 1000 / N, bonne réponse = 80 % de la part + jusqu'à 20 % selon le temps restant. Seule la 1ʳᵉ tentative classée compte (compte connecté, pas le créateur) : collection `challengeattempts` (index unique compte × défi, réponses brutes et `scoringVersion` pour recalculer). Une tentative reprend après un rechargement.
 - **Classement** : onglet « Défis » de `/jouer/classements?mode=DEFIS` (`challengeLeaderboard.ts`) : somme des points des défis **approuvés** (un défi retiré perd ses points, qui reviennent à la réapprobation).
 
+### Masque-mot (branche `feat/masque-mot`)
+
+- **Duo coopératif entre amis** (carte de la page Duo → `/jouer/duo/masque-mot`, `MasqueMotSetup`) : réglages (manches 2–20, 10 par défaut ; temps émetteur et devineur « Sans limite » par défaut ; thème masqué par défaut), puis salon ordinaire à 2 places avec une émission d'une étape `MASQUEMOT` (`masqueMotEmission`, `shared-types/masqueMot.ts`).
+- **L'étape n'existe nulle part ailleurs** : `room.create` la refuse hors d'un salon de 2 places à étape unique (`masqueMotRoomError`), les routes `/emission/create|update` la refusent, elle n'est ni dans l'éditeur d'émission ni dans `CreateRoom`. `Thread.preflightError` exige exactement 2 joueurs et assez de questions courtes (`drawMasqueMotRounds` : approuvées, QCM/FREE/DCC, ≤ 10 mots selon `splitQuestionWords`, sans Vrai/Faux).
+- **Moteur** `server/Class/MasqueMot/MasqueMotGame.ts` : le chef est émetteur à la 1ʳᵉ manche, puis les rôles alternent. L'émetteur reçoit les mots **sans la réponse** (`masquemot:masking`) ; **le masquage reste sur son client** jusqu'à « Afficher la question » (`masquemot:reveal { visible }`, ou envoi automatique à 0 s ; filet serveur : tous les mots). Le devineur ne reçoit que les cases visibles (`masquemot:revealed`), l'émetteur reçoit alors la réponse. Chez le devineur, les rectangles bougent au hasard (`DecoySlots`), sans lien avec l'émetteur, pour ne pas trahir le nombre de mots.
+- Réponse tapée, comparée par `normalizeText` (QCM : texte de la bonne proposition ; DCC : cash + bonne proposition du carré). Points : `100 − 10 × mots affichés`, 0 si faux. Après le résultat, **le premier des deux qui clique « Manche suivante »** (`masquemot:next`, `Entrée`) lance la suite.
+- Partenaire parti : pause (`paused`), arrêt au bout de `MASQUE_MOT_ABSENT_MS` (30 s, `masquemot:aborted`). Le plateau envoie `masquemot:sync` à son montage : le premier état part en même temps que « Starting game », avant ses écouteurs. Fin : `MasqueMotEnd` (total et récap) remplace le podium dans `Room`.
+
 ### Plateaux de jeu : kit `component/GameUI`
 
 Les 9 plateaux (List, Points, BR, Grid, Pick & Ban, Timer, Duel, Face à face, 9 points, Joker) partagent le même habillage. **Un nouveau plateau doit l'utiliser** :
