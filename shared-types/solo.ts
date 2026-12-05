@@ -18,6 +18,8 @@ export interface SoloQuestion {
     question: unknown;
     durationMs: number | null; // null = sans chrono
     endsAt: number | null;
+    /** Temps restant au moment de l'envoi (horloge du serveur) : le client ne dépend pas de son horloge. */
+    remainingMs: number | null;
 }
 
 export interface SoloAnswerResult {
