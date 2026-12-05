@@ -125,7 +125,9 @@ ailleurs.**
    réponse vide, donc fausse.
 5. Les deux joueurs voient le même résultat : question entière, mots qui
    étaient masqués, bonne réponse, réponse tapée, points de la manche et total.
-   Puis la manche suivante démarre, avec les rôles inversés.
+   Un bouton **« Manche suivante »** s'affiche chez les deux joueurs : le
+   premier qui appuie lance la manche suivante, avec les rôles inversés
+   (décision d'Arthur).
 
 ### Fin de partie
 

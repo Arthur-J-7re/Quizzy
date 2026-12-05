@@ -49,7 +49,7 @@
   - `masqueMotEmission(settings: MasqueMotSettings)` : émission d'une étape `{ title: "Masque-mot", name: "Masque-mot", mode: "MASQUEMOT", masqueMotRounds, masqueMotMaskMs, masqueMotGuessMs, masqueMotShowTheme, inputCount: 2, outputCount: 2 }`, `numberOfStep: 1`, `options: { hostModeEnabled: false }`.
   - `emissionHasMasqueMot(steps: unknown): boolean` ; `masqueMotRoomError(emission: unknown, maxPlayers: number): string | null` → `"Le Masque-mot se joue dans son propre salon, à deux."` si une étape `MASQUEMOT` est présente et que (plus d'une étape ou `maxPlayers !== 2`) ; sinon `null`.
   - Types d'échange : `MasqueMotPhase = "waiting" | "masking" | "guessing" | "reveal" | "finished"` ; `MasqueMotState { phase, round, total, emitter, guesser, score, paused, remainingMs?, theme: string | null }` ; `MasqueMotMasking { round, total, words: string[], theme }` (émetteur seul) ; `MasqueMotRevealed { slots: (string | null)[]; answer?: string }` (10 cases ; `answer` seulement chez l'émetteur) ; `MasqueMotResult { round, total, emitter, guesser, words, visible: number[], correctAnswer, given, correct, points, score }` ; `MasqueMotFinished { score, rounds: MasqueMotResult[] }` ; `MasqueMotAborted { message }`.
-  - `MASQUE_MOT_EVENTS = { state: "masquemot:state", masking: "masquemot:masking", revealed: "masquemot:revealed", result: "masquemot:result", finished: "masquemot:finished", aborted: "masquemot:aborted", error: "masquemot:error" }`, `MASQUE_MOT_ACTIONS = { reveal: "masquemot:reveal", answer: "masquemot:answer" }`.
+  - `MASQUE_MOT_EVENTS = { state: "masquemot:state", masking: "masquemot:masking", revealed: "masquemot:revealed", result: "masquemot:result", finished: "masquemot:finished", aborted: "masquemot:aborted", error: "masquemot:error" }`, `MASQUE_MOT_ACTIONS = { reveal: "masquemot:reveal", answer: "masquemot:answer", next: "masquemot:next" }`.
 - Produces (dans `server/function/masqueMotRules.ts`) :
   - `masqueMotPoints(shown: number, correct: boolean): number`.
   - `acceptedAnswers(question): string[]` : QCM → `[choices["ans"+answer]]` ; FREE → `answers` ; DCC → `[...cash, carre["ans"+answer]]` ; vides retirées.
@@ -112,14 +112,14 @@ it("thème = nom du premier tag", async () => { /* tags [7, 9], map {7:"Cinéma"
 - Produces: `class MasqueMotGame extends PhaseTimerEngine<MasqueMotPhase, { rank: number; name: string; score: number }>` :
   - `constructor(roomId: string, io: Server, settings: MasqueMotSettings, rounds: MasqueMotRound[])` ;
   - `start(players: [string, string]): void` (le premier est émetteur à la manche 1, puis alternance) ;
-  - `reveal(username: string, visible: unknown): void` ; `answer(username: string, given: unknown): void` ;
+  - `reveal(username: string, visible: unknown): void` ; `answer(username: string, given: unknown): void` ; `next(username: string): void` ;
   - `setPresence(username: string, present: boolean): void` ; `sendStateTo(username: string): void` ; `dispose()`.
   - Fin : `finishWith([{ rank: 1, name: a, score }, { rank: 1, name: b, score }])` après `finished`.
 
 Comportement :
 - Début de manche : `state` à la salle (`theme` seulement si `showTheme`), `masking` à l'émetteur seul (via `emitTo`). Si `maskMs`, minuteur `maskMs + ANSWER_GRACE_MS + 2000` ; à l'expiration sans `reveal`, tous les vrais mots sont visibles (le client de l'émetteur envoie lui-même `reveal` à 0 s ; ce filet couvre un émetteur hors ligne).
 - `reveal` : émetteur seul, phase `masking`. Index gardés = entiers distincts dans `[0, words.length)`. `revealed` au devineur (10 cases, `null` pour masqué ou vide), à l'émetteur avec `answer` = `acceptedAnswers(q)[0]`. Phase `guessing` ; si `guessMs`, `startPhaseTimer(guessMs, …, ANSWER_GRACE_MS)` → réponse vide.
-- `answer` : devineur seul, phase `guessing`, une fois. `result` à la salle, phase `reveal` pendant `REVEAL_MS = 5000`, puis manche suivante ou `finished`.
+- `answer` : devineur seul, phase `guessing`, une fois. `result` à la salle, phase `reveal`, **sans minuteur** : le premier des deux joueurs qui envoie `next` (phase `reveal` seulement) lance la manche suivante, ou `finished` après la dernière (décision d'Arthur).
 - `sendStateTo` : `state` à tous ; plus `masking` si c'est l'émetteur en phase `masking` ; `revealed` (avec `answer` pour l'émetteur) en phase `guessing`.
 - `setPresence(name, false)` pendant la partie : `paused = true`, minuteur de phase suspendu (temps restant gardé), `state` diffusé, minuteur d'abandon `MASQUE_MOT_ABSENT_MS` → `aborted { message: "<nom> est parti : partie arrêtée." }` puis `finishWith` avec le score courant. `setPresence(name, true)` : annule l'abandon, relance le minuteur suspendu avec son temps restant, `paused = false`.
 
@@ -131,7 +131,7 @@ it("reveal : seules les cases visibles partent chez le devineur, les cases vides
 it("l'émetteur reçoit la réponse seulement après reveal");  // aucun payload vers sA ne contient "quatre" avant reveal ; après, answer === "4"
 it("bonne réponse : 100 − 10 × mots affichés");             // 2 mots visibles, answer("B","Quatre") → result.points 80, score 80
 it("actions hors rôle ou hors phase ignorées");              // reveal("B",…), answer("A",…), double answer, answer en phase reveal → aucun effet
-it("rôles inversés à la manche suivante");                    // après 5000 ms, emitter "B", masking vers sB
+it("la manche suivante attend un clic de l'un des deux");    // +60000 ms sans next → toujours reveal ; next("B") → round 2, emitter "B", masking vers sB ; un 2e next ignoré
 it("temps du devineur écoulé : réponse vide, 0 point");       // guessMs 15000 → avance de 15600 → result.correct false, given ""
 it("temps de l'émetteur écoulé : tous les mots visibles");    // maskMs 30000 sans reveal → avance 32600 → revealed vers sB avec les 6 mots
 it("reconnexion : état du rôle seulement");                   // sendStateTo("B") en masking → state seul ; sendStateTo("A") → state + masking
@@ -148,9 +148,9 @@ it("fin : finished puis finishWith avec le même score pour les deux");
 ### Task 4: Branchement serveur et garde-fous
 
 **Files:**
-- Modify: `server/Class/Thread/_Thread.ts` (champ `masqueMot`, `case "MASQUEMOT"`, `startMasqueMot`, `preflightError`, `sendStateTo`, `disposeGames`, `answer`, nouvelles `masqueMotReveal(username, visible)` et `masqueMotPresence(username, present)`)
-- Modify: `server/GameFunction/ThreadFunction.ts` (handlers `MASQUE_MOT_ACTIONS.reveal` → `room.masqueMotReveal`, `MASQUE_MOT_ACTIONS.answer` → passthrough `room.gridAnswer` comme Points)
-- Modify: `server/GameFunction/room.ts` (`masqueMotReveal` ; garde `masqueMotRoomError(data.emission, max)` dans `create` avant le `new Room` ; `room.getThread().masqueMotPresence(name, false|true)` à côté de chaque `room.duel?.playerLeft` / `playerBack`)
+- Modify: `server/Class/Thread/_Thread.ts` (champ `masqueMot`, `case "MASQUEMOT"`, `startMasqueMot`, `preflightError`, `sendStateTo`, `disposeGames`, `answer`, nouvelles `masqueMotReveal(username, visible)`, `masqueMotNext(username)` et `masqueMotPresence(username, present)`)
+- Modify: `server/GameFunction/ThreadFunction.ts` (handlers `MASQUE_MOT_ACTIONS.next` → `room.masqueMotNext`, `MASQUE_MOT_ACTIONS.reveal` → `room.masqueMotReveal`, `MASQUE_MOT_ACTIONS.answer` → passthrough `room.gridAnswer` comme Points)
+- Modify: `server/GameFunction/room.ts` (`masqueMotReveal`, `masqueMotNext` ; garde `masqueMotRoomError(data.emission, max)` dans `create` avant le `new Room` ; `room.getThread().masqueMotPresence(name, false|true)` à côté de chaque `room.duel?.playerLeft` / `playerBack`)
 - Modify: `server/routes/emissionRoutes.ts` (`/create` et `/update` : `HttpError(400, "Le Masque-mot ne peut pas faire partie d'une émission.")` si `emissionHasMasqueMot(steps)`)
 - Test: `server/GameFunction/room.test.ts`, `server/Class/Thread/_Thread.test.ts`
 
@@ -177,7 +177,7 @@ it("fin : finished puis finishWith avec le même score pour les deux");
 - Modify: `client/src/pages/Game/RoomPage/Room.tsx` (`mode === "MASQUEMOT"` → `<MasqueMotBoard socket username />`)
 - Modify: `client/src/fx/outcomes.ts` (`MASQUE_MOT_EVENTS.result` → deux `Outcome` identiques, émetteur et devineur, `points` de la manche)
 - Modify: `client/src/component/Host/hostLines.ts` (`RULES_SECTION.MASQUEMOT = "regles_masque_mot"`, `MODE_LABEL.MASQUEMOT = "Masque-mot"`), `client/src/component/Host/repliques.txt` (section `[regles_masque_mot]`, 4 à 6 répliques qui expliquent : l'un masque, l'autre devine en tapant, moins de mots = plus de points, les rôles s'inversent)
-- Modify: `client/src/fx/GlobalShortcuts.tsx` (aide : « Masque-mot : masquer un mot » `1`–`0`, « Masque-mot : afficher la question / valider » `Entrée`)
+- Modify: `client/src/fx/GlobalShortcuts.tsx` (aide : « Masque-mot : masquer un mot » `1`–`0`, « Masque-mot : afficher la question / valider / manche suivante » `Entrée`)
 
 **Interfaces:**
 - Consumes: Task 1 (types, événements, `masqueMotEmission`, `DEFAULT_MASQUE_MOT_SETTINGS`, options).
@@ -186,13 +186,13 @@ it("fin : finished puis finishWith avec le même score pour les deux");
   - **Émetteur, `masking`** : 10 cases ; rectangle au-dessus de chaque mot, clic sur le mot ou le rectangle → le rectangle descend et le couvre (`transform`) ; cases vides toujours couvertes et non cliquables ; touches `1`–`9`, `0` ; « Afficher la question » / `Entrée` → `MASQUE_MOT_ACTIONS.reveal { visible }` ; à 0 s du compte à rebours, envoi automatique.
   - **Devineur, `masking`** : 10 rectangles qui montent et descendent au hasard (minuteur client, sans lien avec l'émetteur), « <émetteur> prépare la question… ».
   - **`guessing`** : devineur, cases visibles + champ autofocus, `Entrée` → `MASQUE_MOT_ACTIONS.answer { answer }`, verrouillé après envoi ; émetteur, `GameWaiting` avec ses cases visibles et la réponse.
-  - **`reveal`** : question entière (mots masqués surlignés), bonne réponse en grand, réponse tapée, points de la manche, total.
+  - **`reveal`** : question entière (mots masqués surlignés), bonne réponse en grand, réponse tapée, points de la manche, total, et bouton **« Manche suivante »** (`Entrée`) chez les deux joueurs → `MASQUE_MOT_ACTIONS.next` (« Voir le résultat final » après la dernière manche).
   - **`finished`** : total du duo, récap des manches ; `aborted` : message, puis même retour au salon que la fin d'émission.
 - Dans le tableau de tous les modes, la création de salon (`CreateRoom`) et l'éditeur d'émission (`EMISSION_STEP_EDITOR_MODES`) ne reçoivent **pas** `MASQUEMOT`.
 
 - [ ] **Step 1: Implement** les fichiers ci-dessus.
 - [ ] **Step 2: Run** `cd client && npx tsc -b && npx eslint src/component/MasqueMot src/pages/Game/Duo src/fx/outcomes.ts` — Expected: aucune erreur.
-- [ ] **Step 3: Vérifier à la main** avec deux navigateurs (compte + invité) : Duo → Masque-mot → réglages (2 manches, devineur 15 s, thème affiché) → salon → l'invité rejoint par le lien → Commencer → règles → manche 1 : chez le devineur les rectangles ne suivent pas ceux de l'émetteur, et le panneau réseau ne montre aucun mot ; Afficher → mots visibles, réponse côté émetteur ; réponse juste → points ; manche 2 rôles inversés ; temps écoulé → 0 ; fin → total ; fermer un onglet en jeu → pause puis arrêt au bout de 30 s.
+- [ ] **Step 3: Vérifier à la main** avec deux navigateurs (compte + invité) : Duo → Masque-mot → réglages (2 manches, devineur 15 s, thème affiché) → salon → l'invité rejoint par le lien → Commencer → règles → manche 1 : chez le devineur les rectangles ne suivent pas ceux de l'émetteur, et le panneau réseau ne montre aucun mot ; Afficher → mots visibles, réponse côté émetteur ; réponse juste → points ; « Manche suivante » cliqué par un seul joueur → manche 2, rôles inversés ; temps écoulé → 0 ; fin → total ; fermer un onglet en jeu → pause puis arrêt au bout de 30 s.
 - [ ] **Step 4: Commit** `feat(client): Masque-mot, réglages et plateau`
 
 ### Task 6: Documentation et vérifications finales
