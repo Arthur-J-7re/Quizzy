@@ -65,6 +65,12 @@ Constats dans le code :
   Note : un mode « Duel » existe déjà, mais seulement comme étape d'émission.
 - **Solo** : entraînement et défis (chantier 6).
 
+**Fait (branche `feat/duels`, 2026-12-05)** : page Jouer à trois cartes, page
+Duo, duels Points/BR/Chrono contre un ami ou au hasard (files classée et
+libre), lobby « Prêt », forfait, Elo par mode et page Classements. Voir
+`docs/superpowers/specs/2026-12-05-page-jouer-et-duels-design.md`. Solo et
+Masque-mot restent « Bientôt ».
+
 ## 5. Mode duo façon « In a Nutshell » (nom à trouver)
 
 - Questions **courtes : 10 mots au plus**.
