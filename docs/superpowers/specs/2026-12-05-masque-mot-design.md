@@ -63,6 +63,8 @@ score est **indicatif** : pas de classement, pas d'Elo, aucun enjeu.
 - **Les cases vides sont toujours masquées** (cases 9 et 10 pour une question
   de 8 mots).
 - Bouton **« Afficher la question »** : il envoie la question au devineur.
+- **L'émetteur ne voit pas la réponse pendant qu'il masque** ; il la découvre
+  une fois la question envoyée.
 
 ### Écran du devineur
 
@@ -106,8 +108,8 @@ ailleurs.**
 ### Une manche
 
 1. Le serveur tire une question et l'envoie **à l'émetteur seul**, découpée en
-   10 cases, **avec la bonne réponse** (*à confirmer par Arthur* : la
-   connaître aide l'émetteur à garder les mots utiles). Le devineur reçoit seulement « l'émetteur prépare la question »,
+   10 cases, **sans la bonne réponse** : l'émetteur masque sans la connaître
+   (décision d'Arthur). Le devineur reçoit seulement « l'émetteur prépare la question »,
    et le thème si l'option est active.
 2. L'émetteur masque et découvre des mots. **Ces clics restent sur son
    client** : rien n'est envoyé au serveur ni au devineur avant l'envoi.
@@ -117,6 +119,8 @@ ailleurs.**
    envoie la liste des cases visibles. Le serveur l'applique (cases vides
    toujours masquées) et envoie **au devineur** les 10 cases, chacune avec son
    mot ou masquée. Il ne lui envoie jamais les mots masqués, ni la réponse.
+   **L'émetteur reçoit alors la bonne réponse** (décision d'Arthur) : il la
+   voit pendant que le devineur cherche.
 4. Le devineur tape une réponse et valide (une seule tentative). Temps écoulé :
    réponse vide, donc fausse.
 5. Les deux joueurs voient le même résultat : question entière, mots qui
@@ -155,8 +159,8 @@ ailleurs.**
   thème **masqué par défaut** (le jeu reste plus dur). Les réglages sont
   choisis à la création du salon.
 - **Pendant que le devineur écrit**, l'émetteur voit une attente
-  (`GameWaiting`) avec les mots qu'il a laissés visibles, sans voir la saisie
-  en direct.
+  (`GameWaiting`) avec les mots qu'il a laissés visibles et la bonne réponse,
+  sans voir la saisie en direct.
 - **Partenaire parti** : la partie est mise en pause. Absent plus de 30 s,
   elle s'arrête et le joueur restant revient au salon avec un message. Il n'y a
   ni vainqueur ni perdant.
@@ -188,7 +192,7 @@ ailleurs.**
 - **N'animer que `transform`/`opacity`** pour les rectangles.
 - Le serveur reste la seule source de vérité : réponses, temps, points.
 - Le devineur ne reçoit jamais la question entière ni la réponse avant le
-  résultat.
+  résultat ; l'émetteur ne reçoit la réponse qu'après avoir envoyé la question.
 - Section `[regles_masque_mot]` dans `component/Host/repliques.txt`, entrées
   `MASQUEMOT` dans `RULES_SECTION` et `MODE_LABEL` (`hostLines.ts`).
 - Illustration du mode : la pastille œil barré prévue par la spec des duels
