@@ -44,10 +44,7 @@ export type SoundName =
     | "crash"
     | "heartbeat"
     | "riser"
-    | "impact"
-    // Kid Carcasse punit les mauvaises réponses : coup de feu (tir.mp3, cf. SAMPLE_URLS), vitre brisée.
-    | "gunshot"
-    | "glass";
+    | "impact";
 
 const STORAGE_KEY = "quizzy:muted";
 const MASTER_VOLUME = 0.22;
@@ -378,68 +375,7 @@ const SOUNDS: Record<SoundName, (c: AudioContext, out: AudioNode, opts: { pitch:
         noise(c, o, { duration: 0.5, from: 3000, to: 400, gain: 0.4, attack: 0.02 });
         [NOTE.C4, NOTE.G4, NOTE.C5].forEach((f) => tone(c, o, { freq: f, duration: 0.7, type: "sawtooth", gain: 0.09 }));
     },
-    gunshot: (c, o) => {
-        noise(c, o, { duration: 0.28, from: 5000, to: 250, gain: 0.95, attack: 0.01 });
-        tone(c, o, { freq: 160, to: 38, duration: 0.22, type: "sine", gain: 1 });
-    },
-    glass: (c, o) => {
-        noise(c, o, { duration: 0.35, from: 9000, to: 5000, gain: 0.3, attack: 0.01 });
-        // Éclats : petites notes aiguës, au hasard.
-        for (let i = 0; i < 7; i++) {
-            tone(c, o, { freq: 2200 + Math.random() * 3800, start: 0.03 + Math.random() * 0.35, duration: 0.09 + Math.random() * 0.12, type: "sine", gain: 0.18 });
-        }
-    },
 };
-
-/**
- * Bruitages enregistrés (fichiers de client/public), qui remplacent le son
- * synthétisé du même nom une fois décodés. Tant que le fichier n'est pas
- * prêt (ou s'il manque), le son synthétisé joue à sa place.
- */
-const SAMPLE_URLS: Partial<Record<SoundName, string>> = {
-    gunshot: "/tir.mp3",
-};
-// Au-delà, le son est coupé en fondu : en rafale, les traînes se superposaient.
-const SAMPLE_MAX_S = 1.6;
-const samples: Partial<Record<SoundName, { buffer: AudioBuffer; offset: number }>> = {};
-const loading = new Set<SoundName>();
-
-/** Charge et décode à l'avance un bruitage enregistré (sans effet pour un son synthétisé). */
-export function preloadSound(name: SoundName) {
-    const url = SAMPLE_URLS[name];
-    const c = getCtx();
-    if (!url || !c || samples[name] || loading.has(name)) return;
-    loading.add(name);
-    fetch(url)
-        .then((r) => r.arrayBuffer())
-        .then((data) => c.decodeAudioData(data))
-        .then((buffer) => {
-            // Saute le blanc du début : le son doit tomber pile sur l'impact.
-            const ch = buffer.getChannelData(0);
-            let first = 0;
-            while (first < ch.length && Math.abs(ch[first]) < 0.02) first++;
-            samples[name] = { buffer, offset: first < ch.length ? first / buffer.sampleRate : 0 };
-        })
-        .catch(() => {
-            /* fichier absent ou illisible : le son synthétisé reste */
-        })
-        .finally(() => loading.delete(name));
-}
-
-function playSample(c: AudioContext, out: AudioNode, sample: { buffer: AudioBuffer; offset: number }, pitch: number) {
-    const t0 = c.currentTime;
-    const src = c.createBufferSource();
-    src.buffer = sample.buffer;
-    src.playbackRate.value = pitch;
-    const env = c.createGain();
-    const length = Math.min(SAMPLE_MAX_S, (sample.buffer.duration - sample.offset) / pitch);
-    env.gain.setValueAtTime(1, t0);
-    env.gain.setValueAtTime(1, t0 + length * 0.7);
-    env.gain.linearRampToValueAtTime(0.0001, t0 + length);
-    src.connect(env).connect(out);
-    src.start(t0, sample.offset);
-    src.stop(t0 + length + 0.02);
-}
 
 /**
  * Bruitage de chaque phrase de taunt (index = `kind`, modulo la liste) :
@@ -485,12 +421,7 @@ export function play(
             out = g;
             window.setTimeout(() => g.disconnect(), (duration + 3) * 1000);
         }
-        const sample = samples[name];
-        if (sample) playSample(c, out, sample, pitch);
-        else {
-            preloadSound(name);
-            SOUNDS[name](c, out, { pitch, duration });
-        }
+        SOUNDS[name](c, out, { pitch, duration });
     } catch {
         /* un son raté ne doit jamais casser le jeu */
     }

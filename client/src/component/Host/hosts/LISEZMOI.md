@@ -6,7 +6,6 @@ Un dossier par animateur (`quizzy/`, `hank/`, `pina/`, `blorp/`, `poire/`, `elep
 |---|---|---|
 | Quizzy, le Point d'interrogation (par défaut) | `0 -60 320 520` | `point` (rebondit) |
 | Hank, le Texan | `-60 -300 440 700` | `barbe` (se balance), `chapeau` (se soulève / saute) |
-| Kid Carcasse, le Squelette flingueur | `0 -150 473 859` | aucune : c'est une image, voir plus bas |
 | Nonna Pina, la Mamma | `0 -250 320 650` | `chignon` (se balance), `lunettes` (se soulèvent / sautent) |
 | Blorp, l'Extraterrestre | `0 -130 320 530` | `antenne-gauche`, `antenne-droite` (oscillent) |
 | L'Homme-Poire, le Fruit philosophe | `0 -40 320 490` | `tige` (queue et feuille, se balance), `ver` (Gaston, derrière la poire : se soulève / saute) |
@@ -36,10 +35,3 @@ Tous les animateurs ont aussi :
 4. Écrire ses sections `[intro_<id>]` et `[outro_<id>]` dans `../repliques.txt`.
 
 En dev, la console signale un fichier manquant.
-
-## Animateur en image
-
-Un animateur peut être une simple image au lieu de calques SVG (Kid Carcasse : `client/public/12779.jpg`). Dans `hosts.ts`, on lui donne `image: { src, width, height }` et `layers: []`. Son `viewBox` part de `0 -150` pour garder de la place au-dessus de l'image.
-
-- Quand il parle, l'image s'étire de haut en bas (`host-squash`), les pieds restant posés.
-- L'humeur s'affiche au-dessus de lui : `!` quand il est content, `?!` quand il est choqué (`host-mark`, à la couleur de sa bulle).

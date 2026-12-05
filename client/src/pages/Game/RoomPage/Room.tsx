@@ -31,7 +31,6 @@ import { PlayersArena } from "../../../component/GameUI/PlayersArena";
 import { BodyPortal } from "../../../fx/BodyPortal";
 import { HostRules } from "../../../component/Host/HostRules";
 import { pickHostId } from "../../../component/Host/hosts";
-import { CarcassePunisher } from "../../../component/Host/CarcassePunisher";
 import { hasRules } from "../../../component/Host/hostLines";
 import { confirmDialog, toast } from "../../../fx/toast";
 import { Avatar } from "../../../component/Avatar/Avatar";
@@ -725,8 +724,6 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
             <BodyPortal><SoundToggle className="fxFloatingSound" /></BodyPortal>
             {/* Un animateur explique les règles avant la partie (il n'apparaît pas pendant le jeu). */}
             <HostRules socket={socket} mode={mode} isHost={isCreator} onLaunch={startGame} onActiveChange={setRulesActive} />
-            {/* Si Kid Carcasse anime la partie, il punit les mauvaises réponses du joueur. */}
-            <CarcassePunisher socket={socket} aliases={[username, myTeamId]} active={inGame} />
         </>
     );
     const gamePlayers: GamePlayersValue = {

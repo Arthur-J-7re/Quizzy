@@ -4,8 +4,7 @@
 #
 #  Un animateur n'apparaît qu'AVANT une partie, pour en expliquer les règles.
 #  Quand le chef du salon clique « Commencer », un animateur tiré au hasard
-#  (Quizzy, Hank, Kid Carcasse, Nonna Pina, Blorp, l'Homme-Poire ou
-#  Trompe-l'Œil)
+#  (Quizzy, Hank, Nonna Pina, Blorp, l'Homme-Poire ou Trompe-l'Œil)
 #  débarque et dit :
 #    1. UNE réplique de SON intro, tirée au hasard ([intro_hank]…) ;
 #    2. TOUTES les lignes de la section du mode, dans l'ordre, une par une
@@ -21,7 +20,7 @@
 #    partie démarre directement.
 #  - Ne renommez pas les [sections] : le jeu les cherche par leur nom.
 #  - {surnom} est remplacé par un surnom de l'animateur ([surnoms_hank]…),
-#    tiré au hasard : « partner » pour Hank, « étranger » pour Kid Carcasse…
+#    tiré au hasard : « partner » pour Hank…
 #  - Un super admin peut remplacer intro, outro, surnoms et couper la voix
 #    depuis Admin › Animateurs : ce fichier ne sert plus alors pour cet
 #    animateur.
@@ -67,22 +66,6 @@ Allez, que le meilleur cow-boy gagne.
 # Façons d'appeler les joueurs, remplacent {surnom} dans les répliques.
 partner
 cow-boy
-
-
-# ------------------------------------- KID CARCASSE, le Squelette flingueur
-
-[intro_carcasse]
-Personne ne bouge. Kid Carcasse est en ville, il y a des règles à vous lire.
-Bienvenue, ici ca flingue. Asseyez-vous, et écoutez bien. Une mauvaise réponse, et c'est deux voire trois balles dans la tête.
-Du calme, {surnom}. Je ne tire que sur les mauvaises réponses. Et les losers dans ton genre.
-
-[outro_carcasse]
-Voilà. Le premier qui triche, je le hante jusqu'à la fin de ses jours.
-C'est tout. Dégainez vos neurones, {surnom}.
-Que le meilleur gagne. Les autres, on se reverra au cimetière. #TENEBRES
-
-[surnoms_carcasse]
-petite m****
 
 
 # ----------------------------------------------------- NONNA PINA, la Mamma
