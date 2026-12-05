@@ -608,12 +608,10 @@ const requestPublication = async (question_id: number) => {
  * les champs propres au mode), tous optionnels.
  */
 /** `choices`/`answer`/`carre`/`cash`/`truth`... ne vivent que sur les discriminators (cf. Collection/questions.ts) : un update via le modèle de base `QuestionModel` les droppe silencieusement (mode strict Mongoose, champs inconnus du schéma de base). */
-const MODEL_BY_MODE: Record<string, typeof QuestionModel> = {
-    QCM: QCMModel,
-    FREE: FreeModel,
-    DCC: DCCModel,
-    VF: VFModel,
-};
+// Le modèle de base est strict : il jetait sans erreur les champs propres à un format
+// absent d'une table écrite à la main (clues, entries…). Les discriminateurs les connaissent tous.
+export const modelForMode = (mode: string): typeof QuestionModel =>
+    (QuestionModel.discriminators?.[mode] as typeof QuestionModel | undefined) ?? QuestionModel;
 
 // Seul le contenu est corrigeable à l'approbation : jamais le créateur, l'id,
 // le statut ou les rattachements (l'admin pouvait sinon réattribuer une question).
@@ -630,7 +628,7 @@ const approveQuestion = async (question_id: number, rawEdits: Record<string, unk
         if (Array.isArray(edits.tags)) {
             fields.tags = await tagManager.resolveTags(edits.tags as string[]);
         }
-        const Model = (question && MODEL_BY_MODE[question.mode]) || QuestionModel;
+        const Model = question ? modelForMode(question.mode) : QuestionModel;
         await Model.updateOne(
             { question_id },
             { $set: fields, $unset: { rejectionReason: "", reviewingBy: "", reviewingAt: "" } }
