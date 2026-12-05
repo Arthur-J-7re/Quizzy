@@ -76,6 +76,8 @@ const generateAutoEmission = vi.fn();
 // Hors vi.fn : vitest compte comme échec une erreur levée par un vi.fn, même rattrapée.
 let autoEmissionCrash: Error | null = null;
 const autoFillQuestions = vi.fn(async () => ({ questions: [] }));
+const drawMasqueMotRounds = vi.fn(async (_count: number): Promise<any> => null);
+vi.mock("../../function/masqueMotQuestions", () => ({ drawMasqueMotRounds: (n: number) => drawMasqueMotRounds(n) }));
 vi.mock("../../function/questionAutoFill", () => ({ autoFillQuestions: (...args: any[]) => (autoFillQuestions as any)(...args) }));
 
 vi.mock("../../function/autoEmission", () => ({
@@ -482,6 +484,39 @@ describe("Thread", () => {
             expect(players.bob.score).toBe(3);
             expect(room.isEliminated("alice")).toBe(true);
             expect(room.isEliminated("bob")).toBe(false);
+            room.dispose();
+        });
+    });
+
+    describe("Masque-mot", () => {
+        const step = { mode: "MASQUEMOT", masqueMotRounds: 10 };
+
+        it("refuse de démarrer à plus de deux joueurs", async () => {
+            const players = { alice: makePlayer("alice", "creator"), bob: makePlayer("bob", "player"), carl: makePlayer("carl", "player") };
+            const room = makeRoom({ steps: [step], players });
+            await room.getThread().start("alice");
+            expect(eventsOf("emission:error")[0].payload).toEqual({ message: "Le Masque-mot se joue à deux exactement." });
+            room.dispose();
+        });
+
+        it("refuse s'il n'y a pas assez de questions courtes", async () => {
+            drawMasqueMotRounds.mockResolvedValueOnce(null);
+            const players = { alice: makePlayer("alice", "creator"), bob: makePlayer("bob", "player") };
+            const room = makeRoom({ steps: [step], players });
+            await room.getThread().start("alice");
+            expect(eventsOf("emission:error")[0].payload).toEqual({ message: "Pas assez de questions courtes pour 10 manches." });
+            room.dispose();
+        });
+
+        it("lance la partie, le chef du salon émetteur en premier", async () => {
+            vi.useFakeTimers();
+            const words = ["Capitale", "du", "Japon ?"];
+            drawMasqueMotRounds.mockResolvedValueOnce(Array.from({ length: 2 }, (_, i) => ({ question: { question_id: i, mode: "FREE", title: words.join(" "), answers: ["Tokyo"] }, words, theme: null })));
+            const players = { bob: makePlayer("bob", "player"), alice: makePlayer("alice", "creator") };
+            const room = makeRoom({ steps: [{ ...step, masqueMotRounds: 2 }], players });
+            await room.getThread().start("alice");
+            expect(eventsOf("masquemot:state")[0]?.payload).toMatchObject({ phase: "masking", emitter: "alice", guesser: "bob" });
+            expect(emissions.find((e) => e.event === "masquemot:masking")?.target).toBe("socket-alice");
             room.dispose();
         });
     });

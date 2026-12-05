@@ -8,6 +8,7 @@ import { JOKER_ACTIONS, JOKER_KINDS, type JokerKind } from "../../shared-types/j
 import { TIMER_ACTIONS } from "../../shared-types/timer";
 import { DUEL_ACTIONS } from "../../shared-types/duel";
 import { POINTS_ACTIONS } from "../../shared-types/points";
+import { MASQUE_MOT_ACTIONS } from "../../shared-types/masqueMot";
 import { BR_ACTIONS } from "../../shared-types/br";
 import { REFEREE_ACTIONS } from "../../shared-types/referee";
 import { SHOW_ACTIONS, type ShowView } from "../../shared-types/show";
@@ -239,6 +240,26 @@ export default function threadSocket (io : any, socket : Socket) {
         const { room_id, username } = socket.data ?? {};
         if (!room_id || !username) return;
         room.pointsHostAdvance(room_id, username);
+    })
+
+    // --- Masque-mot (duo coopératif) --------------------------------------------
+    socket.on(MASQUE_MOT_ACTIONS.reveal, (data) => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        room.masqueMotReveal(room_id, username, data?.visible);
+    })
+
+    socket.on(MASQUE_MOT_ACTIONS.answer, (data) => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        // Passthrough générique : Thread.answer() délègue au moteur actif.
+        room.gridAnswer(room_id, username, data?.answer);
+    })
+
+    socket.on(MASQUE_MOT_ACTIONS.next, () => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        room.masqueMotNext(room_id, username);
     })
 
     // --- Mode Battle Royale (élimination par vies) ----------------------------
