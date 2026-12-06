@@ -12,7 +12,7 @@ import "../../CommonCss.css";
 import "../../Home/Home.css";
 import "./Duo.css";
 
-/** Page Duo : duels (ami ou inconnu) et Masque-mot (à venir). */
+/** Page Duo : duels (ami ou inconnu) et Masque-mot (avec un ami). */
 export function DuoPage() {
     const navigate = useNavigate();
     const auth = useContext(AuthContext);
@@ -52,13 +52,12 @@ export function DuoPage() {
                     <Link className="duoLink" to={ROUTES.leaderboard}><LeaderboardOutlined fontSize="small" /> Classements</Link>
                 </div>
 
-                <div className="feature-card duoSoon" style={{ animationDelay: "120ms" }}>
+                <div className="feature-card" style={{ animationDelay: "120ms" }}>
                     <span className="duoPill"><VisibilityOffOutlined /></span>
-                    <span className="duoSoonBadge">Bientôt</span>
                     <h2 className="card-title">Masque-mot</h2>
                     <p className="card-description">Fais deviner la réponse avec le moins de mots possible.</p>
                     <div className="card-actions">
-                        <Button variant="outlined" className="card-button" disabled>Jouer avec un ami</Button>
+                        <Button variant="contained" className="card-button primary-button" onClick={() => navigate(ROUTES.playMasqueMot)}>Jouer avec un ami</Button>
                     </div>
                 </div>
             </div>

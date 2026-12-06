@@ -1,4 +1,5 @@
 import type { Socket } from "socket.io-client";
+import { MASQUE_MOT_EVENTS, type MasqueMotResult } from "shared-types";
 import {
     BR_EVENTS,
     DUEL_EVENTS,
@@ -63,6 +64,8 @@ export function onOutcomes(socket: Socket, handler: (outcomes: Outcome[]) => voi
     const bindings: [string, (payload: never) => void][] = [
         [LIST_EVENTS.result, (r: ListQuestionResult) => emit(fromAnswers(r.answers))],
         [POINTS_EVENTS.result, (r: PointsQuestionResult) => emit(fromAnswers(r.answers))],
+        // Masque-mot : on gagne ou on perd à deux, même verdict pour l'émetteur et le devineur.
+        [MASQUE_MOT_EVENTS.result, (r: MasqueMotResult) => emit(fromAnswers([r.emitter, r.guesser].map((player) => ({ player, correct: r.correct, given: r.given, pointsEarned: r.points }))))],
         [BR_EVENTS.result, (r: BrQuestionResult) =>
             emit(r.answers.map((a) => r.eliminated.includes(a.player)
                 ? { player: a.player, verdict: "eliminated" as const }

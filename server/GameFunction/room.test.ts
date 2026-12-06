@@ -12,6 +12,7 @@ vi.mock("../function/duelRatingManager", () => ({
 
 import room from "./room";
 import * as duelRoomModule from "./duelRoom";
+import { DEFAULT_MASQUE_MOT_SETTINGS, masqueMotEmission } from "../../shared-types/masqueMot";
 
 let nextId = 0;
 function fakeSocket(userId?: number) {
@@ -97,6 +98,14 @@ describe("salon : identité des joueurs", () => {
 
         await room.getInfo(room_id, host);
         expect(host.last("infoRoom").player.hote).toBeDefined();
+    });
+
+    it("le Masque-mot n'existe que dans son salon de 2 places", async () => {
+        const host = fakeSocket();
+        await room.create({ name: "M", creator: "hote", numberOfParticipantMax: 5, emission: masqueMotEmission(DEFAULT_MASQUE_MOT_SETTINGS) }, host, fakeIo);
+        expect(host.last("roomCreated")).toEqual({ success: false, message: "Le Masque-mot se joue dans son propre salon, à deux." });
+        await room.create({ name: "M", creator: "hote", numberOfParticipantMax: 2, emission: masqueMotEmission(DEFAULT_MASQUE_MOT_SETTINGS) }, host, fakeIo);
+        expect(host.last("roomCreated").success).toBe(true);
     });
 
     it("borne le nombre de salons créés par un même socket", async () => {

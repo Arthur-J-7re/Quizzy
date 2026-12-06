@@ -15,6 +15,8 @@ import JokerBoard from "../../../component/Joker/JokerBoard";
 import { AVATAR_ACTIONS, MATCH_ACTIONS, MATCH_EVENTS, DUEL_KIND_LABEL, type DuelFormat, type DuelResult, type DuelRoomInfo, RULES_ACTIONS, JOKER_EVENTS, NINE_POINTS_EVENTS, defaultAvatar, type AvatarConfig, type JokerState, type NinePointsQuestionPayload, type NinePointsState } from "shared-types";
 import PointsBoard from "../../../component/Points/PointsBoard";
 import BrBoard from "../../../component/BR/BrBoard";
+import MasqueMotBoard, { MasqueMotEnd } from "../../../component/MasqueMot/MasqueMotBoard";
+import { MASQUE_MOT_EVENTS, type MasqueMotFinished } from "shared-types";
 import "../../Emission/emission.css";
 import "./Room.css";
 import { RoomLogo } from "./RoomLogo";
@@ -97,6 +99,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     const [stepProgress, setStepProgress] = useState({ currentStep: 0, totalSteps: 1 });
     const [stepBanner, setStepBanner] = useState<{ ranking: any[]; nextStepName: string; nextStepMode: string } | null>(null);
     const [emissionFinished, setEmissionFinished] = useState<{ ranking: any[] } | null>(null);
+    // Masque-mot : son propre écran de fin remplace le podium (jeu coopératif à deux).
+    const [masqueMotEnd, setMasqueMotEnd] = useState<MasqueMotFinished | { message: string } | null>(null);
     const [bonusMalus, setBonusMalus] = useState<{ ranking: { name: string; score: number }[] } | null>(null);
     const [bonusAdjustments, setBonusAdjustments] = useState<Record<string, number>>({});
     const [teams, setTeams] = useState<TeamInfo[]>(roomInfo.teams ?? []);
@@ -265,6 +269,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                 setStepBanner(data);
                 setBonusMalus(null);
             })
+            socket.on(MASQUE_MOT_EVENTS.finished, (data: MasqueMotFinished) => setMasqueMotEnd(data));
+            socket.on(MASQUE_MOT_EVENTS.aborted, (data: { message: string }) => setMasqueMotEnd(data));
             socket.on("emission:finished", (data) => {
                 setInGame(false);
                 setEmissionFinished(data);
@@ -663,6 +669,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
 
     const renderFinalRanking = () => {
         if (!emissionFinished) return null;
+        if (masqueMotEnd) return <MasqueMotEnd data={masqueMotEnd} onContinue={() => { setEmissionFinished(null); setMasqueMotEnd(null); }} />;
         return (
             <FinalRanking
                 title={duel ? "Duel terminé !" : "Émission terminée !"}
@@ -868,6 +875,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                     <DuelBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} />
                 ) : mode === "POINTS" && socket ? (
                     <PointsBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} isReferee={isReferee} />
+                ) : mode === "MASQUEMOT" && socket ? (
+                    <MasqueMotBoard socket={socket} username={username} />
                 ) : mode === "BR" && socket ? (
                     <BrBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} isReferee={isReferee} />
                 ) : (

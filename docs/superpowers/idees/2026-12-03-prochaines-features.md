@@ -82,6 +82,10 @@ Masque-mot restent « Bientôt ».
   - « combien tortues » : 8 points.
   Barème à définir.
 
+**Fait (branche `feat/masque-mot`, 2026-12-05)** : « Masque-mot », entre amis,
+réponse toujours tapée, 100 − 10 × mots affichés. Voir
+`docs/superpowers/specs/2026-12-05-masque-mot-design.md`.
+
 À préciser : comment le partenaire répond (texte libre, QCM ?), les rôles
 alternent-ils, combien de manches, d'où viennent les questions (champ « court »
 sur les questions existantes ou questions dédiées).
