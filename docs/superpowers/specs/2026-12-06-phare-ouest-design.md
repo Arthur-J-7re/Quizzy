@@ -118,6 +118,7 @@ C'est elle qui porte les tests :
 - `fx/outcomes.ts` traduit `phareouest:result`, pour les toasts et pour l'arène ;
 - deux sons synthétisés dans `fx/sound.ts` : un coup de revolver et un ricochet ;
 - une section `[regles_phare_ouest]` dans `repliques.txt` et son entrée dans `RULES_SECTION` et `MODE_LABEL` (`hostLines.ts`) ;
+- **Animateur imposé (demande d'Arthur)** : tant que Hank, le Texan, fait partie des animateurs (`"hank"` dans `HOST_IDS`), c'est **toujours lui** qui explique les règles de Phare Ouest, quel que soit l'animateur choisi par le chef du salon. Le choix se fait dans `Room.requestStart`, là où `pickHostId()` est appelé aujourd'hui. Si Hank est un jour retiré, on revient au choix habituel ;
 - les raccourcis dans l'aide `?` : 1-4 et Entrée comme ailleurs, `P` pour « Prendre le point ».
 
 **Fin** : un écran `PhareOuestEnd` (sur le modèle de `MasqueMotEnd`) qui remplace le podium dans `Room`. Il affiche les gagnants ensemble, ou « Tout le monde a perdu », avec la raison (« Plus personne debout », ou « Le dernier survivant n'avait que 4 points »), le cercle final, puis « Revenir au salon ».
