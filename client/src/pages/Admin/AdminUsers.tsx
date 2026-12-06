@@ -88,33 +88,33 @@ export function AdminUsers() {
             title="Admins"
             subtitle="Les admins valident les questions du backlog. Les super admins voient aussi la vue d'ensemble et gèrent l'équipe."
         >
-            <section className="adCard">
-                <div className="adCardHead">
+            <section className="adminCard">
+                <div className="adminCardHead">
                     <h2>Nommer un admin</h2>
                 </div>
-                <label className="adSearch">
+                <label className="adminSearch">
                     <SearchRounded fontSize="small" />
                     <input
-                        className="adField"
+                        className="adminField"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         placeholder="Rechercher un joueur par son pseudo"
                         aria-label="Rechercher un joueur par son pseudo"
                     />
                 </label>
-                {results?.length === 0 && <p className="adEmpty">Aucun joueur pour « {query.trim()} ».</p>}
+                {results?.length === 0 && <p className="adminEmpty">Aucun joueur pour « {query.trim()} ».</p>}
                 {results && results.length > 0 && (
-                    <ul className="adPeople">
+                    <ul className="adminPeople">
                         {results.map((u) => {
                             const role = roleOf(u.user_id);
                             return (
-                                <li key={u.user_id} className="adPerson">
+                                <li key={u.user_id} className="adminPerson">
                                     <Avatar config={u.avatar} name={u.username} size={40} />
-                                    <span className="adPersonText"><strong>{u.username}</strong></span>
+                                    <span className="adminPersonText"><strong>{u.username}</strong></span>
                                     {role ? (
-                                        <span className={`adRole ${role}`}>{role === "superadmin" ? "Super admin" : "Déjà admin"}</span>
+                                        <span className={`adminRole ${role}`}>{role === "superadmin" ? "Super admin" : "Déjà admin"}</span>
                                     ) : (
-                                        <button type="button" className="adBtn primary" disabled={busy === u.user_id} onClick={() => void setRole(u, "admin")}>
+                                        <button type="button" className="adminBtn primary" disabled={busy === u.user_id} onClick={() => void setRole(u, "admin")}>
                                             <PersonAddAlt1Rounded fontSize="small" /> Nommer admin
                                         </button>
                                     )}
@@ -125,26 +125,26 @@ export function AdminUsers() {
                 )}
             </section>
 
-            <section className="adCard">
-                <div className="adCardHead">
+            <section className="adminCard">
+                <div className="adminCardHead">
                     <h2>L'équipe</h2>
-                    {team && <span className="adCardSub">{team.length - adminCount} super admin{team.length - adminCount > 1 ? "s" : ""} · {adminCount} admin{adminCount > 1 ? "s" : ""}</span>}
+                    {team && <span className="adminCardSub">{team.length - adminCount} super admin{team.length - adminCount > 1 ? "s" : ""} · {adminCount} admin{adminCount > 1 ? "s" : ""}</span>}
                 </div>
-                {!team && <div className="adSkeleton row" aria-hidden />}
-                {team?.length === 0 && <p className="adEmpty">Personne pour l'instant.</p>}
+                {!team && <div className="adminSkeleton row" aria-hidden />}
+                {team?.length === 0 && <p className="adminEmpty">Personne pour l'instant.</p>}
                 {team && team.length > 0 && (
-                    <ul className="adTeam">
+                    <ul className="adminTeam">
                         {team.map((u) => (
-                            <li key={u.user_id} className="adMember">
+                            <li key={u.user_id} className="adminMember">
                                 <Avatar config={u.avatar ?? null} name={u.username} size={48} />
-                                <span className="adPersonText">
-                                    <strong>{u.username}{u.user_id === myId && <span className="adYou">Toi</span>}</strong>
-                                    <span className="adMemberMeta">
-                                        {u.email && <span className="adMuted">{u.email}</span>}
-                                        {u.createdAt && <span className="adMuted">Inscrit {ago(u.createdAt)}</span>}
+                                <span className="adminPersonText">
+                                    <strong>{u.username}{u.user_id === myId && <span className="adminYou">Toi</span>}</strong>
+                                    <span className="adminMemberMeta">
+                                        {u.email && <span className="adminMuted">{u.email}</span>}
+                                        {u.createdAt && <span className="adminMuted">Inscrit {ago(u.createdAt)}</span>}
                                     </span>
                                 </span>
-                                <span className={`adRole ${u.role}`}>
+                                <span className={`adminRole ${u.role}`}>
                                     {u.role === "superadmin"
                                         ? <><WorkspacePremiumRounded fontSize="inherit" /> Super admin</>
                                         : <><GavelRounded fontSize="inherit" /> Admin</>}
@@ -152,7 +152,7 @@ export function AdminUsers() {
                                 {u.role === "admin" && u.user_id !== myId && (
                                     <button
                                         type="button"
-                                        className="adIconBtn danger"
+                                        className="adminIconBtn danger"
                                         disabled={busy === u.user_id}
                                         onClick={() => void setRole(u, "user")}
                                         aria-label={`Retirer les droits de ${u.username}`}

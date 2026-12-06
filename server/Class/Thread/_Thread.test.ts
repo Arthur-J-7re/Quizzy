@@ -76,6 +76,8 @@ const generateAutoEmission = vi.fn();
 // Hors vi.fn : vitest compte comme échec une erreur levée par un vi.fn, même rattrapée.
 let autoEmissionCrash: Error | null = null;
 const autoFillQuestions = vi.fn(async () => ({ questions: [] }));
+const drawMasqueMotRounds = vi.fn(async (_count: number): Promise<any> => null);
+vi.mock("../../function/masqueMotQuestions", () => ({ drawMasqueMotRounds: (n: number) => drawMasqueMotRounds(n) }));
 vi.mock("../../function/questionAutoFill", () => ({ autoFillQuestions: (...args: any[]) => (autoFillQuestions as any)(...args) }));
 
 vi.mock("../../function/autoEmission", () => ({
@@ -486,6 +488,39 @@ describe("Thread", () => {
         });
     });
 
+    describe("Masque-mot", () => {
+        const step = { mode: "MASQUEMOT", masqueMotRounds: 10 };
+
+        it("refuse de démarrer à plus de deux joueurs", async () => {
+            const players = { alice: makePlayer("alice", "creator"), bob: makePlayer("bob", "player"), carl: makePlayer("carl", "player") };
+            const room = makeRoom({ steps: [step], players });
+            await room.getThread().start("alice");
+            expect(eventsOf("emission:error")[0].payload).toEqual({ message: "Le Masque-mot se joue à deux exactement." });
+            room.dispose();
+        });
+
+        it("refuse s'il n'y a pas assez de questions courtes", async () => {
+            drawMasqueMotRounds.mockResolvedValueOnce(null);
+            const players = { alice: makePlayer("alice", "creator"), bob: makePlayer("bob", "player") };
+            const room = makeRoom({ steps: [step], players });
+            await room.getThread().start("alice");
+            expect(eventsOf("emission:error")[0].payload).toEqual({ message: "Pas assez de questions courtes pour 10 manches." });
+            room.dispose();
+        });
+
+        it("lance la partie, le chef du salon émetteur en premier", async () => {
+            vi.useFakeTimers();
+            const words = ["Capitale", "du", "Japon ?"];
+            drawMasqueMotRounds.mockResolvedValueOnce(Array.from({ length: 2 }, (_, i) => ({ question: { question_id: i, mode: "FREE", title: words.join(" "), answers: ["Tokyo"] }, words, theme: null })));
+            const players = { bob: makePlayer("bob", "player"), alice: makePlayer("alice", "creator") };
+            const room = makeRoom({ steps: [{ ...step, masqueMotRounds: 2 }], players });
+            await room.getThread().start("alice");
+            expect(eventsOf("masquemot:state")[0]?.payload).toMatchObject({ phase: "masking", emitter: "alice", guesser: "bob" });
+            expect(emissions.find((e) => e.event === "masquemot:masking")?.target).toBe("socket-alice");
+            room.dispose();
+        });
+    });
+
     describe("Joker sans quizz (tirage)", () => {
         it("plafonne le nombre de questions demandé par le client", async () => {
             const players = { alice: makePlayer("alice", "creator"), bob: makePlayer("bob", "player") };
@@ -533,6 +568,68 @@ describe("Thread", () => {
 
             await Promise.all([thread.start("alice"), thread.start("alice")]);
             expect(emissions.filter((e) => e.event === "Starting game")).toHaveLength(1);
+            room.dispose();
+        });
+    });
+
+    describe("salon à un seul joueur", () => {
+        const env = process.env.NODE_ENV;
+        afterEach(() => { process.env.NODE_ENV = env; });
+
+        it("refuse de lancer en production", async () => {
+            process.env.NODE_ENV = "production";
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: { alice: makePlayer("alice", "creator") } });
+            await room.getThread().start("alice");
+            expect(emissions.find((e) => e.event === "emission:error")?.payload.message).toMatch(/au moins 2 joueurs/);
+            expect(emissions.some((e) => e.event === "Starting game")).toBe(false);
+            room.dispose();
+        });
+
+        it("lance à deux en production", async () => {
+            process.env.NODE_ENV = "production";
+            const players = { alice: makePlayer("alice", "creator"), bob: makePlayer("bob", "player") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            await room.getThread().start("alice");
+            expect(emissions.some((e) => e.event === "Starting game")).toBe(true);
+            room.dispose();
+        });
+    });
+
+    describe("duel au hasard (sans chef)", () => {
+        it("un lancement système ignore le créateur", async () => {
+            const players = { ana: makePlayer("ana", "player"), bob: makePlayer("bob", "player") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            await room.getThread().start("", true);
+            expect(room.getThread().started).toBe(true);
+            room.dispose();
+        });
+
+        it("forfait : le présent gagne même avec moins de points", async () => {
+            const players = { ana: makePlayer("ana", "player", 0), bob: makePlayer("bob", "player", 5) };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            await room.getThread().start("", true);
+            room.getThread().forfeit("bob");
+            const finished = emissions.find((e) => e.event === "emission:finished");
+            expect(finished?.payload.ranking[0].name).toBe("ana");
+            room.dispose();
+        });
+
+        it("onEmissionFinished reçoit le classement de la dernière étape", async () => {
+            const players = { ana: makePlayer("ana", "player"), bob: makePlayer("bob", "player") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            const seen: any[] = [];
+            room.getThread().onEmissionFinished((ranking) => seen.push(ranking));
+            await room.getThread().start("", true);
+            room.getThread().forfeit("bob");
+            expect(seen).toEqual([[{ name: "ana", score: 1 }, { name: "bob", score: 0 }]]);
+            room.dispose();
+        });
+
+        it("forfait sans partie en cours : sans effet", () => {
+            const players = { ana: makePlayer("ana", "player"), bob: makePlayer("bob", "player") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            room.getThread().forfeit("bob");
+            expect(emissions.some((e) => e.event === "emission:finished")).toBe(false);
             room.dispose();
         });
     });

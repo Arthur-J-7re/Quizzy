@@ -3,6 +3,7 @@ import { Theme } from '../Interface/Theme';
 import Team from '../Interface/Team';
 import RoomInterface from "../Interface/Room";
 import Thread from './Thread/_Thread';
+import type { DuelLobby } from '../GameFunction/duelLobby';
 
 export default class Room implements RoomInterface {
     id: string;
@@ -26,6 +27,8 @@ export default class Room implements RoomInterface {
     invitedUserIds = new Set<number>();
 
     thread : Thread;
+    /** Duel issu de la file d'attente : lobby « Prêt » sans chef, sièges réservés (cf. duelRoom.ts). */
+    duel?: DuelLobby;
     onClose : (id : string) => void;
     private inactivityTimer?: NodeJS.Timeout;
     private readonly INACTIVITY_DELAY = 180_000; // 3 min
@@ -223,6 +226,7 @@ export default class Room implements RoomInterface {
             currentStep: this.thread.currentStep,
             totalSteps: Array.isArray(this.emission?.steps) ? this.emission.steps.length : 0,
             teams: this.teams,
+            duel: this.duel?.toInfo() ?? null,
             player: Object.fromEntries(
                 Object.entries(this.players).map(([name, user]) => [
                     name,

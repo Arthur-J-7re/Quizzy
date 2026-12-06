@@ -7,6 +7,7 @@ import cors from "cors";
 import routes from "./routes/appRoutes";
 import roomSocket from "./GameFunction/RoomFunction";
 import threadSocket from "./GameFunction/ThreadFunction";
+import duelSocket from "./GameFunction/DuelFunction";
 import express from 'express';
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
@@ -68,6 +69,8 @@ io.on('connection',(socket : Socket ) => {
   // threadSocket n'était jamais branché : les événements startGame,
   // answerToQuestion et setMode partaient du client dans le vide.
   threadSocket(io, socket);
+  // Duels de la page Duo : files d'attente et lobby « Prêt ».
+  duelSocket(io, socket);
 });
 
 // Bulle d'amis (présence, messages, invitations) : namespace /social, comptes seulement.

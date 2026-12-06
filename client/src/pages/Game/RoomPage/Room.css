@@ -821,3 +821,36 @@
 @media (prefers-reduced-motion: reduce) {
     .roomStartFailure, .roomStartFailureIcon { animation: none; }
 }
+
+/* Duel au hasard : face-à-face et « Prêt » (cf. renderDuelVersus). */
+.roomDuelVs {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding: 8px 0 4px;
+}
+.roomDuelCard {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 170px;
+    padding: 18px 16px;
+    background: #fff;
+    border: 2px solid #e4e4e7;
+    border-radius: 18px;
+    transition: border-color 0.2s var(--fx-out, ease), box-shadow 0.2s var(--fx-out, ease);
+}
+.roomDuelCard.me { border-color: #c7d2fe; }
+.roomDuelCard.ready { border-color: #22c55e; box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.15); }
+.roomDuelCard.free { border-style: dashed; color: #71717a; }
+.roomDuelVsMark { font-size: 1.8rem; font-weight: 900; color: #a1a1aa; }
+.roomDuelElo { font-size: 0.8rem; color: #71717a; min-height: 1em; }
+.roomDuelReady { font-size: 0.85rem; color: #71717a; }
+.roomDuelReady.ok { color: #15803d; font-weight: 800; }
+
+.roomEloDelta { font-size: 0.8rem; font-weight: 800; color: #71717a; margin-left: 6px; }
+.roomEloDelta.up { color: #15803d; }
+.roomEloDelta.down { color: #b91c1c; }

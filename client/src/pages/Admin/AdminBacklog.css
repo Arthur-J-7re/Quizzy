@@ -100,3 +100,6 @@
         border-radius: 0;
     }
 }
+
+/* Éditeur de la création de question (Intrus, Face à face) : ses styles sont sous .qfPage, sans la mise en page de la page. */
+.qfPage.adminBacklogModeEditor { max-width: none; margin: 0; padding: 0; width: 100%; text-align: left; }

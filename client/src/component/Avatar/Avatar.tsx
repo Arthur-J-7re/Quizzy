@@ -79,7 +79,7 @@ if (import.meta.env.DEV) {
  * masque vient de `useId`, unique par avatar affiché : un id écrit dans les
  * fichiers serait en double dès deux avatars sur la page.
  */
-function AvatarSvg({ config, title }: { config: AvatarConfig; title?: string }) {
+export function AvatarSvg({ config, title }: { config: AvatarConfig; title?: string }) {
     const maskId = `avm${useId().replace(/:/g, "")}`;
     const color = AVATAR_COLORS[config.color] ?? AVATAR_COLORS[0];
     const layer = (trait: keyof typeof LAYERS) => LAYERS[trait][config[trait]] ?? LAYERS[trait][0];

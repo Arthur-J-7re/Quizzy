@@ -31,6 +31,15 @@ export const ROUTES = {
     roomJoin: "/jouer/rejoindre",
     room: (id: Id) => `/jouer/salon/${id}`,
     roomScreen: (id: Id) => `/jouer/ecran/${id}`,
+    playDuo: "/jouer/duo",
+    /** Choix d'un duel : contre un inconnu (file d'attente) ou un ami (salon par code). */
+    playDuel: (opponent: "hasard" | "ami") => `/jouer/duo/duel/${opponent}`,
+    playMasqueMot: "/jouer/duo/masque-mot",
+    leaderboard: "/jouer/classements",
+    playSolo: "/jouer/solo",
+    playTraining: "/jouer/solo/entrainement",
+    playChallenges: "/jouer/solo/defis",
+    playChallenge: (id: Id) => `/jouer/solo/defis/${id}`,
 
     questions: "/questions",
     questionNew: "/questions/nouvelle",
@@ -51,6 +60,7 @@ export const ROUTES = {
 
     adminDashboard: "/admin",
     adminModeration: "/admin/moderation",
+    adminChallenges: "/admin/defis",
     adminTeam: "/admin/equipe",
     adminHosts: "/admin/animateurs",
 } as const;

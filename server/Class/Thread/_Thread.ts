@@ -10,6 +10,9 @@ import FourInARowTimerGame, { type FourInARowConfig } from "../Timer/FourInARowT
 import DuelGame, { type DuelConfig } from "../Duel/DuelGame";
 import FaceAFaceDuelGame, { type FaceAFaceDuelConfig } from "../Duel/FaceAFaceDuelGame";
 import PointsGame, { type PointsConfig, type QuestionDrawer, DEFAULT_SCORING as DEFAULT_POINTS_SCORING } from "../Points/PointsGame";
+import MasqueMotGame from "../MasqueMot/MasqueMotGame";
+import { drawMasqueMotRounds, type MasqueMotRound } from "../../function/masqueMotQuestions";
+import { sanitizeMasqueMotSettings } from "../../../shared-types/masqueMot";
 import BrGame, { type BrConfig } from "../BR/BrGame";
 import type { TimerHostVerdict } from "../../../shared-types/timer";
 import type { DuelHostVerdict } from "../../../shared-types/duel";
@@ -31,6 +34,10 @@ import { JOKER_MIN_QUESTIONS, trimJokerDraw, type JokerKind } from "../../../sha
 import { autoFillQuestions } from "../../function/questionAutoFill";
 import { autoEmissionDeps, generateAutoEmission } from "../../function/autoEmission";
 import { recalcStepCounts } from "../../../shared-types/emission";
+
+const masqueMotSettingsOf = (step: any) => sanitizeMasqueMotSettings({
+    rounds: step.masqueMotRounds, maskMs: step.masqueMotMaskMs, guessMs: step.masqueMotGuessMs, showTheme: step.masqueMotShowTheme,
+});
 
 /** Étapes qui jouent un quizz de la bibliothèque : même chargeur que leur `start…` (cf. preflightError). */
 const STEP_QUIZZ: Record<string, { load: (id: number) => Promise<any>; label: string }> = {
@@ -72,6 +79,9 @@ export default class Thread {
     private timer: TimerGame | null = null;
     private duel: DuelGame | null = null;
     private points: PointsGame | null = null;
+    private masqueMot: MasqueMotGame | null = null;
+    /** Manches tirées pendant preflightError, consommées par startMasqueMot. */
+    private masqueMotDraw: MasqueMotRound[] | null = null;
     private br: BrGame | null = null;
 
     constructor(room: Room) {
@@ -96,11 +106,28 @@ export default class Thread {
         return this.stepRunner.getMode();
     }
 
-    /** Seul le créateur du salon peut lancer la partie. */
-    public async start(username: string): Promise<void> {
+    /**
+     * Un salon se joue à plusieurs : en production, refus de lancer seul
+     * (présentateur compris). En local on garde la partie solo pour tester.
+     */
+    public aloneError(): string | null {
+        if (process.env.NODE_ENV !== "production" || Object.keys(this.players).length >= 2) return null;
+        return "Il faut au moins 2 joueurs dans le salon : invite des amis avec le lien du salon.";
+    }
+
+    /**
+     * Seul le créateur du salon peut lancer la partie. `bySystem` : lancement
+     * décidé par le serveur (lobby d'un duel au hasard, qui n'a pas de chef).
+     */
+    public async start(username: string, bySystem = false): Promise<void> {
         if (this.started) return;
-        if (this.players[username]?.role !== "creator") {
+        if (!bySystem && this.players[username]?.role !== "creator") {
             logger.debug(`[thread] ${username} a tenté de lancer sans être créateur`);
+            return;
+        }
+        const alone = this.aloneError();
+        if (alone) {
+            io.to(String(this.room.id)).emit("emission:error", { message: alone });
             return;
         }
 
@@ -181,10 +208,32 @@ export default class Thread {
             case "BR":
                 await this.startBR(step);
                 break;
+            case "MASQUEMOT":
+                this.startMasqueMot(step);
+                break;
             default:
                 logger.debug(`[thread] mode non implémenté : ${step.mode}`);
                 break;
         }
+    }
+
+    /** Fin de toute l'émission, avec le classement de sa dernière étape (résultat d'un duel). */
+    public onEmissionFinished(callback: ((stepRanking: { name: string; score: number }[]) => void) | null): void {
+        this.stepRunner.onEmissionFinished = callback;
+    }
+
+    /**
+     * Duel au hasard : le joueur absent depuis trop longtemps perd sur
+     * tapis vert. Éliminé, il passe derrière le présent au classement final
+     * quel que soit son score.
+     */
+    public forfeit(loserName: string): void {
+        if (!this.started) return;
+        const winner = Object.keys(this.players).find((name) => name !== loserName);
+        if (!winner) return;
+        this.disposeGames();
+        this.room.eliminatePlayer(loserName, this.currentStep);
+        this.stepRunner.finishStep([{ name: winner, score: 1 }, { name: loserName, score: 0 }], { keepOrder: true });
     }
 
     /** Relayé au moteur actif, quel qu'il soit, via `onFinished` : nettoie le moteur puis délègue l'avancement de l'émission. */
@@ -222,6 +271,8 @@ export default class Thread {
         this.points = null;
         this.br?.dispose();
         this.br = null;
+        this.masqueMot?.dispose();
+        this.masqueMot = null;
     }
 
     private async startList(step: any): Promise<void> {
@@ -622,6 +673,20 @@ export default class Thread {
         await this.points.start(this.stepRunner.playingPlayerNames());
     }
 
+    private startMasqueMot(step: any): void {
+        const rounds = this.masqueMotDraw;
+        this.masqueMotDraw = null;
+        if (!rounds) return;
+        const names = this.stepRunner.playingPlayerNames();
+        // Le chef du salon est émetteur à la première manche.
+        const creator = names.find((n) => this.players[n]?.role === "creator") ?? names[0];
+        const other = names.find((n) => n !== creator) ?? "";
+        this.masqueMot = new MasqueMotGame(String(this.room.id), io, masqueMotSettingsOf(step), rounds);
+        this.masqueMot.setSocketIdResolver((name) => this.players[name]?.socketId);
+        this.masqueMot.onFinished((ranking) => this.finishStep(ranking));
+        this.masqueMot.start([creator, other]);
+    }
+
     private async startBR(step: any): Promise<void> {
         const forcedType: ForcedQuestionType = step.brForcedType ?? "ALL";
         const drawQuestion = await this.buildQuestionDrawer(step.brWantedTags, step.brBlockedTags, forcedType);
@@ -701,6 +766,12 @@ export default class Thread {
             if (!result.ok) return result.error;
             this.autoQuizzes = result.quizzes;
         }
+        if (step.mode === "MASQUEMOT") {
+            if (this.stepRunner.playingPlayerNames().length !== 2) return "Le Masque-mot se joue à deux exactement.";
+            const { rounds } = masqueMotSettingsOf(step);
+            this.masqueMotDraw = await drawMasqueMotRounds(rounds);
+            return this.masqueMotDraw ? null : `Pas assez de questions courtes pour ${rounds} manches.`;
+        }
         if (step.mode === "JOKER") {
             if (this.stepRunner.playingPlayerNames().length < 2) return "Il faut au moins 2 joueurs pour Joker en folie.";
             return this.drawJokerQuestions(step);
@@ -734,6 +805,7 @@ export default class Thread {
         this.duel?.sendStateTo(username);
         this.points?.sendStateTo(username);
         this.br?.sendStateTo(username);
+        this.masqueMot?.sendStateTo(username);
 
         this.stepRunner.resendPendingBonusMalus();
     }
@@ -765,6 +837,7 @@ export default class Thread {
         this.duel?.answer(username, given);
         this.points?.answer(username, given);
         this.br?.answer(username, given);
+        this.masqueMot?.answer(username, given);
     }
 
     /**
@@ -786,6 +859,24 @@ export default class Thread {
     // --- Mode Points ---------------------------------------------------------
     public pointsHostAdvance(username: string): void {
         this.points?.hostAdvance(username);
+    }
+
+    // --- Masque-mot -------------------------------------------------------------
+    public masqueMotReveal(username: string, visible: unknown): void {
+        this.masqueMot?.reveal(username, visible);
+    }
+
+    public masqueMotSync(username: string): void {
+        this.masqueMot?.sendStateTo(username);
+    }
+
+    public masqueMotNext(username: string): void {
+        this.masqueMot?.next(username);
+    }
+
+    /** Un partenaire parti met la partie en pause (arrêt au bout de 30 s, cf. MasqueMotGame). */
+    public masqueMotPresence(username: string, present: boolean): void {
+        this.masqueMot?.setPresence(username, present);
     }
 
     // --- Mode Battle Royale ----------------------------------------------------

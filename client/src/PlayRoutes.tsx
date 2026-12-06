@@ -11,6 +11,14 @@ import CreateRoom from './component/CreateRoom/CreateRoom';
 import RoomHub from './pages/Game/RoomPage/RoomHub.tsx';
 import { Joiner } from './pages/Game/HomeGame/Joiner.tsx';
 import ShowPage from './pages/Show/ShowPage.tsx';
+import { DuoPage } from './pages/Game/Duo/DuoPage.tsx';
+import { DuelSetup } from './pages/Game/Duo/DuelSetup.tsx';
+import { MasqueMotSetup } from './pages/Game/Duo/MasqueMotSetup.tsx';
+import { Leaderboard } from './pages/Game/Duo/Leaderboard.tsx';
+import { SoloPage } from './pages/Game/Solo/SoloPage.tsx';
+import { TrainingPage } from './pages/Game/Solo/TrainingPage.tsx';
+import { ChallengeList } from './pages/Game/Solo/ChallengeList.tsx';
+import { ChallengePlay } from './pages/Game/Solo/ChallengePlay.tsx';
 export default function PlayRoutes (){
     return (
         <SocketProvider>
@@ -41,6 +49,14 @@ function PlayRoutesContent (){
                 <Route path='/salon/:room_id' element={<RoomHub/>} />
                 <Route path='/rejoindre' element={<Joiner/>}/>
                 <Route path='/ecran/:room_id' element={<ShowPage/>}/>
+                <Route path='/duo' element={<DuoPage/>}/>
+                <Route path='/duo/duel/:opponent' element={<DuelSetup/>}/>
+                <Route path='/duo/masque-mot' element={<MasqueMotSetup/>}/>
+                <Route path='/classements' element={<Leaderboard/>}/>
+                <Route path='/solo' element={<SoloPage/>}/>
+                <Route path='/solo/entrainement' element={<TrainingPage/>}/>
+                <Route path='/solo/defis' element={<ChallengeList/>}/>
+                <Route path='/solo/defis/:id' element={<ChallengePlay/>}/>
                 <Route path='*' element={<Navigate to="/" replace />} />
             </Routes>
         </div>

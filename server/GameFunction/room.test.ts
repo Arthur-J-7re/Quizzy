@@ -4,8 +4,15 @@ const fakeIo: any = vi.hoisted(() => ({ to: () => ({ emit: () => {} }) }));
 // Évite de charger le vrai server/index.ts (Mongo, listen) via Thread.
 vi.mock("../index", () => ({ io: fakeIo }));
 vi.mock("../function/themeManager", () => ({ default: {} }));
+const recordRankedDuel = vi.hoisted(() => vi.fn(async () => ({ Ana: { before: 1000, after: 1020 }, Bob: { before: 1000, after: 980 } })));
+vi.mock("../function/duelRatingManager", () => ({
+    getRatings: async (ids: number[]) => new Map(ids.map((id) => [id, { elo: id === 1 ? 1100 : 950, games: 3 }])),
+    recordRankedDuel,
+}));
 
 import room from "./room";
+import * as duelRoomModule from "./duelRoom";
+import { DEFAULT_MASQUE_MOT_SETTINGS, masqueMotEmission } from "../../shared-types/masqueMot";
 
 let nextId = 0;
 function fakeSocket(userId?: number) {
@@ -91,6 +98,14 @@ describe("salon : identité des joueurs", () => {
 
         await room.getInfo(room_id, host);
         expect(host.last("infoRoom").player.hote).toBeDefined();
+    });
+
+    it("le Masque-mot n'existe que dans son salon de 2 places", async () => {
+        const host = fakeSocket();
+        await room.create({ name: "M", creator: "hote", numberOfParticipantMax: 5, emission: masqueMotEmission(DEFAULT_MASQUE_MOT_SETTINGS) }, host, fakeIo);
+        expect(host.last("roomCreated")).toEqual({ success: false, message: "Le Masque-mot se joue dans son propre salon, à deux." });
+        await room.create({ name: "M", creator: "hote", numberOfParticipantMax: 2, emission: masqueMotEmission(DEFAULT_MASQUE_MOT_SETTINGS) }, host, fakeIo);
+        expect(host.last("roomCreated").success).toBe(true);
     });
 
     it("borne le nombre de salons créés par un même socket", async () => {
@@ -334,5 +349,70 @@ describe("salon : changer de salon avec le même socket", () => {
         await room.leave(host, fakeIo);
         expect(host.rooms.has(B)).toBe(false);
         expect(host.data.room_id).toBeUndefined();
+    });
+});
+
+describe("salon de duel au hasard", () => {
+    const { createDuelRoom } = duelRoomModule;
+
+    it("refuse un socket hors des deux sièges", async () => {
+        const s1 = fakeSocket(), s2 = fakeSocket(), intrus = fakeSocket();
+        const duel = createDuelRoom({ kind: "POINTS", variant: 20 }, false, [{ socketId: s1.id }, { socketId: s2.id }], fakeIo, () => {});
+        expect((await join(intrus, String(duel.id), "Zoe"))).toEqual({ success: false, message: "Ce duel est réservé à ses deux joueurs." });
+        expect((await join(s1, String(duel.id), "Ana")).success).toBe(true);
+        expect((await join(s2, String(duel.id), "Bob")).success).toBe(true);
+    });
+
+    it("startGame et rules:start sont ignorés : pas de chef", async () => {
+        const s1 = fakeSocket(), s2 = fakeSocket();
+        const duel = createDuelRoom({ kind: "POINTS", variant: 20 }, false, [{ socketId: s1.id }, { socketId: s2.id }], fakeIo, () => {});
+        await join(s1, String(duel.id), "Ana");
+        await join(s2, String(duel.id), "Bob");
+        const sent: any[] = [];
+        room.showRules({ host: "pina" }, s1, { to: () => ({ emit: (...a: any[]) => sent.push(a) }) });
+        await room.start(String(duel.id), "Ana");
+        expect(sent).toHaveLength(0);
+        expect(duel.getThread().started).toBe(false);
+    });
+
+    it("expose l'état du lobby dans infoRoom", async () => {
+        const s1 = fakeSocket(), s2 = fakeSocket();
+        const duel = createDuelRoom({ kind: "BR", variant: 3 }, false, [{ socketId: s1.id }, { socketId: s2.id }], fakeIo, () => {});
+        await join(s1, String(duel.id), "Ana");
+        expect(duel.getInfo().duel).toMatchObject({ format: { kind: "BR", variant: 3 }, ranked: false, ready: [] });
+        expect(duel.getInfo().duel?.readyEndsAt).toBeGreaterThan(Date.now());
+    });
+
+    it("duel classé : Elo de chacun dans le lobby, puis enregistré et diffusé en fin de partie", async () => {
+        const sent: { target: string; event: string; payload: any }[] = [];
+        const io: any = { to: (target: string) => ({ emit: (event: string, payload: any) => sent.push({ target, event, payload }) }) };
+        const s1 = fakeSocket(1), s2 = fakeSocket(2);
+        const duel = createDuelRoom({ kind: "POINTS", variant: 20 }, true, [{ socketId: s1.id, userId: 1 }, { socketId: s2.id, userId: 2 }], io, () => {});
+        await join(s1, String(duel.id), "Ana");
+        await join(s2, String(duel.id), "Bob");
+        await new Promise((r) => setTimeout(r, 0));
+        expect(duel.getInfo().duel?.elo).toEqual({ Ana: 1100, Bob: 950 });
+
+        (duel.getThread() as any).stepRunner.onEmissionFinished([{ name: "Ana", score: 12 }, { name: "Bob", score: 8 }]);
+        await new Promise((r) => setTimeout(r, 0));
+        expect(recordRankedDuel).toHaveBeenCalledWith({ kind: "POINTS", variant: 20, forfeit: false, winnerUserId: 1,
+            players: [{ userId: 1, name: "Ana", score: 12 }, { userId: 2, name: "Bob", score: 8 }] });
+        expect(sent.find((e) => e.event === "match:result")?.payload).toEqual({ winner: "Ana", forfeit: false,
+            elo: { Ana: { before: 1000, after: 1020 }, Bob: { before: 1000, after: 980 } } });
+        expect(duel.getInfo().duel?.elo).toEqual({ Ana: 1020, Bob: 980 });
+    });
+
+    it("duel libre : résultat sans Elo, rien d'enregistré", async () => {
+        recordRankedDuel.mockClear();
+        const sent: { event: string; payload: any }[] = [];
+        const io: any = { to: () => ({ emit: (event: string, payload: any) => sent.push({ event, payload }) }) };
+        const s1 = fakeSocket(1), s2 = fakeSocket();
+        const duel = createDuelRoom({ kind: "BR", variant: 3 }, false, [{ socketId: s1.id, userId: 1 }, { socketId: s2.id }], io, () => {});
+        await join(s1, String(duel.id), "Ana");
+        await join(s2, String(duel.id), "Bob");
+        (duel.getThread() as any).stepRunner.onEmissionFinished([{ name: "Bob", score: 1 }, { name: "Ana", score: 0 }]);
+        await new Promise((r) => setTimeout(r, 0));
+        expect(recordRankedDuel).not.toHaveBeenCalled();
+        expect(sent.find((e) => e.event === "match:result")?.payload).toEqual({ winner: "Bob", forfeit: false, elo: {} });
     });
 });

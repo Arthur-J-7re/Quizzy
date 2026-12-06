@@ -2,6 +2,7 @@ import mongoose from "../db";
 import { Document } from "mongoose";
 import { QuizzMode, Quizz, ListQuizz, GridQuizz, PickAndBanQuizz, BigBucketQuizz, TimerQuizz, FourInARowQuizz, CoupParCoupQuizz, FaceAFaceQuizz, NinePointsQuizz, JokerQuizz} from "../Interface/Quizz";
 import { EmbeddedThemeSchema } from "./theme";
+import { CHALLENGE_STATUSES } from "../../shared-types/solo";
 
 const AutoIncrement = require('mongoose-sequence')(mongoose);
 const QuizzSchema = new mongoose.Schema({
@@ -46,6 +47,10 @@ export const ListQuizzModel = QuizzModel.discriminator<ListQuizzDocument>(
             wrongPoints : {type : Number, default : 0},
         },
         forcedType : ForcedTypeField,
+        // Défi (cf. function/challengeManager.ts) : modération propre au quizz Liste.
+        challenge : {type : String, enum : CHALLENGE_STATUSES, default : "none"},
+        challengeRejectReason : String,
+        challengeApprovedAt : Date,
     })
 );
 
