@@ -16,7 +16,7 @@ import { AVATAR_ACTIONS, MATCH_ACTIONS, MATCH_EVENTS, DUEL_KIND_LABEL, type Duel
 import PointsBoard from "../../../component/Points/PointsBoard";
 import BrBoard from "../../../component/BR/BrBoard";
 import MasqueMotBoard, { MasqueMotEnd } from "../../../component/MasqueMot/MasqueMotBoard";
-import { MASQUE_MOT_EVENTS, type MasqueMotFinished } from "shared-types";
+import { MASQUE_MOT_EVENTS, type MasqueMotFinished, HOST_IDS } from "shared-types";
 import "../../Emission/emission.css";
 import "./Room.css";
 import { RoomLogo } from "./RoomLogo";
@@ -415,7 +415,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     const requestStart = () => {
         if (!socket) return;
         if (rulesActive || !hasRules(mode)) startGame();
-        else socket.emit(RULES_ACTIONS.start, { host: pickHostId() });
+        // Phare Ouest : c'est Hank, le Texan, qui l'explique tant qu'il fait partie des animateurs.
+        else socket.emit(RULES_ACTIONS.start, { host: mode === "PHAREOUEST" && (HOST_IDS as readonly string[]).includes("hank") ? "hank" : pickHostId() });
     }
 
     const assignTheme = (stepIndex: number, target: string) => {

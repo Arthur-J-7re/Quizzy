@@ -24,6 +24,7 @@ import { useHotkey } from "../../fx/hooks";
 import "./createRoom.css";
 
 import { ROUTES } from "../../routes";
+import { DEFAULT_PHARE_OUEST_SETTINGS, PHARE_OUEST_BOUNDS, phareOuestEmission, sanitizePhareOuestSettings } from "shared-types";
 interface ModeInfo {
     key: string;
     title: string;
@@ -40,6 +41,7 @@ const MODES: ModeInfo[] = [
     { key: "Joker", title: "Joker en folie", tagline: "Bloque, vole et double grâce à tes jokers.", accent: "#a855f7" },
     { key: "Auto", title: "Émission auto", tagline: "Un enchaînement d'épreuves généré pour toi.", accent: "#0ea5e9" },
     { key: "Personalise", title: "Mon émission", tagline: "Lance une émission que tu as créée.", accent: "#334155", needsAccount: true },
+    { key: "PhareOuest", title: "Phare Ouest", tagline: "Prends le point, tire ou protège-toi. Dernier debout… s'il a 5 points.", accent: "#b45309" },
 ];
 
 const FUN_NAMES = [
@@ -199,6 +201,12 @@ export default function CreateRoom () {
     const [brForcedType, setBrForcedType] = useState("ALL");
     const [brWantedTags, setBrWantedTags] = useState<string[]>([]);
     const [brBlockedTags, setBrBlockedTags] = useState<string[]>([]);
+    const [poLives, setPoLives] = useState(DEFAULT_PHARE_OUEST_SETTINGS.lives);
+    const [poTarget, setPoTarget] = useState(DEFAULT_PHARE_OUEST_SETTINGS.target);
+    const [poLastStand, setPoLastStand] = useState(DEFAULT_PHARE_OUEST_SETTINGS.lastStandMin);
+    const [poAnswerSec, setPoAnswerSec] = useState(DEFAULT_PHARE_OUEST_SETTINGS.answerMs / 1000);
+    const [poWantedTags, setPoWantedTags] = useState<string[]>([]);
+    const [poBlockedTags, setPoBlockedTags] = useState<string[]>([]);
     const [withPresentator, setWithPresentator] = useState(false);
     const [numberOfParticipantMax, setNumberOfParticipantMax] = useState(10);
     const [isPrivate, setIsPrivate] = useState(false);
@@ -273,12 +281,16 @@ export default function CreateRoom () {
         if (first) setQuizzIdForModePoints(first.quizz_id);
     };
 
-    useHotkey(["1", "2", "3", "4", "5", "6", "7"], (e) => {
+    useHotkey(["1", "2", "3", "4", "5", "6", "7", "8"], (e) => {
         const m = MODES[Number(e.key) - 1];
         if (m && (!m.needsAccount || connected)) chooseMode(m.key);
     });
 
     const createEmission = async (mode : string) => {
+        if (mode === "PhareOuest") {
+            const settings = sanitizePhareOuestSettings({ lives: poLives, target: poTarget, lastStandMin: poLastStand, answerMs: poAnswerSec * 1000 });
+            return phareOuestEmission(settings, { wanted: poWantedTags, blocked: poBlockedTags });
+        }
         if (mode === "Auto"){
             return {
                 title: "Émission automatique",
@@ -391,6 +403,7 @@ export default function CreateRoom () {
     }
 
     const autoProblems = mode === "Auto" ? autoEmissionProblems(autoEmission) : [];
+    const noHostRoles = mode === "PhareOuest";
     const blocker = (() => {
         if (!name.trim()) return "Donne un nom à ton salon.";
         if (mode === "Personalise" && !selectedEmissionId) return "Choisis une émission.";
@@ -418,8 +431,9 @@ export default function CreateRoom () {
             // Invité : pseudo choisi à l'entrée du salon, comme les autres joueurs.
             creator: auth?.user?.Username ?? "",
             password: password,
-            withPresentator: withPresentator,
-            withRef: withRef,
+            // Phare Ouest : ni présentateur ni arbitre (réponses libres corrigées automatiquement).
+            withPresentator: noHostRoles ? false : withPresentator,
+            withRef: noHostRoles ? false : withRef,
             numberOfParticipantMax: numberOfParticipantMax,
             emission,
         })
@@ -491,6 +505,22 @@ export default function CreateRoom () {
                                 <small>{emission.steps?.length ?? 0} étape{(emission.steps?.length ?? 0) > 1 ? "s" : ""}</small>
                             </button>
                         ))}
+                    </div>
+                );
+            case "PhareOuest":
+                return (
+                    <div className="crSettingsGrid">
+                        <Stepper label="Vies" value={poLives} onChange={setPoLives} min={PHARE_OUEST_BOUNDS.lives.min} max={PHARE_OUEST_BOUNDS.lives.max} />
+                        <Stepper
+                            label="Points pour gagner"
+                            value={poTarget}
+                            onChange={(v) => { setPoTarget(v); setPoLastStand((l) => Math.min(l, v)); }}
+                            min={PHARE_OUEST_BOUNDS.target.min}
+                            max={PHARE_OUEST_BOUNDS.target.max}
+                        />
+                        <Stepper label="Points du dernier survivant" value={poLastStand} onChange={setPoLastStand} min={1} max={poTarget} hint="Seul en vie, il gagne s'il a au moins ces points." />
+                        <Stepper label="Secondes par question" value={poAnswerSec} onChange={setPoAnswerSec} min={PHARE_OUEST_BOUNDS.answerMs.min / 1000} max={PHARE_OUEST_BOUNDS.answerMs.max / 1000} step={5} />
+                        <div className="crWide">{tagPicker(setPoWantedTags, setPoBlockedTags)}</div>
                     </div>
                 );
             case "BR":
@@ -680,6 +710,7 @@ export default function CreateRoom () {
                                 checked={isPrivate}
                                 onChange={handleChangePrivate}
                             />
+                            {!noHostRoles && <>
                             <OptionToggle
                                 icon={<CampaignRounded />}
                                 title="Avec un présentateur"
@@ -695,6 +726,7 @@ export default function CreateRoom () {
                                 checked={withRef}
                                 onChange={() => setWithRef((p) => !p)}
                             />
+                            </>}
                             <Stepper
                                 label="Places dans le salon"
                                 value={numberOfParticipantMax}
@@ -753,7 +785,7 @@ export default function CreateRoom () {
                             <li><span>Jeu</span><strong>{current.title}</strong></li>
                             <li><span>Places</span><strong>{numberOfParticipantMax}</strong></li>
                             <li><span>Accès</span><strong>{isPrivate ? "Privé" : "Ouvert"}</strong></li>
-                            {(withPresentator || withRef) && (
+                            {!noHostRoles && (withPresentator || withRef) && (
                                 <li><span>Rôle de l'hôte</span><strong>{withPresentator ? "Présentateur" : "Arbitre"}</strong></li>
                             )}
                         </ul>
