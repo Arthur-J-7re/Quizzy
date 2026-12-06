@@ -16,7 +16,9 @@ import { AVATAR_ACTIONS, MATCH_ACTIONS, MATCH_EVENTS, DUEL_KIND_LABEL, type Duel
 import PointsBoard from "../../../component/Points/PointsBoard";
 import BrBoard from "../../../component/BR/BrBoard";
 import MasqueMotBoard, { MasqueMotEnd } from "../../../component/MasqueMot/MasqueMotBoard";
-import { MASQUE_MOT_EVENTS, type MasqueMotFinished, HOST_IDS } from "shared-types";
+import PhareOuestBoard from "../../../component/PhareOuest/PhareOuestBoard";
+import { PhareOuestEnd } from "../../../component/PhareOuest/PhareOuestEnd";
+import { MASQUE_MOT_EVENTS, type MasqueMotFinished, HOST_IDS, PHARE_OUEST_EVENTS, type PhareOuestFinished } from "shared-types";
 import "../../Emission/emission.css";
 import "./Room.css";
 import { RoomLogo } from "./RoomLogo";
@@ -101,6 +103,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     const [emissionFinished, setEmissionFinished] = useState<{ ranking: any[] } | null>(null);
     // Masque-mot : son propre écran de fin remplace le podium (jeu coopératif à deux).
     const [masqueMotEnd, setMasqueMotEnd] = useState<MasqueMotFinished | { message: string } | null>(null);
+    const [phareOuestEnd, setPhareOuestEnd] = useState<PhareOuestFinished | null>(null);
     const [bonusMalus, setBonusMalus] = useState<{ ranking: { name: string; score: number }[] } | null>(null);
     const [bonusAdjustments, setBonusAdjustments] = useState<Record<string, number>>({});
     const [teams, setTeams] = useState<TeamInfo[]>(roomInfo.teams ?? []);
@@ -310,6 +313,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
             })
             socket.on(MASQUE_MOT_EVENTS.finished, (data: MasqueMotFinished) => setMasqueMotEnd(data));
             socket.on(MASQUE_MOT_EVENTS.aborted, (data: { message: string }) => setMasqueMotEnd(data));
+            socket.on(PHARE_OUEST_EVENTS.finished, (data: PhareOuestFinished) => setPhareOuestEnd(data));
             socket.on("emission:finished", (data) => {
                 setInGame(false);
                 setEmissionFinished(data);
@@ -710,6 +714,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     const renderFinalRanking = () => {
         if (!emissionFinished) return null;
         if (masqueMotEnd) return <MasqueMotEnd data={masqueMotEnd} onContinue={() => { setEmissionFinished(null); setMasqueMotEnd(null); }} />;
+        if (phareOuestEnd) return <PhareOuestEnd data={phareOuestEnd} me={username} onContinue={() => { setEmissionFinished(null); setPhareOuestEnd(null); }} />;
         return (
             <FinalRanking
                 title={duel ? "Duel terminé !" : "Émission terminée !"}
@@ -917,6 +922,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                     <PointsBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} isReferee={isReferee} />
                 ) : mode === "MASQUEMOT" && socket ? (
                     <MasqueMotBoard socket={socket} username={username} />
+                ) : mode === "PHAREOUEST" && socket ? (
+                    <PhareOuestBoard socket={socket} username={username} />
                 ) : mode === "BR" && socket ? (
                     <BrBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} isReferee={isReferee} />
                 ) : (
