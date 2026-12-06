@@ -18,13 +18,12 @@ export function GameHome () {
         </div>
 
         <div className="cards-container duoCards3">
-            <div className="feature-card duoSoon">
+            <div className="feature-card">
                 <PlayCrowd kind="solo" />
-                <span className="duoSoonBadge">Bientôt</span>
                 <h2 className="card-title">Solo</h2>
                 <p className="card-description">Entraînement et défis de la communauté.</p>
                 <div className="card-actions">
-                    <Button variant="outlined" className="card-button" disabled>Jouer seul</Button>
+                    <Button variant="contained" className="card-button primary-button" onClick={() => navigate(ROUTES.playSolo)}>Jouer seul</Button>
                 </div>
             </div>
 

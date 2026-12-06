@@ -32,11 +32,11 @@ export const getToken = (): string | null => {
  * `null`, et tous les appelants faisaient `retour.success` dessus : écran blanc
  * dès que le serveur était indisponible.
  */
-const makeRequest = async (url: string, method: string = "GET", data: object = {}): Promise<any> => {
+const makeRequest = async (url: string, method: string = "GET", data: object = {}, extraHeaders: Record<string, string> = {}): Promise<any> => {
     const fullUrl = baseUrl + url;
     const token = getToken();
 
-    const headers: HeadersInit = { "Content-Type": "application/json" };
+    const headers: Record<string, string> = { "Content-Type": "application/json", ...extraHeaders };
     if (token) {
         headers["Authorization"] = `Bearer ${token}`;
     }

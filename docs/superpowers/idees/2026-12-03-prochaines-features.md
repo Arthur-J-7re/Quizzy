@@ -97,6 +97,10 @@ sur les questions existantes ou questions dédiées).
   - Les défis **rapportent des points**.
   - **Classement** des joueurs selon ces points.
 
+**Fait (branche `feat/solo`, 2026-12-05)** : entraînement sans chrono et défis
+(proposés, modérés, 1000 points max, 1ʳᵉ tentative seulement, onglet Défis du
+classement). Voir `docs/superpowers/specs/2026-12-05-solo-entrainement-et-defis-design.md`.
+
 À préciser : un défi rejouable rapporte-t-il des points à chaque fois (ou
 seulement le meilleur score), classement global ou par défi, saisonnier ou
 permanent, invités inclus ou comptes seulement.

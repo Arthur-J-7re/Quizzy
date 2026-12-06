@@ -1,5 +1,6 @@
 import escapeRegex from "../utils/escapeRegex";
 import {QuizzModel} from '../Collection/quizz';
+import { requeueChallengesWithQuestions } from "./challengeManager";
 import Emission from "../Collection/emission";
 import {QuestionModel, QCMModel, FreeModel, DCCModel, VFModel, IntrusModel, FaceAFaceModel }  from '../Collection/questions';
 import { QuestionMode } from '../Interface/Question';
@@ -34,7 +35,12 @@ const buildQuestionUpdate = (fields: Record<string, unknown>, folder_id?: number
  */
 const resolveStatusOnEdit = async (question_id: number): Promise<QuestionStatus> => {
     const current = await QuestionModel.findOne().select("status").where("question_id").equals(question_id);
-    return current?.status === "approved" ? "pending" : ((current?.status as QuestionStatus | undefined) ?? "private");
+    if (current?.status === "approved") {
+        // Une question approuvée qui change n'est plus publique : ses défis repassent en modération.
+        await requeueChallengesWithQuestions([question_id]);
+        return "pending";
+    }
+    return (current?.status as QuestionStatus | undefined) ?? "private";
 };
 
 const createQCMQuestion = async ( questionObj : any) =>{
@@ -332,6 +338,8 @@ const updateFaceAFaceQuestion = async (information: any) => {
 
 const deleteQuestion = async (question_id: string | number) => {
     try {
+        // Avant tout nettoyage : ensuite, les quizz Liste ne référencent plus la question.
+        await requeueChallengesWithQuestions([Number(question_id)]);
         const quizzToUpdate =await getQuizzOfQuestion(Number(question_id));
         await QuestionModel.deleteOne({question_id : question_id});
         if (quizzToUpdate){
@@ -608,12 +616,10 @@ const requestPublication = async (question_id: number) => {
  * les champs propres au mode), tous optionnels.
  */
 /** `choices`/`answer`/`carre`/`cash`/`truth`... ne vivent que sur les discriminators (cf. Collection/questions.ts) : un update via le modèle de base `QuestionModel` les droppe silencieusement (mode strict Mongoose, champs inconnus du schéma de base). */
-const MODEL_BY_MODE: Record<string, typeof QuestionModel> = {
-    QCM: QCMModel,
-    FREE: FreeModel,
-    DCC: DCCModel,
-    VF: VFModel,
-};
+// Le modèle de base est strict : il jetait sans erreur les champs propres à un format
+// absent d'une table écrite à la main (clues, entries…). Les discriminateurs les connaissent tous.
+export const modelForMode = (mode: string): typeof QuestionModel =>
+    (QuestionModel.discriminators?.[mode] as typeof QuestionModel | undefined) ?? QuestionModel;
 
 // Seul le contenu est corrigeable à l'approbation : jamais le créateur, l'id,
 // le statut ou les rattachements (l'admin pouvait sinon réattribuer une question).
@@ -630,7 +636,7 @@ const approveQuestion = async (question_id: number, rawEdits: Record<string, unk
         if (Array.isArray(edits.tags)) {
             fields.tags = await tagManager.resolveTags(edits.tags as string[]);
         }
-        const Model = (question && MODEL_BY_MODE[question.mode]) || QuestionModel;
+        const Model = question ? modelForMode(question.mode) : QuestionModel;
         await Model.updateOne(
             { question_id },
             { $set: fields, $unset: { rejectionReason: "", reviewingBy: "", reviewingAt: "" } }
