@@ -10,6 +10,7 @@ import { sanitizeAvatar, sanitizeTaunt, TAUNT_ACTIONS } from "../../shared-types
 import { RULES_EVENTS, sanitizeHost } from "../../shared-types/rules";
 import { MATCH_EVENTS } from "../../shared-types/duelMatch";
 import { masqueMotRoomError } from "../../shared-types/masqueMot";
+import { phareOuestRoomError } from "../../shared-types/phareOuest";
 
 const rooms = new Map<string, Room>();
 
@@ -51,7 +52,7 @@ const create = async (data : any, socket : any, io : any) => {
         return;
     }
     const maxPlayers = Math.min(Math.max(Math.trunc(Number(data.numberOfParticipantMax)) || 10, 1), 100);
-    const masqueMotError = masqueMotRoomError(data.emission, maxPlayers);
+    const masqueMotError = masqueMotRoomError(data.emission, maxPlayers) ?? phareOuestRoomError(data.emission);
     if (masqueMotError){
         socket.emit("roomCreated", ({success : false, message : masqueMotError}));
         return;

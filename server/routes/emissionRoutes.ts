@@ -7,9 +7,11 @@ import assertOwner from "../utils/assertOwner";
 import { HttpError } from "../utils/errorHandler";
 import { isEmissionEffectivelyPublic } from "../function/publicationStatus";
 import { emissionHasMasqueMot } from "../../shared-types/masqueMot";
+import { emissionHasPhareOuest } from "../../shared-types/phareOuest";
 
 // L'étape Masque-mot n'existe que dans son propre salon à deux (cf. masqueMotRoomError).
 const MASQUE_MOT_IN_EMISSION = "Le Masque-mot ne peut pas faire partie d'une émission.";
+const PHARE_OUEST_IN_EMISSION = "Phare Ouest ne peut pas faire partie d'une émission.";
 
 const routes = Router();
 
@@ -77,6 +79,7 @@ routes.post(
   asyncHandler(async (req, res) => {
     const creator = getIdFromReq(req);
     if (emissionHasMasqueMot(req.body?.steps)) throw new HttpError(400, MASQUE_MOT_IN_EMISSION);
+    if (emissionHasPhareOuest(req.body?.steps)) throw new HttpError(400, PHARE_OUEST_IN_EMISSION);
     const emission = await emissionManager.create({ ...req.body, creator });
     if (!emission.success || !emission.emission_id) {
       throw new HttpError(400, "La création de l'émission a échoué.");
@@ -93,6 +96,7 @@ routes.put(
     const { emission_id, data } = req.body ?? {};
     await ownsEmission(userId, Number(emission_id));
     if (emissionHasMasqueMot(data?.steps)) throw new HttpError(400, MASQUE_MOT_IN_EMISSION);
+    if (emissionHasPhareOuest(data?.steps)) throw new HttpError(400, PHARE_OUEST_IN_EMISSION);
     // emission_id vit hors de `data` dans le payload : oublié ici, l'update
     // échouait systématiquement faute de trouver le document à modifier.
     res.json(await emissionManager.update({ ...data, emission_id, creator: userId }));
