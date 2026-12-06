@@ -12,6 +12,7 @@ vi.mock("../function/duelRatingManager", () => ({
 
 import room from "./room";
 import * as duelRoomModule from "./duelRoom";
+import { DEFAULT_MASQUE_MOT_SETTINGS, masqueMotEmission } from "../../shared-types/masqueMot";
 
 let nextId = 0;
 function fakeSocket(userId?: number) {
@@ -97,6 +98,14 @@ describe("salon : identité des joueurs", () => {
 
         await room.getInfo(room_id, host);
         expect(host.last("infoRoom").player.hote).toBeDefined();
+    });
+
+    it("le Masque-mot n'existe que dans son salon de 2 places", async () => {
+        const host = fakeSocket();
+        await room.create({ name: "M", creator: "hote", numberOfParticipantMax: 5, emission: masqueMotEmission(DEFAULT_MASQUE_MOT_SETTINGS) }, host, fakeIo);
+        expect(host.last("roomCreated")).toEqual({ success: false, message: "Le Masque-mot se joue dans son propre salon, à deux." });
+        await room.create({ name: "M", creator: "hote", numberOfParticipantMax: 2, emission: masqueMotEmission(DEFAULT_MASQUE_MOT_SETTINGS) }, host, fakeIo);
+        expect(host.last("roomCreated").success).toBe(true);
     });
 
     it("borne le nombre de salons créés par un même socket", async () => {
@@ -186,7 +195,7 @@ describe("salon : identité des joueurs", () => {
 });
 
 describe("salon : avatars", () => {
-    const avatar = { color: 3, shape: 1, eyes: 2, mouth: 4, accessory: 5 };
+    const avatar = { color: 3, shape: 1, eyes: 2, mouth: 4, accessory: 5, pattern: 2 };
 
     it("garde l'avatar valide envoyé à l'arrivée, ignore un avatar invalide", async () => {
         const host = fakeSocket();
@@ -201,6 +210,19 @@ describe("salon : avatars", () => {
         const players = host.last("infoRoom").player;
         expect(players.hote.avatar).toEqual(avatar);
         expect(players.alice.avatar).toBeNull();
+    });
+
+    it("un avatar enregistré avant les motifs reste valide, sans motif", async () => {
+        const host = fakeSocket();
+        const room_id = await createRoom(host);
+        // Tel qu'enregistré avant l'ajout des motifs : sans clé `pattern`.
+        const ancien: Record<string, number> = { ...avatar };
+        delete ancien.pattern;
+        room.connect({ room_id, player: "hote", password: "", avatar: ancien }, host, fakeIo);
+        await new Promise((r) => setTimeout(r, 0));
+
+        await room.getInfo(room_id, host);
+        expect(host.last("infoRoom").player.hote.avatar).toEqual({ ...ancien, pattern: 0 });
     });
 
     it("seul le joueur lié au socket peut changer son avatar, et seulement pour un avatar valide", async () => {
@@ -263,7 +285,7 @@ describe("salon : règles expliquées par un animateur", () => {
         expect(sent).toEqual([{ event: "rules:show", payload: { host: "pina" } }]);
     });
 
-    it("un animateur inconnu retombe sur Hank", async () => {
+    it("un animateur inconnu retombe sur Quizzy, l'animateur par défaut", async () => {
         const host = fakeSocket();
         const room_id = await createRoom(host);
         await join(host, room_id, "hote");
@@ -273,7 +295,7 @@ describe("salon : règles expliquées par un animateur", () => {
 
         room.showRules({ host: "<script>" }, host, io);
         room.showRules(undefined, host, io);
-        expect(sent.map((s) => s.payload)).toEqual([{ host: "hank" }, { host: "hank" }]);
+        expect(sent.map((s) => s.payload)).toEqual([{ host: "quizzy" }, { host: "quizzy" }]);
     });
 });
 

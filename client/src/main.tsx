@@ -34,6 +34,7 @@ import { EmissionCreation } from './pages/Emission/Emission.tsx';
 import { QrShare } from './pages/QrShare/QrShare.tsx';
 import { ErrorBoundary } from './component/ErrorBoundary/ErrorBoundary.tsx';
 import { QuestionBacklog } from './pages/Admin/QuestionBacklog.tsx';
+import { ChallengeBacklog } from './pages/Admin/ChallengeBacklog.tsx';
 import { Dashboard } from './pages/Admin/Dashboard.tsx';
 import { AdminUsers } from './pages/Admin/AdminUsers.tsx';
 import { AdminGuard } from './pages/Admin/AdminGuard.tsx';
@@ -160,6 +161,7 @@ createRoot(document.getElementById('root')!).render(
 
         <Route path={ROUTES.adminDashboard} element={<AdminGuard superadmin><Dashboard/></AdminGuard>}/>
         <Route path={ROUTES.adminModeration} element={<AdminGuard><QuestionBacklog/></AdminGuard>}/>
+        <Route path={ROUTES.adminChallenges} element={<AdminGuard><ChallengeBacklog/></AdminGuard>}/>
         <Route path={ROUTES.adminTeam} element={<AdminGuard superadmin><AdminUsers/></AdminGuard>}/>
         <Route path={ROUTES.adminHosts} element={<AdminGuard superadmin><AdminHosts/></AdminGuard>}/>
 

@@ -304,11 +304,13 @@
     100% { transform: scale(1); }
 }
 
+/* Indigo, pas vert : la case reste affichée jusqu'au résultat, et le vert y
+   veut dire « bonne réponse » (cf. AnswerReveal). */
 .gameAnswerQcm.gaLocked {
-    border-color: var(--primary-ink);
+    border-color: #5850e0;
     color: var(--primary-deep);
-    background: var(--accent-soft);
-    box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.25);
+    background: rgba(88, 80, 224, 0.08);
+    box-shadow: 0 0 0 4px rgba(88, 80, 224, 0.22);
     animation: gaLock 0.45s var(--fx-spring, ease);
 }
 
@@ -344,8 +346,8 @@
 }
 
 .gaLocked .gaKey {
-    border-color: var(--primary-ink);
-    background: var(--primary-ink);
+    border-color: #5850e0;
+    background: #5850e0;
     color: #fff;
 }
 
@@ -355,7 +357,7 @@
     right: 8px;
     display: inline-flex;
     font-size: 1rem;
-    color: var(--primary-ink);
+    color: #5850e0;
     animation: gaPop 0.35s var(--fx-spring, ease);
 }
 

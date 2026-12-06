@@ -8,6 +8,7 @@ import { useMyAvatar } from "../../component/Avatar/avatarStore";
 import { saveAccountAvatar } from "../../component/Avatar/avatarAccount";
 import { errorMessage, toast } from "../../fx/toast";
 import { useHotkey } from "../../fx/hooks";
+import { HostPreferencePicker } from "../../component/Host/HostPreferencePicker";
 import "./profil.css";
 import makeRequest from "../../tools/requestScheme";
 
@@ -15,7 +16,7 @@ import { ROUTES } from "../../routes";
 const sameAvatar = (a: AvatarConfig, b: AvatarConfig) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
- * Paramètres du compte : avatar et nom d'utilisateur.
+ * Paramètres du compte : avatar, animateur préféré et nom d'utilisateur.
  * L'avatar est enregistré sur le serveur (il suit le compte d'un appareil à
  * l'autre) et sert de base dans chaque salon rejoint.
  */
@@ -104,6 +105,14 @@ export function AccountUpdate() {
                             {savingAvatar ? "Enregistrement…" : "Enregistrer l'avatar"}
                         </Button>
                     </div>
+                </section>
+
+                <section className="accountCard" aria-labelledby="account-host">
+                    <header className="accountCardHeader">
+                        <h2 id="account-host">Animateur des règles</h2>
+                        <p>Celui qui explique les règles avant les parties que tu lances, à tout le salon. Réglage gardé sur cet appareil.</p>
+                    </header>
+                    <HostPreferencePicker />
                 </section>
 
                 <section className="accountCard" aria-labelledby="account-name">

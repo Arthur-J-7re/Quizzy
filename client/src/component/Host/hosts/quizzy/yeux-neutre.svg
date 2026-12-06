@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -60 320 520">
+  <!-- Gros yeux ronds, un de chaque côté : ils peuvent déborder du corps. -->
+  <circle cx="92" cy="124" r="40" fill="#fff" stroke="#1f2937" stroke-width="4"/>
+  <circle cx="268" cy="124" r="40" fill="#fff" stroke="#1f2937" stroke-width="4"/>
+  <circle cx="101.6" cy="132.2" r="18" fill="#1f2937"/>
+  <circle cx="258.4" cy="132.2" r="18" fill="#1f2937"/>
+</svg>

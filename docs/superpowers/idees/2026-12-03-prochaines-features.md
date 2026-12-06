@@ -82,6 +82,10 @@ Masque-mot restent « Bientôt ».
   - « combien tortues » : 8 points.
   Barème à définir.
 
+**Fait (branche `feat/masque-mot`, 2026-12-05)** : « Masque-mot », entre amis,
+réponse toujours tapée, 100 − 10 × mots affichés. Voir
+`docs/superpowers/specs/2026-12-05-masque-mot-design.md`.
+
 À préciser : comment le partenaire répond (texte libre, QCM ?), les rôles
 alternent-ils, combien de manches, d'où viennent les questions (champ « court »
 sur les questions existantes ou questions dédiées).
@@ -96,6 +100,10 @@ sur les questions existantes ou questions dédiées).
     défi »** (comme « Enregistrer et publier » pour une question).
   - Les défis **rapportent des points**.
   - **Classement** des joueurs selon ces points.
+
+**Fait (branche `feat/solo`, 2026-12-05)** : entraînement sans chrono et défis
+(proposés, modérés, 1000 points max, 1ʳᵉ tentative seulement, onglet Défis du
+classement). Voir `docs/superpowers/specs/2026-12-05-solo-entrainement-et-defis-design.md`.
 
 À préciser : un défi rejouable rapporte-t-il des points à chaque fois (ou
 seulement le meilleur score), classement global ou par défi, saisonnier ou

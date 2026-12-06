@@ -15,6 +15,8 @@ import JokerBoard from "../../../component/Joker/JokerBoard";
 import { AVATAR_ACTIONS, MATCH_ACTIONS, MATCH_EVENTS, DUEL_KIND_LABEL, type DuelFormat, type DuelResult, type DuelRoomInfo, RULES_ACTIONS, JOKER_EVENTS, NINE_POINTS_EVENTS, defaultAvatar, type AvatarConfig, type JokerState, type NinePointsQuestionPayload, type NinePointsState } from "shared-types";
 import PointsBoard from "../../../component/Points/PointsBoard";
 import BrBoard from "../../../component/BR/BrBoard";
+import MasqueMotBoard, { MasqueMotEnd } from "../../../component/MasqueMot/MasqueMotBoard";
+import { MASQUE_MOT_EVENTS, type MasqueMotFinished } from "shared-types";
 import "../../Emission/emission.css";
 import "./Room.css";
 import { RoomLogo } from "./RoomLogo";
@@ -97,6 +99,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     const [stepProgress, setStepProgress] = useState({ currentStep: 0, totalSteps: 1 });
     const [stepBanner, setStepBanner] = useState<{ ranking: any[]; nextStepName: string; nextStepMode: string } | null>(null);
     const [emissionFinished, setEmissionFinished] = useState<{ ranking: any[] } | null>(null);
+    // Masque-mot : son propre écran de fin remplace le podium (jeu coopératif à deux).
+    const [masqueMotEnd, setMasqueMotEnd] = useState<MasqueMotFinished | { message: string } | null>(null);
     const [bonusMalus, setBonusMalus] = useState<{ ranking: { name: string; score: number }[] } | null>(null);
     const [bonusAdjustments, setBonusAdjustments] = useState<Record<string, number>>({});
     const [teams, setTeams] = useState<TeamInfo[]>(roomInfo.teams ?? []);
@@ -219,6 +223,45 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         };
     }, [socket]);
 
+    // Le serveur envoie l'état et la 1re question ~5 ms après « Starting game »,
+    // sans attendre personne : le plateau, monté au rendu qui suit
+    // `setInGame(true)`, branchait ses écouteurs trop tard et restait pour
+    // toujours sur « La partie va commencer ». On garde donc les événements
+    // reçus entre-temps, et on les rejoue une fois le plateau monté, aux seuls
+    // écouteurs apparus depuis leur réception (GameFx, l'arène… les ont déjà eus).
+    const pendingGameEvents = useRef<{ event: string; args: unknown[]; known: Set<unknown> }[] | null>(null);
+    useEffect(() => {
+        if (!socket) return;
+        let expire: number | undefined;
+        const onAny = (event: string, ...args: unknown[]) => {
+            if (event === "Starting game") {
+                pendingGameEvents.current = [];
+                // Filet : si aucun plateau ne vient (inGame déjà vrai…), on n'accumule pas sans fin.
+                window.clearTimeout(expire);
+                expire = window.setTimeout(() => { pendingGameEvents.current = null; }, 5000);
+                return;
+            }
+            // onAny passe avant les écouteurs : `known` = ceux qui vont recevoir l'événement.
+            pendingGameEvents.current?.push({ event, args, known: new Set(socket.listeners(event)) });
+        };
+        socket.onAny(onAny);
+        return () => {
+            socket.offAny(onAny);
+            window.clearTimeout(expire);
+        };
+    }, [socket]);
+    // Les effets des enfants (le plateau et ses socket.on) passent avant celui-ci.
+    useEffect(() => {
+        const pending = pendingGameEvents.current;
+        if (!inGame || !socket || !pending) return;
+        pendingGameEvents.current = null;
+        for (const { event, args, known } of pending) {
+            for (const listener of socket.listeners(event)) {
+                if (!known.has(listener)) listener(...args);
+            }
+        }
+    }, [inGame, socket]);
+
     useEffect(() => {
         if (socket){
             socket.emit("infoRoom", room_id)
@@ -265,6 +308,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                 setStepBanner(data);
                 setBonusMalus(null);
             })
+            socket.on(MASQUE_MOT_EVENTS.finished, (data: MasqueMotFinished) => setMasqueMotEnd(data));
+            socket.on(MASQUE_MOT_EVENTS.aborted, (data: { message: string }) => setMasqueMotEnd(data));
             socket.on("emission:finished", (data) => {
                 setInGame(false);
                 setEmissionFinished(data);
@@ -663,6 +708,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
 
     const renderFinalRanking = () => {
         if (!emissionFinished) return null;
+        if (masqueMotEnd) return <MasqueMotEnd data={masqueMotEnd} onContinue={() => { setEmissionFinished(null); setMasqueMotEnd(null); }} />;
         return (
             <FinalRanking
                 title={duel ? "Duel terminé !" : "Émission terminée !"}
@@ -868,6 +914,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                     <DuelBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} />
                 ) : mode === "POINTS" && socket ? (
                     <PointsBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} isReferee={isReferee} />
+                ) : mode === "MASQUEMOT" && socket ? (
+                    <MasqueMotBoard socket={socket} username={username} />
                 ) : mode === "BR" && socket ? (
                     <BrBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} isReferee={isReferee} />
                 ) : (

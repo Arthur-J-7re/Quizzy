@@ -26,3 +26,5 @@ export * from "./social"
 export * from "./creations"
 export * from "./admin";
 export * from "./duelMatch";
+export * from "./solo";
+export * from "./masqueMot";

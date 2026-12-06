@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -120 440 560">
+  <!-- Ému aux larmes, comme à chaque générique. -->
+  <path d="M136 168 Q150 154 164 168 M196 168 Q210 154 224 168" stroke="#1f2937" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+  <path d="M144 154 L140 144" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/>
+  <path d="M139 156 L133 147" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/>
+  <path d="M134 158 L126 150" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/>
+  <path d="M216 154 L220 144" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/>
+  <path d="M221 156 L227 147" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/>
+  <path d="M226 158 L234 150" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/>
+  <path d="M138 174 Q134 184 138 188 Q142 184 138 174 Z" fill="#7dd3fc" stroke="#1f2937" stroke-width="1.5"/>
+</svg>

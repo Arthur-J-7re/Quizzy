@@ -10,6 +10,7 @@ import { assertUsableQuestionIds } from "../function/questionAccess";
 import { assertSafeImageUrls } from "../utils/imageUrl";
 import { collectQuizzQuestionIds } from "../function/publicationStatus";
 import { isQuizzEffectivelyPublic } from "../function/publicationStatus";
+import { markChallengeEdited, proposeChallenge } from "../function/challengeManager";
 
 const routes = Router();
 
@@ -104,7 +105,21 @@ routes.put(
     assertSafeImageUrls(req.body);
     const [current] = await quizzManager.getQuizzByIds([quizz_id]);
     await assertUsableQuestionIds(req.body, userId, collectQuizzQuestionIds(current));
-    res.json(await quizzManager.updateQuizz({ ...req.body, creator: userId }));
+    const retour: any = await quizzManager.updateQuizz({ ...req.body, creator: userId });
+    if (retour?.success !== false) await markChallengeEdited(quizz_id);
+    res.json(retour);
+  })
+);
+
+routes.post(
+  "/:id/propose-challenge",
+  token.verifyToken,
+  asyncHandler(async (req, res) => {
+    const userId = getIdFromReq(req);
+    const quizz_id = Number(req.params.id);
+    await ownsQuizz(userId, quizz_id);
+    await proposeChallenge(quizz_id, userId);
+    res.json({ success: true });
   })
 );
 

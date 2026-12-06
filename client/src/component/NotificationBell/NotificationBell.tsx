@@ -8,6 +8,7 @@ import ReportRounded from "@mui/icons-material/ReportRounded";
 import VisibilityOffRounded from "@mui/icons-material/VisibilityOffRounded";
 import PersonAddAlt1Rounded from "@mui/icons-material/PersonAddAlt1Rounded";
 import GroupRounded from "@mui/icons-material/GroupRounded";
+import EmojiEventsRounded from "@mui/icons-material/EmojiEventsRounded";
 import DoneAllRounded from "@mui/icons-material/DoneAllRounded";
 import CloseRounded from "@mui/icons-material/CloseRounded";
 import CheckRounded from "@mui/icons-material/CheckRounded";
@@ -25,6 +26,8 @@ const KIND: Record<NotificationType, { icon: ReactNode; tone: string }> = {
     entity_unpublished: { icon: <VisibilityOffRounded fontSize="small" />, tone: "warn" },
     friend_request: { icon: <PersonAddAlt1Rounded fontSize="small" />, tone: "social" },
     friend_accepted: { icon: <GroupRounded fontSize="small" />, tone: "social" },
+    challenge_approved: { icon: <EmojiEventsRounded fontSize="small" />, tone: "good" },
+    challenge_rejected: { icon: <ReportRounded fontSize="small" />, tone: "bad" },
 };
 
 /**

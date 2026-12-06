@@ -131,3 +131,7 @@
 .duoBoardElo { font-weight: 900; text-align: right; font-variant-numeric: tabular-nums; }
 .duoBoardGap { text-align: center; color: #a1a1aa; }
 .duoBoardEmpty { color: #71717a; text-align: center; margin: 20px 0; }
+
+/* Réglages du Masque-mot. */
+.duoMmSettings { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08); }
+.duoMmRow { display: flex; flex-direction: column; gap: 6px; text-align: left; font-weight: 600; }

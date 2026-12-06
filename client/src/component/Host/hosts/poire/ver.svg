@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -40 320 490">
+  <!-- Gaston, le ver à lunettes : derrière la poire, seule sa tête dépasse. -->
+  <path d="M132 208 C110 196 90 182 84 152" stroke="#1f2937" stroke-width="22" fill="none" stroke-linecap="round"/>
+  <path d="M132 208 C110 196 90 182 84 152" stroke="#f9a8d4" stroke-width="15" fill="none" stroke-linecap="round"/>
+  <path d="M82 170 Q90 175 99 168" stroke="#db2777" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <circle cx="84" cy="140" r="14" fill="#f9a8d4" stroke="#1f2937" stroke-width="3.5"/>
+  <circle cx="79" cy="137" r="5" fill="#fff" stroke="#1f2937" stroke-width="2"/>
+  <circle cx="91" cy="137" r="5" fill="#fff" stroke="#1f2937" stroke-width="2"/>
+  <path d="M84 137 L86 137" stroke="#1f2937" stroke-width="2"/>
+  <circle cx="79" cy="137" r="1.8" fill="#1f2937"/>
+  <circle cx="91" cy="137" r="1.8" fill="#1f2937"/>
+  <path d="M79 146 Q85 150 91 146" stroke="#1f2937" stroke-width="2" fill="none" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -60 320 520">
+  <!-- Son point, qui rebondit tout seul sous lui. -->
+  <circle cx="176" cy="406" r="36" fill="#27e168" stroke="#1f2937" stroke-width="4"/>
+  <path d="M150 420 Q164 438 192 434" stroke="#1aa34f" stroke-width="8" fill="none" stroke-linecap="round" opacity="0.7"/>
+  <ellipse cx="162" cy="392" rx="9" ry="6" fill="#fff" opacity="0.4" transform="rotate(-30 162 392)"/>
+</svg>

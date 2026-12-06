@@ -9,9 +9,11 @@ import tagRoutes from "./tagRoutes";
 import themeTagRoutes from "./themeTagRoutes";
 import adminRoutes from "./adminRoutes";
 import adminQuestionRoutes from "./adminQuestionRoutes";
+import adminChallengeRoutes from "./adminChallengeRoutes";
 import notificationRoutes from "./notificationRoutes";
 import friendRoutes from "./friendRoutes";
 import duelRoutes from "./duelRoutes";
+import soloRoutes from "./soloRoutes";
 import messageRoutes from "./messageRoutes";
 import userManager from "../function/userManager";
 import HostSettingsModel from "../Collection/hostSettings";
@@ -39,6 +41,7 @@ routes.use("/tag", tagRoutes);
 routes.use("/theme-tag", themeTagRoutes);
 routes.use("/notification", notificationRoutes);
 routes.use("/duel", duelRoutes);
+routes.use("/solo", soloRoutes);
 routes.use("/friend", friendRoutes);
 routes.use("/message", messageRoutes);
 // Préfixe le plus spécifique en premier : sinon adminRoutes ("/admin", avec
@@ -46,6 +49,7 @@ routes.use("/message", messageRoutes);
 // intercepte aussi "/admin/questions/*" avant qu'Express n'ait la chance de
 // tester adminQuestionRoutes.
 routes.use("/admin/questions", adminQuestionRoutes);
+routes.use("/admin/challenges", adminChallengeRoutes);
 routes.use("/admin", adminRoutes);
 
 // Réglages des animateurs (voix, répliques) : publics, lus par chaque salon ; modifiés via /admin/hosts.

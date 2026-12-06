@@ -9,6 +9,7 @@ import { canRoomUse, isThemeEffectivelyPublic } from "../function/publicationSta
 import { sanitizeAvatar, sanitizeTaunt, TAUNT_ACTIONS } from "../../shared-types/avatar";
 import { RULES_EVENTS, sanitizeHost } from "../../shared-types/rules";
 import { MATCH_EVENTS } from "../../shared-types/duelMatch";
+import { masqueMotRoomError } from "../../shared-types/masqueMot";
 
 const rooms = new Map<string, Room>();
 
@@ -49,9 +50,15 @@ const create = async (data : any, socket : any, io : any) => {
         socket.emit("roomCreated", ({success : false, message : `Le mot de passe d'un salon privé doit faire au moins ${MIN_ROOM_PASSWORD} caractères.`}));
         return;
     }
+    const maxPlayers = Math.min(Math.max(Math.trunc(Number(data.numberOfParticipantMax)) || 10, 1), 100);
+    const masqueMotError = masqueMotRoomError(data.emission, maxPlayers);
+    if (masqueMotError){
+        socket.emit("roomCreated", ({success : false, message : masqueMotError}));
+        return;
+    }
     const roomId = createRoomId();
     const newRoom = new Room(roomId, roomName, String(data.creator ?? "").trim().slice(0, 30), isPrivate,
-        isPrivate ? password : "", data.emission, data.withRef, data.withPresentator, Math.min(Math.max(Math.trunc(Number(data.numberOfParticipantMax)) || 10, 1), 100), {},
+        isPrivate ? password : "", data.emission, data.withRef, data.withPresentator, maxPlayers, {},
         deleteRoom
     );
     newRoom.creatorUserId = socket.data?.userId;
@@ -182,6 +189,7 @@ const resumePlayer = async (socket : any, io : any, room : Room, player : User) 
     await bindSocket(socket, room, player.name, io);
     logger.debug(player.name, "reconnecté à la room ", room.id);
     room.duel?.playerBack(player.name);
+    room.getThread().masqueMotPresence(player.name, true);
     io.to(room.id).emit("infoRoom", room.getInfo());
     socket.emit("connexion", ({success : true, resumeToken : player.resumeToken}));
     if (player.role === "creator"){
@@ -311,7 +319,7 @@ const showRules = (data : any, socket : any, io : any) => {
         socket.emit("emission:error", { message: alone });
         return;
     }
-    // Id d'une liste fixe : un id inconnu retombe sur Hank.
+    // Id d'une liste fixe : un id inconnu retombe sur Quizzy, l'animateur par défaut.
     io.to(room.id).emit(RULES_EVENTS.show, { host: sanitizeHost(data?.host) });
 }
 
@@ -505,6 +513,24 @@ const pointsHostAdvance = (room_id : string, username : string) => {
     room.getThread().pointsHostAdvance(username);
 }
 
+const masqueMotReveal = (room_id : string, username : string, visible : unknown) => {
+    const room = rooms.get(room_id);
+    if (!room) return;
+    room.touch();
+    room.getThread().masqueMotReveal(username, visible);
+}
+
+const masqueMotSync = (room_id : string, username : string) => {
+    rooms.get(room_id)?.getThread().masqueMotSync(username);
+}
+
+const masqueMotNext = (room_id : string, username : string) => {
+    const room = rooms.get(room_id);
+    if (!room) return;
+    room.touch();
+    room.getThread().masqueMotNext(username);
+}
+
 /** Réservé au présentateur : lance la question suivante (mode BR hébergé). */
 const brHostAdvance = (room_id : string, username : string) => {
     const room = rooms.get(room_id);
@@ -601,6 +627,7 @@ const disconnect = (socket : any, io : any) => {
     if (player && player.socketId === socket.id){
         player.connected = false;
         room.duel?.playerLeft(username, room.getThread().started);
+        room.getThread().masqueMotPresence(username, false);
         io.to(room_id).emit("infoRoom", room.getInfo());
     }
 }
@@ -677,5 +704,5 @@ export default {create, getInfo, connect,ping,start, inviteToRoom, autoConnect, 
     gridPick, gridAnswer: gameAnswer, timerHostJudge, timerClaimTurn, timerPickTheme, duelHostJudge, duelChoose, duelBuzz,
     pbDraftPick, pbDraftGive, pbDraftBan, pbChoose,
     assignPlayerTheme, eliminatePlayer, confirmBonusMalus, resetScores,
-    listHostAdvance, ninePointsBuzz, ninePointsHostJudge, jokerUse, jokerBuzz, pointsHostAdvance, brHostAdvance, refereeOverride, setShowView,
+    listHostAdvance, ninePointsBuzz, ninePointsHostJudge, jokerUse, jokerBuzz, pointsHostAdvance, brHostAdvance, masqueMotReveal, masqueMotNext, masqueMotSync, refereeOverride, setShowView,
     /*getDccMode, setDccMode, getGameMode*/};

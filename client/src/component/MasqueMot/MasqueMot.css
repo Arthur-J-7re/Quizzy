@@ -1,0 +1,33 @@
+/* Masque-mot (préfixe mm). N'animer que transform/opacity. */
+.mmStage { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+.mmSlots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 760px; }
+@media (min-width: 900px) { .mmSlots { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
+.mmSlot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 84px; padding: 0 4px 8px; border: 0; background: none; font: inherit; color: #18181b; cursor: default; }
+.mmSlot.clickable { cursor: pointer; }
+.mmWord { position: relative; z-index: 0; font-weight: 700; font-size: 1.05rem; line-height: 1.15; word-break: break-word; min-height: 36px; display: flex; align-items: center; }
+/* Le rectangle attend au-dessus du mot, puis descend le couvrir. */
+.mmCover { position: absolute; z-index: 1; left: 4px; right: 4px; top: 0; height: 40px; border-radius: 8px; background: #5850e0; box-shadow: 0 4px 0 #3f38b8; transform: translateY(0); transition: transform 0.28s var(--fx-spring, ease); }
+.mmSlot.covered .mmCover { transform: translateY(44px); }
+.mmSlot.clickable:hover .mmCover { opacity: 0.9; }
+/* Résultat : plus de rectangle sur les mots, seule une case vide reste couverte. */
+.mmSlot.static:not(.covered) .mmCover { opacity: 0; }
+.mmSlot.wasHidden .mmWord { color: #5850e0; text-decoration: underline wavy #a5a1f0; }
+.mmKey { position: absolute; z-index: 2; bottom: -10px; font-size: 0.7rem; }
+.mmSlots.decoy .mmWord { color: transparent; }
+.mmHint { color: #52525b; margin: 0; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.mmCount { font-weight: 600; margin: 0; }
+.mmAnswer { display: flex; gap: 10px; width: 100%; max-width: 480px; }
+.mmInput.mmInput { flex: 1; font: inherit; font-size: 1.1rem; padding: 10px 14px; border: 2px solid #d4d4d8; border-radius: 10px; }
+.mmInput.mmInput:focus { outline: none; border-color: #22c55e; }
+.mmBig { font-size: 2rem; font-weight: 800; margin: 0; color: #15803d; }
+.mmResult.bad h2 { color: #dc2626; }
+.mmResult.good h2 { color: #15803d; }
+/* .gChip n'a pas de fond par défaut (chaque plateau fournit le sien). */
+.mmBoard .gChip { background: #5850e0; }
+.mmBoard .gChip.mmPaused { background: #f59e0b; }
+.mmEnd { max-width: 640px; margin: 32px auto; }
+.mmRecap { list-style: none; padding: 0; margin: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
+.mmRecap li { display: grid; grid-template-columns: 1.4fr 1.4fr 0.8fr 0.5fr; gap: 8px; padding: 8px 12px; border-radius: 10px; background: #f4f4f5; text-align: left; }
+.mmRecap li.good { background: #dcfce7; }
+.mmRecapAnswer { font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .mmCover { transition: none; } }

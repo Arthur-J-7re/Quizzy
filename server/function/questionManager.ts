@@ -1,5 +1,6 @@
 import escapeRegex from "../utils/escapeRegex";
 import {QuizzModel} from '../Collection/quizz';
+import { requeueChallengesWithQuestions } from "./challengeManager";
 import Emission from "../Collection/emission";
 import {QuestionModel, QCMModel, FreeModel, DCCModel, VFModel, IntrusModel, FaceAFaceModel }  from '../Collection/questions';
 import { QuestionMode } from '../Interface/Question';
@@ -34,7 +35,12 @@ const buildQuestionUpdate = (fields: Record<string, unknown>, folder_id?: number
  */
 const resolveStatusOnEdit = async (question_id: number): Promise<QuestionStatus> => {
     const current = await QuestionModel.findOne().select("status").where("question_id").equals(question_id);
-    return current?.status === "approved" ? "pending" : ((current?.status as QuestionStatus | undefined) ?? "private");
+    if (current?.status === "approved") {
+        // Une question approuvée qui change n'est plus publique : ses défis repassent en modération.
+        await requeueChallengesWithQuestions([question_id]);
+        return "pending";
+    }
+    return (current?.status as QuestionStatus | undefined) ?? "private";
 };
 
 const createQCMQuestion = async ( questionObj : any) =>{
@@ -332,6 +338,8 @@ const updateFaceAFaceQuestion = async (information: any) => {
 
 const deleteQuestion = async (question_id: string | number) => {
     try {
+        // Avant tout nettoyage : ensuite, les quizz Liste ne référencent plus la question.
+        await requeueChallengesWithQuestions([Number(question_id)]);
         const quizzToUpdate =await getQuizzOfQuestion(Number(question_id));
         await QuestionModel.deleteOne({question_id : question_id});
         if (quizzToUpdate){
