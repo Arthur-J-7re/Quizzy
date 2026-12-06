@@ -8,7 +8,7 @@ import {
     type ListState,
 } from "../../../shared-types/list";
 import { filterQuestionsByForcedType, verify } from "../../GameFunction/threadHelper";
-import { enforceDccMode, sanitizeQuestionForBroadcast } from "../../GameFunction/questionSanitizer";
+import { enforceDccMode, revealQuestionForBroadcast, sanitizeQuestionForBroadcast } from "../../GameFunction/questionSanitizer";
 import logger from "../../utils/logger";
 import { BaseScoringConfig, ForcedQuestionType } from "../../../shared-types/scoring";
 import PhaseTimerEngine, { ANSWER_GRACE_MS } from "../PhaseTimerEngine";
@@ -163,7 +163,7 @@ export default class ListGame extends PhaseTimerEngine<ListPhase, ListRanking> {
         this.io.to(this.roomId).emit(LIST_EVENTS.result, {
             index: this.currentIndex,
             total: this.questionIds.length,
-            question,
+            question: this.revealQuestion(question),
             answers,
         });
 
@@ -177,7 +177,7 @@ export default class ListGame extends PhaseTimerEngine<ListPhase, ListRanking> {
             this.emitTo(this.config.presentatorName, LIST_EVENTS.result, {
                 index: this.currentIndex,
                 total: this.questionIds.length,
-                question,
+                question: this.revealQuestion(question),
                 answers,
                 nextQuestionTitle: nextQuestion?.title ?? null,
             });
@@ -231,7 +231,7 @@ export default class ListGame extends PhaseTimerEngine<ListPhase, ListRanking> {
         this.io.to(this.roomId).emit(LIST_EVENTS.result, {
             index: this.currentIndex,
             total: this.questionIds.length,
-            question,
+            question: this.revealQuestion(question),
             answers,
         });
         this.broadcastState();
@@ -280,6 +280,11 @@ export default class ListGame extends PhaseTimerEngine<ListPhase, ListRanking> {
     /** Retire la bonne réponse avant de diffuser la question à tous. */
     private sanitizeQuestion(question: any): any {
         return sanitizeQuestionForBroadcast(question, { roomId: this.roomId, forcedType: this.config.forcedType });
+    }
+
+    /** Question révélée au résultat : réponse comprise, et cases dans l'ordre où les joueurs les ont vues. */
+    private revealQuestion(question: any): any {
+        return revealQuestionForBroadcast(question, { roomId: this.roomId, forcedType: this.config.forcedType });
     }
 
     /** Le serveur impose le sous-mode DCC (Carré/Cash, jamais laissé au choix du joueur). */

@@ -319,7 +319,7 @@ const showRules = (data : any, socket : any, io : any) => {
         socket.emit("emission:error", { message: alone });
         return;
     }
-    // Id d'une liste fixe : un id inconnu retombe sur Hank.
+    // Id d'une liste fixe : un id inconnu retombe sur Quizzy, l'animateur par défaut.
     io.to(room.id).emit(RULES_EVENTS.show, { host: sanitizeHost(data?.host) });
 }
 

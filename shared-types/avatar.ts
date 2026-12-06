@@ -10,10 +10,36 @@ export interface AvatarConfig {
   eyes: number;
   mouth: number;
   accessory: number;
+  /** Motif sur le corps (taches, rayures…), 0 = aucun. Ajouté après coup : cf. LATER_KEYS. */
+  pattern: number;
 }
 
-/** Nombre de variantes par trait (doit rester aligné avec le rendu client). */
+/**
+ * Nombre de variantes par trait (doit rester aligné avec le rendu client).
+ * Un nouveau trait s'ajoute À LA FIN : l'ordre des clés sert à defaultAvatar.
+ */
 export const AVATAR_OPTION_COUNTS: Record<keyof AvatarConfig, number> = {
+  color: 10,
+  shape: 5,
+  eyes: 20,
+  mouth: 14,
+  accessory: 24,
+  pattern: 8,
+};
+
+/**
+ * Traits ajoutés après le lancement : absents des avatars déjà enregistrés
+ * (comptes, localStorage), ils valent 0. Sans ça, sanitizeAvatar rejetait
+ * ces avatars et les joueurs perdaient le leur.
+ */
+const LATER_KEYS: ReadonlySet<keyof AvatarConfig> = new Set(["pattern"]);
+
+/**
+ * Nombre de variantes à la création des avatars par défaut. Figé : avec les
+ * compteurs actuels, le même pseudo aurait changé de tête à chaque variante
+ * ajoutée. Les nouvelles variantes ne servent donc qu'aux avatars choisis.
+ */
+const DEFAULT_AVATAR_COUNTS: Partial<Record<keyof AvatarConfig, number>> = {
   color: 10,
   shape: 4,
   eyes: 6,
@@ -34,7 +60,7 @@ export function sanitizeAvatar(input: unknown): AvatarConfig | null {
   const raw = input as Record<string, unknown>;
   const out = {} as AvatarConfig;
   for (const key of AVATAR_KEYS) {
-    const value = raw[key];
+    const value = raw[key] == null && LATER_KEYS.has(key) ? 0 : raw[key];
     if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value >= AVATAR_OPTION_COUNTS[key]) {
       return null;
     }
@@ -57,7 +83,12 @@ export function defaultAvatar(name: string): AvatarConfig {
   let h = hash(name || "?");
   const out = {} as AvatarConfig;
   for (const key of AVATAR_KEYS) {
-    const count = AVATAR_OPTION_COUNTS[key];
+    const count = DEFAULT_AVATAR_COUNTS[key];
+    // Trait sans compteur figé (motif) : rien par défaut, pour garder les têtes connues.
+    if (!count) {
+      out[key] = 0;
+      continue;
+    }
     out[key] = h % count;
     // `^` renvoie un entier signé 32 bits : >>> 0 évite un index négatif.
     h = (Math.floor(h / count) ^ hash(key + name)) >>> 0;

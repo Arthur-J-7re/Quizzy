@@ -6,7 +6,7 @@ type Kind = "solo" | "duo" | "multi";
 
 /** Indices d'AVATAR_COLORS (Avatar.tsx). */
 const MENTHE = 0, BONBON = 2, CITRON = 4, LAGON = 5, CERISE = 6;
-const c = (color: number, shape: number, eyes: number, mouth: number, accessory = 0): AvatarConfig => ({ color, shape, eyes, mouth, accessory });
+const c = (color: number, shape: number, eyes: number, mouth: number, accessory = 0): AvatarConfig => ({ color, shape, eyes, mouth, accessory, pattern: 0 });
 
 /** Créatures des avatars posées en groupe : x, y et taille en % de la pastille ; le dernier est devant. */
 const CROWDS: Record<Kind, { cfg: AvatarConfig; x: number; y: number; size: number }[]> = {

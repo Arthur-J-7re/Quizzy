@@ -29,6 +29,24 @@ export function stripAnswerFields(question: any): { safe: any; answer: any; duo:
     return { safe, answer, duo };
 }
 
+/**
+ * Question révélée (résultat d'une manche) : la réponse complète, plus les
+ * champs d'affichage que les joueurs ont vus pendant la question (ordre des
+ * propositions, choix du Duo, sous-mode DCC imposé). Sans eux, l'écran de
+ * révélation ne pouvait pas remontrer les cases à la même place.
+ */
+export function revealQuestionForBroadcast(question: any, ctx: QuestionSanitizerContext): any {
+    if (!question) return question;
+    const shown = sanitizeQuestionForBroadcast(question, ctx);
+    return {
+        ...(question.toObject?.() ?? question),
+        choiceOrder: shown.choiceOrder,
+        entryOrder: shown.entryOrder,
+        duoChoices: shown.duoChoices,
+        forcedDccMode: shown.forcedDccMode,
+    };
+}
+
 export function sanitizeQuestionForBroadcast(question: any, ctx: QuestionSanitizerContext): any {
     const { safe, answer, duo } = stripAnswerFields(question);
     if (safe.mode === "DCC") {

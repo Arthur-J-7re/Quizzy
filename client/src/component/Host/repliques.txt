@@ -4,7 +4,8 @@
 #
 #  Un animateur n'apparaît qu'AVANT une partie, pour en expliquer les règles.
 #  Quand le chef du salon clique « Commencer », un animateur tiré au hasard
-#  (Hank, Sir Reginald, Nonna Pina ou Blorp) débarque et dit :
+#  (Quizzy, Hank, Nonna Pina, Blorp, l'Homme-Poire ou Trompe-l'Œil)
+#  débarque et dit :
 #    1. UNE réplique de SON intro, tirée au hasard ([intro_hank]…) ;
 #    2. TOUTES les lignes de la section du mode, dans l'ordre, une par une
 #       (les règles sont communes à tous les animateurs) ;
@@ -19,15 +20,32 @@
 #    partie démarre directement.
 #  - Ne renommez pas les [sections] : le jeu les cherche par leur nom.
 #  - {surnom} est remplacé par un surnom de l'animateur ([surnoms_hank]…),
-#    tiré au hasard : « partner » pour Hank, « mon cher » pour Reginald…
+#    tiré au hasard : « partner » pour Hank…
 #  - Un super admin peut remplacer intro, outro, surnoms et couper la voix
 #    depuis Admin › Animateurs : ce fichier ne sert plus alors pour cet
 #    animateur.
 #
-#  Astuce : chaque animateur est lu par une voix étrangère (américaine pour
-#  Hank, anglaise pour Reginald, italienne pour Pina, suraiguë pour Blorp),
-#  donc le texte français sort avec l'accent. Les phrases courtes passent mieux.
+#  Astuce : chaque animateur a sa voix de synthèse (hauteur et débit propres :
+#  suraiguë pour Blorp, grave et lente pour l'Homme-Poire…). Les phrases
+#  courtes passent mieux.
 # ============================================================================
+
+
+# ---------------------------------- QUIZZY, le Point d'interrogation (défaut)
+
+[intro_quizzy]
+Salut, c'est Quizzy ! Oui, le goat, le supreme leader, l'annihileur de monde, le destructeur de pu$$ies. Je vais humblement vous expliquer les règles.
+Bienvenue chez moi ! Ici, c'est moi qui pose les questions. Et pas l'inverse, bah oui sinon ca devient vite très con j'ai pas raison ?
+Coucou ! Ne faites pas attention à mon point, il rebondit tout seul depuis que je suis né. Il fait ca quand je suis excité de jouer ^^ M'enfin bref
+
+[outro_quizzy]
+Des questions ? Normal, c'est mon rayon. Allez, on joue !
+C'est parti ! Et rappelez-vous : pas de quizz, sans fun, et pas de fun sans quizz.
+À vous de jouer, {surnom}. Mon point et moi, on vous regarde. Allez. Joue la. Et gagne.
+
+[surnoms_quizzy]
+champion
+petit génie
 
 
 # ------------------------------------------------------------- HANK, le Texan
@@ -48,23 +66,6 @@ Allez, que le meilleur cow-boy gagne.
 # Façons d'appeler les joueurs, remplacent {surnom} dans les répliques.
 partner
 cow-boy
-
-
-# ---------------------------------------------------- SIR REGINALD, le Lord
-
-[intro_reginald]
-Bonsoir, bonsoir. Sir Reginald, pour vous servir. Tenez-vous droits, je vous prie.
-Ah, des invités. Essuyez vos pieds, nous allons jouer.
-Silence dans les rangs. Le thé attendra, les règles d'abord.
-
-[outro_reginald]
-Voilà. Que le plus distingué l'emporte.
-Ce sera tout. Jouez proprement, ou ne jouez pas.
-Fort bien. Commençons, avant que mon thé ne refroidisse.
-
-[surnoms_reginald]
-mon cher
-très cher
 
 
 # ----------------------------------------------------- NONNA PINA, la Mamma
@@ -99,6 +100,44 @@ Les perdants seront emmenés sur ma planète. C'est une blague. Peut-être.
 [surnoms_blorp]
 Terrien
 petit humain
+
+
+# ------------------------------------------ L'HOMME-POIRE, le Fruit philosophe
+
+[intro_poire]
+Bonjour. Je suis l'Homme-Poire. Non, pas un homme déguisé en poire. Ni une poire déguisée en homme. C'est compliqué.
+Ah, vous voilà. Asseyez-vous, prenez une pomme. Pas une poire, s'il vous plaît.
+Bonsoir. Gaston, mon ver, et moi-même allons vous expliquer les règles. Lentement.
+
+[outro_poire]
+Voilà. Jouez bien, et surtout, ne me transformez pas en compote.
+C'est tout. Gaston vous souhaite bonne chance. Moi aussi, mais plus lentement.
+Allez, {surnom}. Que le meilleur pépin gagne.
+
+[surnoms_poire]
+mon pépin
+mon petit fruit
+
+
+# ------------------------------------ TROMPE-L'ŒIL, l'Éléphant cinéphile
+
+[intro_elephant]
+Silence, on tourne ! Moteur… et… Trompe-l'Œil, prise une. Bonsoir.
+Installez-vous, éteignez vos portables, et passez-moi le pop-corn. Le film commence.
+Ah, {surnom} ! Pile à l'heure pour la séance. Je vous lis le scénario.
+Mesdames et messieurs, ce soir en exclusivité mondiale : les règles du jeu. En version originale.
+
+[outro_elephant]
+Coupez ! C'est dans la boîte. À vous de jouer, {surnom}.
+Fin de la bande-annonce. Le vrai film commence maintenant.
+Et l'Oscar de la meilleure réponse est attribué à… on verra bien. Action !
+Voilà. Pas de spoilers, s'il vous plaît. Moteur !
+
+[surnoms_elephant]
+mon petit figurant
+ma doublure
+mon cascadeur
+ma future star
 
 
 # ---------------------------------------------------------------- RÈGLES

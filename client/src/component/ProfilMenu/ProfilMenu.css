@@ -7,18 +7,87 @@
     border-radius: 12px;
 }
 
+/* En-tête : qui est connecté. Pas un MenuItem, donc ni survol ni focus. */
+.profilMenuHeader {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px 12px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--border, #e4e4e7);
+}
+
+.profilMenuWho {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.profilMenuWho strong {
+    font-weight: 800;
+    color: var(--foreground);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 160px;
+}
+
+.profilMenuWho span {
+    font-size: 0.8rem;
+    color: var(--muted-foreground);
+}
+
 .profilMenuItem {
-    padding: 12px 16px !important;
+    padding: 10px 12px !important;
     border-radius: 8px !important;
-    margin: 4px 0 !important;
+    margin: 2px 0 !important;
     font-family: 'Open Sans', sans-serif !important;
     transition: all 0.2s ease !important;
     font-weight: 500;
     color: var(--primary-deep);
     font-size: 0.95rem;
+    gap: 12px;
 }
 
 .profilMenuItem:hover {
     background: rgba(90, 84, 232, 0.08) !important;
     transform: translateX(4px);
+}
+
+/* Même pastille que le menu « Créer » (.menuItemIcon). */
+.profilMenuIcon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    background: rgba(40, 226, 105, 0.18);
+    border-radius: 8px;
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.profilMenuItem:hover .profilMenuIcon {
+    transform: scale(1.1);
+    background: rgba(40, 226, 105, 0.3);
+}
+
+.profilMenuDivider {
+    margin: 6px 4px !important;
+}
+
+.profilMenuItem.danger {
+    color: #dc2626;
+}
+
+.profilMenuItem.danger .profilMenuIcon {
+    background: rgba(220, 38, 38, 0.1);
+}
+
+.profilMenuItem.danger:hover {
+    background: rgba(220, 38, 38, 0.08) !important;
+}
+
+.profilMenuItem.danger:hover .profilMenuIcon {
+    background: rgba(220, 38, 38, 0.18);
 }

@@ -18,6 +18,7 @@ import { GameWaiting } from "../GameUI/GameWaiting";
 import { HostBar } from "../GameUI/HostBar";
 import { LiveScoreboard } from "../GameUI/LiveScoreboard";
 import { ResultReveal } from "../GameUI/ResultReveal";
+import { AnswerReveal, hasAnswerReveal } from "../GameUI/AnswerReveal";
 import "./BrBoard.css";
 
 import FavoriteRounded from "@mui/icons-material/FavoriteRounded";
@@ -200,23 +201,21 @@ export default function BrBoard({
                                     hint="Tu suis la fin de la partie en spectateur."
                                 />
                             )}
-                            {!isEliminated && active?.question && !hasAnswered && (
+                            {/* Après l'envoi, la carte reste affichée (réponse verrouillée) jusqu'au résultat. */}
+                            {!isEliminated && active?.question && (
                                 <GameQuestionAnswer
                                     question={active.question}
                                     socket={socket}
                                     room_id=""
                                     username={username}
-                                    canAnswer={true}
+                                    canAnswer={!hasAnswered}
                                     answerEvent={BR_ACTIONS.answer}
                                 />
                             )}
                             {!isEliminated && active && hasAnswered && (
-                                <GameWaiting
-                                    username={username}
-                                    tone="success"
-                                    title="Réponse verrouillée !"
-                                    hint={`${state.answeredNames.length} joueur${state.answeredNames.length > 1 ? "s ont" : " a"} répondu`}
-                                />
+                                <p className="gLockedNote" role="status">
+                                    Réponse verrouillée · {state.answeredNames.length} joueur{state.answeredNames.length > 1 ? "s ont" : " a"} répondu
+                                </p>
                             )}
                             {!isEliminated && !active && (
                                 <GameWaiting
@@ -227,9 +226,16 @@ export default function BrBoard({
                         </div>
                     )}
 
-                    {lastResult && (
+                    {lastResult && hasAnswerReveal(lastResult.question) && (
+                        <div className="gStage">
+                            <AnswerReveal question={lastResult.question} answers={lastResult.answers} username={username} next={finished ? undefined : nextLabel} />
+                        </div>
+                    )}
+                    {/* Sous la carte révélée, le détail par joueur ne sert plus qu'à l'arbitre (corrections). */}
+                    {lastResult && (isReferee || !hasAnswerReveal(lastResult.question)) && (
                         <ResultReveal
                             question={lastResult.question}
+                            showQuestion={!hasAnswerReveal(lastResult.question)}
                             next={finished ? undefined : nextLabel}
                             username={username}
                             rows={lastResult.answers.map((a) => ({

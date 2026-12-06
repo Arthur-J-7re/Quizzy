@@ -175,6 +175,15 @@
     60% { transform: scaleX(0.96) rotate(1.5deg); }
 }
 
+/* Le point de Quizzy : monte en ralentissant, retombe en accélérant, s'écrase au sol. */
+.host .host-bounce { animation: hostBounce 0.9s infinite; }
+@keyframes hostBounce {
+    0%, 100% { transform: translateY(0) scale(1.14, 0.86); animation-timing-function: ease-out; }
+    12% { transform: translateY(-4px) scale(0.94, 1.06); animation-timing-function: ease-out; }
+    50% { transform: translateY(-26px) scale(1, 1); animation-timing-function: ease-in; }
+    90% { transform: translateY(0) scale(0.96, 1.04); }
+}
+
 .host .host-lift { transition: transform 0.35s var(--fx-spring, ease-out); }
 /* Content : le chapeau (ou le monocle, les lunettes) se soulève. */
 .host-happy .host-lift { transform: translateY(-16px) rotate(-6deg); }
@@ -182,6 +191,13 @@
 .host-shocked .host-lift { transform: translateY(-30px); }
 .host .host-brows { transition: transform 0.25s ease-out; }
 .host-shocked .host-brows { transform: translateY(-5px); }
+/* Quizzy n'a pas de bouche : quand il parle, ce sont ses sourcils qui s'agitent. */
+.host-quizzy.host-happy .host-brows { transform: translateY(-6px); }
+.host-quizzy.talking .host-brows { animation: hostBrowsTalk 0.32s ease-in-out infinite alternate; }
+@keyframes hostBrowsTalk {
+    from { transform: translateY(0); }
+    to { transform: translateY(-7px); }
+}
 
 .host .host-mouthOpen { opacity: 0; }
 .host.talking .host-mouthOpen { animation: hostTalk 0.24s steps(1, end) infinite; }
@@ -198,5 +214,7 @@
     .host .host-sway,
     .host .host-wobble,
     .host .host-wobbleAlt,
-    .host .host-stretch { animation: none; }
+    .host .host-stretch,
+    .host .host-bounce,
+    .host-quizzy.talking .host-brows { animation: none; }
 }

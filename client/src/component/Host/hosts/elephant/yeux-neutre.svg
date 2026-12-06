@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -120 440 560">
+  <!-- Cils de star de cinéma, regard tourné vers son clap. -->
+  <circle cx="150" cy="166" r="14" fill="#fff" stroke="#1f2937" stroke-width="3"/>
+  <circle cx="210" cy="166" r="14" fill="#fff" stroke="#1f2937" stroke-width="3"/>
+  <circle cx="154" cy="164" r="6" fill="#1f2937"/>
+  <circle cx="214" cy="164" r="6" fill="#1f2937"/>
+  <path d="M144 154 L140 144" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/>
+  <path d="M139 156 L133 147" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/>
+  <path d="M134 158 L126 150" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/>
+  <path d="M216 154 L220 144" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/>
+  <path d="M221 156 L227 147" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/>
+  <path d="M226 158 L234 150" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/>
+</svg>
