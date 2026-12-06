@@ -777,12 +777,12 @@ button.adminTodo.warn:hover {
 }
 
 /* Modération des défis (ChallengeBacklog). */
-.adChallenges { max-width: 960px; margin: 0 auto 40px; padding: 0 16px; display: flex; flex-direction: column; gap: 16px; }
-.adChallenge { background: #fff; border-radius: 16px; padding: 18px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08); }
-.adChallenge header h2 { margin: 0; }
-.adChallenge header span { color: #71717a; font-size: 0.9rem; }
-.adChallenge ol { margin: 12px 0; padding-left: 22px; }
-.adChallenge li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid #f4f4f5; }
-.adChallenge li strong { color: #15803d; white-space: nowrap; }
-.adChallengeActions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
-.adChallengeEmpty { text-align: center; color: #71717a; }
+.adminChallenges { max-width: 960px; margin: 0 auto 40px; padding: 0 16px; display: flex; flex-direction: column; gap: 16px; }
+.adminChallenge { background: #fff; border-radius: 16px; padding: 18px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08); }
+.adminChallenge header h2 { margin: 0; }
+.adminChallenge header span { color: #71717a; font-size: 0.9rem; }
+.adminChallenge ol { margin: 12px 0; padding-left: 22px; }
+.adminChallenge li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid #f4f4f5; }
+.adminChallenge li strong { color: #15803d; white-space: nowrap; }
+.adminChallengeActions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.adminChallengeEmpty { text-align: center; color: #71717a; }

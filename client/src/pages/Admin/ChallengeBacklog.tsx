@@ -46,11 +46,11 @@ export function ChallengeBacklog() {
 
     return (
         <AdminShell title="Défis à modérer" subtitle="Les quizz Liste proposés en défi par les joueurs.">
-            <div className="adChallenges">
+            <div className="adminChallenges">
                 {!items && <p>Chargement…</p>}
-                {items && items.length === 0 && <p className="adChallengeEmpty">Aucun défi en attente.</p>}
+                {items && items.length === 0 && <p className="adminChallengeEmpty">Aucun défi en attente.</p>}
                 {items?.map((item) => (
-                    <article key={item.quizzId} className="adChallenge">
+                    <article key={item.quizzId} className="adminChallenge">
                         <header>
                             <h2>{item.title}</h2>
                             <span>par {item.creator} · {item.questions.length} questions · {Math.round(item.answerDurationMs / 1000)} s par question</span>
@@ -63,7 +63,7 @@ export function ChallengeBacklog() {
                                 </li>
                             ))}
                         </ol>
-                        <div className="adChallengeActions">
+                        <div className="adminChallengeActions">
                             <TextField size="small" label="Motif de refus (facultatif)" value={reasons[item.quizzId] ?? ""}
                                 onChange={(e) => setReasons((r) => ({ ...r, [item.quizzId]: e.target.value }))} />
                             <Button className="Button outline" onClick={() => decide(item, false)}>Refuser</Button>
