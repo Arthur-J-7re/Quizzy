@@ -13,16 +13,7 @@
 #  Puis la partie démarre. Le chef du salon peut passer à tout moment.
 #
 #  COMMENT ÇA MARCHE
-#  - Chaque section commence par son nom entre crochets : [regles_phare_ouest]
-# Phare Ouest (Hank l'explique toujours, tant qu'il est animateur).
-Phare Ouest : trois vies chacun, zéro point, et des revolvers.
-Avec ta réponse, tu choisis ton action. Elle ne compte que si ta réponse est bonne.
-Prendre le point, c'est l'action par défaut. Tirer sur quelqu'un lui coûte une vie et son point. Se protéger arrête les balles.
-Une mauvaise réponse ne te laisse pas agir, mais tu restes une cible.
-Le premier à dix points gagne. Seul survivant ? Tu gagnes si tu as au moins cinq points, sinon tout le monde perd.
-
-
-[regles_grid]
+#  - Chaque section commence par son nom entre crochets : [regles_grid]
 #  - En dessous, UNE réplique PAR LIGNE (une ligne = une bulle).
 #  - Les lignes vides et celles qui commencent par # sont ignorées.
 #  - Une section de règles vide = pas d'explication pour ce mode : la
@@ -172,6 +163,15 @@ Le plus gros score à la fin repart avec la gloire.
 Battle Royale : chacun commence avec quelques vies.
 Une mauvaise réponse, ou pas de réponse du tout, et tu perds une vie.
 Plus de vies, tu es éliminé. Le dernier debout gagne.
+
+
+[regles_phare_ouest]
+# Phare Ouest (Hank l'explique toujours, tant qu'il est animateur).
+Phare Ouest : trois vies chacun, zéro point, et des revolvers.
+Avec ta réponse, tu choisis ton action. Elle ne compte que si ta réponse est bonne.
+Prendre le point, c'est l'action par défaut. Tirer sur quelqu'un lui coûte une vie et son point. Se protéger arrête les balles.
+Une mauvaise réponse ne te laisse pas agir, mais tu restes une cible.
+Le premier à dix points gagne. Seul survivant ? Tu gagnes si tu as au moins cinq points, sinon tout le monde perd.
 
 
 [regles_grid]

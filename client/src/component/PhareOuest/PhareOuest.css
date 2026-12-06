@@ -9,13 +9,15 @@
 .poAction.shoot { color: #dc2626; }
 
 .poCircle { position: relative; width: 100%; max-width: 300px; aspect-ratio: 1; margin: 0 auto; }
-.poCircle.large { max-width: 560px; }
+.poCircle.large { max-width: min(500px, 56vh); }
+/* Le cercle reste au-dessus de l'arène des joueurs, fixée en bas d'écran. */
+.poReveal, .poEnd { padding-bottom: 32px; }
 .poLines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.poAimLine { stroke: #ef4444; stroke-width: 1.2; stroke-dasharray: 2.5 2; }
-.poShotLine { stroke: #ef4444; stroke-width: 1.4; animation: poFadeIn 0.18s var(--fx-out, ease-out) both; }
+.poAimLine { stroke: #ef4444; stroke-width: 0.9; stroke-dasharray: 2.5 2; }
+.poShotLine { stroke: #ef4444; stroke-width: 0.7; animation: poFadeIn 0.18s var(--fx-out, ease-out) both; }
 .poShotLine.blocked { stroke: #3b82f6; stroke-dasharray: 2.5 2; }
 
-.poCenter { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; max-width: 46%; }
+.poCenter { padding: 6px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.88); z-index: 1; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; max-width: 46%; }
 .poCenter small { color: var(--text-secondary, #71717a); font-size: 0.75rem; }
 .poCenter strong { font-size: 1.25rem; line-height: 1.2; }
 .poEndLine { margin-top: 6px; font-style: normal; font-weight: 700; color: #b45309; animation: poFadeIn 0.3s ease-out both; }
@@ -27,6 +29,8 @@
     transition: opacity 0.25s;
 }
 .poSeat.clickable { cursor: pointer; }
+.poSeat:focus { outline: none; }
+.poSeat:focus-visible .poAvatar { outline: 2px solid var(--primary, #22c55e); outline-offset: 3px; border-radius: 50%; }
 .poSeat.clickable:hover .poAvatar { transform: scale(1.08); }
 .poSeat.dim { opacity: 0.45; }
 .poSeat:disabled { color: inherit; }

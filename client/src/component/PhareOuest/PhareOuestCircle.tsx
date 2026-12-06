@@ -81,10 +81,10 @@ export function PhareOuestCircle({
         <div className={`poCircle${large ? " large" : ""}`}>
             <svg className="poLines" viewBox="0 0 100 100" aria-hidden>
                 <defs>
-                    <marker id="poArrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+                    <marker id="poArrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                         <path d="M0,0 L10,5 L0,10 z" fill={PO_COLORS.hit} />
                     </marker>
-                    <marker id="poArrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+                    <marker id="poArrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                         <path d="M0,0 L10,5 L0,10 z" fill={PO_COLORS.protect} />
                     </marker>
                 </defs>
