@@ -20,6 +20,13 @@ Pas besoin de `client/.env` : sans `VITE_SERVER_URL`, `requestScheme.ts` passe p
 
 Le client fait un `server.warmup` sur `main.tsx`/`PlayRoutes.tsx` : sans lui, la pré-optimisation à froid des dépendances (MUI) prenait environ 15 s à la première visite et déclenchait le filet d'erreur d'`index.html`. Ce filet attend 30 s en dev et 6 s en prod. Importer les icônes par chemin (`@mui/icons-material/Add`), jamais depuis le barrel `@mui/icons-material`. Sous Windows, arrêter la tâche `npm run dev` peut laisser tourner le `node` de Vite sur le port 5180 : le tuer explicitement.
 
+## Import de questions (MCP)
+
+`mcp/` est un serveur MCP local (stdio), déclaré dans `.mcp.json` : coller des notes dans Claude Code suffit à créer les questions sur Quizzy. Claude extrait les questions, les montre en tableau, attend la validation, signale les doublons (`chercher_questions`) puis appelle `creer_question`. Les questions arrivent en statut `private`, à relire dans « Mes créations ».
+- Installation : `cd mcp && npm install`, puis copier `.env.example` en `.env` (ignoré par git) : `QUIZZY_API_URL` (prod : `https://quizzy.bzh/local-api`, local : `http://localhost:3000`), `QUIZZY_USERNAME`, `QUIZZY_PASSWORD`. Relancer Claude Code pour charger le serveur.
+- Pas de build : Node 22 exécute le TypeScript (`node src/index.ts`). Tests : `npm test` et `npm run typecheck` dans `mcp/`.
+- Il passe uniquement par l'API HTTP, jamais par la base, et n'a ni modification ni suppression. `/question/create` ne valide pas la forme du corps : `mcp/src/questionSchema.ts` le fait (bornes reprises de `questionDraft.ts`, à garder synchronisées). Une seule reconnexion sur 401 : le serveur bloque après 10 échecs de connexion en 15 min.
+
 ## Vérifications avant commit
 
 | | serveur | client |
