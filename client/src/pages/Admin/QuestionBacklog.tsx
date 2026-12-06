@@ -6,6 +6,10 @@ import QuestionCard from "../../component/Card/EntityCard/QuestionCard";
 import TagEditor from "../../component/CreateQuestion/TagEditor";
 import AnswerListEditor from "../../component/CreateQuestion/AnswerListEditor";
 import QcmChoiceGrid from "../../component/CreateQuestion/QcmChoiceGrid";
+import { ModeEditor } from "../../component/CreateQuestion/QuestionEditors";
+import { draftFromSeed, type QuestionDraft } from "../../component/CreateQuestion/questionDraft";
+import "../QuestionForm/QuestionCreation.css";
+import "../../component/CreationLayout/CreationLayout.css";
 import makeRequest from "../../tools/requestScheme";
 import "../CommonCss.css";
 import "../Profil/profil.css";
@@ -50,6 +54,8 @@ export function QuestionBacklog() {
     const [duo, setDuo] = useState(2);
     const [truth, setTruth] = useState(true);
     const [answers, setAnswers] = useState<string[]>([]);
+    // Intrus et Face à face : mêmes éditeurs que la création de question (les autres formats gardent les leurs).
+    const [draft, setDraft] = useState<QuestionDraft>(() => draftFromSeed(null));
     const [rejecting, setRejecting] = useState(false);
     const [reason, setReason] = useState("");
     const [message, setMessage] = useState("");
@@ -80,6 +86,7 @@ export function QuestionBacklog() {
         setDuo(question.duo ?? (question.answer === 1 ? 2 : 1));
         setTruth(question.truth ?? true);
         setAnswers(question.cash ?? question.answers ?? []);
+        setDraft(draftFromSeed(question));
         setRejecting(false);
         setReason("");
         setMessage("");
@@ -139,6 +146,8 @@ export function QuestionBacklog() {
         if (selected.mode === "DCC") { edits.carre = carre; edits.answer = answer; edits.duo = duo; edits.cash = answers; }
         if (selected.mode === "FREE") { edits.answers = answers; }
         if (selected.mode === "VF") { edits.truth = truth; }
+        if (selected.mode === "INTRUS") { edits.entries = draft.entries; edits.intrusIndex = draft.intrusIndex; edits.qcmTitle = draft.qcmTitle; }
+        if (selected.mode === "FACE_A_FACE") { edits.clues = draft.clues; edits.answers = draft.answers; }
 
         const response = await makeRequest(`/admin/questions/${selected.question_id}/approve`, "PUT", edits);
         if (response.success) {
@@ -265,6 +274,12 @@ export function QuestionBacklog() {
                             <div className="VraiFaux">
                                 <Button onClick={() => setTruth(true)} className={truth ? "VFButtonchecked" : "VFButton"}>Vrai</Button>
                                 <Button onClick={() => setTruth(false)} className={truth ? "VFButton" : "VFButtonchecked"}>Faux</Button>
+                            </div>
+                        )}
+
+                        {(selected.mode === "INTRUS" || selected.mode === "FACE_A_FACE") && (
+                            <div className="qfPage adminBacklogModeEditor">
+                                <ModeEditor draft={draft} patch={(next) => setDraft((d) => ({ ...d, ...next }))} />
                             </div>
                         )}
 
