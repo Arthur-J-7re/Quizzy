@@ -61,7 +61,7 @@ if (import.meta.env.DEV) {
  * (devant). Les couleurs du joueur passent par `--av-body` et `--av-dark`,
  * utilisées dans les fichiers (`fill="var(--av-body, #22c55e)"`).
  */
-function AvatarSvg({ config, title }: { config: AvatarConfig; title?: string }) {
+export function AvatarSvg({ config, title }: { config: AvatarConfig; title?: string }) {
     const color = AVATAR_COLORS[config.color] ?? AVATAR_COLORS[0];
     const layer = (trait: keyof typeof LAYERS) => LAYERS[trait][config[trait]] ?? LAYERS[trait][0];
     return (

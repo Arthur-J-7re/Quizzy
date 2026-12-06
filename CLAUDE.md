@@ -118,6 +118,16 @@ Tout effet passe par ce module, ne pas réimplémenter ailleurs.
 
 Les avatars (`component/Avatar/svg/`), les animateurs (`component/Host/hosts/<id>/`) et les illustrations des modes (`component/GameUI/modes/<clé>.svg`) sont des **fichiers `.svg` autonomes**, modifiables dans un éditeur. Ils sont importés en `?raw` (ou par `import.meta.glob` en `?raw`), puis injectés par `dangerouslySetInnerHTML` (helpers dans `component/svgAsset.ts`). Ce sont des fichiers du dépôt inclus au build, jamais du SVG venant d'un utilisateur. Le composant ne garde que l'assemblage : ordre des calques, classes animées par le CSS (qui sont sur le `<g>` englobant, pas dans les fichiers), couleur du joueur via `var(--av-body)`/`var(--av-dark)`. Pas d'`id` dans ces fichiers (un même avatar est affiché plusieurs fois par page). Le podium du classement final, le chrono et l'horloge restent en JSX, car leur géométrie est calculée.
 
+### Page Jouer et duels (branche `feat/duels`)
+
+- **Page Jouer** (`/jouer`) : trois cartes Solo / Duo / Multi, illustrées par des créatures d'avatar (`component/PlayModes/PlayCrowd.tsx`). Solo et Masque-mot sont « Bientôt ».
+- **Page Duo** (`/jouer/duo`, `pages/Game/Duo/`) : carte Duel (Elo du joueur par mode, lien Classements). `DuelSetup` (`/jouer/duo/duel/:opponent`, `ami` ou `hasard`) : mode et variante, classé ou libre, écran de recherche (`Échap` annule, suggestion « joue avec un ami » après 60 s). Le duel entre amis crée un salon ordinaire à 2 places (`duelEmission`), qui ne compte pas pour l'Elo.
+- **Contrat** : `shared-types/duelMatch.ts` (formats `DUEL_VARIANTS` : Points 15/20/25, BR 3/5 vies, Chrono 60/90/120 s ; `MATCH_ACTIONS`/`MATCH_EVENTS` en `match:*`, à ne pas confondre avec `duel:*` du moteur Duel des émissions).
+- **File** (`server/GameFunction/matchQueue.ts`, en mémoire) : une file par famille (classée, comptes seulement / libre) × mode × variante ; jamais un compte contre lui-même. Socket : `DuelFunction.ts`. Un match crée un salon réservé aux deux sièges (`duelRoom.ts`, `room.duel`).
+- **Lobby** (`duelLobby.ts`, pur, testé avec de faux minuteurs) : pas de chef. Les deux joueurs ont `DUEL_READY_MS` (30 s) pour cliquer « Prêt » (Entrée) ; sinon le joueur prêt repart en tête de file et l'autre retourne à la page Duo. Puis règles de l'animateur (chacun peut passer, `match:rulesDone` ; filet 90 s) et démarrage par le système. Absent `DUEL_FORFEIT_MS` (30 s) en partie : forfait (`Thread.forfeit`). Fin de partie : `match:result` (forfait, Elo avant/après), puis nouveau « Prêt » pour une revanche.
+- **Elo** (`server/function/elo.ts`, FIDE) : départ 1000, K = 40 pour les 30 premiers duels du mode puis 20, pas de palier à 2400, **égalité = +0 pour les deux** (décision). Un Elo par mode (collection `duelratings`), historique dans `duelmatches`. Seuls les duels de la file classée comptent.
+- **Classements** (`/jouer/classements?mode=POINTS|BR|CHRONO`) : `GET /duel/leaderboard/:kind` (top 50, au moins 5 duels, plus la ligne du joueur s'il est hors du top) ; `GET /duel/ratings/me`.
+
 ### Plateaux de jeu : kit `component/GameUI`
 
 Les 9 plateaux (List, Points, BR, Grid, Pick & Ban, Timer, Duel, Face à face, 9 points, Joker) partagent le même habillage. **Un nouveau plateau doit l'utiliser** :

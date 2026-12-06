@@ -537,6 +537,68 @@ describe("Thread", () => {
         });
     });
 
+    describe("salon à un seul joueur", () => {
+        const env = process.env.NODE_ENV;
+        afterEach(() => { process.env.NODE_ENV = env; });
+
+        it("refuse de lancer en production", async () => {
+            process.env.NODE_ENV = "production";
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: { alice: makePlayer("alice", "creator") } });
+            await room.getThread().start("alice");
+            expect(emissions.find((e) => e.event === "emission:error")?.payload.message).toMatch(/au moins 2 joueurs/);
+            expect(emissions.some((e) => e.event === "Starting game")).toBe(false);
+            room.dispose();
+        });
+
+        it("lance à deux en production", async () => {
+            process.env.NODE_ENV = "production";
+            const players = { alice: makePlayer("alice", "creator"), bob: makePlayer("bob", "player") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            await room.getThread().start("alice");
+            expect(emissions.some((e) => e.event === "Starting game")).toBe(true);
+            room.dispose();
+        });
+    });
+
+    describe("duel au hasard (sans chef)", () => {
+        it("un lancement système ignore le créateur", async () => {
+            const players = { ana: makePlayer("ana", "player"), bob: makePlayer("bob", "player") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            await room.getThread().start("", true);
+            expect(room.getThread().started).toBe(true);
+            room.dispose();
+        });
+
+        it("forfait : le présent gagne même avec moins de points", async () => {
+            const players = { ana: makePlayer("ana", "player", 0), bob: makePlayer("bob", "player", 5) };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            await room.getThread().start("", true);
+            room.getThread().forfeit("bob");
+            const finished = emissions.find((e) => e.event === "emission:finished");
+            expect(finished?.payload.ranking[0].name).toBe("ana");
+            room.dispose();
+        });
+
+        it("onEmissionFinished reçoit le classement de la dernière étape", async () => {
+            const players = { ana: makePlayer("ana", "player"), bob: makePlayer("bob", "player") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            const seen: any[] = [];
+            room.getThread().onEmissionFinished((ranking) => seen.push(ranking));
+            await room.getThread().start("", true);
+            room.getThread().forfeit("bob");
+            expect(seen).toEqual([[{ name: "ana", score: 1 }, { name: "bob", score: 0 }]]);
+            room.dispose();
+        });
+
+        it("forfait sans partie en cours : sans effet", () => {
+            const players = { ana: makePlayer("ana", "player"), bob: makePlayer("bob", "player") };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            room.getThread().forfeit("bob");
+            expect(emissions.some((e) => e.event === "emission:finished")).toBe(false);
+            room.dispose();
+        });
+    });
+
     describe("quizz JOKER — nombre de joueurs", () => {
         it("refuse de lancer à un seul joueur, depuis le lobby", async () => {
             const players = { alice: makePlayer("alice", "creator") };

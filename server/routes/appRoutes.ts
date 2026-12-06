@@ -11,6 +11,7 @@ import adminRoutes from "./adminRoutes";
 import adminQuestionRoutes from "./adminQuestionRoutes";
 import notificationRoutes from "./notificationRoutes";
 import friendRoutes from "./friendRoutes";
+import duelRoutes from "./duelRoutes";
 import messageRoutes from "./messageRoutes";
 import userManager from "../function/userManager";
 import HostSettingsModel from "../Collection/hostSettings";
@@ -37,6 +38,7 @@ routes.use("/emission", emissionRoutes);
 routes.use("/tag", tagRoutes);
 routes.use("/theme-tag", themeTagRoutes);
 routes.use("/notification", notificationRoutes);
+routes.use("/duel", duelRoutes);
 routes.use("/friend", friendRoutes);
 routes.use("/message", messageRoutes);
 // Préfixe le plus spécifique en premier : sinon adminRoutes ("/admin", avec

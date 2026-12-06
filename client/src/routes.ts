@@ -31,6 +31,10 @@ export const ROUTES = {
     roomJoin: "/jouer/rejoindre",
     room: (id: Id) => `/jouer/salon/${id}`,
     roomScreen: (id: Id) => `/jouer/ecran/${id}`,
+    playDuo: "/jouer/duo",
+    /** Choix d'un duel : contre un inconnu (file d'attente) ou un ami (salon par code). */
+    playDuel: (opponent: "hasard" | "ami") => `/jouer/duo/duel/${opponent}`,
+    leaderboard: "/jouer/classements",
 
     questions: "/questions",
     questionNew: "/questions/nouvelle",
