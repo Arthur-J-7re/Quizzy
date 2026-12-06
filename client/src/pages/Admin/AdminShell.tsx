@@ -33,20 +33,20 @@ export function AdminShell({ title, subtitle, actions, children }: {
     ];
 
     return (
-        <div className="adPage">
-            <header className="adHero">
-                <div className="adHeroTop">
-                    <div className="adHeroText">
-                        <span className="adKicker"><ShieldRounded fontSize="inherit" /> Espace admin</span>
+        <div className="adminPage">
+            <header className="adminHero">
+                <div className="adminHeroTop">
+                    <div className="adminHeroText">
+                        <span className="adminKicker"><ShieldRounded fontSize="inherit" /> Espace admin</span>
                         <h1>{title}</h1>
                         {subtitle && <p>{subtitle}</p>}
                     </div>
-                    {actions && <div className="adHeroActions">{actions}</div>}
+                    {actions && <div className="adminHeroActions">{actions}</div>}
                 </div>
                 {tabs.length > 1 && (
-                    <nav className="adTabs" aria-label="Espace admin">
+                    <nav className="adminTabs" aria-label="Espace admin">
                         {tabs.map((t) => (
-                            <NavLink key={t.to} to={t.to} end className={({ isActive }) => `adTab${isActive ? " active" : ""}`}>
+                            <NavLink key={t.to} to={t.to} end className={({ isActive }) => `adminTab${isActive ? " active" : ""}`}>
                                 {t.icon} {t.label}
                             </NavLink>
                         ))}

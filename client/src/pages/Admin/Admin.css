@@ -3,7 +3,7 @@
    créations »). Chaque bouton fixe son padding : index.css en donne un à tout
    <button>. Pas de carte qui bouge au survol. */
 
-.adPage {
+.adminPage {
     width: min(1100px, 100% - 32px);
     margin: 28px auto 64px;
     display: flex;
@@ -11,15 +11,15 @@
     gap: 18px;
 }
 
-.adPage .user { --ad: #0284c7; --ad-soft: #e0f2fe; }
-.adPage .question { --ad: #16a34a; --ad-soft: #dcfce7; }
-.adPage .quizz { --ad: #5850e0; --ad-soft: #e0e7ff; }
-.adPage .theme { --ad: #d97706; --ad-soft: #fef3c7; }
-.adPage .emission { --ad: #db2777; --ad-soft: #fce7f3; }
+.adminPage .user { --ad: #0284c7; --ad-soft: #e0f2fe; }
+.adminPage .question { --ad: #16a34a; --ad-soft: #dcfce7; }
+.adminPage .quizz { --ad: #5850e0; --ad-soft: #e0e7ff; }
+.adminPage .theme { --ad: #d97706; --ad-soft: #fef3c7; }
+.adminPage .emission { --ad: #db2777; --ad-soft: #fce7f3; }
 
 /* ---------- En-tête ---------- */
 
-.adHero {
+.adminHero {
     padding: 22px 24px 0;
     border-radius: 20px;
     background: #18181b;
@@ -27,19 +27,19 @@
     box-shadow: var(--shadow-sm);
 }
 
-.adHeroTop {
+.adminHeroTop {
     display: flex;
     align-items: flex-start;
     gap: 16px;
     padding-bottom: 20px;
 }
 
-.adHeroText {
+.adminHeroText {
     flex: 1;
     min-width: 0;
 }
 
-.adKicker {
+.adminKicker {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -51,7 +51,7 @@
 }
 
 /* Couleur explicite : CommonCss.css colore tous les titres en sombre. */
-.adHero h1 {
+.adminHero h1 {
     margin: 4px 0 4px;
     color: #fafafa;
     font-size: clamp(1.6rem, 3vw, 2.1rem);
@@ -60,20 +60,20 @@
     text-align: left;
 }
 
-.adHero p {
+.adminHero p {
     max-width: 640px;
     margin: 0;
     color: #a1a1aa;
     font-weight: 600;
 }
 
-.adHeroActions {
+.adminHeroActions {
     display: flex;
     gap: 8px;
     flex-shrink: 0;
 }
 
-.adGhostBtn {
+.adminGhostBtn {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -89,25 +89,25 @@
     cursor: pointer;
 }
 
-.adGhostBtn:hover:not(:disabled) {
+.adminGhostBtn:hover:not(:disabled) {
     border-color: rgba(255, 255, 255, 0.5);
     background: rgba(255, 255, 255, 0.12);
 }
 
-.adGhostBtn:disabled {
+.adminGhostBtn:disabled {
     opacity: 0.7;
     cursor: default;
 }
 
-.adSpin {
-    animation: adSpin 0.8s linear infinite;
+.adminSpin {
+    animation: adminSpin 0.8s linear infinite;
 }
 
-@keyframes adSpin {
+@keyframes adminSpin {
     to { transform: rotate(360deg); }
 }
 
-.adTabs {
+.adminTabs {
     display: flex;
     gap: 4px;
     overflow-x: auto;
@@ -116,7 +116,7 @@
     border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.adTab {
+.adminTab {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -129,18 +129,18 @@
     white-space: nowrap;
 }
 
-.adTab:hover {
+.adminTab:hover {
     color: #fff;
 }
 
-.adTab.active {
+.adminTab.active {
     border-bottom-color: var(--primary);
     color: #fff;
 }
 
 /* ---------- Cartes ---------- */
 
-.adCard {
+.adminCard {
     padding: 20px 22px;
     border: 1px solid var(--border);
     border-radius: 20px;
@@ -148,7 +148,7 @@
     box-shadow: var(--shadow-sm);
 }
 
-.adCardHead {
+.adminCardHead {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -156,20 +156,20 @@
     margin-bottom: 12px;
 }
 
-.adCardHead h2 {
+.adminCardHead h2 {
     margin: 0 auto 0 0;
     font-size: 1.15rem;
     font-weight: 800;
 }
 
-.adCardSub,
-.adMuted {
+.adminCardSub,
+.adminMuted {
     color: var(--muted-foreground);
     font-size: 0.82rem;
     font-weight: 600;
 }
 
-.adNotice {
+.adminNotice {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -181,14 +181,14 @@
     color: #991b1b;
 }
 
-.adEmpty {
+.adminEmpty {
     margin: 8px 2px;
     color: var(--muted-foreground);
 }
 
 /* ---------- À modérer ---------- */
 
-.adTodo {
+.adminTodo {
     display: flex;
     align-items: center;
     gap: 14px;
@@ -200,27 +200,27 @@
     text-align: left;
 }
 
-button.adTodo {
+button.adminTodo {
     cursor: pointer;
 }
 
-.adTodo.warn {
+.adminTodo.warn {
     border-color: #fcd34d;
     background: #fffbeb;
     color: #78350f;
 }
 
-button.adTodo.warn:hover {
+button.adminTodo.warn:hover {
     border-color: #f59e0b;
 }
 
-.adTodo.ok {
+.adminTodo.ok {
     border-color: #bbf7d0;
     background: #f0fdf4;
     color: #14532d;
 }
 
-.adTodoIcon {
+.adminTodoIcon {
     display: inline-grid;
     place-items: center;
     width: 44px;
@@ -230,10 +230,10 @@ button.adTodo.warn:hover {
     background: rgba(255, 255, 255, 0.7);
 }
 
-.adTodo.warn .adTodoIcon { color: #d97706; }
-.adTodo.ok .adTodoIcon { color: #16a34a; }
+.adminTodo.warn .adminTodoIcon { color: #d97706; }
+.adminTodo.ok .adminTodoIcon { color: #16a34a; }
 
-.adTodoText {
+.adminTodoText {
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -241,11 +241,11 @@ button.adTodo.warn:hover {
     font-size: 0.9rem;
 }
 
-.adTodoText strong {
+.adminTodoText strong {
     font-size: 1.02rem;
 }
 
-.adTodoCta {
+.adminTodoCta {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -259,13 +259,13 @@ button.adTodo.warn:hover {
 
 /* ---------- Chiffres clés ---------- */
 
-.adKpis {
+.adminKpis {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 14px;
 }
 
-.adKpi {
+.adminKpi {
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -277,14 +277,14 @@ button.adTodo.warn:hover {
     box-shadow: var(--shadow-sm);
 }
 
-.adKpiHead {
+.adminKpiHead {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
 }
 
-.adKpiIcon {
+.adminKpiIcon {
     display: inline-grid;
     place-items: center;
     width: 34px;
@@ -295,17 +295,17 @@ button.adTodo.warn:hover {
     color: var(--ad);
 }
 
-.adKpiIcon.small {
+.adminKpiIcon.small {
     width: 32px;
     height: 32px;
 }
 
-.adKpiLabel {
+.adminKpiLabel {
     margin-right: auto;
     font-weight: 800;
 }
 
-.adKpiWeek {
+.adminKpiWeek {
     padding: 2px 8px;
     border-radius: 999px;
     background: var(--ad-soft);
@@ -315,14 +315,14 @@ button.adTodo.warn:hover {
     white-space: nowrap;
 }
 
-.adKpiTotal {
+.adminKpiTotal {
     font-size: 2.2rem;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     line-height: 1;
 }
 
-.adOnline {
+.adminOnline {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -331,7 +331,7 @@ button.adTodo.warn:hover {
     font-weight: 600;
 }
 
-.adOnline i {
+.adminOnline i {
     width: 8px;
     height: 8px;
     border-radius: 50%;
@@ -339,13 +339,13 @@ button.adTodo.warn:hover {
     box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
 }
 
-.adChips {
+.adminChips {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
 }
 
-.adChip {
+.adminChip {
     padding: 2px 8px;
     border-radius: 999px;
     background: var(--muted);
@@ -354,14 +354,14 @@ button.adTodo.warn:hover {
     font-weight: 700;
 }
 
-.adSplit {
+.adminSplit {
     display: flex;
     flex-direction: column;
     gap: 6px;
     margin-top: 4px;
 }
 
-.adSplitBar {
+.adminSplitBar {
     display: flex;
     gap: 2px;
     height: 8px;
@@ -370,12 +370,12 @@ button.adTodo.warn:hover {
     background: var(--muted);
 }
 
-.adSplitBar i {
+.adminSplitBar i {
     flex-basis: 0;
     min-width: 6px;
 }
 
-.adSplitLegend {
+.adminSplitLegend {
     display: flex;
     flex-wrap: wrap;
     gap: 2px 10px;
@@ -384,7 +384,7 @@ button.adTodo.warn:hover {
     font-weight: 600;
 }
 
-.adSplitLegend i {
+.adminSplitLegend i {
     display: inline-block;
     width: 8px;
     height: 8px;
@@ -392,21 +392,21 @@ button.adTodo.warn:hover {
     border-radius: 50%;
 }
 
-.adSplit .approved,
-.adSplit .public { background: #16a34a; }
-.adSplit .pending { background: #6366f1; }
-.adSplit .rejected { background: #dc2626; }
-.adSplit .private { background: #a1a1aa; }
+.adminSplit .approved,
+.adminSplit .public { background: #16a34a; }
+.adminSplit .pending { background: #6366f1; }
+.adminSplit .rejected { background: #dc2626; }
+.adminSplit .private { background: #a1a1aa; }
 
 /* ---------- Activité ---------- */
 
-.adFilters {
+.adminFilters {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
 }
 
-.adFilter {
+.adminFilter {
     height: 30px;
     padding: 0 12px;
     border: 1px solid var(--border);
@@ -419,19 +419,19 @@ button.adTodo.warn:hover {
     cursor: pointer;
 }
 
-.adFilter:hover {
+.adminFilter:hover {
     border-color: var(--foreground);
     color: var(--foreground);
 }
 
-.adFilter.active,
-.adFilter.active:hover {
+.adminFilter.active,
+.adminFilter.active:hover {
     border-color: #18181b;
     background: #18181b;
     color: #fff;
 }
 
-.adActivity {
+.adminActivity {
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -440,7 +440,7 @@ button.adTodo.warn:hover {
     list-style: none;
 }
 
-.adActivity li {
+.adminActivity li {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -448,36 +448,36 @@ button.adTodo.warn:hover {
     border-radius: 12px;
 }
 
-.adActivity li:hover {
+.adminActivity li:hover {
     background: var(--muted);
 }
 
-.adActivityText {
+.adminActivityText {
     display: flex;
     flex: 1;
     flex-direction: column;
     min-width: 0;
 }
 
-.adActivityLabel {
+.adminActivityLabel {
     overflow: hidden;
     font-weight: 700;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.adActivityMeta,
-.adActivityTime {
+.adminActivityMeta,
+.adminActivityTime {
     color: var(--muted-foreground);
     font-size: 0.8rem;
 }
 
-.adActivityTime {
+.adminActivityTime {
     flex-shrink: 0;
     font-weight: 600;
 }
 
-.adMore {
+.adminMore {
     display: block;
     width: 100%;
     margin-top: 8px;
@@ -492,14 +492,14 @@ button.adTodo.warn:hover {
     cursor: pointer;
 }
 
-.adMore:hover {
+.adminMore:hover {
     border-color: var(--foreground);
     color: var(--foreground);
 }
 
 /* ---------- Admins ---------- */
 
-.adSearch {
+.adminSearch {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -509,12 +509,12 @@ button.adTodo.warn:hover {
     color: var(--muted-foreground);
 }
 
-.adSearch:focus-within {
+.adminSearch:focus-within {
     box-shadow: 0 0 0 2px var(--ring);
 }
 
 /* Triple classe : CreateQuestionCss.css stylise tous les input (0,3,1 au focus). */
-.adPage .adField.adField.adField {
+.adminPage .adminField.adminField.adminField {
     flex: 1;
     min-width: 0;
     height: 44px;
@@ -529,8 +529,8 @@ button.adTodo.warn:hover {
     box-shadow: none;
 }
 
-.adPeople,
-.adTeam {
+.adminPeople,
+.adminTeam {
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -539,13 +539,13 @@ button.adTodo.warn:hover {
     list-style: none;
 }
 
-.adTeam {
+.adminTeam {
     gap: 8px;
     margin: 0;
 }
 
-.adPerson,
-.adMember {
+.adminPerson,
+.adminMember {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -553,36 +553,36 @@ button.adTodo.warn:hover {
     border-radius: 14px;
 }
 
-.adPerson:hover {
+.adminPerson:hover {
     background: var(--muted);
 }
 
-.adMember {
+.adminMember {
     padding: 12px 14px;
     border: 1px solid var(--border);
 }
 
-.adPersonText {
+.adminPersonText {
     display: flex;
     flex: 1;
     flex-direction: column;
     min-width: 0;
 }
 
-.adMemberMeta {
+.adminMemberMeta {
     display: flex;
     flex-wrap: wrap;
     gap: 0 12px;
 }
 
-.adPersonText strong,
-.adPersonText .adMuted {
+.adminPersonText strong,
+.adminPersonText .adminMuted {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.adYou {
+.adminYou {
     margin-left: 6px;
     padding: 1px 7px;
     border-radius: 999px;
@@ -593,7 +593,7 @@ button.adTodo.warn:hover {
     vertical-align: 2px;
 }
 
-.adRole {
+.adminRole {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -604,10 +604,10 @@ button.adTodo.warn:hover {
     font-weight: 800;
 }
 
-.adRole.admin { background: #e0e7ff; color: #3730a3; }
-.adRole.superadmin { background: #fef3c7; color: #92400e; }
+.adminRole.admin { background: #e0e7ff; color: #3730a3; }
+.adminRole.superadmin { background: #fef3c7; color: #92400e; }
 
-.adBtn {
+.adminBtn {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -624,23 +624,23 @@ button.adTodo.warn:hover {
     cursor: pointer;
 }
 
-.adBtn.primary {
+.adminBtn.primary {
     border-color: transparent;
     background: var(--primary);
     color: var(--primary-foreground);
 }
 
-.adBtn.primary:hover:not(:disabled) {
+.adminBtn.primary:hover:not(:disabled) {
     border-color: transparent;
     background: var(--primary-hover);
 }
 
-.adBtn:disabled {
+.adminBtn:disabled {
     opacity: 0.6;
     cursor: default;
 }
 
-.adIconBtn {
+.adminIconBtn {
     display: inline-grid;
     place-items: center;
     width: 36px;
@@ -655,7 +655,7 @@ button.adTodo.warn:hover {
     cursor: pointer;
 }
 
-.adIconBtn.danger:hover:not(:disabled) {
+.adminIconBtn.danger:hover:not(:disabled) {
     border-color: #fca5a5;
     background: #fef2f2;
     color: #dc2626;
@@ -663,82 +663,82 @@ button.adTodo.warn:hover {
 
 /* ---------- Chargement ---------- */
 
-.adSkeleton {
+.adminSkeleton {
     height: 150px;
     border-radius: 18px;
     background: linear-gradient(90deg, var(--muted) 25%, #fafafa 50%, var(--muted) 75%) 0 0 / 200% 100%;
-    animation: adShimmer 1.2s linear infinite;
+    animation: adminShimmer 1.2s linear infinite;
 }
 
-.adSkeleton.row {
+.adminSkeleton.row {
     height: 72px;
 }
 
-@keyframes adShimmer {
+@keyframes adminShimmer {
     to { background-position: -200% 0; }
 }
 
 /* ---------- Responsive ---------- */
 
 @media (max-width: 600px) {
-    .adHero {
+    .adminHero {
         padding: 18px 16px 0;
     }
 
-    .adHeroTop {
+    .adminHeroTop {
         flex-wrap: wrap;
     }
 
-    .adHeroText {
+    .adminHeroText {
         flex-basis: 100%;
     }
 
-    .adCard {
+    .adminCard {
         padding: 16px 12px;
     }
 
-    .adKpis {
+    .adminKpis {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
     }
 
-    .adKpi {
+    .adminKpi {
         padding: 12px 12px 14px;
     }
 
-    .adKpiTotal {
+    .adminKpiTotal {
         font-size: 1.8rem;
     }
 
-    .adTodo {
+    .adminTodo {
         flex-wrap: wrap;
     }
 
-    .adTodoCta {
+    .adminTodoCta {
         width: 100%;
         justify-content: center;
     }
 
-    .adMember {
+    .adminMember {
         flex-wrap: wrap;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .adSkeleton,
-    .adSpin {
+    .adminSkeleton,
+    .adminSpin {
         animation: none;
     }
 }
 
 /* Animateurs (AdminHosts) */
-.adHost {
+.adminHost {
     display: grid;
     gap: 14px;
     justify-items: start;
 }
 
-.adHostVoice {
+.adminHostVoice {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -746,20 +746,20 @@ button.adTodo.warn:hover {
     font-weight: 600;
 }
 
-.adHostFields {
+.adminHostFields {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 12px;
     width: 100%;
 }
 
-.adHostFields label {
+.adminHostFields label {
     display: grid;
     gap: 6px;
     font-weight: 600;
 }
 
-.adHostFields textarea {
+.adminHostFields textarea {
     width: 100%;
     padding: 10px 12px;
     border: 1px solid var(--border);
@@ -769,7 +769,7 @@ button.adTodo.warn:hover {
     resize: vertical;
 }
 
-.adHostListen {
+.adminHostListen {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -777,12 +777,12 @@ button.adTodo.warn:hover {
 }
 
 /* Modération des défis (ChallengeBacklog). */
-.adChallenges { max-width: 960px; margin: 0 auto 40px; padding: 0 16px; display: flex; flex-direction: column; gap: 16px; }
-.adChallenge { background: #fff; border-radius: 16px; padding: 18px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08); }
-.adChallenge header h2 { margin: 0; }
-.adChallenge header span { color: #71717a; font-size: 0.9rem; }
-.adChallenge ol { margin: 12px 0; padding-left: 22px; }
-.adChallenge li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid #f4f4f5; }
-.adChallenge li strong { color: #15803d; white-space: nowrap; }
-.adChallengeActions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
-.adChallengeEmpty { text-align: center; color: #71717a; }
+.adminChallenges { max-width: 960px; margin: 0 auto 40px; padding: 0 16px; display: flex; flex-direction: column; gap: 16px; }
+.adminChallenge { background: #fff; border-radius: 16px; padding: 18px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08); }
+.adminChallenge header h2 { margin: 0; }
+.adminChallenge header span { color: #71717a; font-size: 0.9rem; }
+.adminChallenge ol { margin: 12px 0; padding-left: 22px; }
+.adminChallenge li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid #f4f4f5; }
+.adminChallenge li strong { color: #15803d; white-space: nowrap; }
+.adminChallengeActions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.adminChallengeEmpty { text-align: center; color: #71717a; }
