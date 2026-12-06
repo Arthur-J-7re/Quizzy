@@ -58,11 +58,11 @@ function HostVoiceTest({ id, form }: { id: HostId; form: HostForm }) {
         speechSynthesis.speak(u);
     };
     return (
-        <div className="adHostListen">
-            <button type="button" className="adBtn" disabled={!voice} onClick={listen}>
+        <div className="adminHostListen">
+            <button type="button" className="adminBtn" disabled={!voice} onClick={listen}>
                 <VolumeUpRounded fontSize="small" /> Écouter
             </button>
-            <span className="adMuted">
+            <span className="adminMuted">
                 {voice ? `Voix sur cet appareil : ${voice.name} (${voice.lang})` : "Aucune voix française sur cet appareil : l'animateur marmonnera."}
             </span>
         </div>
@@ -114,37 +114,37 @@ export function AdminHosts() {
             title="Animateurs"
             subtitle={<>Ils expliquent les règles avant chaque partie. Une réplique par ligne ; <code>{NICKNAME_TOKEN}</code> est remplacé par un des surnoms de l'animateur.</>}
         >
-            {!forms && <div className="adSkeleton row" aria-hidden />}
+            {!forms && <div className="adminSkeleton row" aria-hidden />}
             {forms && HOST_IDS.map((id) => {
                 const host = HOSTS[id];
                 const f = forms[id];
                 return (
-                    <section key={id} className="adCard adHost">
-                        <div className="adCardHead">
+                    <section key={id} className="adminCard adminHost">
+                        <div className="adminCardHead">
                             <HostCharacter host={id} height={96} mood="happy" />
                             <h2 style={{ color: host.color }}>{host.name}</h2>
-                            <span className="adCardSub">{host.title}</span>
-                            <label className="adHostVoice">
+                            <span className="adminCardSub">{host.title}</span>
+                            <label className="adminHostVoice">
                                 <input type="checkbox" checked={f.voice} onChange={(e) => edit(id, { voice: e.target.checked })} />
                                 Voix activée pour tout le monde
                             </label>
                         </div>
-                        <div className="adHostFields">
+                        <div className="adminHostFields">
                             <label>
-                                Intro <span className="adMuted">(une au hasard, {lines} max, {lineLength} caractères)</span>
+                                Intro <span className="adminMuted">(une au hasard, {lines} max, {lineLength} caractères)</span>
                                 <textarea rows={4} value={f.intro} onChange={(e) => edit(id, { intro: e.target.value })} />
                             </label>
                             <label>
-                                Outro <span className="adMuted">(une au hasard)</span>
+                                Outro <span className="adminMuted">(une au hasard)</span>
                                 <textarea rows={4} value={f.outro} onChange={(e) => edit(id, { outro: e.target.value })} />
                             </label>
                             <label>
-                                Surnoms <span className="adMuted">(au moins un, {nicknames} max, {nicknameLength} caractères)</span>
+                                Surnoms <span className="adminMuted">(au moins un, {nicknames} max, {nicknameLength} caractères)</span>
                                 <textarea rows={3} value={f.nicknames} onChange={(e) => edit(id, { nicknames: e.target.value })} />
                             </label>
                         </div>
                         <HostVoiceTest id={id} form={f} />
-                        <button type="button" className="adBtn primary" disabled={busy === id} onClick={() => void save(id)}>
+                        <button type="button" className="adminBtn primary" disabled={busy === id} onClick={() => void save(id)}>
                             <SaveRounded fontSize="small" /> Enregistrer
                         </button>
                     </section>
