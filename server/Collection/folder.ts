@@ -9,6 +9,7 @@ const FolderSchema = new mongoose.Schema<FolderDocument>({
     folder_id: Number,
     creator: { type: Number, required: true },
     name: { type: String, required: true, trim: true, maxlength: 60 },
+    kind: { type: String, enum: ["question", "theme"], required: false },
 });
 
 FolderSchema.plugin(AutoIncrement, { inc_field: "folder_id" });

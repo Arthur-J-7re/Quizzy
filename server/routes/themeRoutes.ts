@@ -10,6 +10,8 @@ import { assertSafeImageUrls } from "../utils/imageUrl";
 import { isThemeEffectivelyPublic } from "../function/publicationStatus";
 import { themeAutoFillSchema } from "../validation/autoFillSchemas";
 import { autoFillThemes } from "../function/themeAutoFill";
+import folderManager from "../function/folderManager";
+import { parseFolderMove } from "../function/folderUpdate";
 
 const routes = Router();
 
@@ -22,7 +24,8 @@ routes.get(
   "/",
   token.verifyToken,
   asyncHandler(async (req, res) => {
-    const folder = req.query.folder ? String(req.query.folder) : undefined;
+    const raw = req.query.folder_id;
+    const folder = raw === "none" ? "none" : raw !== undefined && Number.isInteger(Number(raw)) ? Number(raw) : undefined;
     res.json(await themeManager.getThemeByCreator(getIdFromReq(req), 0, folder));
   })
 );
@@ -90,6 +93,7 @@ routes.post(
     const creator = getIdFromReq(req);
     assertSafeImageUrls(req.body);
     await assertUsableQuestionIds(req.body, creator);
+    if (Number.isInteger(req.body?.folder_id)) await folderManager.assertUsableFolder(creator, req.body.folder_id, "theme");
     const { success, theme } = await themeManager.create({ ...req.body, creator });
     if (!success || !theme?.theme_id) {
       throw new HttpError(400, "La création du thème a échoué.");
@@ -108,7 +112,22 @@ routes.put(
     assertSafeImageUrls(req.body);
     const current = await themeManager.getThemeById(theme_id);
     await assertUsableQuestionIds(req.body, userId, (current?.questions ?? []).map(Number));
+    if (Number.isInteger(req.body?.folder_id)) await folderManager.assertUsableFolder(userId, req.body.folder_id, "theme");
     res.json(await themeManager.update({ ...req.body, creator: userId }));
+  })
+);
+
+/** Rangement de thèmes dans un dossier de thèmes (ou « sans dossier » avec null). */
+routes.put(
+  "/folder",
+  token.verifyToken,
+  asyncHandler(async (req, res) => {
+    const userId = getIdFromReq(req);
+    const move = parseFolderMove(req.body, "theme_ids");
+    if (!move) throw new HttpError(400, "Rangement invalide.");
+    if (move.folder_id !== null) await folderManager.assertUsableFolder(userId, move.folder_id, "theme");
+    for (const id of move.ids) await ownsTheme(userId, id);
+    res.json(await themeManager.moveToFolder(move.ids, move.folder_id));
   })
 );
 

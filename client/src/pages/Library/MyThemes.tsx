@@ -6,14 +6,14 @@ import { CardArea } from "../../component/Card/CardArea/CardArea";
 import ThemeCard from "../../component/Card/EntityCard/ThemeCard";
 import FolderGrid from "../../component/FolderGrid/FolderGrid";
 import makeRequest from "../../tools/requestScheme";
-import { getThemeFolderOptions } from "../../tools/props/Props";
+import FolderManager, { type FolderSummary } from "../../component/FolderManager/FolderManager";
 import "../CommonCss.css";
 import "../Profil/profil.css";
 import "../../component/Card/Card.css";
 import "./Library.css";
 
 import { ROUTES } from "../../routes";
-/** Page "Mes thèmes" : filtre par le facet dossier fixe (Pick&Ban/Grid/Timer/Joueur/sans dossier). */
+/** Page "Mes thèmes" : dossiers libres, comme pour les questions. */
 export function MyThemes() {
     const auth = useContext(AuthContext);
     const navigate = useNavigate();
@@ -22,28 +22,37 @@ export function MyThemes() {
     // Reflété dans l'URL (?folder=) pour qu'un retour arrière depuis
     // l'édition d'un thème restaure le filtre qu'on avait quitté (cf.
     // MyQuestions, même piège avec l'ancien /profil fixe).
-    const [folder, setFolder] = useState<string>(searchParams.get("folder") ?? "");
+    const [folderId, setFolderId] = useState<number | "none" | "">(() => {
+        const raw = searchParams.get("folder");
+        return raw === null || raw === "" ? "" : raw === "none" ? "none" : Number(raw);
+    });
 
     useEffect(() => {
         const next: Record<string, string> = {};
-        if (folder !== "") next.folder = folder;
+        if (folderId !== "") next.folder = String(folderId);
         setSearchParams(next, { replace: true });
-    }, [folder, setSearchParams]);
+    }, [folderId, setSearchParams]);
+
+    const [folders, setFolders] = useState<FolderSummary[]>([]);
+    const [showFolderManager, setShowFolderManager] = useState(false);
+    const loadFolders = useCallback(async () => {
+        const list = await makeRequest("/folder?kind=theme");
+        setFolders(list ?? []);
+    }, []);
+    useEffect(() => { loadFolders(); }, [loadFolders]);
 
     const [themes, setThemes] = useState<any[]>([]);
 
     const [selectionMode, setSelectionMode] = useState(false);
     const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-    const [moveTarget, setMoveTarget] = useState<string>("");
-
-    const folderOptions = getThemeFolderOptions().filter((opt) => opt.value !== "");
+    const [moveTarget, setMoveTarget] = useState<number | "none" | "">("");
 
     const loadThemes = useCallback(async () => {
         const params = new URLSearchParams();
-        if (folder !== "") params.set("folder", folder);
+        if (folderId !== "") params.set("folder_id", String(folderId));
         const list = await makeRequest(`/theme?${params.toString()}`);
         setThemes(list ?? []);
-    }, [folder]);
+    }, [folderId]);
 
     useEffect(() => { loadThemes(); }, [loadThemes]);
 
@@ -61,18 +70,15 @@ export function MyThemes() {
     };
 
     /** Déplacement d'un ou plusieurs thèmes — partagé entre le drag & drop (un seul id) et le mode sélection (plusieurs). */
-    const moveThemesToFolder = useCallback(async (ids: number[], target: string) => {
+    const moveThemesToFolder = useCallback(async (ids: number[], target: number | "none" | "") => {
         if (ids.length === 0) return;
-        const targets = themes.filter((t) => ids.includes(t.theme_id));
-        await Promise.all(targets.map((t) =>
-            makeRequest("/theme/update", "PUT", {
-                ...t,
-                folder: target === "" || target === "none" ? null : target,
-            })
-        ));
+        await makeRequest("/theme/folder", "PUT", {
+            theme_ids: ids,
+            folder_id: target === "" || target === "none" ? null : target,
+        });
         setSelectedIds(new Set());
         loadThemes();
-    }, [themes, loadThemes]);
+    }, [loadThemes]);
 
     const themeCards = themes.map((theme: any) =>
         new ThemeCard(
@@ -105,13 +111,20 @@ export function MyThemes() {
                         options={[
                             { value: "", label: "Toutes" },
                             { value: "none", label: "Sans dossier" },
-                            ...folderOptions.map((opt) => ({ value: opt.value, label: opt.title })),
+                            ...folders.map((f) => ({ value: String(f.folder_id), label: f.name })),
                         ]}
-                        active={folder}
-                        onSelect={setFolder}
-                        onDropItem={(target, id) => moveThemesToFolder([id], target)}
+                        active={String(folderId)}
+                        onSelect={(v) => setFolderId(v === "" || v === "none" ? v : Number(v))}
+                        onDropItem={(target, id) => moveThemesToFolder([id], target === "none" ? "none" : Number(target))}
                     />
+                    <button type="button" className="libraryFolderManageToggle" onClick={() => setShowFolderManager((v) => !v)}>
+                        {showFolderManager ? "Fermer la gestion des dossiers" : "Gérer les dossiers"}
+                    </button>
                 </div>
+
+                {showFolderManager && (
+                    <FolderManager folders={folders} onChanged={() => { loadFolders(); loadThemes(); }} kind="theme" />
+                )}
 
                 <div className="librarySelectionRow">
                     <Button className="Button outline" onClick={() => { setSelectionMode((v) => !v); setSelectedIds(new Set()); }}>
@@ -120,11 +133,11 @@ export function MyThemes() {
                     {selectionMode && (
                         <>
                             <span className="librarySelectionCount">{selectedIds.size} sélectionné(s)</span>
-                            <Select size="small" value={moveTarget} onChange={(e) => setMoveTarget(e.target.value)} displayEmpty>
+                            <Select size="small" value={moveTarget} onChange={(e) => setMoveTarget(e.target.value as typeof moveTarget)} displayEmpty>
                                 <MenuItem value="">Choisir un dossier…</MenuItem>
                                 <MenuItem value="none">Sans dossier</MenuItem>
-                                {folderOptions.map((opt) => (
-                                    <MenuItem key={opt.value} value={opt.value}>{opt.title}</MenuItem>
+                                {folders.map((f) => (
+                                    <MenuItem key={f.folder_id} value={f.folder_id}>{f.name}</MenuItem>
                                 ))}
                             </Select>
                             <Button

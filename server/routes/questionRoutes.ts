@@ -172,9 +172,7 @@ routes.put(
     const userId = getIdFromReq(req);
     const move = parseFolderMove(req.body);
     if (!move) throw new HttpError(400, "Rangement invalide.");
-    if (move.folder_id !== null) {
-      await assertOwner(userId, move.folder_id, folderManager.getCreatorOfFolder, "dossier");
-    }
+    if (move.folder_id !== null) await folderManager.assertUsableFolder(userId, move.folder_id, "question");
     for (const id of move.ids) await ownsQuestion(userId, id);
     res.json(await questionManager.moveToFolder(move.ids, move.folder_id));
   })

@@ -11,11 +11,24 @@ export function folderUpdate(key: string, value: unknown, fields: Record<string,
     return { $set: { ...fields, [key]: value } };
 }
 
-/** Corps de `PUT /question/folder` : ids de questions (200 au plus) et dossier cible, ou null pour « sans dossier ». */
-export function parseFolderMove(body: unknown): { ids: number[]; folder_id: number | null } | null {
-    const { question_ids, folder_id } = (body ?? {}) as { question_ids?: unknown; folder_id?: unknown };
+/** Corps de `PUT /question/folder` ou `/theme/folder` : ids (200 au plus) et dossier cible, ou null pour « sans dossier ». */
+export function parseFolderMove(body: unknown, idsKey: "question_ids" | "theme_ids" = "question_ids"): { ids: number[]; folder_id: number | null } | null {
+    const raw = (body ?? {}) as Record<string, unknown>;
+    const question_ids = raw[idsKey];
+    const folder_id = raw.folder_id;
     if (!Array.isArray(question_ids) || question_ids.length === 0 || question_ids.length > 200) return null;
     if (!question_ids.every((id) => Number.isInteger(id))) return null;
     if (folder_id !== null && !Number.isInteger(folder_id)) return null;
     return { ids: question_ids as number[], folder_id: folder_id as number | null };
+}
+
+export type FolderKind = "question" | "theme";
+
+/** Les dossiers créés avant les thèmes n'ont pas de type : ce sont des dossiers de questions. */
+export function parseFolderKind(raw: unknown): FolderKind {
+    return raw === "theme" ? "theme" : "question";
+}
+
+export function folderKindFilter(kind: FolderKind) {
+    return kind === "theme" ? { kind: "theme" } : { kind: { $ne: "theme" } };
 }

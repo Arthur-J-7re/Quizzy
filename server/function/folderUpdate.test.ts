@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { folderUpdate, parseFolderMove } from "./folderUpdate";
+import { folderKindFilter, folderUpdate, parseFolderKind, parseFolderMove } from "./folderUpdate";
 
 describe("dossier lors d'une modification", () => {
     it("clé absente : le dossier reste tel quel (formulaire de modification)", () => {
@@ -25,5 +25,20 @@ describe("rangement de questions dans un dossier", () => {
         expect(parseFolderMove({ question_ids: ["x"], folder_id: 5 })).toBeNull();
         expect(parseFolderMove({ question_ids: [3], folder_id: "5" })).toBeNull();
         expect(parseFolderMove({ question_ids: Array(201).fill(1), folder_id: 5 })).toBeNull();
+    });
+});
+
+describe("dossiers de thèmes", () => {
+    it("range des thèmes avec la même règle que les questions", () => {
+        expect(parseFolderMove({ theme_ids: [7], folder_id: 2 }, "theme_ids")).toEqual({ ids: [7], folder_id: 2 });
+        expect(parseFolderMove({ question_ids: [7], folder_id: 2 }, "theme_ids")).toBeNull();
+    });
+
+    it("un dossier sans type est un dossier de questions (créé avant les thèmes)", () => {
+        expect(parseFolderKind("theme")).toBe("theme");
+        expect(parseFolderKind(undefined)).toBe("question");
+        expect(parseFolderKind("quizz")).toBe("question");
+        expect(folderKindFilter("theme")).toEqual({ kind: "theme" });
+        expect(folderKindFilter("question")).toEqual({ kind: { $ne: "theme" } });
     });
 });

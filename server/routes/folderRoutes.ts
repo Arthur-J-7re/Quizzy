@@ -5,6 +5,7 @@ import getIdFromReq from "../utils/getIdFromReq";
 import asyncHandler from "../utils/asyncHandler";
 import assertOwner from "../utils/assertOwner";
 import { HttpError } from "../utils/errorHandler";
+import { parseFolderKind } from "../function/folderUpdate";
 
 const routes = Router();
 
@@ -15,7 +16,7 @@ routes.get(
   "/",
   token.verifyToken,
   asyncHandler(async (req, res) => {
-    res.json(await folderManager.getFoldersByCreator(getIdFromReq(req)));
+    res.json(await folderManager.getFoldersByCreator(getIdFromReq(req), parseFolderKind(req.query.kind)));
   })
 );
 
@@ -28,7 +29,7 @@ routes.post(
     if (!name) {
       throw new HttpError(400, "Le nom du dossier est requis.");
     }
-    const { success, folder } = await folderManager.create({ creator, name });
+    const { success, folder } = await folderManager.create({ creator, name, kind: parseFolderKind(req.body?.kind) });
     if (!success || !folder?.folder_id) {
       throw new HttpError(400, "La création du dossier a échoué.");
     }

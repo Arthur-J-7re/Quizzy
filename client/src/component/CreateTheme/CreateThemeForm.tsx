@@ -3,7 +3,6 @@ import PrivateButton from "../PrivateButton/PrivateButton";
 import PublicationBlockedNotice from "../PublicationStatus/PublicationBlockedNotice";
 import { Button, FormControl, InputLabel, MenuItem, Select, TextField } from "@mui/material";
 import { useEffect, useState } from "react";
-import { getThemeFolderOptions } from "../../tools/props/Props";
 import { getQuestionModeLabel } from "../../tools/text/text";
 import { useQuestionPicker, useSelectedQuestionsCache } from "../../tools/hooks/useQuestionPicker";
 import QuestionPicker from "../QuestionPicker/QuestionPicker";
@@ -47,6 +46,12 @@ export default function CreateThemeForm(
             .catch(() => {});
         return () => { cancelled = true; };
     }, [theme.private, theme.theme_id]);
+
+    // Dossiers de thèmes de l'utilisateur (gérés dans « Mes thèmes »).
+    const [themeFolders, setThemeFolders] = useState<{ folder_id: number; name: string }[]>([]);
+    useEffect(() => {
+        makeRequest("/folder?kind=theme").then((list) => setThemeFolders(list ?? [])).catch(() => {});
+    }, []);
 
     const picker = useQuestionPicker();
     const { cache, merge } = useSelectedQuestionsCache(theme.questions);
@@ -96,11 +101,13 @@ export default function CreateThemeForm(
                     <Select
                         label="Dossier"
                         displayEmpty
-                        value={theme.folder ?? ""}
-                        onChange={(e) => setTheme({ ...theme, folder: e.target.value || null })}
+                        value={themeFolders.some((f) => f.folder_id === theme.folder_id) ? theme.folder_id : ""}
+                        // null : « sans dossier » explicite ; le serveur garde le dossier si la clé est absente.
+                        onChange={(e) => setTheme({ ...theme, folder_id: e.target.value === "" ? null : Number(e.target.value) })}
                     >
-                        {getThemeFolderOptions().map((opt) => (
-                            <MenuItem key={opt.value} value={opt.value}>{opt.title}</MenuItem>
+                        <MenuItem value="">Sans dossier</MenuItem>
+                        {themeFolders.map((f) => (
+                            <MenuItem key={f.folder_id} value={f.folder_id}>{f.name}</MenuItem>
                         ))}
                     </Select>
                 </FormControl>
