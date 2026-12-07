@@ -31,3 +31,4 @@ export * from "./masqueMot";
 export * from "./phareOuest";
 export * from "./cinqEtages";
 export * from "./teams";
+export * from "./roomIdle";

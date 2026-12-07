@@ -253,6 +253,7 @@ const createUser = async (socket: any, data : any, io : any, room : Room, role :
         avatar : sanitizeAvatar(data.avatar) ?? undefined,
     };
     room.addPlayer(newUser);
+    room.touch();
     // Laissez-passer d'invitation à usage unique : consommé une fois entré (une
     // reprise passe par resumeToken), pas avant, pour qu'un échec (pseudo pris,
     // salon plein) ne le brûle pas.
@@ -336,6 +337,11 @@ const teamShuffle = (_data : any, socket : any, io : any) => {
     if (!bound) return;
     bound.room.touch();
     if (bound.room.shuffleTeams(bound.name)) io.to(bound.room.id).emit("infoRoom", bound.room.getInfo());
+}
+
+/** Réponse à l'avertissement d'inactivité : le salon reste ouvert. */
+const stillHere = (_data : any, socket : any, _io : any) => {
+    boundPlayer(socket)?.room.touch();
 }
 
 /** Réponse commune : la sélection en cours part aux coéquipiers seulement. */
@@ -753,7 +759,7 @@ const setDccMode = async (room_id :string, username:string, mode: string) => {
 }/**/
 
 
-export default {create, getInfo, connect,ping,start, inviteToRoom, autoConnect, disconnect, leave, showJoin, setAvatar, taunt, showRules, teamSetup, teamJoin, teamShuffle, teamDraft,
+export default {create, getInfo, connect,ping,start, inviteToRoom, autoConnect, disconnect, leave, showJoin, setAvatar, taunt, showRules, teamSetup, teamJoin, teamShuffle, teamDraft, stillHere,
     gridPick, gridAnswer: gameAnswer, timerHostJudge, timerClaimTurn, timerPickTheme, duelHostJudge, duelChoose, duelBuzz,
     pbDraftPick, pbDraftGive, pbDraftBan, pbChoose,
     assignPlayerTheme, eliminatePlayer, confirmBonusMalus, resetScores,

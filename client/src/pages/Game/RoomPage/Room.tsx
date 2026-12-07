@@ -55,7 +55,7 @@ import GavelRounded from "@mui/icons-material/GavelRounded";
 import { ROUTES } from "../../../routes";
 import { LobbyTeams, TeamSetupBar } from "../../../component/Teams/LobbyTeams";
 import { TeamDraftProvider } from "../../../component/Teams/teamDraft";
-import { teamStepError, type LobbyTeams as LobbyTeamsState } from "shared-types";
+import { ROOM_IDLE_ACTIONS, ROOM_IDLE_EVENTS, teamStepError, type LobbyTeams as LobbyTeamsState } from "shared-types";
 interface PlayerInfo {
     name: string;
     role: string;
@@ -212,6 +212,37 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     const [duel, setDuel] = useState<DuelRoomInfo | null>(null);
     const [duelResult, setDuelResult] = useState<DuelResult | null>(null);
     const navigate = useNavigate();
+
+    // Salon inactif : le serveur prévient tout le salon, puis le ferme une minute plus tard.
+    const idleToast = useRef<number | null>(null);
+    useEffect(() => {
+        if (!socket) return;
+        const clear = () => {
+            if (idleToast.current !== null) toast.dismiss(idleToast.current);
+            idleToast.current = null;
+        };
+        const onWarning = ({ closesInMs }: { closesInMs: number }) => {
+            clear();
+            idleToast.current = toast.warning("Personne n'a joué depuis un moment : le salon se ferme dans 1 minute.", {
+                title: "Salon inactif",
+                duration: closesInMs,
+                action: { label: "Je suis là", onClick: () => socket.emit(ROOM_IDLE_ACTIONS.stillHere) },
+            });
+        };
+        const onClosed = () => {
+            clear();
+            toast.error("Le salon a été fermé faute d'activité.");
+            navigate(ROUTES.play);
+        };
+        socket.on(ROOM_IDLE_EVENTS.warning, onWarning);
+        socket.on(ROOM_IDLE_EVENTS.cleared, clear);
+        socket.on(ROOM_IDLE_EVENTS.closed, onClosed);
+        return () => {
+            socket.off(ROOM_IDLE_EVENTS.warning, onWarning);
+            socket.off(ROOM_IDLE_EVENTS.cleared, clear);
+            socket.off(ROOM_IDLE_EVENTS.closed, onClosed);
+        };
+    }, [socket, navigate]);
     const engineAlive = useRef(false);
     useEffect(() => {
         if (!socket) return;

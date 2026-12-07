@@ -4,6 +4,7 @@ import logger from "../utils/logger";
 import { AVATAR_ACTIONS, TAUNT_ACTIONS, TAUNT_COOLDOWN_MS } from "../../shared-types/avatar";
 import { RULES_ACTIONS } from "../../shared-types/rules";
 import { TEAM_ACTIONS } from "../../shared-types/teams";
+import { ROOM_IDLE_ACTIONS } from "../../shared-types/roomIdle";
 
 export const current: { [name: string |number]: string } = {};
 
@@ -83,6 +84,8 @@ export default function roomSocket (io : any, socket : Socket) {
         lastDraftAt = now;
         room.teamDraft(data, socket, io);
     });
+
+    socket.on(ROOM_IDLE_ACTIONS.stillHere, (data) => room.stillHere(data, socket, io));
 
     socket.on("ping", (data)=>{
         room.ping(data, socket, io);

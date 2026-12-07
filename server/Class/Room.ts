@@ -5,6 +5,8 @@ import * as lobby from "../function/lobbyTeams";
 import Team from '../Interface/Team';
 import RoomInterface from "../Interface/Room";
 import Thread from './Thread/_Thread';
+import { io } from '../index';
+import { ROOM_IDLE, ROOM_IDLE_EVENTS } from "../../shared-types/roomIdle";
 import type { DuelLobby } from '../GameFunction/duelLobby';
 
 export default class Room implements RoomInterface {
@@ -33,7 +35,7 @@ export default class Room implements RoomInterface {
     duel?: DuelLobby;
     onClose : (id : string) => void;
     private inactivityTimer?: NodeJS.Timeout;
-    private readonly INACTIVITY_DELAY = 180_000; // 3 min
+    private idleWarned = false;
 
     /**
      * Thème associé à chaque joueur, par étape "dynamique" (Grid/Timer avec
@@ -99,23 +101,31 @@ export default class Room implements RoomInterface {
     }
 
     public touch() {
+        // Un joueur a réagi à l'avertissement : on retire le compte à rebours chez tous.
+        if (this.idleWarned) io.to(String(this.id)).emit(ROOM_IDLE_EVENTS.cleared);
         this.resetInactivityTimer();
     }
 
+    /**
+     * Sans activité pendant 3 min : avertissement au salon, puis fermeture une
+     * minute plus tard si personne ne réagit (avant, le salon disparaissait
+     * sans prévenir et les joueurs restaient sur un lobby mort).
+     */
     private resetInactivityTimer() {
-        if (this.inactivityTimer) {
-            clearTimeout(this.inactivityTimer);
-        }
-
+        clearTimeout(this.inactivityTimer);
+        this.idleWarned = false;
         this.inactivityTimer = setTimeout(() => {
-            this.onClose(this.id);
-        }, this.INACTIVITY_DELAY);
+            this.idleWarned = true;
+            io.to(String(this.id)).emit(ROOM_IDLE_EVENTS.warning, { closesInMs: ROOM_IDLE.closeAfterWarningMs });
+            this.inactivityTimer = setTimeout(() => {
+                io.to(String(this.id)).emit(ROOM_IDLE_EVENTS.closed);
+                this.onClose(this.id);
+            }, ROOM_IDLE.closeAfterWarningMs);
+        }, ROOM_IDLE.warnAfterMs);
     }
 
     public dispose() {
-        if (this.inactivityTimer) {
-            clearTimeout(this.inactivityTimer);
-        }
+        clearTimeout(this.inactivityTimer);
     }
 
     public addPlayer(user: User): void {

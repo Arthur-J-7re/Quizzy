@@ -740,6 +740,30 @@ describe("Thread", () => {
         });
     });
 
+    describe("salon inactif", () => {
+        it("prévient le salon au bout de 3 min, ferme une minute plus tard sans réaction", () => {
+            vi.useFakeTimers();
+            const onClose = vi.fn();
+            const room = new Room("room1", "Room 1", 1, false, "", { steps: [] }, false, false, 8, {}, onClose);
+            vi.advanceTimersByTime(180_000 - 1);
+            expect(eventsOf("room:idleWarning")).toHaveLength(0);
+            vi.advanceTimersByTime(1);
+            expect(eventsOf("room:idleWarning")[0]).toMatchObject({ target: "room1", payload: { closesInMs: 60_000 } });
+
+            room.touch(); // quelqu'un réagit : le salon reste ouvert
+            expect(eventsOf("room:idleCleared")).toHaveLength(1);
+            vi.advanceTimersByTime(60_000);
+            expect(onClose).not.toHaveBeenCalled();
+
+            vi.advanceTimersByTime(120_000 + 60_000);
+            expect(eventsOf("room:idleWarning")).toHaveLength(2);
+            expect(eventsOf("room:closed")).toHaveLength(1);
+            expect(onClose).toHaveBeenCalledWith("room1");
+            room.dispose();
+            vi.useRealTimers();
+        });
+    });
+
     describe("salon en équipes", () => {
         const four = () => ({
             alice: makePlayer("alice", "creator"),
