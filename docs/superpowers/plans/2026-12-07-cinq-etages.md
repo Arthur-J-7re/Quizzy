@@ -19,12 +19,13 @@
 - Français partout ; commits `type(cinq-etages): …`.
 - Plateau : N thèmes × 5 barreaux, valeur = index + 1 (barreau 0 = 1 point, barreau 4 = 5 points).
 - Ordre de passage fixe : l'ordre des joueurs au départ, sans présentateur ni arbitre. Il ne change jamais.
-- Points : bonne réponse = valeur du barreau, **DCC compris** (pas de barème Duo/Carré/Cash). Faux ou sans réponse : 0, ou −valeur si `penalty`.
+- Points : bonne réponse = valeur du barreau, quel que soit le format. Faux ou sans réponse : 0, ou −valeur si `penalty`.
+- DCC : réglage `dcc` = `"AUTO"` (défaut : barreaux 0-2 en Carré, 3-4 en Cash), `"CARRE"` ou `"CASH"`. Jamais en Duo. Passe par le mécanisme existant : `forcedType` `"QCM"` → Carré, `"CASH"` → Cash (`resolveDccMode`).
 - Un barreau joué est grisé (réussi ou raté).
 - Fin, vérifiée **au début de chaque tour** : moins de barreaux libres que de joueurs dans l'ordre de passage.
 - Pas de choix en `CINQ_ETAGES_PICK_MS = 15000` : barreau libre de plus petite valeur, puis plus petit index de thème.
 - Joueur déconnecté (`player.connected === false`) au début de son tour : tour sauté, sans barreau consommé ni pénalité.
-- Réglages (défaut, bornes) : `themes` 4 (3–6, plateau généré seulement) ; `answerMs` 20 000 (10 000–60 000) ; `penalty` false.
+- Réglages (défaut, bornes) : `themes` 4 (3–6, plateau généré seulement) ; `answerMs` 20 000 (10 000–60 000) ; `penalty` false ; `dcc` `"AUTO"`.
 - Tranches de niveau : barreau = `min(4, floor((level − 1) / 2))`, soit 1-2 → 0, 3-4 → 1, 5-6 → 2, 7-8 → 3, 9-10 → 4.
 - Plateau généré : un tag est candidat s'il a au moins 5 questions approuvées dans les formats `QCM`, `VF`, `FREE`, `DCC`, `INTRUS`. Si une tranche est vide, on prend la question non utilisée au niveau le plus proche, et on trie les 5 par niveau croissant. Pas assez de tags : « Pas assez de thèmes pour ce plateau. »
 - Quizz `CINQETAGES` : chaque thème a **exactement** 5 questions, sinon refus « Chaque thème doit avoir exactement 5 questions. »
@@ -52,7 +53,7 @@
 
 **Interfaces :**
 - Produces (`shared-types/cinqEtages.ts`) :
-  - `CinqEtagesSettings { themes: number; answerMs: number; penalty: boolean }`, `DEFAULT_CINQ_ETAGES_SETTINGS`, `CINQ_ETAGES_BOUNDS`, `sanitizeCinqEtagesSettings(raw: unknown): CinqEtagesSettings` (bornes ci-dessus, valeurs non numériques → défaut) ;
+  - `CinqEtagesSettings { themes: number; answerMs: number; penalty: boolean; dcc: "AUTO" | "CARRE" | "CASH" }`, `DEFAULT_CINQ_ETAGES_SETTINGS`, `CINQ_ETAGES_BOUNDS`, `sanitizeCinqEtagesSettings(raw: unknown): CinqEtagesSettings` (bornes ci-dessus, valeurs non numériques → défaut) ;
   - `CINQ_ETAGES_PICK_MS = 15000`, `CINQ_ETAGES_REVEAL_MS = 4000`, `CINQ_ETAGES_RUNGS = 5` ;
   - `CinqEtagesTheme { title: string; questions: number[] }` (5 ids, barreau 0 → 4) ;
   - `CinqEtagesCell { theme: number; rung: number; played: boolean }`, `CinqEtagesPhase = "waiting" | "pick" | "question" | "reveal" | "finished"` ;
@@ -61,14 +62,15 @@
   - `CINQ_ETAGES_EVENTS` : `cinqetages:state|question|result|finished|error` ; `CINQ_ETAGES_ACTIONS` : `cinqetages:pick { cell }`, `cinqetages:answer { answer }` ;
   - `cellIndex(theme, rung) = theme * 5 + rung` et `cellOf(index)` ;
   - `cinqEtagesQuizzError(themes: unknown): string | null` (au moins 1 thème, chaque thème a un titre et exactement 5 questions) ;
-  - `cinqEtagesEmission(settings, source: { quizz: number } | { wanted: string[]; blocked: string[] })` : une étape `mode: "CINQETAGES"` avec `cinqEtagesThemes`, `cinqEtagesAnswerMs`, `cinqEtagesPenalty`, puis `quizz` ou `cinqEtagesWantedTags` + `cinqEtagesBlockedTags`.
+  - `cinqEtagesEmission(settings, source: { quizz: number } | { wanted: string[]; blocked: string[] })` : une étape `mode: "CINQETAGES"` avec `cinqEtagesThemes`, `cinqEtagesAnswerMs`, `cinqEtagesPenalty`, `cinqEtagesDcc`, puis `quizz` ou `cinqEtagesWantedTags` + `cinqEtagesBlockedTags`.
 - Produces (`cinqEtagesRules.ts`) :
   - `rungForLevel(level: number): number` ;
   - `pointsFor(value: number, correct: boolean, penalty: boolean): number` ;
   - `autoPick(played: boolean[][]): { theme: number; rung: number } | null` ;
   - `freeCells(played: boolean[][]): number` ;
   - `nextTurn(order: string[], lastIndex: number, isConnected: (n: string) => boolean): number | null`, qui renvoie l'index suivant (en boucle) d'un joueur connecté, ou `null` si personne ne l'est ;
-  - `isOver(played: boolean[][], orderLength: number): boolean`.
+  - `isOver(played: boolean[][], orderLength: number): boolean` ;
+  - `dccForcedType(dcc, rung: number): "QCM" | "CASH"` : `AUTO` → `"QCM"` pour les barreaux 0 à 2 et `"CASH"` pour 3 et 4 ; `CARRE` → `"QCM"` ; `CASH` → `"CASH"`.
 
 - [ ] **Step 1 : écrire les tests**, `describe("cinqEtagesRules")` :
   - `rungForLevel` : 1→0, 2→0, 3→1, 8→3, 9→4, 10→4 ; 0 et 11 bornés à 0 et 4 ;
@@ -76,7 +78,8 @@
   - `autoPick([[true,false,…],[false,…]])` renvoie `{theme:1, rung:0}` quand le barreau 0 du thème 0 est pris, et `null` si tout est joué ;
   - `isOver` : 3 barreaux libres et 3 joueurs → false ; 2 libres et 3 joueurs → true ;
   - `nextTurn(["a","b","c"], 0, n => n !== "b") === 2` ; `nextTurn(["a"], 0, () => false) === null` ;
-  - `sanitizeCinqEtagesSettings({ themes: 9, answerMs: "x", penalty: 1 })` → `{ themes: 6, answerMs: 20000, penalty: false }` (seul `true` active la pénalité) ;
+  - `sanitizeCinqEtagesSettings({ themes: 9, answerMs: "x", penalty: 1, dcc: "DUO" })` → `{ themes: 6, answerMs: 20000, penalty: false, dcc: "AUTO" }` (seul `true` active la pénalité, un `dcc` inconnu donne `AUTO`) ;
+  - `dccForcedType("AUTO", 2) === "QCM"`, `dccForcedType("AUTO", 3) === "CASH"`, `dccForcedType("CASH", 0) === "CASH"`, `dccForcedType("CARRE", 4) === "QCM"` ;
   - `cinqEtagesQuizzError([{ title: "A", questions: [1,2,3,4] }])` → « Chaque thème doit avoir exactement 5 questions. », `[]` → « Ajoute au moins un thème. », un thème valide → `null`.
 - [ ] **Step 2 :** `PORT=3999 npx vitest run function/cinqEtagesRules.test.ts` → FAIL (module absent).
 - [ ] **Step 3 :** implémenter les deux fichiers et ajouter l'export dans `shared-types/index.ts`.
@@ -159,6 +162,7 @@
   - `start` émet un `state` en phase `pick`, avec `turn` = 1ᵉʳ joueur.
   - Un `pick` d'un autre joueur est ignoré. Un `pick` sur un barreau joué, un index hors plateau ou un nombre non entier aussi.
   - Un `pick` valide émet `question` (sans la réponse) et passe en phase `question`.
+  - Un DCC au barreau 0 (réglage `AUTO`) part avec `forcedDccMode: "CARRE"`, au barreau 4 avec `"CASH"` ; une réponse envoyée en Duo est ramenée au mode forcé (`enforceDccMode`).
   - Une bonne réponse au barreau 4 donne +5. Une mauvaise réponse avec `penalty` donne −5, sans `penalty` 0. Les réponses des autres joueurs sont ignorées.
   - Une réponse dans la marge `ANSWER_GRACE_MS` après la fin du chrono est acceptée.
   - Après `CINQ_ETAGES_PICK_MS` sans choix, c'est `autoPick` qui choisit.
@@ -171,7 +175,7 @@
 - [ ] **Step 3 : implémenter.**
   - Le moteur charge les questions par `getQuestions` au `start`.
   - Une question INTRUS est servie en QCM, avec `resolveIntrusAsQcm` comme dans `_Thread.buildQuestionDrawer` (clé `${roomId}:${id}:intrusAsQcm`).
-  - Correction par `verify`, diffusion par `sanitizeQuestionForBroadcast` / `revealQuestionForBroadcast`.
+  - Correction par `verify` après `enforceDccMode`, diffusion par `sanitizeQuestionForBroadcast` / `revealQuestionForBroadcast`, avec `forcedType: dccForcedType(settings.dcc, rung)` dans le contexte.
   - La phase de question passe `ANSWER_GRACE_MS` à `startPhaseTimer`.
 - [ ] **Step 4 :** PASS.
 - [ ] **Step 5 :** commit `feat(cinq-etages): moteur de partie`.
@@ -227,7 +231,7 @@
 
 **Files:**
 - Modify :
-  - `client/src/component/CreateRoom/CreateRoom.tsx` : 9ᵉ carte `CinqEtages` (accent `#0ea5e9`, touche 9). `Segmented` « Au hasard / Un de mes quizz », Steppers thèmes et secondes, interrupteur Pénalité, tags. L'émission passe par `cinqEtagesEmission` ;
+  - `client/src/component/CreateRoom/CreateRoom.tsx` : 9ᵉ carte `CinqEtages` (accent `#0ea5e9`, touche 9). `Segmented` « Au hasard / Un de mes quizz », Steppers thèmes et secondes, interrupteur Pénalité, `Segmented` « DCC servi en : Selon la marche / Carré / Cash », tags. L'émission passe par `cinqEtagesEmission` ;
   - `client/src/component/StepForm/StepForm.tsx` : `{ value: "CINQETAGES", label: "Cinq Étages" }`, quizz du même type ou tags ;
   - `client/src/component/Host/hostLines.ts` : `RULES_SECTION.CINQETAGES = "regles_cinq_etages"` et `MODE_LABEL` ;
   - `client/src/component/Host/repliques.txt` : la section, après l'en-tête ;

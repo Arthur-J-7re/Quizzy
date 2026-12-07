@@ -43,11 +43,14 @@ Retenue — B : le type de quizz `BIGBUCKET` est remplacé par `CINQETAGES` (th�
 | Temps pour choisir un barreau | — | 15 s |
 | Temps de réponse | 10–60 s | 20 s |
 | Pénalité en cas d'erreur | oui/non | non |
+| DCC servi en | Selon la marche / Carré / Cash | Selon la marche |
 | Tags voulus / exclus (plateau généré) | — | aucun |
 
 ## Formats de question
 
 Tous : QCM, Vrai/Faux, libre, DCC, Intrus, via `AnswerCard`. Réponses libres corrigées par `verify` (et l'arbitre s'il y en a un).
+
+**Duo-Carré-Cash** (décision du chef de projet) : réglage « DCC servi en » : *Carré* (QCM à 4 propositions), *Cash* (réponse libre) ou *Selon la marche* (défaut) : barreaux 1, 2 et 3 en Carré, barreaux 4 et 5 en Cash. Jamais en Duo. Une bonne réponse rapporte la valeur du barreau, quel que soit le format.
 
 ## Cas limites (décisions de Claude, à vérifier)
 
