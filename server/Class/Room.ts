@@ -1,5 +1,6 @@
 import User from '../Interface/User';
 import { Theme } from '../Interface/Theme';
+import { teamColorOf } from "../../shared-types/teams";
 import Team from '../Interface/Team';
 import RoomInterface from "../Interface/Room";
 import Thread from './Thread/_Thread';
@@ -160,13 +161,16 @@ export default class Room implements RoomInterface {
      * Remplace les équipes courantes par ces paires. Appelé une fois par
      * l'étape TEAM_FORMATION (classement automatique) — n'importe quelle
      * étape ultérieure qui consulte `getTeams()`/`teamOf()` bascule alors en
-     * jeu par équipe (Timer, Pick & Ban).
+     * jeu par équipe (Timer, Pick & Ban). Aussi appelé au lancement d'un
+     * salon en équipes, avec id, nom et couleur fixés par le lobby.
      */
-    public formTeams(pairs: { members: [string, string] }[]): void {
-        this.teams = pairs.map((pair) => ({
-            id: `team-${this.nextTeamId++}`,
-            name: pair.members.join(" & "),
-            members: pair.members,
+    public formTeams(teams: { id?: string; name?: string; color?: string; members: string[] }[]): void {
+        this.teams = teams.map((team, index) => ({
+            // Ids numérotés par défaut, jamais réutilisés d'une formation à l'autre.
+            id: team.id ?? `team-${this.nextTeamId++}`,
+            name: team.name ?? team.members.join(" & "),
+            color: team.color ?? teamColorOf(index),
+            members: [...team.members],
             score: 0,
         }));
     }

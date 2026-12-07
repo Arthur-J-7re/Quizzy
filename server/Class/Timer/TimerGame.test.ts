@@ -166,4 +166,53 @@ describe("TimerGame", () => {
         expect(result.correct).toBe(true);
         hostedGame.dispose();
     });
+
+    describe("équipes de taille libre", () => {
+        const teamConfig: TimerConfig = {
+            turnDurationMs: 100000,
+            themes: [
+                { theme_id: 10, title: "Cinéma", questions: [1] },
+                { theme_id: 20, title: "Histoire", questions: [2] },
+                { theme_id: 30, title: "Sport", questions: [3] },
+                { theme_id: 40, title: "Musique", questions: [4] },
+            ],
+            teams: [
+                { id: "team-rouge", members: ["A1", "A2", "A3"] },
+                { id: "team-bleu", members: ["B1"] },
+            ],
+        };
+        const make = () => {
+            game.dispose();
+            game = new TimerGame("room1", io, teamConfig, async (ids) => ids.map((i) => questions[i]).filter(Boolean));
+            game.setSocketIdResolver((name) => `socket-${name}`);
+        };
+        const order = () => (game as any).turnOrder as string[];
+
+        it("une manche par rang de membre : A1 et B1, puis A2, puis A3", async () => {
+            make();
+            await game.start(["A1", "A2", "A3", "B1"]);
+            expect(order()).toHaveLength(4);
+            expect(order().slice(0, 2).sort()).toEqual(["A1", "B1"]);
+            expect(order().slice(2)).toEqual(["A2", "A3"]);
+        });
+
+        it("en manche 1, le 3e membre peut réclamer le tour de son équipe ; un adversaire non", async () => {
+            make();
+            await game.start(["A1", "A2", "A3", "B1"]);
+            const rougeSlot = order().indexOf("A1");
+            // Amène la partie au créneau de l'équipe rouge.
+            while ((game as any).currentTurnIndex < rougeSlot) {
+                const current = order()[(game as any).currentTurnIndex];
+                if ((game as any).phase === "awaitingDuoChoice") game.claimTurn(current);
+                else (game as any).endTurn();
+            }
+            expect((game as any).phase).toBe("awaitingDuoChoice");
+            game.claimTurn("B1");
+            expect((game as any).phase).toBe("awaitingDuoChoice");
+            game.claimTurn("A3");
+            expect(order()[rougeSlot]).toBe("A3");
+            expect(order()).toContain("A1");
+            expect(order().filter((n) => n === "A3")).toHaveLength(1);
+        });
+    });
 });

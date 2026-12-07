@@ -311,7 +311,7 @@ export default class EmissionStepRunner {
         const ranked = [...this.playingPlayerNames()]
             .sort((a, b) => (this.players[b]?.score ?? 0) - (this.players[a]?.score ?? 0));
 
-        const pairs: { members: [string, string] }[] = [];
+        const pairs: { members: string[] }[] = [];
         if (teamSize === 2) {
             for (let i = 0; i < Math.floor(ranked.length / 2); i++) {
                 pairs.push({ members: [ranked[i], ranked[ranked.length - 1 - i]] });
@@ -320,7 +320,7 @@ export default class EmissionStepRunner {
             // Pas le cas d'usage visé (toujours des duos) : repli simple par
             // tranches contiguës du classement plutôt que par extrémités.
             for (let i = 0; i + teamSize <= ranked.length; i += teamSize) {
-                pairs.push({ members: ranked.slice(i, i + teamSize) as [string, string] });
+                pairs.push({ members: ranked.slice(i, i + teamSize) });
             }
         }
 
@@ -343,7 +343,7 @@ export default class EmissionStepRunner {
         const teams = this.room.getTeams();
         if (teams.length > 0) {
             const top = [...teams].sort((a, b) => b.score - a.score)[0];
-            return top.members;
+            if (top.members.length >= 2) return [top.members[0], top.members[1]];
         }
         const fallback = this.playingPlayerNames();
         if (fallback.length < 2) return null;

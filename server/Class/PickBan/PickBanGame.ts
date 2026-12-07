@@ -17,7 +17,7 @@ import PhaseTimerEngine, { ANSWER_GRACE_MS } from "../PhaseTimerEngine";
 /** Duo formé en amont (étape TEAM_FORMATION) : les 2 usernames qui le composent. */
 export interface PickBanTeamInput {
     id: string;
-    members: [string, string];
+    members: string[];
 }
 
 /**

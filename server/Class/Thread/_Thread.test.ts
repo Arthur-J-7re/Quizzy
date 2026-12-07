@@ -740,6 +740,17 @@ describe("Thread", () => {
         });
     });
 
+    describe("formTeams", () => {
+        it("accepte des équipes de toute taille et leur donne une couleur", () => {
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: {} });
+            room.formTeams([{ members: ["x", "y", "z"] }, { members: ["w"], name: "Les W" }]);
+            const [a, b] = room.getTeams();
+            expect(a).toMatchObject({ members: ["x", "y", "z"], color: "#ef4444", name: "x & y & z", score: 0 });
+            expect(b).toMatchObject({ members: ["w"], color: "#3b82f6", name: "Les W" });
+            room.dispose();
+        });
+    });
+
     describe("dissolveTeamsAfter", () => {
         it("dissout les équipes et remet les scores individuels à zéro", async () => {
             vi.useFakeTimers();
