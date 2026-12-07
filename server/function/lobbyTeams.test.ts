@@ -60,7 +60,9 @@ describe("répartition des équipes du lobby", () => {
 
     it("refuse les étapes qui ne se jouent pas en équipes", () => {
         expect(teamStepError({ mode: "BR" })).not.toBeNull();
-        expect(teamStepError({ mode: "LIST", dynamicThemeStep: true })).not.toBeNull();
+        // Timer à thème par joueur : chaque membre joue sa manche sur son thème (décision du chef de projet).
+        expect(teamStepError({ mode: "TIMER", dynamicThemeStep: true })).toBeNull();
+        expect(teamStepError({ mode: "GRID", dynamicThemeStep: true })).not.toBeNull();
         expect(teamStepError({ mode: "LIST", ninePointsStep: true })).not.toBeNull();
         expect(teamStepError({ mode: "POINTS" })).toBeNull();
     });

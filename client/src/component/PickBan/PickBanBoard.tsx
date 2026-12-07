@@ -92,7 +92,8 @@ export default function PickBanBoard({
         const onState = (next: PickBanState) => {
             setState(next);
             if (next.phase !== "answering") setActiveQuestion(null);
-            if (next.phase === "draft") startCountdown(next.remainingMs ?? 0);
+            // Découverte, draft et choix du thème à jouer sont chronométrés (30 s par choix).
+            if (next.phase === "preview" || next.phase === "draft" || next.phase === "playing") startCountdown(next.remainingMs ?? 0);
         };
         const onQuestion = (payload: PickBanQuestionPayload) => {
             setActiveQuestion((prev) =>
@@ -192,6 +193,8 @@ export default function PickBanBoard({
 
     const phaseLabel = () => {
         switch (state.phase) {
+            case "preview":
+                return "Découvrez les thèmes : la draft commence bientôt";
             case "draft":
                 return myTurn
                     ? `À vous : ${draftActionLabel(state.draftAction)}`
@@ -210,7 +213,7 @@ export default function PickBanBoard({
     // Une fois la draft terminée, la grille de thèmes (grisée/coloriée par
     // propriétaire) ne sert plus à rien : tout le monde bascule sur une
     // colonne équipes/score/thème, plus lisible pour la suite de la partie.
-    const draftDone = state.phase !== "draft";
+    const draftDone = state.phase !== "draft" && state.phase !== "preview";
 
     return (
         <div className="gBoard pbBoardContainer">

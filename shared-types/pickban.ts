@@ -3,7 +3,8 @@ import { Question } from "./question";
 // "reveal" : pause après résolution d'une question, uniquement quand le
 // salon a un arbitre (cf. PickBanGame.resolveAnswer) — sans arbitre, on
 // enchaîne directement comme avant, cette phase n'est jamais atteinte.
-export type PickBanPhase = "waiting" | "draft" | "playing" | "answering" | "reveal" | "finished";
+// "preview" : découverte des images avant la draft (PICKBAN_PREVIEW_MS), personne n'agit.
+export type PickBanPhase = "waiting" | "preview" | "draft" | "playing" | "answering" | "reveal" | "finished";
 
 export type PBThemeStatus = "available" | "owned" | "banned";
 
@@ -15,6 +16,10 @@ export type PBThemeStatus = "available" | "owned" | "banned";
  * questions, elles, restent cachées jusqu'à ce que le thème soit choisi en
  * phase 2.
  */
+/** Découverte des images avant la draft, puis temps de chaque choix (draft et choix du thème à jouer). */
+export const PICKBAN_PREVIEW_MS = 90_000;
+export const PICKBAN_CHOICE_MS = 30_000;
+
 export interface PBThemeCell {
   theme_id: number;
   title: string;

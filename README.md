@@ -127,7 +127,10 @@ manuellement (via un futur écran d'administration de l'émission, ou en test).
 
 ### Pick & Ban
 
-À implémenter.
+Une grille de thèmes illustrés : 1 min 30 pour découvrir les images, puis la
+draft (chacun son tour prend, bannit ou donne un thème, 30 s par choix), puis
+chacun répond aux questions de ses thèmes (30 s pour choisir le thème à jouer).
+Sans choix à temps, le premier thème disponible est pris.
 
 ### Cinq Étages
 

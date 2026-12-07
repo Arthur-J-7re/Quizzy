@@ -92,6 +92,8 @@ export function teamStepError(step: { mode: string; faceAFaceStep?: boolean; nin
     if (TEAM_BLOCKED_STEP_MODES.includes(step.mode) || step.faceAFaceStep || step.ninePointsStep) {
         return "Ce mode ne se joue pas en équipes.";
     }
-    if (step.dynamicThemeStep) return "Une étape à thème par joueur ne se joue pas en équipes.";
+    // Le Timer garde ses manches par membre, chacun sur son thème : il accepte le thème par joueur.
+    // La Grid à thème par joueur répartit les cases par joueur, pas par équipe.
+    if (step.dynamicThemeStep && step.mode !== "TIMER") return "Une Grid à thème par joueur ne se joue pas en équipes.";
     return null;
 }

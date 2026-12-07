@@ -191,7 +191,8 @@ Au début, tu as quelques secondes pour mémoriser où sont les cases de ta coul
 
 [regles_pick_ban]
 # Pick & Ban.
-Pick and Ban : d'abord la draft. Chacun son tour, on prend un thème, on en bannit un, ou on en refile un.
+Pick and Ban : d'abord une minute trente pour découvrir les images des thèmes.
+Puis la draft. Chacun son tour, on prend un thème, on en bannit un, ou on en refile un. Trente secondes par choix, sinon le hasard choisit pour toi.
 Ensuite, chacun répond aux questions de ses thèmes.
 Chaque bonne réponse rapporte des points. Choisis bien tes thèmes, {surnom}.
 

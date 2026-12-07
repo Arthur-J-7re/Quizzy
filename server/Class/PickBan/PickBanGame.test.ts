@@ -96,6 +96,38 @@ describe("PickBanGame", () => {
         });
     });
 
+    describe("chronos", () => {
+        it("affiche le temps de choix restant dès le début de la draft", async () => {
+            vi.useFakeTimers();
+            await game.start(["alice", "bob"]);
+            expect(lastState().remainingMs).toBe(config.draftTurnDurationMs);
+        });
+
+        it("laisse un temps de découverte des images avant la draft", async () => {
+            vi.useFakeTimers();
+            const previewGame = new PickBanGame("room1", io, { ...config, previewDurationMs: 90_000 }, async (ids) =>
+                ids.map((i) => questions[i]).filter(Boolean)
+            );
+            previewGame.setSocketIdResolver((name) => `socket-${name}`);
+            await previewGame.start(["alice", "bob"]);
+
+            const preview = lastState();
+            expect(preview.phase).toBe("preview");
+            expect(preview.currentPlayer).toBeNull();
+            expect(preview.remainingMs).toBe(90_000);
+            previewGame.draftPick("alice", 10);
+            previewGame.draftPick("bob", 10);
+            expect(lastState().themes.every((t) => t.status === "available")).toBe(true);
+
+            vi.advanceTimersByTime(90_000 + 10);
+            const draft = lastState();
+            expect(draft.phase).toBe("draft");
+            expect(draft.currentPlayer).toBeTruthy();
+            expect(draft.remainingMs).toBe(config.draftTurnDurationMs);
+            previewGame.dispose();
+        });
+    });
+
     describe("présentateur", () => {
         it("voit les vrais titres, contrairement aux joueurs", async () => {
             const hostedConfig: PickBanConfig = { ...config, hosted: true, presentatorName: "mj" };
@@ -313,6 +345,26 @@ describe("PickBanGame", () => {
             // `second` a encore un thème (30) inachevé, mais le tour alterne
             // strictement : il doit revenir à `first` pour son deuxième thème (40).
             expect(lastState().currentPlayer).toBe(first);
+        });
+
+        it("choisit seul le premier thème du joueur s'il ne choisit pas à temps", async () => {
+            vi.useFakeTimers();
+            const g = new PickBanGame("room1", io, jeuConfig, async (ids) => ids.map((i) => jeuQuestions[i]).filter(Boolean));
+            g.setSocketIdResolver((name) => `socket-${name}`);
+            await g.start(["alice", "bob"]);
+            const a = lastState().currentPlayer!;
+            const b = a === "alice" ? "bob" : "alice";
+            g.draftPick(a, 10);
+            g.draftPick(b, 20);
+            g.draftGive(a, 30);
+            g.draftGive(b, 40);
+            expect(lastState().phase).toBe("playing");
+            expect(lastState().remainingMs).toBe(jeuConfig.draftTurnDurationMs);
+
+            vi.advanceTimersByTime(jeuConfig.draftTurnDurationMs + 10);
+            expect(lastState().phase).toBe("answering");
+            expect(eventsOf("pickban:question").some((e) => e.target === `socket-${a}`)).toBe(true);
+            g.dispose();
         });
 
         it("compte une non-réponse dans le temps imparti comme une erreur", () => {

@@ -1,6 +1,7 @@
 import Room from "../Room";
 import User from "../../Interface/User";
 import { teamStepError } from "../../../shared-types/teams";
+import { PICKBAN_CHOICE_MS, PICKBAN_PREVIEW_MS } from "../../../shared-types/pickban";
 import GridGame, { type GridConfig, DEFAULT_SCORING as DEFAULT_GRID_SCORING } from "../Grid/GridGame";
 import EmissionGridGame, { type EmissionGridConfig } from "../Grid/EmissionGridGame";
 import PickBanGame, { type PickBanConfig, DEFAULT_SCORING as DEFAULT_PICKBAN_SCORING } from "../PickBan/PickBanGame";
@@ -459,7 +460,9 @@ export default class Thread {
 
         const config: PickBanConfig = {
             columns: quizz.columns ?? 6,
-            draftTurnDurationMs: quizz.draftTurnDurationMs ?? 20000,
+            // Choix limités à 30 s et 1 min 30 de découverte des images : une équipe absente ne bloque plus la draft.
+            draftTurnDurationMs: PICKBAN_CHOICE_MS,
+            previewDurationMs: PICKBAN_PREVIEW_MS,
             answerDurationMs: quizz.answerDurationMs ?? 20000,
             themes: (quizz.themes ?? []).map((t: any) => ({
                 theme_id: Number(t.theme_id),
