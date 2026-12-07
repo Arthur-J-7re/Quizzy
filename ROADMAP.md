@@ -49,7 +49,7 @@ Phase 1 peut tourner en parallèle du reste (aucune dépendance croisée). Phase
 ## Phase 3 — Publication en cascade (quizz/thème/émission)
 
 - Un quizz/thème/émission n'est public que si son créateur l'a demandé **et** que toutes les questions référencées sont `approved`.
-- Point vérifié dans le code : les quizz `Grid`/`PickAndBan`/`BigBucket`/`Timer` embarquent une **copie** de chaque `Theme` (via `ThemeSchema` sous-document, `server/Collection/quizz.ts:47/65/86/95`), pas une référence par id. Le calcul de visibilité doit donc descendre dans `quizz.themes[].questions[]`, pas seulement dans `ListQuizz.questions`.
+- Point vérifié dans le code : les quizz `Grid`/`PickAndBan`/`CinqEtages`/`Timer` embarquent une **copie** de chaque `Theme` (via `ThemeSchema` sous-document, `server/Collection/quizz.ts:47/65/86/95`), pas une référence par id. Le calcul de visibilité doit donc descendre dans `quizz.themes[].questions[]`, pas seulement dans `ListQuizz.questions`.
 - Calcul à la lecture (fonction pure) plutôt qu'un champ stocké à resynchroniser partout — plus simple à garder correct au volume actuel.
 - UI : expliquer pourquoi un quizz reste privé ("3 questions ne sont pas encore approuvées") plutôt qu'un blocage silencieux.
 
@@ -57,7 +57,7 @@ Phase 1 peut tourner en parallèle du reste (aucune dépendance croisée). Phase
 
 Bug confirmé en lisant le code : `questionManager.deleteQuestion` nettoie `quizz.questions` (`ListQuizz`) via `quizzManager.handleDeletedQuestion`, mais :
 - ne touche jamais `ThemeModel.questions` (bibliothèque de thèmes) ;
-- ne touche jamais les thèmes **embarqués** dans les quizz Grid/PickAndBan/BigBucket/Timer (`quizz.themes[].questions[]`) ;
+- ne touche jamais les thèmes **embarqués** dans les quizz Grid/PickAndBan/CinqEtages/Timer (`quizz.themes[].questions[]`) ;
 - ne touche jamais `GridQuizz.neutralQuestions` (le `$pull` cible le champ `questions`, absent de ce cas).
 
 Autre lien fragile confirmé : `Emission.steps[].quizz` est un simple `Number` (id, `server/Collection/step.ts:14`) résolu à la volée au lancement d'une manche (`quizzManager.getListQuizz/getGridQuizz/...` dans `_Thread.ts`) — donc supprimer un quizz de bibliothèque **casse réellement** toute émission qui l'utilise (contrairement aux thèmes, embarqués par valeur et donc figés une fois le quizz créé).
