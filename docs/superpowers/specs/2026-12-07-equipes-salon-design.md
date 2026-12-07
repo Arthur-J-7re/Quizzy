@@ -27,7 +27,7 @@ Aujourd'hui, seuls Pick & Ban et Timer savent jouer en équipe : un membre agit 
 
 ## Approches envisagées
 
-- **A. L'équipe est un « joueur » (choisie).** Le Thread traduit chaque action d'un membre en action de son équipe avant d'appeler le moteur ; les moteurs voient des « acteurs » qui sont des ids d'équipe. Les envois ciblés vont à un salon socket.io par équipe. Un relais générique partage la sélection en cours entre coéquipiers. Changement minime par moteur ; l'essentiel du travail par mode est côté plateau (comparer à « mon acteur » au lieu de « mon pseudo »).
+- **A. L'équipe est un « joueur » (choisie).** Le Thread traduit chaque action d'un membre en action de son équipe avant d'appeler le moteur ; les moteurs voient des « acteurs » qui sont des ids d'équipe. Les envois ciblés vont à un salon socket.io par équipe. Un relais générique partage la sélection en cours entre coéquipiers. Changement minime par moteur (sauf Timer, qui garde ses manches par membre) ; l'essentiel du travail par mode est côté plateau (comparer à « mon acteur » au lieu de « mon pseudo »).
 - **B. Chaque moteur gère ses équipes**, comme Pick & Ban et Timer aujourd'hui (config `teams`). Contrôle fin, mais logique dupliquée dans 7 moteurs. Écartée.
 
 ## Comment ça marche (décidé)
@@ -58,7 +58,7 @@ Aujourd'hui, seuls Pick & Ban et Timer savent jouer en équipe : un membre agit 
 | Joker | Jokers et score par équipe ; au buzzer, n'importe quel membre buzze pour l'équipe, puis réponse commune. |
 | Grid | Tour par tour, n'importe quel membre. |
 | Pick & Ban | Passe du `teams` propre au mécanisme commun ; comportement inchangé (un membre agit pour l'équipe). |
-| Timer | **À valider (voir plus bas).** |
+| Timer | **Version actuelle conservée** (décision du chef de projet) : chaque membre joue sa propre manche, sur **son propre thème**, et l'équipe additionne. Il faut donc un thème par joueur, pas par équipe : le quizz Timer doit avoir au moins autant de thèmes que de joueurs. Le mécanisme commun ne s'applique pas aux manches du Timer ; il lit les équipes (taille libre) pour attribuer les scores. Conséquence assumée : une équipe plus nombreuse joue plus de manches. |
 | Cinq Étages | Tour par tour, n'importe quel membre choisit le barreau et répond. |
 
 ### Client
@@ -66,10 +66,6 @@ Aujourd'hui, seuls Pick & Ban et Timer savent jouer en équipe : un membre agit 
 - `Room` calcule `myActor` (id de mon équipe, sinon mon pseudo) et le fournit via `GamePlayersProvider`. Chaque plateau compare le tour, le répondant, « déjà répondu », etc. à `myActor`, plus à `username`.
 - `LiveScoreboard`, `ResultReveal`, `AnswerReveal`, `FinalRanking` et l'arène affichent l'équipe (couleur, nom, avatars empilés). `GameFx` réagit déjà aux résultats de l'id d'équipe (alias pseudo + id d'équipe).
 - Lobby : colonnes d'équipes, raccourcis ajoutés à l'aide `?`.
-
-## À valider avec le chef de projet
-
-- **Timer** : aujourd'hui, en duo (après TEAM_FORMATION), chaque membre joue sa propre manche et l'équipe additionne. Avec des équipes de taille libre, une équipe de 4 jouerait 4 manches contre 2 pour une équipe de 2. Proposition : Timer passe lui aussi au modèle « l'équipe est un joueur » (une manche par équipe, réponses communes), y compris pour les duos d'émission. Coût : le Timer en duo actuel change de comportement.
 
 ## Laissé au constructeur
 
