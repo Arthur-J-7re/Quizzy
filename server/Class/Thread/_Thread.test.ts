@@ -740,6 +740,93 @@ describe("Thread", () => {
         });
     });
 
+    describe("salon en équipes", () => {
+        const four = () => ({
+            alice: makePlayer("alice", "creator"),
+            bob: makePlayer("bob", "player"),
+            carol: makePlayer("carol", "player"),
+            dave: makePlayer("dave", "player"),
+        });
+
+        it("refuse de lancer avec une seule équipe garnie", async () => {
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: four() });
+            room.setTeamCount("alice", 2);
+            for (const name of ["alice", "bob", "carol", "dave"]) room.joinTeam(name, 0);
+            await room.getThread().start("alice");
+            expect(room.getThread().started).toBe(false);
+            expect(eventsOf("emission:error").at(-1)?.payload.message).toBe("Il faut au moins 2 équipes avec des joueurs.");
+            room.dispose();
+        });
+
+        it("refuse un mode qui ne se joue pas en équipes", async () => {
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }, { mode: "BR", quizz: 1 }], players: four() });
+            room.setTeamCount("alice", 2);
+            await room.getThread().start("alice");
+            expect(room.getThread().started).toBe(false);
+            expect(eventsOf("emission:error").at(-1)?.payload.message).toBe("Ce mode ne se joue pas en équipes.");
+            room.dispose();
+        });
+
+        it("forme les équipes du lobby au lancement, avec leurs couleurs", async () => {
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: four() });
+            room.setTeamCount("alice", 2);
+            await room.getThread().start("alice");
+            const teams = room.getTeams();
+            expect(teams.map((t) => t.id)).toEqual(["team-rouge", "team-bleu"]);
+            expect(teams[0]).toMatchObject({ name: "Équipe rouge", color: "#ef4444" });
+            expect(teams.flatMap((t) => t.members).sort()).toEqual(["alice", "bob", "carol", "dave"]);
+            room.dispose();
+        });
+
+        it("une émission relancée reforme les équipes, scores à zéro", async () => {
+            vi.useFakeTimers();
+            const players = four();
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            room.setTeamCount("alice", 2);
+            const thread = room.getThread();
+            await thread.start("alice");
+            for (const name of Object.keys(players)) thread.answer(name, 2);
+            await vi.advanceTimersByTimeAsync(4000 + 10);
+            expect(thread.started).toBe(false);
+            room.addTeamScore("team-rouge", 50);
+
+            await thread.start("alice");
+            expect(room.getTeams()).toHaveLength(2);
+            expect(room.getTeams().every((t) => t.score === 0)).toBe(true);
+            room.dispose();
+            vi.useRealTimers();
+        });
+
+        it("seul le chef règle les équipes, et plus rien ne bouge une fois lancé", async () => {
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: four() });
+            room.setTeamCount("bob", 2);
+            expect(room.lobbyTeams.count).toBe(0);
+            room.setTeamCount("alice", 2);
+            const before = { ...room.lobbyTeams.assignments };
+            room.shuffleTeams("bob");
+            expect(room.lobbyTeams.assignments).toEqual(before);
+            await room.getThread().start("alice");
+            room.joinTeam("bob", 1 - before.bob);
+            expect(room.lobbyTeams.assignments.bob).toBe(before.bob);
+            room.dispose();
+        });
+
+        it("un salon sans équipes reste individuel", async () => {
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: four() });
+            expect(room.getInfo().lobbyTeams.count).toBe(0);
+            await room.getThread().start("alice");
+            expect(room.getTeams()).toHaveLength(0);
+            room.dispose();
+        });
+
+        it("le présentateur n'est placé dans aucune équipe", () => {
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: four(), withPresentator: true });
+            room.setTeamCount("alice", 2);
+            expect(room.lobbyTeams.assignments.alice).toBeUndefined();
+            room.dispose();
+        });
+    });
+
     describe("formTeams", () => {
         it("accepte des équipes de toute taille et leur donne une couleur", () => {
             const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: {} });

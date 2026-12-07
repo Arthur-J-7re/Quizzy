@@ -3,6 +3,7 @@ import { Socket } from "socket.io";
 import logger from "../utils/logger";
 import { AVATAR_ACTIONS, TAUNT_ACTIONS, TAUNT_COOLDOWN_MS } from "../../shared-types/avatar";
 import { RULES_ACTIONS } from "../../shared-types/rules";
+import { TEAM_ACTIONS } from "../../shared-types/teams";
 
 export const current: { [name: string |number]: string } = {};
 
@@ -62,6 +63,18 @@ export default function roomSocket (io : any, socket : Socket) {
         lastRulesAt = now;
         room.showRules(data, socket, io);
     })
+
+    // Équipes du lobby : chaque changement rediffuse le salon, donc cadencé.
+    let lastTeamAt = 0;
+    const teamAction = (handler : (data : any, socket : any, io : any) => void) => (data : any) => {
+        const now = Date.now();
+        if (now - lastTeamAt < 150) return;
+        lastTeamAt = now;
+        handler(data, socket, io);
+    };
+    socket.on(TEAM_ACTIONS.setup, teamAction(room.teamSetup));
+    socket.on(TEAM_ACTIONS.join, teamAction(room.teamJoin));
+    socket.on(TEAM_ACTIONS.shuffle, teamAction(room.teamShuffle));
 
     socket.on("ping", (data)=>{
         room.ping(data, socket, io);

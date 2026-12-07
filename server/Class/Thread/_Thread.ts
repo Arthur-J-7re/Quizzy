@@ -1,5 +1,6 @@
 import Room from "../Room";
 import User from "../../Interface/User";
+import { teamStepError } from "../../../shared-types/teams";
 import GridGame, { type GridConfig, DEFAULT_SCORING as DEFAULT_GRID_SCORING } from "../Grid/GridGame";
 import EmissionGridGame, { type EmissionGridConfig } from "../Grid/EmissionGridGame";
 import PickBanGame, { type PickBanConfig, DEFAULT_SCORING as DEFAULT_PICKBAN_SCORING } from "../PickBan/PickBanGame";
@@ -188,6 +189,12 @@ export default class Thread {
             this.started = false;
             io.to(String(this.room.id)).emit("emission:error", { message: preflightError });
             return;
+        }
+
+        // Salon en équipes : les équipes du lobby sont formées au début de l'émission.
+        if (this.room.isTeamRoom() && this.stepRunner.currentStep === 0) {
+            this.room.formTeams(this.room.lobbyTeamsFor(this.stepRunner.playingPlayerNames()));
+            this.stepRunner.broadcastRoomInfo();
         }
 
         io.to(String(this.room.id)).emit("Starting game");
@@ -814,6 +821,14 @@ export default class Thread {
     }
 
     private async preflightError(step: any): Promise<string | null> {
+        if (this.room.isTeamRoom()) {
+            const steps: any[] = Array.isArray(this.room.emission?.steps) ? this.room.emission.steps : [];
+            const blocked = steps.map((s) => teamStepError(s)).find(Boolean);
+            if (blocked) return blocked;
+            if (this.room.lobbyTeamsFor(this.stepRunner.playingPlayerNames()).length < 2) {
+                return "Il faut au moins 2 équipes avec des joueurs.";
+            }
+        }
         const auto = this.room.emission?.auto;
         if (auto && !this.autoQuizzes) {
             // Les entrées/sorties viennent du formulaire : on les recale sur les joueurs réellement présents.

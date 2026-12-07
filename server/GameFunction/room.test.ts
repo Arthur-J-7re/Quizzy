@@ -257,6 +257,40 @@ describe("salon : avatars", () => {
     });
 });
 
+describe("salon : équipes", () => {
+    it("crée un salon en équipes ; les arrivants sont répartis, seul le chef règle, chacun rejoint", async () => {
+        const host = fakeSocket();
+        await room.create({ name: "Salon", creator: "hote", isPrivate: false, password: "", numberOfParticipantMax: 8, emission: { steps: [] }, teamCount: 2 }, host, fakeIo);
+        const room_id = host.last("roomCreated").roomId as string;
+        await join(host, room_id, "hote");
+        const ana = fakeSocket();
+        await join(ana, room_id, "ana");
+        await room.getInfo(room_id, host);
+        expect(host.last("infoRoom").lobbyTeams).toEqual({ count: 2, assignments: { hote: 0, ana: 1 } });
+
+        room.teamSetup({ count: 4 }, ana, fakeIo);
+        room.teamShuffle({}, ana, fakeIo);
+        room.teamJoin({ index: 0 }, ana, fakeIo);
+        await room.getInfo(room_id, host);
+        expect(host.last("infoRoom").lobbyTeams).toEqual({ count: 2, assignments: { hote: 0, ana: 0 } });
+
+        // Un socket qui n'est pas celui du joueur ne peut pas agir à sa place.
+        const intrus = fakeSocket();
+        intrus.data.room_id = room_id;
+        intrus.data.username = "hote";
+        room.teamSetup({ count: 0 }, intrus, fakeIo);
+        room.teamSetup({ count: 3 }, host, fakeIo);
+        await room.getInfo(room_id, host);
+        expect(host.last("infoRoom").lobbyTeams.count).toBe(3);
+    });
+
+    it("refuse un salon en équipes pour Phare Ouest", async () => {
+        const host = fakeSocket();
+        await room.create({ name: "Salon", creator: "hote", isPrivate: false, password: "", numberOfParticipantMax: 8, emission: phareOuestEmission(DEFAULT_PHARE_OUEST_SETTINGS, { wanted: [], blocked: [] }), teamCount: 2 }, host, fakeIo);
+        expect(host.last("roomCreated").success).toBe(false);
+    });
+});
+
 describe("salon : taunts", () => {
     it("relaie au salon un taunt valide du joueur lié au socket, ignore le reste", async () => {
         const host = fakeSocket();
