@@ -36,6 +36,10 @@ interface Step {
   timerWrongPoints?: number;
   timerStreakEveryN?: number;
   timerStreakBonusPoints?: number;
+  cinqEtagesThemes?: number;
+  cinqEtagesAnswerMs?: number;
+  cinqEtagesPenalty?: boolean;
+  cinqEtagesDcc?: string;
 }
 
 /** Modes pouvant utiliser une étape "dynamique" (thème par joueur, pas de quizz en base). */
@@ -48,6 +52,7 @@ export const AVAILABLE_MODES = [
   { value: "TIMER", label: "Timer (chacun son tour)" },
   { value: "TEAM_FORMATION", label: "Formation d'équipes" },
   { value: "DUEL", label: "Duel (face à face)" },
+  { value: "CINQETAGES", label: "Cinq Étages" },
 ];
 
 /** Ces modes n'ont pas de quizz associé : rien à choisir dans le sélecteur. */
@@ -315,6 +320,7 @@ export function StepForm({
                 label="Choisir un quizz"
                 onChange={(e) => setStep(number, "quizz", e.target.value)}
               >
+                {step.mode === "CINQETAGES" && <MenuItem value="">Plateau tiré au hasard</MenuItem>}
                 {compatibleQuizz.map((q) => (
                   <MenuItem key={q.quizz_id} value={q.quizz_id}>
                     {q.title}
@@ -333,6 +339,36 @@ export function StepForm({
             </FormControl>
           )}
         </>
+      )}
+      {step.mode === "CINQETAGES" && (
+        <div className="stepFormDynamicFields">
+          {!step.quizz && (
+            <label className="stepFormSliderLabel">
+              Thèmes tirés au hasard : {step.cinqEtagesThemes ?? 4}
+              <Slider value={step.cinqEtagesThemes ?? 4} min={3} max={6} step={1}
+                onChange={(_, v) => setStep(number, "cinqEtagesThemes", v as number)} />
+            </label>
+          )}
+          <label className="stepFormSliderLabel">
+            Temps de réponse : {Math.round((step.cinqEtagesAnswerMs ?? 20000) / 1000)} s
+            <Slider value={Math.round((step.cinqEtagesAnswerMs ?? 20000) / 1000)} min={10} max={60} step={5}
+              onChange={(_, v) => setStep(number, "cinqEtagesAnswerMs", (v as number) * 1000)} />
+          </label>
+          <label className="stepFormDynamicToggleRow">
+            <Switch checked={Boolean(step.cinqEtagesPenalty)}
+              onChange={() => setStep(number, "cinqEtagesPenalty", !step.cinqEtagesPenalty)} />
+            Une mauvaise réponse fait perdre la valeur de la marche
+          </label>
+          <FormControl fullWidth>
+            <InputLabel>Duo-Carré-Cash servi en</InputLabel>
+            <Select value={step.cinqEtagesDcc ?? "AUTO"} label="Duo-Carré-Cash servi en"
+              onChange={(e) => setStep(number, "cinqEtagesDcc", e.target.value)}>
+              <MenuItem value="AUTO">Selon la marche (Carré en bas, Cash en haut)</MenuItem>
+              <MenuItem value="CARRE">Carré</MenuItem>
+              <MenuItem value="CASH">Cash</MenuItem>
+            </Select>
+          </FormControl>
+        </div>
       )}
       {step.mode === "DUEL" && (
         <label className="stepFormSliderLabel">

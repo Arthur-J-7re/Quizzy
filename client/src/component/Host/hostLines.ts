@@ -26,6 +26,7 @@ export const RULES_SECTION: Record<string, string> = {
     TEAM_FORMATION: "regles_equipes",
     MASQUEMOT: "regles_masque_mot",
     PHAREOUEST: "regles_phare_ouest",
+    CINQETAGES: "regles_cinq_etages",
 };
 
 /** Nom affiché du mode dans la bulle. */
@@ -41,6 +42,7 @@ export const MODE_LABEL: Record<string, string> = {
     TEAM_FORMATION: "Formation des équipes",
     MASQUEMOT: "Masque-mot",
     PHAREOUEST: "Phare Ouest",
+    CINQETAGES: "Cinq Étages",
 };
 
 const KNOWN = new Set([...HOST_IDS.flatMap((id) => [`intro_${id}`, `outro_${id}`, `surnoms_${id}`]), ...Object.values(RULES_SECTION)]);
