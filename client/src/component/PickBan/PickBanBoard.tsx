@@ -17,7 +17,7 @@ import { GameHud } from "../GameUI/GameHud";
 import { GameWaiting } from "../GameUI/GameWaiting";
 import { LiveScoreboard } from "../GameUI/LiveScoreboard";
 import { ResultReveal } from "../GameUI/ResultReveal";
-import { PlayerTag } from "../GameUI/gamePlayers";
+import { PlayerTag, useGamePlayers } from "../GameUI/gamePlayers";
 import "./PickBanBoard.css";
 
 /**
@@ -145,7 +145,11 @@ export default function PickBanBoard({
     const myIdentity = myTeamId ?? username;
     const displayName = (id: string) => teams.find((t) => t.id === id)?.name ?? id;
     const myTurn = state?.currentPlayer === myIdentity;
+    const { teams: roomTeams } = useGamePlayers();
     const colorFor = (id: string) => {
+        // Salon en équipes : la couleur de l'équipe, comme partout ailleurs (pas la palette par ordre de joueur).
+        const teamColor = roomTeams?.find((t) => t.id === id)?.color;
+        if (teamColor) return teamColor;
         const index = state?.players.findIndex((p) => p.name === id) ?? -1;
         return IDENTITY_COLORS[(index < 0 ? 0 : index) % IDENTITY_COLORS.length];
     };

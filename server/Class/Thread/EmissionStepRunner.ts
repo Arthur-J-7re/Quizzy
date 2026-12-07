@@ -259,6 +259,12 @@ export default class EmissionStepRunner {
      * seule compte l'étape où il est sorti (`eliminatedAt`).
      */
     public buildFinalRanking(): { rank: number; name: string; score: number; eliminatedAt?: string }[] {
+        // Salon en équipes : l'équipe joue comme un joueur, le podium range donc les équipes.
+        if (this.room.isTeamRoom() && this.room.getTeams().length > 0) {
+            return [...this.room.getTeams()]
+                .sort((a, b) => b.score - a.score)
+                .map((t, i) => ({ rank: i + 1, name: t.id, score: t.score }));
+        }
         const steps = this.room?.emission?.steps ?? [];
         const players = Object.values(this.players)
             .filter((p) => p.role === "player" || (p.role === "creator" && !this.room.withPresentator));

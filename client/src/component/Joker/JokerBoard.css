@@ -1,17 +1,17 @@
 /* Plateau « Joker en folie » : reprend la base de NinePointsBoard.css (np*). */
-.npContainer .jkTag {
+.gBoard .jkTag {
     font-size: 2rem;
     margin: 0.25rem 0 1rem;
     text-transform: uppercase;
 }
 
-.npContainer .jkScale {
+.gBoard .jkScale {
     font-size: 0.9rem;
     opacity: 0.8;
 }
 
-.npContainer .jkJokers,
-.npContainer .jkTargets {
+.gBoard .jkJokers,
+.gBoard .jkTargets {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
@@ -19,14 +19,14 @@
     align-items: center;
 }
 
-.npContainer .jkHand {
+.gBoard .jkHand {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
 }
 
 /* Joker en main : pastille icône + nom + nombre ; grisée quand il n'en reste plus. */
-.npContainer .jkHand > span {
+.gBoard .jkHand > span {
     display: inline-flex;
     align-items: center;
     gap: 2px;
@@ -39,25 +39,25 @@
     border: 1px solid #bbf7d0;
 }
 
-.npContainer .jkHand > span.empty {
+.gBoard .jkHand > span.empty {
     background: var(--muted);
     color: var(--muted-foreground);
     border-color: var(--border);
     opacity: 0.7;
 }
 
-.npContainer .jkResults {
+.gBoard .jkResults {
     list-style: none;
     padding: 0;
     text-align: left;
 }
 
-.npContainer .jkDetail {
+.gBoard .jkDetail {
     font-size: 0.85rem;
     opacity: 0.8;
 }
 
-.npContainer .jkLabel {
+.gBoard .jkLabel {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -65,16 +65,22 @@
 }
 
 /* Bouton de joker : nom + effet en une ligne. */
-.npContainer .jkJokerButton {
+.gBoard .jkJokerButton {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 2px;
     max-width: 200px;
 }
-.npContainer .jkEffect {
+.gBoard .jkEffect {
     font-size: 0.75rem;
     font-weight: 400;
     line-height: 1.3;
     opacity: 0.85;
+}
+
+/* Jokers en main sur leur propre ligne : sinon la colonne du nom s'écrasait
+   et un nom d'équipe (« Équipe bleue ») n'affichait plus que « É… ». */
+.gBoard .npScore .jkHand {
+    grid-column: 1 / -1;
 }

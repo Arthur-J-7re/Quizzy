@@ -460,7 +460,7 @@ describe("Thread", () => {
             room.eliminatePlayer("p3", 1);
             room.eliminatePlayer("p2", 2);
 
-            expect(thread.stepRunner.buildFinalRanking()).toEqual([
+            expect((thread as any).stepRunner.buildFinalRanking()).toEqual([
                 { rank: 1, name: "p1", score: 4 },
                 { rank: 2, name: "p2", score: 0, eliminatedAt: "Face à face" },
                 { rank: 3, name: "p3", score: 0, eliminatedAt: "4 à la suite" },
@@ -874,6 +874,18 @@ describe("Thread", () => {
             expect(bleu.score).toBe(0);
             room.dispose();
             vi.useRealTimers();
+        });
+
+        it("le classement de fin d'émission range les équipes, pas leurs membres", async () => {
+            const { room, thread, players } = teamRoom();
+            room.formTeams(room.lobbyTeamsFor(Object.keys(players)));
+            room.addTeamScore("team-bleu", 3);
+            room.addTeamScore("team-rouge", 1);
+            expect(thread.stepRunner.buildFinalRanking()).toEqual([
+                { rank: 1, name: "team-bleu", score: 3 },
+                { rank: 2, name: "team-rouge", score: 1 },
+            ]);
+            room.dispose();
         });
 
         it("une équipe est connectée tant qu'un de ses membres l'est", () => {
