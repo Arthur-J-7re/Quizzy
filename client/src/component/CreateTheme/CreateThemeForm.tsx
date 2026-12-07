@@ -97,7 +97,7 @@ export default function CreateThemeForm(
                         label="Dossier"
                         displayEmpty
                         value={theme.folder ?? ""}
-                        onChange={(e) => setTheme({ ...theme, folder: e.target.value || undefined })}
+                        onChange={(e) => setTheme({ ...theme, folder: e.target.value || null })}
                     >
                         {getThemeFolderOptions().map((opt) => (
                             <MenuItem key={opt.value} value={opt.value}>{opt.title}</MenuItem>

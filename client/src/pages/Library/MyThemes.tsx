@@ -67,7 +67,7 @@ export function MyThemes() {
         await Promise.all(targets.map((t) =>
             makeRequest("/theme/update", "PUT", {
                 ...t,
-                folder: target === "" || target === "none" ? undefined : target,
+                folder: target === "" || target === "none" ? null : target,
             })
         ));
         setSelectedIds(new Set());

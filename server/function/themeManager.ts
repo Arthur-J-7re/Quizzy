@@ -1,3 +1,4 @@
+import { folderUpdate } from "./folderUpdate";
 import { ThemeModel } from "../Collection/theme";
 import logger from "../utils/logger";
 import themeTagManager from "./themeTagManager";
@@ -58,15 +59,14 @@ const create = async (data : any) =>{
 
 const update = async (data : any) =>{
     try {
-        await ThemeModel.updateOne({theme_id: data.theme_id}, {
+        await ThemeModel.updateOne({theme_id: data.theme_id}, folderUpdate("folder", data.folder, {
             imgOrString: data.imgOrString,
             img: data.img,
             title: data.title,
             private: data.private,
             questions: data.questions || [],
             tags: await themeTagManager.canonicalize(data.tags || []),
-            folder: data.folder || undefined,
-        });
+        }));
         return ({success : true})
     } catch (error) {
         return ({success : false});

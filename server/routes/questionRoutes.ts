@@ -6,6 +6,8 @@ import token from "../utils/jwt";
 import getIdFromReq from "../utils/getIdFromReq";
 import asyncHandler from "../utils/asyncHandler";
 import assertOwner from "../utils/assertOwner";
+import folderManager from "../function/folderManager";
+import { parseFolderMove } from "../function/folderUpdate";
 import { HttpError } from "../utils/errorHandler";
 import { autoFillSchema } from "../validation/autoFillSchemas";
 import { autoFillQuestions } from "../function/questionAutoFill";
@@ -156,6 +158,25 @@ routes.put(
       throw new HttpError(400, "Mode de question inconnu.");
     }
     res.json(await update({ ...req.body, data: { ...data, creator: userId } }));
+  })
+);
+
+/**
+ * Rangement : ne touche qu'au dossier. Passer par /update renvoyait une
+ * question approuvée en validation (et ses défis en modération).
+ */
+routes.put(
+  "/folder",
+  token.verifyToken,
+  asyncHandler(async (req, res) => {
+    const userId = getIdFromReq(req);
+    const move = parseFolderMove(req.body);
+    if (!move) throw new HttpError(400, "Rangement invalide.");
+    if (move.folder_id !== null) {
+      await assertOwner(userId, move.folder_id, folderManager.getCreatorOfFolder, "dossier");
+    }
+    for (const id of move.ids) await ownsQuestion(userId, id);
+    res.json(await questionManager.moveToFolder(move.ids, move.folder_id));
   })
 );
 
