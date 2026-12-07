@@ -29,3 +29,4 @@ export * from "./duelMatch";
 export * from "./solo";
 export * from "./masqueMot";
 export * from "./phareOuest";
+export * from "./cinqEtages";
