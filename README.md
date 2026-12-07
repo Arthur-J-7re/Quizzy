@@ -155,3 +155,13 @@ plusieurs joueurs atteignent 10 points ensemble (victoire partagée) ; sinon le
 dernier survivant gagne s'il a au moins 5 points ; sinon (ou si tout le monde
 meurt en même temps) tout le monde perd. Vies, objectif, seuil du survivant et
 temps de réponse se règlent à la création du salon.
+
+### Salons en équipes
+
+Option « Jouer en équipes » à la création du salon : 2 à 4 équipes de couleur,
+formées dans le salon (chacun choisit la sienne, ou le chef répartit au hasard).
+L'équipe joue comme un seul joueur : une réponse par équipe, préparée ensemble
+(chacun voit ce que ses coéquipiers sélectionnent), et un classement par
+équipe. Jouable en Quizz, Points, Grid, Pick & Ban, Timer (chaque membre joue sa
+manche, l'équipe additionne), Joker et Cinq Étages ; refusé en Battle Royale et
+Phare Ouest.
