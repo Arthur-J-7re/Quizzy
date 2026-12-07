@@ -53,6 +53,8 @@ import CampaignRounded from "@mui/icons-material/CampaignRounded";
 import GavelRounded from "@mui/icons-material/GavelRounded";
 
 import { ROUTES } from "../../../routes";
+import { LobbyTeams, TeamSetupBar } from "../../../component/Teams/LobbyTeams";
+import { teamStepError, type LobbyTeams as LobbyTeamsState } from "shared-types";
 interface PlayerInfo {
     name: string;
     role: string;
@@ -68,7 +70,8 @@ interface PlayerInfo {
 interface TeamInfo {
     id: string;
     name: string;
-    members: [string, string];
+    color?: string;
+    members: string[];
     score: number;
 }
 
@@ -108,6 +111,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     const [bonusMalus, setBonusMalus] = useState<{ ranking: { name: string; score: number }[] } | null>(null);
     const [bonusAdjustments, setBonusAdjustments] = useState<Record<string, number>>({});
     const [teams, setTeams] = useState<TeamInfo[]>(roomInfo.teams ?? []);
+    const [lobbyTeams, setLobbyTeams] = useState<LobbyTeamsState>(roomInfo.lobbyTeams ?? { count: 0, assignments: {} });
 
     const player = useMemo(() => Object.keys(players), [players]);
     // Avatars déjà vus pendant la session : un joueur parti (ou absent d'un
@@ -281,6 +285,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                 setMode(data.mode ?? null);
                 setStepProgress({ currentStep: data.currentStep ?? 0, totalSteps: data.totalSteps ?? 1 });
                 setTeams(data.teams ?? []);
+                setLobbyTeams(data.lobbyTeams ?? { count: 0, assignments: {} });
                 setDuel(data.duel ?? null);
                 if (data.started) setInGame(true);
             })
@@ -746,6 +751,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
             </div>
         );
         const me = players[username];
+        // Équipes proposées au chef seulement si chaque étape se joue en équipes.
+        const teamsAllowed = ((room.emission?.steps ?? []) as Parameters<typeof teamStepError>[0][]).every((s) => !teamStepError(s ?? { mode: "" }));
         return (
         <div className="roomPage roomLobby">
             <RoomLogo confirmLeave />
@@ -793,7 +800,17 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                                     Joueurs <motion.span key={player.length} className="roomPlayerCount" initial={{ scale: 1.6 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 14 }}>{player.length}</motion.span>
                                 </h2>
                             </div>
-                            {duel ? renderDuelVersus() : renderPlayerList()}
+                            {socket && isCreator && !duel && teamsAllowed && <TeamSetupBar lobby={lobbyTeams} socket={socket} locked={Boolean(stepBanner)} />}
+                            {duel ? renderDuelVersus() : socket && lobbyTeams.count > 0 ? (
+                                <LobbyTeams
+                                    lobby={lobbyTeams}
+                                    players={players}
+                                    me={username}
+                                    canJoin={!isPresentator}
+                                    socket={socket}
+                                    locked={Boolean(stepBanner)}
+                                />
+                            ) : renderPlayerList()}
                             <div className="roomStageFoot">
                                 {duel ? renderDuelFoot() : isCreator ? (
                                     <>

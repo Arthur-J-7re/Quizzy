@@ -173,6 +173,8 @@ export function GlobalShortcuts() {
                         <span className="fxShortcutsKeys"><Kbd>Entrée</Kbd></span><span>Entrée du salon : rejoindre (« C'est parti ! »)</span>
                         <span className="fxShortcutsKeys"><Kbd>Entrée</Kbd></span><span>Hôte : lancer la partie</span>
                         <span className="fxShortcutsKeys"><Kbd>Espace</Kbd></span><span>Hôte : passer les règles de l'animateur</span>
+                        <span className="fxShortcutsKeys"><Kbd>1</Kbd>–<Kbd>4</Kbd></span><span>Salon en équipes : rejoindre l'équipe n</span>
+                        <span className="fxShortcutsKeys"><Kbd>R</Kbd></span><span>Hôte : répartir les équipes au hasard</span>
                         <span className="fxShortcutsKeys"><Kbd>Entrée</Kbd></span><span>Duel : je suis prêt</span>
                         <span className="fxShortcutsKeys"><Kbd>Échap</Kbd></span><span>Duel : annuler la recherche d'adversaire</span>
                         <span className="fxShortcutsKeys"><Kbd>Entrée</Kbd></span><span>Solo : question suivante</span>
