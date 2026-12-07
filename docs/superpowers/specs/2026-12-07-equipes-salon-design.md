@@ -43,7 +43,7 @@ Aujourd'hui, seuls Pick & Ban et Timer savent jouer en équipe : un membre agit 
 
 - `Team.members` devient `string[]`, `Team` gagne `color`. `Room.formTeams` accepte des équipes de toute taille ; l'étape TEAM_FORMATION continue de produire des duos.
 - Le Thread expose `actorOf(username)` (id d'équipe, ou le pseudo hors équipes) et `playingActors()` (ids des équipes qui ont un membre joueur, sinon `playingPlayerNames()`). Toute action socket (choix, réponse, buzzer, joker…) passe par `actorOf` avant d'atteindre le moteur. Le moteur reçoit `playingActors()` au démarrage.
-- Chaque socket rejoint un salon socket.io `team:<roomId>:<teamId>`. Le `socketIdResolver` des moteurs renvoie ce nom de salon pour un id d'équipe : `emitTo(teamId)` atteint tous les membres sans changer `emitTo`.
+- Le `socketIdResolver` des moteurs peut renvoyer **plusieurs** sockets : pour un id d'équipe, ceux de tous ses membres ; `emitTo` les passe tels quels à `io.to(...)`. Pas de salon socket.io par équipe (rien à rejoindre ni quitter quand les équipes changent dans le lobby).
 - `isConnected(teamId)` = au moins un membre connecté.
 - **Réponse commune** : la première validation d'un membre est la réponse de l'équipe ; les moteurs ignorent déjà une seconde réponse du même acteur. Le relais `team:draft { selection }` renvoie la sélection en cours aux coéquipiers (pas aux adversaires) ; les composants de réponse l'affichent (case cochée par un coéquipier, avec son avatar) et se verrouillent à la validation d'un coéquipier.
 - Un mode tour par tour (Grid, Pick & Ban, Cinq Étages, Conquête) : c'est l'équipe qui a la main ; n'importe quel membre choisit et répond, le premier qui agit l'emporte.
@@ -57,7 +57,7 @@ Aujourd'hui, seuls Pick & Ban et Timer savent jouer en équipe : un membre agit 
 | Quizz (LIST), Points | Réponse commune. |
 | Joker | Jokers et score par équipe ; au buzzer, n'importe quel membre buzze pour l'équipe, puis réponse commune. |
 | Grid | Tour par tour, n'importe quel membre. |
-| Pick & Ban | Passe du `teams` propre au mécanisme commun ; comportement inchangé (un membre agit pour l'équipe). |
+| Pick & Ban | Garde sa config `teams` (un membre agit déjà pour l'équipe), généralisée aux équipes de toute taille ; comportement inchangé. |
 | Timer | **Version actuelle conservée** (décision du chef de projet) : chaque membre joue sa propre manche, sur **son propre thème**, et l'équipe additionne. Il faut donc un thème par joueur, pas par équipe : le quizz Timer doit avoir au moins autant de thèmes que de joueurs. Le mécanisme commun ne s'applique pas aux manches du Timer ; il lit les équipes (taille libre) pour attribuer les scores. Conséquence assumée : une équipe plus nombreuse joue plus de manches. |
 | Cinq Étages | Tour par tour, n'importe quel membre choisit le barreau et répond. |
 
