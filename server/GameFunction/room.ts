@@ -319,17 +319,23 @@ const boundPlayer = (socket : any) => {
 /** Réglages d'équipes du lobby : chaque changement rediffuse le salon. */
 const teamSetup = (data : any, socket : any, io : any) => {
     const bound = boundPlayer(socket);
-    if (bound?.room.setTeamCount(bound.name, Number(data?.count))) io.to(bound.room.id).emit("infoRoom", bound.room.getInfo());
+    if (!bound) return;
+    bound.room.touch();
+    if (bound.room.setTeamCount(bound.name, Number(data?.count))) io.to(bound.room.id).emit("infoRoom", bound.room.getInfo());
 }
 
 const teamJoin = (data : any, socket : any, io : any) => {
     const bound = boundPlayer(socket);
-    if (bound?.room.joinTeam(bound.name, Number(data?.index))) io.to(bound.room.id).emit("infoRoom", bound.room.getInfo());
+    if (!bound) return;
+    bound.room.touch();
+    if (bound.room.joinTeam(bound.name, Number(data?.index))) io.to(bound.room.id).emit("infoRoom", bound.room.getInfo());
 }
 
 const teamShuffle = (_data : any, socket : any, io : any) => {
     const bound = boundPlayer(socket);
-    if (bound?.room.shuffleTeams(bound.name)) io.to(bound.room.id).emit("infoRoom", bound.room.getInfo());
+    if (!bound) return;
+    bound.room.touch();
+    if (bound.room.shuffleTeams(bound.name)) io.to(bound.room.id).emit("infoRoom", bound.room.getInfo());
 }
 
 /** Réponse commune : la sélection en cours part aux coéquipiers seulement. */

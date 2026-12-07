@@ -416,3 +416,24 @@
         animation: none !important;
     }
 }
+
+/* Salon en équipes : choix des coéquipiers, en bas à droite de la case. */
+.gaMates {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    display: inline-flex;
+    gap: 2px;
+    animation: gaPop 0.35s var(--fx-spring, ease);
+    pointer-events: none;
+}
+
+.gaMateDraft {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 0.85rem;
+    color: var(--muted-foreground);
+    animation: gaPop 0.35s var(--fx-spring, ease);
+}

@@ -54,6 +54,7 @@ import GavelRounded from "@mui/icons-material/GavelRounded";
 
 import { ROUTES } from "../../../routes";
 import { LobbyTeams, TeamSetupBar } from "../../../component/Teams/LobbyTeams";
+import { TeamDraftProvider } from "../../../component/Teams/teamDraft";
 import { teamStepError, type LobbyTeams as LobbyTeamsState } from "shared-types";
 interface PlayerInfo {
     name: string;
@@ -860,6 +861,10 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         </div> )
     }
     const myTeamId = teams.find((t) => t.members.includes(username))?.id ?? null;
+    // Salon en équipes : les plateaux voient l'équipe comme un joueur (Timer et
+    // Pick & Ban gardent le pseudo, ils gèrent leurs équipes eux-mêmes).
+    const teamRoom = lobbyTeams.count > 0;
+    const myActor = teamRoom ? myTeamId ?? username : username;
     // Toujours 1er enfant du GamePlayersProvider, dans le lobby comme en jeu :
     // React le conserve d'un écran à l'autre (sinon GameFx et HostRules étaient
     // démontés à chaque « Starting game » / fin d'étape, minuteurs perdus).
@@ -876,7 +881,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         avatars: { ...knownAvatars.current, ...Object.fromEntries(player.map((name) => [name, players[name]?.avatar ?? knownAvatars.current[name] ?? null])) },
         displayName,
         // Classements par équipe (ids « team-1 ») : avatars des membres empilés.
-        teams: teams.map((t) => ({ id: t.id, members: t.members })),
+        teams: teams.map((t) => ({ id: t.id, members: t.members, color: t.color })),
     };
     if (roomName){
         if (!inGame){
@@ -908,10 +913,11 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         return (
             <GamePlayersProvider value={gamePlayers}>
             {fxLayer}
+            <TeamDraftProvider socket={teamRoom && myTeamId ? socket : null}>
             <div className="roomInGame">
                 <PlayersArena socket={socket} players={arenaPlayers} aliases={[username, myTeamId]} teams={teams} />
                 {mode === "GRID" && socket ? (
-                    <GridBoard socket={socket} username={username} isReferee={isReferee} />
+                    <GridBoard socket={socket} username={myActor} isReferee={isReferee} />
                 ) : mode === "PICKANDBAN" && socket ? (
                     <PickBanBoard
                         socket={socket}
@@ -921,7 +927,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                         isReferee={isReferee}
                     />
                 ) : (mode === "LIST" || mode === "JOKER") && jokerActive && socket ? (
-                    <JokerBoard socket={socket} username={username} buffered={jokerLast} />
+                    <JokerBoard socket={socket} username={myActor} buffered={jokerLast} />
                 ) : mode === "LIST" && ninePointsActive && socket ? (
                     <NinePointsBoard
                         socket={socket}
@@ -931,25 +937,26 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                         buffered={ninePointsLast}
                     />
                 ) : mode === "LIST" && socket ? (
-                    <ListBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} isReferee={isReferee} />
+                    <ListBoard socket={socket} username={myActor} isPresentator={isPresentator} withPresentator={room.withPresentator} isReferee={isReferee} />
                 ) : mode === "TIMER" && socket ? (
                     <TimerBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} />
                 ) : mode === "DUEL" && socket ? (
                     <DuelBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} />
                 ) : mode === "POINTS" && socket ? (
-                    <PointsBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} isReferee={isReferee} />
+                    <PointsBoard socket={socket} username={myActor} isPresentator={isPresentator} withPresentator={room.withPresentator} isReferee={isReferee} />
                 ) : mode === "MASQUEMOT" && socket ? (
                     <MasqueMotBoard socket={socket} username={username} />
                 ) : mode === "PHAREOUEST" && socket ? (
                     <PhareOuestBoard socket={socket} username={username} />
                 ) : mode === "CINQETAGES" && socket ? (
-                    <CinqEtagesBoard socket={socket} username={username} isReferee={isReferee} />
+                    <CinqEtagesBoard socket={socket} username={myActor} isReferee={isReferee} />
                 ) : mode === "BR" && socket ? (
                     <BrBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} isReferee={isReferee} />
                 ) : (
                     <QuestionReceiver socket={socket} room_id={room_id} username={username}/>
                 )}
             </div>
+            </TeamDraftProvider>
             </GamePlayersProvider>
         )
     } else {
