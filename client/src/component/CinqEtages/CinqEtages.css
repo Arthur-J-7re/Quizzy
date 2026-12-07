@@ -1,12 +1,13 @@
 /* Cinq Étages (préfixe ce). N'animer que transform/opacity. */
-.ceLadders { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 26px; padding: 8px 0 4px; }
-.ceLadder { width: 130px; display: flex; flex-direction: column; align-items: center; border-radius: 16px; padding: 6px 0; }
+/* Une seule rangée jusqu'à 6 échelles : elles rétrécissent en largeur, la hauteur (positions des barreaux) reste fixe. */
+.ceLadders { display: flex; justify-content: center; gap: clamp(6px, 2vw, 26px); padding: 8px 0 4px; }
+.ceLadder { flex: 1 1 0; min-width: 0; max-width: 130px; display: flex; flex-direction: column; align-items: center; border-radius: 16px; padding: 6px 0; }
 .ceLadder.focus { background: color-mix(in srgb, var(--ce-color) 12%, transparent); }
-.ceLadderBody { position: relative; width: 130px; height: var(--ce-h); }
+.ceLadderBody { position: relative; width: 100%; height: var(--ce-h); }
 .ceRails { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 
 .ceRung.ceRung {
-    position: absolute; left: 16px; width: 98px; height: 26px; padding: 0;
+    position: absolute; left: 12%; width: 76%; height: 26px; padding: 0;
     border: 2.5px solid #1f2937; border-radius: 7px;
     background: var(--ce-color); color: #fff; font-weight: 900; font-size: 15px; line-height: 1;
     cursor: default; transition: transform 0.15s var(--fx-spring, ease-out);
@@ -15,7 +16,7 @@
 .ceRung:not(:disabled):hover { transform: scale(1.08) !important; }
 .ceRung.played { background: #d4d4d8; color: #a1a1aa; border-color: #a1a1aa; }
 .ceRung.active { background: #facc15; color: #1f2937; }
-.ceThemeName { margin-top: 6px; font-weight: 800; font-size: 0.9rem; color: var(--ce-color); text-align: center; max-width: 130px; }
+.ceThemeName { margin-top: 6px; font-weight: 800; font-size: 0.9rem; color: var(--ce-color); text-align: center; max-width: 100%; overflow-wrap: anywhere; }
 
 .ceClimber {
     position: absolute; left: 50%; top: 0; z-index: 2; pointer-events: none;
@@ -33,8 +34,8 @@
     40% { transform: translate(-50%, calc(var(--ce-y) - 18px)); }
 }
 
-.ceVerdict { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 6px; text-align: center; }
-.ceVerdict strong { font-size: 1.3rem; }
+.ceVerdict { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 14px; }
+.ceVerdict strong { font-size: 1.2rem; }
 .ceVerdict.ok strong { color: #16a34a; }
 .ceVerdict.ko strong { color: #dc2626; }
 .ceVerdict span { color: var(--muted-foreground, #71717a); }

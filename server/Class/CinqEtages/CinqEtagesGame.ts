@@ -84,11 +84,12 @@ export default class CinqEtagesGame extends PhaseTimerEngine<CinqEtagesPhase, Ci
         }
         this.turnIndex = next;
         this.phase = "pick";
-        this.broadcastState();
+        // Chrono lancé avant l'état : sinon `remainingMs` part à 0 et le client n'affiche pas de compte à rebours.
         this.startPhaseTimer(CINQ_ETAGES_PICK_MS, () => {
             const cell = autoPick(this.played);
             if (cell) this.choose(cell.theme, cell.rung);
         });
+        this.broadcastState();
     }
 
     public pick(username: string, cell: unknown): void {
@@ -126,8 +127,8 @@ export default class CinqEtagesGame extends PhaseTimerEngine<CinqEtagesPhase, Ci
             durationMs: this.config.settings.answerMs,
             question: sanitizeQuestionForBroadcast(question, this.ctx()),
         });
-        this.broadcastState();
         this.startPhaseTimer(this.config.settings.answerMs, () => this.resolve(null), ANSWER_GRACE_MS);
+        this.broadcastState();
     }
 
     public answer(username: string, given: unknown): void {

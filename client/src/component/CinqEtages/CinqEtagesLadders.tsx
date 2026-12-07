@@ -47,9 +47,9 @@ export function CinqEtagesLadders({
                 return (
                     <div key={t} className={`ceLadder${focusTheme === t && selectable ? " focus" : ""}`} style={{ "--ce-color": color } as CSSProperties}>
                         <div className="ceLadderBody">
-                            <svg className="ceRails" viewBox={`0 0 130 ${LADDER_H}`} aria-hidden>
-                                <path d={`M28,${LADDER_H} L33,6 M102,${LADDER_H} L97,6`} stroke="#a16207" strokeWidth="8" strokeLinecap="round" />
-                                <path d={`M28,${LADDER_H} L33,6 M102,${LADDER_H} L97,6`} stroke="#1f2937" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+                            <svg className="ceRails" viewBox={`0 0 130 ${LADDER_H}`} preserveAspectRatio="none" aria-hidden>
+                                <path d={`M28,${LADDER_H} L33,6 M102,${LADDER_H} L97,6`} stroke="#a16207" strokeWidth="8" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                                <path d={`M28,${LADDER_H} L33,6 M102,${LADDER_H} L97,6`} stroke="#1f2937" strokeWidth="2.5" fill="none" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
                             </svg>
                             {Array.from({ length: CINQ_ETAGES_RUNGS }, (_, r) => {
                                 const played = theme.played[r];

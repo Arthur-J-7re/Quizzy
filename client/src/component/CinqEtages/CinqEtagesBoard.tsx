@@ -40,6 +40,7 @@ export default function CinqEtagesBoard({ socket, username, isReferee = false }:
     const [focusTheme, setFocusTheme] = useState(0);
     const [error, setError] = useState("");
     const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+    const stateRef = useRef<CinqEtagesState | null>(null);
     const climbTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const runCountdown = (ms: number) => {
@@ -55,16 +56,21 @@ export default function CinqEtagesBoard({ socket, username, isReferee = false }:
 
     useEffect(() => {
         const onState = (next: CinqEtagesState) => {
-            setState((prev) => {
-                // Chrono du choix : relancé à chaque nouveau tour.
-                if (next.phase === "pick" && (prev?.phase !== "pick" || prev.turn !== next.turn)) {
-                    runCountdown(next.remainingMs);
-                    setResult(null);
-                    setActive(null);
-                    setShowQuestion(false);
-                }
-                return next;
-            });
+            const prev = stateRef.current;
+            stateRef.current = next;
+            // Chrono du choix : relancé à chaque nouveau tour (un barreau de plus a été joué).
+            const playedCount = (st: CinqEtagesState | null) => st?.themes.reduce((n, t) => n + t.played.filter(Boolean).length, 0) ?? -1;
+            if (next.phase === "pick" && (prev?.phase !== "pick" || prev.turn !== next.turn || playedCount(prev) !== playedCount(next))) {
+                runCountdown(next.remainingMs);
+                setResult(null);
+                setActive(null);
+                setShowQuestion(false);
+            }
+            if (next.phase === "finished" && timer.current) {
+                clearInterval(timer.current);
+                setCountdown(null);
+            }
+            setState(next);
         };
         const onQuestion = (q: CinqEtagesQuestion) => {
             setActive(q);
@@ -149,7 +155,16 @@ export default function CinqEtagesBoard({ socket, username, isReferee = false }:
             {error && <div className="gError">{error}</div>}
             <div className="gLayout withSide">
                 <div className="gMainColumn">
-                    {turnLabel && <div className={`gTurn${myPick || active?.player === username ? " mine" : ""}`}>{turnLabel}</div>}
+                    {/* Pendant la révélation, le bandeau du tour porte le verdict : les échelles ne bougent pas. */}
+                    {result ? (
+                        <div className={`gTurn ceVerdict ${result.correct ? "ok" : "ko"}`} role="status">
+                            <strong>
+                                {result.player === username ? "Toi" : result.player} :{" "}
+                                {result.correct ? `+${result.points}` : result.points < 0 ? `${result.points}` : "raté"}
+                            </strong>
+                            <span>Réponse : {correctAnswerText(result.question)}</span>
+                        </div>
+                    ) : turnLabel && <div className={`gTurn${myPick || active?.player === username ? " mine" : ""}`}>{turnLabel}</div>}
                     {answering ? (
                         <div className="gStage ceQuestion">
                             <GameQuestionAnswer
@@ -164,15 +179,6 @@ export default function CinqEtagesBoard({ socket, username, isReferee = false }:
                         </div>
                     ) : (
                         <div className="gStage">
-                            {result && (
-                                <div className={`ceVerdict ${result.correct ? "ok" : "ko"}`} role="status">
-                                    <strong>
-                                        {result.player === username ? "Toi" : result.player} :{" "}
-                                        {result.correct ? `+${result.points}` : result.points < 0 ? `${result.points}` : "raté"}
-                                    </strong>
-                                    <span>Réponse : {correctAnswerText(result.question)}</span>
-                                </div>
-                            )}
                             <CinqEtagesLadders
                                 themes={state.themes}
                                 current={state.current}

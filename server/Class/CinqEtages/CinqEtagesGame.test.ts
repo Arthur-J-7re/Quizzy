@@ -70,6 +70,11 @@ describe("CinqEtagesGame", () => {
         expect(lastState().themes[1]).toEqual({ title: "Sport", played: [false, false, false, false, false] });
     });
 
+    it("annonce le temps de choix restant dans l'état du tour", async () => {
+        await game.start(["A", "B"]);
+        expect(lastState().remainingMs).toBe(CINQ_ETAGES_PICK_MS);
+    });
+
     it("ignore un choix hors tour, déjà joué, hors plateau ou non entier", async () => {
         await game.start(["A", "B"]);
         game.pick("B", 2);
