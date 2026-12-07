@@ -6,7 +6,7 @@ export enum QuizzMode {
     LIST = "LIST",
     GRID = "GRID",
     PICKANDBAN = "PICKANDBAN",
-    BIGBUCKET = "BIGBUCKET",
+    CINQETAGES = "CINQETAGES",
     TIMER = "TIMER",
     /**
      * Round "4 à la suite" (Questions pour un Champion) : 4 thèmes exactement,
@@ -120,10 +120,9 @@ export interface PickAndBanQuizz extends Quizz {
     allowBan?: boolean,
 }
 
-export interface BigBucketQuizz extends Quizz {
+/** Cinq Étages : chaque thème est une échelle de 5 questions (1 à 5 points). */
+export interface CinqEtagesQuizz extends Quizz {
     themes : Theme[],
-    width : number,
-    height : number,
 }
 
 /**

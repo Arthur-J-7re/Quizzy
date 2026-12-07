@@ -1,5 +1,5 @@
 import { ThemeModel } from "../Collection/theme";
-import { QuizzModel, GridQuizzModel, PickAndBanQuizzModel, BigBucketQuizzModel, TimerQuizzModel } from "../Collection/quizz";
+import { QuizzModel, GridQuizzModel, PickAndBanQuizzModel, CinqEtagesQuizzModel, TimerQuizzModel } from "../Collection/quizz";
 import EmissionModel from "../Collection/emission";
 import notificationManager from "./notificationManager";
 import { collectQuizzQuestionIds } from "./publicationStatus";
@@ -51,10 +51,10 @@ export async function cascadeAfterQuestionsDeleted(questionIds: number[]): Promi
             { $pull: { questions: { $in: questionIds } } }
         );
         // `themes` n'existe que sur les schémas discriminator GRID/PICKANDBAN/
-        // BIGBUCKET/TIMER (pas sur le schéma de base `QuizzModel`, ni sur LIST) :
+        // CINQETAGES/TIMER (pas sur le schéma de base `QuizzModel`, ni sur LIST) :
         // passer par le modèle de base ferait ignorer silencieusement le $pull
         // (mode strict Mongoose, champ inconnu du schéma de base).
-        for (const Model of [GridQuizzModel, PickAndBanQuizzModel, BigBucketQuizzModel, TimerQuizzModel]) {
+        for (const Model of [GridQuizzModel, PickAndBanQuizzModel, CinqEtagesQuizzModel, TimerQuizzModel]) {
             await Model.updateMany(
                 { "themes.questions": { $in: questionIds } },
                 { $pull: { "themes.$[].questions": { $in: questionIds } } }

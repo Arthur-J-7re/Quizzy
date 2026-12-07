@@ -7,6 +7,7 @@
     "migrate:tags": "ts-node-dev --transpile-only ./scripts/migrateQuestionTags.ts",
     "migrate:status": "ts-node-dev --transpile-only ./scripts/migratePrivateToStatus.ts",
     "migrate:role": "ts-node-dev --transpile-only ./scripts/migrateUserRoles.ts",
+    "migrate:bigbucket": "ts-node-dev --transpile-only ./scripts/migrateBigBucket.ts",
     "seed": "ts-node-dev --transpile-only ./scripts/seedDev.ts",
     "build": "tsc",
     "typecheck": "tsc --noEmit",

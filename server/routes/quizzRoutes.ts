@@ -106,6 +106,8 @@ routes.put(
     const [current] = await quizzManager.getQuizzByIds([quizz_id]);
     await assertUsableQuestionIds(req.body, userId, collectQuizzQuestionIds(current));
     const retour: any = await quizzManager.updateQuizz({ ...req.body, creator: userId });
+    // Refus métier (quizz Cinq Étages mal formé) : 400 avec son message, comme à la création.
+    if (retour?.success === false && retour.error) throw new HttpError(400, retour.error);
     if (retour?.success !== false) await markChallengeEdited(quizz_id);
     res.json(retour);
   })

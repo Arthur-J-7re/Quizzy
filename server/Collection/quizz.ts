@@ -1,6 +1,6 @@
 import mongoose from "../db";
 import { Document } from "mongoose";
-import { QuizzMode, Quizz, ListQuizz, GridQuizz, PickAndBanQuizz, BigBucketQuizz, TimerQuizz, FourInARowQuizz, CoupParCoupQuizz, FaceAFaceQuizz, NinePointsQuizz, JokerQuizz} from "../Interface/Quizz";
+import { QuizzMode, Quizz, ListQuizz, GridQuizz, PickAndBanQuizz, CinqEtagesQuizz, TimerQuizz, FourInARowQuizz, CoupParCoupQuizz, FaceAFaceQuizz, NinePointsQuizz, JokerQuizz} from "../Interface/Quizz";
 import { EmbeddedThemeSchema } from "./theme";
 import { CHALLENGE_STATUSES } from "../../shared-types/solo";
 
@@ -25,7 +25,7 @@ export type QuizzDocument = Document & Quizz;
 export type ListQuizzDocument = Document & ListQuizz;
 export type GridQuizzDocument = Document & GridQuizz;
 export type PickAndBanQuizzDocument = Document & PickAndBanQuizz;
-export type BigBucketQuizzDocument = Document & BigBucketQuizz;
+export type CinqEtagesQuizzDocument = Document & CinqEtagesQuizz;
 export type TimerQuizzDocument = Document & TimerQuizz;
 export type FourInARowQuizzDocument = Document & FourInARowQuizz;
 export type CoupParCoupQuizzDocument = Document & CoupParCoupQuizz;
@@ -93,12 +93,10 @@ export const PickAndBanQuizzModel = QuizzModel.discriminator<PickAndBanQuizzDocu
     })
 );
 
-export const BigBucketQuizzModel = QuizzModel.discriminator<BigBucketQuizzDocument>(
-    "BIGBUCKET",
+export const CinqEtagesQuizzModel = QuizzModel.discriminator<CinqEtagesQuizzDocument>(
+    "CINQETAGES",
     new mongoose.Schema({
         themes : {type :[EmbeddedThemeSchema], default : []},
-        width : {type : Number, default : 0},
-        height : {type : Number, default : 0},
     })
 );
 
