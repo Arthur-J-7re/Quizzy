@@ -15,6 +15,9 @@ import { drawMasqueMotRounds, type MasqueMotRound } from "../../function/masqueM
 import { sanitizeMasqueMotSettings } from "../../../shared-types/masqueMot";
 import BrGame, { type BrConfig } from "../BR/BrGame";
 import PhareOuestGame from "../PhareOuest/PhareOuestGame";
+import CinqEtagesGame from "../CinqEtages/CinqEtagesGame";
+import { drawCinqEtagesBoard, mongoCandidates } from "../../function/cinqEtagesBoard";
+import { sanitizeCinqEtagesSettings, type CinqEtagesTheme } from "../../../shared-types/cinqEtages";
 import { sanitizePhareOuestSettings } from "../../../shared-types/phareOuest";
 import type { TimerHostVerdict } from "../../../shared-types/timer";
 import type { DuelHostVerdict } from "../../../shared-types/duel";
@@ -37,6 +40,9 @@ import { autoFillQuestions } from "../../function/questionAutoFill";
 import { autoEmissionDeps, generateAutoEmission } from "../../function/autoEmission";
 import { recalcStepCounts } from "../../../shared-types/emission";
 
+const cinqEtagesSettingsOf = (step: any) => sanitizeCinqEtagesSettings({
+    themes: step.cinqEtagesThemes, answerMs: step.cinqEtagesAnswerMs, penalty: step.cinqEtagesPenalty, dcc: step.cinqEtagesDcc,
+});
 const masqueMotSettingsOf = (step: any) => sanitizeMasqueMotSettings({
     rounds: step.masqueMotRounds, maskMs: step.masqueMotMaskMs, guessMs: step.masqueMotGuessMs, showTheme: step.masqueMotShowTheme,
 });
@@ -48,6 +54,7 @@ const STEP_QUIZZ: Record<string, { load: (id: number) => Promise<any>; label: st
     GRID: { load: (id) => quizzManager.getGridQuizz(id), label: "quizz Grid" },
     PICKANDBAN: { load: (id) => quizzManager.getPickAndBanQuizz(id), label: "quizz Pick & Ban" },
     TIMER: { load: (id) => quizzManager.getTimerOrFourInARowQuizz(id), label: "quizz Timer" },
+    CINQETAGES: { load: (id) => quizzManager.getCinqEtagesQuizz(id), label: "quizz Cinq Étages" },
 };
 
 /**
@@ -86,6 +93,9 @@ export default class Thread {
     private masqueMotDraw: MasqueMotRound[] | null = null;
     private br: BrGame | null = null;
     private phareOuest: PhareOuestGame | null = null;
+    private cinqEtages: CinqEtagesGame | null = null;
+    /** Plateau généré tiré pendant preflightError, consommé par startCinqEtages. */
+    private cinqEtagesDraw: CinqEtagesTheme[] | null = null;
 
     constructor(room: Room) {
         this.room = room;
@@ -217,6 +227,9 @@ export default class Thread {
             case "PHAREOUEST":
                 await this.startPhareOuest(step);
                 break;
+            case "CINQETAGES":
+                await this.startCinqEtages(step);
+                break;
             default:
                 logger.debug(`[thread] mode non implémenté : ${step.mode}`);
                 break;
@@ -281,6 +294,8 @@ export default class Thread {
         this.masqueMot = null;
         this.phareOuest?.dispose();
         this.phareOuest = null;
+        this.cinqEtages?.dispose();
+        this.cinqEtages = null;
     }
 
     private async startList(step: any): Promise<void> {
@@ -708,6 +723,32 @@ export default class Thread {
         await this.phareOuest.start(this.stepRunner.playingPlayerNames());
     }
 
+    /** Cinq Étages : thèmes du quizz choisi, ou plateau tiré pendant preflightError. */
+    private async startCinqEtages(step: any): Promise<void> {
+        let themes = this.cinqEtagesDraw;
+        this.cinqEtagesDraw = null;
+        if (!themes) {
+            const quizz: any = await this.stepQuizz(step, (id) => quizzManager.getCinqEtagesQuizz(id));
+            themes = (quizz?.themes ?? []).map((t: any) => ({ title: String(t.title), questions: (t.questions ?? []).map(Number) }));
+        }
+        if (!themes?.length) {
+            io.to(String(this.room.id)).emit("cinqetages:error", { message: "Quizz Cinq Étages introuvable." });
+            this.started = false;
+            return;
+        }
+        this.cinqEtages = new CinqEtagesGame(String(this.room.id), io, {
+            themes,
+            settings: cinqEtagesSettingsOf(step),
+            hasReferee: this.room.withRef,
+        }, {
+            getQuestions: (ids) => questionManager.getQuestionsByIds(ids),
+            isConnected: (name) => this.players[name]?.connected !== false,
+        });
+        this.cinqEtages.setSocketIdResolver((name) => this.players[name]?.socketId);
+        this.cinqEtages.onFinished((ranking) => this.finishStep(ranking));
+        await this.cinqEtages.start(this.stepRunner.playingPlayerNames());
+    }
+
     private async startBR(step: any): Promise<void> {
         const forcedType: ForcedQuestionType = step.brForcedType ?? "ALL";
         const drawQuestion = await this.buildQuestionDrawer(step.brWantedTags, step.brBlockedTags, forcedType);
@@ -787,6 +828,18 @@ export default class Thread {
             if (!result.ok) return result.error;
             this.autoQuizzes = result.quizzes;
         }
+        if (step.mode === "CINQETAGES" && !step.quizz) {
+            const [wanted, blocked] = await Promise.all([
+                tagManager.lookupTagIds(step.cinqEtagesWantedTags ?? []),
+                tagManager.lookupTagIds(step.cinqEtagesBlockedTags ?? []),
+            ]);
+            const draw = await drawCinqEtagesBoard({ themes: cinqEtagesSettingsOf(step).themes }, {
+                candidates: () => mongoCandidates((step.cinqEtagesWantedTags?.length ?? 0) > 0 ? wanted : undefined, blocked),
+            });
+            if (!draw.ok) return draw.error;
+            this.cinqEtagesDraw = draw.themes;
+            return null;
+        }
         if (step.mode === "PHAREOUEST" && this.stepRunner.playingPlayerNames().length < 2) {
             return "Phare Ouest se joue à 2 joueurs ou plus.";
         }
@@ -831,6 +884,7 @@ export default class Thread {
         this.br?.sendStateTo(username);
         this.masqueMot?.sendStateTo(username);
         this.phareOuest?.sendStateTo(username);
+        this.cinqEtages?.sendStateTo(username);
 
         this.stepRunner.resendPendingBonusMalus();
     }
@@ -846,11 +900,13 @@ export default class Thread {
         this.points?.sendPublicStateTo(socketId);
         this.br?.sendPublicStateTo(socketId);
         this.phareOuest?.sendPublicStateTo(socketId);
+        this.cinqEtages?.sendPublicStateTo(socketId);
     }
 
     // --- Mode Grid ---------------------------------------------------------
     public pick(username: string, index: number): void {
         this.grid?.pick(username, index);
+        this.cinqEtages?.pick(username, index);
     }
 
     public answer(username: string, given: unknown): void {
@@ -865,6 +921,7 @@ export default class Thread {
         this.br?.answer(username, given);
         this.masqueMot?.answer(username, given);
         this.phareOuest?.answer(username, given);
+        this.cinqEtages?.answer(username, given);
     }
 
     /**
@@ -881,6 +938,7 @@ export default class Thread {
         this.pickBan?.overrideAnswer(target, correct);
         this.points?.overrideAnswer(target, correct);
         this.br?.overrideAnswer(target, correct);
+        this.cinqEtages?.overrideAnswer(target, correct);
     }
 
     // --- Mode Points ---------------------------------------------------------
