@@ -13,10 +13,14 @@
     cursor: default; transition: transform 0.15s var(--fx-spring, ease-out);
 }
 .ceRung:not(:disabled) { cursor: pointer; }
+/* Zone de toucher agrandie (barreaux de 26 px de haut, espacés de 44 px). */
+.ceRung::after { content: ""; position: absolute; inset: -9px -4px; }
 .ceRung:not(:disabled):hover { transform: scale(1.08) !important; }
 .ceRung.played { background: #d4d4d8; color: #a1a1aa; border-color: #a1a1aa; }
 .ceRung.active { background: #facc15; color: #1f2937; }
-.ceThemeName { margin-top: 6px; font-weight: 800; font-size: 0.9rem; color: var(--ce-color); text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+.ceThemeName { margin-top: 6px; font-weight: 800; font-size: 0.9rem; color: var(--ce-color); text-align: center; max-width: 100%; hyphens: auto; overflow-wrap: break-word; }
+/* 6 échelles sur un téléphone : environ 50 px par colonne. */
+@media (max-width: 480px) { .ceThemeName { font-size: 0.72rem; } }
 
 .ceClimber {
     position: absolute; left: 50%; top: 0; z-index: 2; pointer-events: none;

@@ -187,7 +187,13 @@ export default function CinqEtagesBoard({ socket, username, isReferee = false }:
                                 onPick={pick}
                                 climber={climber}
                             />
-                            {myPick && <p className="ceHint">Clique un barreau, ou <kbd className="fxKbd">←</kbd><kbd className="fxKbd">→</kbd> puis <kbd className="fxKbd">1</kbd>–<kbd className="fxKbd">5</kbd>.</p>}
+                            {myPick && (
+                                <p className="ceHint">
+                                    Choisis un barreau
+                                    {/* Masqué sur écran tactile (fx.css). */}
+                                    <span className="fxKbdHint" aria-hidden>ou <kbd className="fxKbd">←</kbd><kbd className="fxKbd">→</kbd> puis <kbd className="fxKbd">1</kbd>–<kbd className="fxKbd">5</kbd></span>
+                                </p>
+                            )}
                         </div>
                     )}
                     {result && isReferee && (
