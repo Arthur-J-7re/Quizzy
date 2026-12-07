@@ -161,7 +161,7 @@ Les avatars (`component/Avatar/svg/`), les animateurs (`component/Host/hosts/<id
 - **Plateau tiré au hasard** (`cinqEtagesBoard.ts`) : un thème = un tag avec au moins 5 questions approuvées, une question par barreau rangée par niveau. Tiré au `preflightError`, avant le contrôle de quizz, pour qu'un manque de questions refuse dès le lobby.
 - **Moteur** `server/Class/CinqEtages/CinqEtagesGame.ts` (`PhaseTimerEngine`). **Lancer `startPhaseTimer` avant `broadcastState`** : sinon `remainingMs` part à 0 et le client n'affiche pas le chrono du choix. Un intrus est servi en QCM (`resolveIntrusAsQcm`) ; l'arbitre corrige libre et Cash.
 - **Éditeur** `pages/QuizzForm/CinqEtagesQuizzCreation.tsx` (préfixe `ceq`) : une échelle par thème de la bibliothèque, barreaux pré-remplis par niveau.
-- **Plateau** `component/CinqEtages/` (préfixe `ce`) : échelles en JSX, élastiques (une seule rangée jusqu'à 6), barreau joué grisé, `←`/`→` puis `1`–`5`, avatar qui grimpe (la question n'apparaît qu'en haut, `CLIMB_MS`), saute ou glisse. Le verdict prend la place du bandeau `gTurn`, pour que les échelles ne bougent pas. Réponses via `GameQuestionAnswer` (tous formats).
+- **Plateau** `component/CinqEtages/` (préfixe `ce`) : échelles en JSX, nom du thème au-dessus ; jusqu'à 4 thèmes une rangée, à 5-6 deux rangées sur ordinateur (3 + 2 ou 3 + 3, échelles resserrées à 200 px pour tenir au-dessus de l'arène sur 900 px) et une seule rangée élastique sur téléphone ; barreau joué grisé, `←`/`→` puis `1`–`5`, avatar qui grimpe (la question n'apparaît qu'en haut, `CLIMB_MS`), saute ou glisse. Le verdict prend la place du bandeau `gTurn`, pour que les échelles ne bougent pas. Réponses via `GameQuestionAnswer` (tous formats).
 
 ### Plateaux de jeu : kit `component/GameUI`
 

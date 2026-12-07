@@ -1,6 +1,12 @@
 /* Cinq Étages (préfixe ce). N'animer que transform/opacity. */
 /* Une seule rangée jusqu'à 6 échelles : elles rétrécissent en largeur, la hauteur (positions des barreaux) reste fixe. */
 .ceLadders { display: flex; justify-content: center; gap: clamp(6px, 2vw, 26px); padding: 8px 0 4px; }
+/* 5 ou 6 thèmes sur ordinateur : deux rangées (3 + 2 ou 3 + 3), la seconde centrée. Sur téléphone, une seule rangée. */
+@media (min-width: 601px) {
+    /* Rangée limitée à --ce-cols échelles : le retour à la ligne tombe au bon endroit. */
+    .ceLadders.twoRows { --ce-gap: clamp(6px, 2vw, 26px); flex-wrap: wrap; gap: 14px var(--ce-gap); max-width: calc(var(--ce-cols) * 130px + (var(--ce-cols) - 1) * var(--ce-gap)); margin-inline: auto; }
+    .ceLadders.twoRows .ceLadder { flex: 0 0 min(130px, calc((100% - (var(--ce-cols) - 1) * var(--ce-gap)) / var(--ce-cols))); }
+}
 .ceLadder { flex: 1 1 0; min-width: 0; max-width: 130px; display: flex; flex-direction: column; align-items: center; border-radius: 16px; padding: 6px 0; }
 .ceLadder.focus { background: color-mix(in srgb, var(--ce-color) 12%, transparent); }
 .ceLadderBody { position: relative; width: 100%; height: var(--ce-h); }
@@ -15,10 +21,13 @@
 .ceRung:not(:disabled) { cursor: pointer; }
 /* Zone de toucher agrandie (barreaux de 26 px de haut, espacés de 44 px). */
 .ceRung::after { content: ""; position: absolute; inset: -9px -4px; }
+/* Échelles resserrées : barreaux espacés de 35 px, la zone de toucher ne doit pas mordre sur le voisin. */
+.ceLadders.twoRows .ceRung::after { inset: -4px; }
 .ceRung:not(:disabled):hover { transform: scale(1.08) !important; }
 .ceRung.played { background: #d4d4d8; color: #a1a1aa; border-color: #a1a1aa; }
 .ceRung.active { background: #facc15; color: #1f2937; }
-.ceThemeName { margin-top: 6px; font-weight: 800; font-size: 0.9rem; color: var(--ce-color); text-align: center; max-width: 100%; hyphens: auto; overflow-wrap: break-word; }
+/* Au-dessus de l'échelle, sur 2 lignes réservées : les échelles d'une rangée restent alignées. */
+.ceThemeName { margin-bottom: 4px; min-height: 2.5em; line-height: 1.25; display: flex; align-items: flex-end; justify-content: center; font-weight: 800; font-size: 0.9rem; color: var(--ce-color); text-align: center; max-width: 100%; hyphens: auto; overflow-wrap: break-word; }
 /* 6 échelles sur un téléphone : environ 50 px par colonne. */
 @media (max-width: 480px) { .ceThemeName { font-size: 0.72rem; } }
 
