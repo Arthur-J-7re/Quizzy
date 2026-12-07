@@ -24,7 +24,7 @@ export default abstract class PhaseTimerEngine<TPhase extends string, TRanking> 
     protected phase: TPhase;
     protected phaseEndsAt = 0;
     private phaseTimer?: NodeJS.Timeout;
-    private socketIdResolver: ((name: string) => string | undefined) | null = null;
+    private socketIdResolver: ((name: string) => string | string[] | undefined) | null = null;
     private onFinishedCallback: ((ranking: TRanking[]) => void) | null = null;
 
     constructor(
@@ -62,14 +62,15 @@ export default abstract class PhaseTimerEngine<TPhase extends string, TRanking> 
     }
 
     protected emitTo(username: string, event: string, payload: unknown): void {
+        // Un id d'équipe se résout en sockets de tous ses membres.
         const socketId = this.socketIdResolver?.(username);
-        if (socketId) {
+        if (socketId && socketId.length > 0) {
             this.io.to(socketId).emit(event, payload);
         }
     }
 
     /** Injecté par la Room, qui seule connaît la table joueur → socket. */
-    public setSocketIdResolver(resolver: (name: string) => string | undefined): void {
+    public setSocketIdResolver(resolver: (name: string) => string | string[] | undefined): void {
         this.socketIdResolver = resolver;
     }
 

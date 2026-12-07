@@ -75,6 +75,16 @@ export interface TeamDraftRelay extends TeamDraft {
     from: string;
 }
 
+/** Sélection relayée telle quelle aux coéquipiers : bornée, jamais d'objet libre. */
+export function sanitizeTeamDraft(data: unknown): TeamDraft | null {
+    const d = data as Partial<TeamDraft> | null;
+    if (!d || typeof d.title !== "string" || d.title.length > 300) return null;
+    const v = d.value;
+    if (typeof v === "string" && v.length <= 200) return { title: d.title, value: v };
+    if (typeof v === "number" && Number.isInteger(v)) return { title: d.title, value: v };
+    return null;
+}
+
 export const TEAM_BLOCKED_STEP_MODES = ["BR", "PHAREOUEST", "DUEL", "MASQUEMOT", "TEAM_FORMATION"];
 
 /** Une étape d'émission jouable dans un salon en équipes ? Message d'erreur sinon. */

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { addPlayer, joinTeam, removePlayer, setTeamCount, shuffleTeams, teamsFromLobby } from "./lobbyTeams";
-import { teamStepError, type LobbyTeams } from "../../shared-types/teams";
+import { sanitizeTeamDraft, teamStepError, type LobbyTeams } from "../../shared-types/teams";
 
 const NONE: LobbyTeams = { count: 0, assignments: {} };
 const sizes = (l: LobbyTeams) => {
@@ -63,5 +63,15 @@ describe("répartition des équipes du lobby", () => {
         expect(teamStepError({ mode: "LIST", dynamicThemeStep: true })).not.toBeNull();
         expect(teamStepError({ mode: "LIST", ninePointsStep: true })).not.toBeNull();
         expect(teamStepError({ mode: "POINTS" })).toBeNull();
+    });
+
+    it("ne relaie qu'une sélection bornée : texte court ou index entier", () => {
+        expect(sanitizeTeamDraft({ title: "Q1", value: 2 })).toEqual({ title: "Q1", value: 2 });
+        expect(sanitizeTeamDraft({ title: "Q1", value: "paris" })).toEqual({ title: "Q1", value: "paris" });
+        expect(sanitizeTeamDraft({ title: "Q1", value: { x: 1 } })).toBeNull();
+        expect(sanitizeTeamDraft({ title: "Q1", value: 1.5 })).toBeNull();
+        expect(sanitizeTeamDraft({ title: 3, value: 1 })).toBeNull();
+        expect(sanitizeTeamDraft({ title: "Q1", value: "x".repeat(201) })).toBeNull();
+        expect(sanitizeTeamDraft({ title: "x".repeat(301), value: 1 })).toBeNull();
     });
 });

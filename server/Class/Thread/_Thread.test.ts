@@ -819,6 +819,89 @@ describe("Thread", () => {
             room.dispose();
         });
 
+        // Répartition à l'arrivée : alice→rouge, bob→bleu, carol→rouge, dave→bleu.
+        const teamRoom = (steps: any[] = [{ mode: "LIST", quizz: 1 }]) => {
+            const players = four();
+            const room = makeRoom({ steps, players });
+            room.setTeamCount("alice", 2);
+            return { room, thread: room.getThread(), players };
+        };
+
+        it("la réponse d'un membre compte pour son équipe, une seule par équipe", async () => {
+            const { room, thread } = teamRoom();
+            await thread.start("alice");
+            thread.answer("carol", 2);
+            thread.answer("alice", 1); // second membre de l'équipe rouge : ignoré
+            const state = eventsOf("list:state").at(-1)!.payload;
+            expect(state.answeredNames).toEqual(["team-rouge"]);
+            room.dispose();
+        });
+
+        it("le classement porte les équipes et crédite leur score", async () => {
+            vi.useFakeTimers();
+            const { room, thread } = teamRoom();
+            await thread.start("alice");
+            thread.answer("carol", 2);
+            thread.answer("dave", 1);
+            await vi.advanceTimersByTimeAsync(4000 + 10);
+            const rouge = room.getTeams().find((t) => t.id === "team-rouge")!;
+            const bleu = room.getTeams().find((t) => t.id === "team-bleu")!;
+            expect(rouge.score).toBeGreaterThan(0);
+            expect(bleu.score).toBe(0);
+            room.dispose();
+            vi.useRealTimers();
+        });
+
+        it("une équipe est connectée tant qu'un de ses membres l'est", () => {
+            const { room, thread, players } = teamRoom();
+            room.formTeams(room.lobbyTeamsFor(Object.keys(players)));
+            players.alice.connected = false;
+            expect(thread.isActorConnected("team-rouge")).toBe(true);
+            players.carol.connected = false;
+            expect(thread.isActorConnected("team-rouge")).toBe(false);
+            expect(thread.socketsOf("team-bleu").sort()).toEqual(["socket-bob", "socket-dave"]);
+            room.dispose();
+        });
+
+        it("le Timer garde la réponse du joueur, pas de son équipe", () => {
+            const { room, thread, players } = teamRoom();
+            room.formTeams(room.lobbyTeamsFor(Object.keys(players)));
+            const timer = { answer: vi.fn() };
+            (thread as any).timer = timer;
+            thread.answer("alice", 1);
+            expect(timer.answer).toHaveBeenCalledWith("alice", 1);
+            room.dispose();
+        });
+
+        it("la sélection d'un membre ne part qu'à ses coéquipiers, pendant la partie", async () => {
+            const { room, thread } = teamRoom();
+            expect(thread.teammateSockets("alice")).toEqual([]);
+            await thread.start("alice");
+            expect(thread.teammateSockets("alice")).toEqual(["socket-carol"]);
+            room.dispose();
+        });
+
+        it("les jokers sont joués et buzzés au nom de l'équipe", () => {
+            const { room, thread, players } = teamRoom();
+            room.formTeams(room.lobbyTeamsFor(Object.keys(players)));
+            const joker = { useJoker: vi.fn(), buzz: vi.fn() };
+            (thread as any).joker = joker;
+            thread.jokerUse("carol", "block", "team-bleu");
+            thread.jokerBuzz("dave");
+            expect(joker.useJoker).toHaveBeenCalledWith("team-rouge", "block", "team-bleu");
+            expect(joker.buzz).toHaveBeenCalledWith("team-bleu");
+            room.dispose();
+        });
+
+        it("sans équipes, chaque joueur reste son propre acteur", () => {
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: four() });
+            const thread = room.getThread();
+            expect(thread.actorOf("alice")).toBe("alice");
+            expect(thread.playingActors()).toEqual(["alice", "bob", "carol", "dave"]);
+            expect(thread.teammateSockets("alice")).toEqual([]);
+            room.dispose();
+        });
+
         it("le présentateur n'est placé dans aucune équipe", () => {
             const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: four(), withPresentator: true });
             room.setTeamCount("alice", 2);

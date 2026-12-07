@@ -10,7 +10,7 @@ vi.mock("../function/duelRatingManager", () => ({
     recordRankedDuel,
 }));
 
-import room from "./room";
+import room, { getRoom } from "./room";
 import * as duelRoomModule from "./duelRoom";
 import { DEFAULT_MASQUE_MOT_SETTINGS, masqueMotEmission } from "../../shared-types/masqueMot";
 import { DEFAULT_PHARE_OUEST_SETTINGS, phareOuestEmission } from "../../shared-types/phareOuest";
@@ -282,6 +282,29 @@ describe("salon : équipes", () => {
         room.teamSetup({ count: 3 }, host, fakeIo);
         await room.getInfo(room_id, host);
         expect(host.last("infoRoom").lobbyTeams.count).toBe(3);
+    });
+
+    it("relaie la sélection d'un joueur à ses seuls coéquipiers, pendant la partie", async () => {
+        const host = fakeSocket();
+        await room.create({ name: "Salon", creator: "hote", isPrivate: false, password: "", numberOfParticipantMax: 8, emission: { steps: [] }, teamCount: 2 }, host, fakeIo);
+        const room_id = host.last("roomCreated").roomId as string;
+        await join(host, room_id, "hote");
+        const [ana, bob, cleo] = [fakeSocket(), fakeSocket(), fakeSocket()];
+        await join(ana, room_id, "ana");
+        await join(bob, room_id, "bob"); // hote, bob → rouge ; ana, cleo → bleu
+        await join(cleo, room_id, "cleo");
+        const sent: { to: unknown; event: string; payload: any }[] = [];
+        const io: any = { to: (to: unknown) => ({ emit: (event: string, payload: any) => sent.push({ to, event, payload }) }) };
+
+        room.teamDraft({ title: "Q1", value: 2 }, ana, io);
+        expect(sent).toHaveLength(0); // pas encore de partie
+
+        const r = getRoom(room_id)!;
+        r.formTeams(r.lobbyTeamsFor(["hote", "ana", "bob", "cleo"]));
+        (r.getThread() as any).started = true;
+        room.teamDraft({ title: "Q1", value: { evil: true } }, ana, io);
+        room.teamDraft({ title: "Q1", value: 2 }, ana, io);
+        expect(sent).toEqual([{ to: [cleo.id], event: "team:draft", payload: { from: "ana", title: "Q1", value: 2 } }]);
     });
 
     it("refuse un salon en équipes pour Phare Ouest", async () => {

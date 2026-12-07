@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import Room from "../Class/Room";
-import { teamStepError } from "../../shared-types/teams";
+import { sanitizeTeamDraft, teamStepError, TEAM_EVENTS } from "../../shared-types/teams";
 import { setTeamCount } from "../function/lobbyTeams";
 import User from "../Interface/User";
 import { createLimiter } from "../utils/rateLimit";
@@ -330,6 +330,15 @@ const teamJoin = (data : any, socket : any, io : any) => {
 const teamShuffle = (_data : any, socket : any, io : any) => {
     const bound = boundPlayer(socket);
     if (bound?.room.shuffleTeams(bound.name)) io.to(bound.room.id).emit("infoRoom", bound.room.getInfo());
+}
+
+/** Réponse commune : la sélection en cours part aux coéquipiers seulement. */
+const teamDraft = (data : any, socket : any, io : any) => {
+    const bound = boundPlayer(socket);
+    const draft = sanitizeTeamDraft(data);
+    if (!bound || !draft) return;
+    const targets = bound.room.getThread().teammateSockets(bound.name);
+    if (targets.length > 0) io.to(targets).emit(TEAM_EVENTS.draft, { from: bound.name, ...draft });
 }
 
 /** Taunt d'un joueur, relayé tel quel au salon (index validé, cadence limitée par RoomFunction). */
@@ -738,7 +747,7 @@ const setDccMode = async (room_id :string, username:string, mode: string) => {
 }/**/
 
 
-export default {create, getInfo, connect,ping,start, inviteToRoom, autoConnect, disconnect, leave, showJoin, setAvatar, taunt, showRules, teamSetup, teamJoin, teamShuffle,
+export default {create, getInfo, connect,ping,start, inviteToRoom, autoConnect, disconnect, leave, showJoin, setAvatar, taunt, showRules, teamSetup, teamJoin, teamShuffle, teamDraft,
     gridPick, gridAnswer: gameAnswer, timerHostJudge, timerClaimTurn, timerPickTheme, duelHostJudge, duelChoose, duelBuzz,
     pbDraftPick, pbDraftGive, pbDraftBan, pbChoose,
     assignPlayerTheme, eliminatePlayer, confirmBonusMalus, resetScores,

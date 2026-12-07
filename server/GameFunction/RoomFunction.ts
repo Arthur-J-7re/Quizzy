@@ -75,6 +75,14 @@ export default function roomSocket (io : any, socket : Socket) {
     socket.on(TEAM_ACTIONS.setup, teamAction(room.teamSetup));
     socket.on(TEAM_ACTIONS.join, teamAction(room.teamJoin));
     socket.on(TEAM_ACTIONS.shuffle, teamAction(room.teamShuffle));
+    // Sélection en cours (clic ou frappe) relayée aux coéquipiers : cadence propre.
+    let lastDraftAt = 0;
+    socket.on(TEAM_ACTIONS.draft, (data) => {
+        const now = Date.now();
+        if (now - lastDraftAt < 100) return;
+        lastDraftAt = now;
+        room.teamDraft(data, socket, io);
+    });
 
     socket.on("ping", (data)=>{
         room.ping(data, socket, io);
