@@ -12,6 +12,7 @@ export const QUIZZ_MODE_SLUG: Record<string, string> = {
     PICKANDBAN: "pickban",
     TIMER: "timer",
     JOKER: "joker",
+    CINQETAGES: "cinq-etages",
 };
 
 const quizzBase = (mode = "LIST") => {

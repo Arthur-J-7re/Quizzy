@@ -1,0 +1,22 @@
+/* Éditeur de quizz Cinq Étages (préfixe ceq). */
+.ceqPage { padding: 40px; text-align: center; }
+.ceqHint { color: var(--muted-foreground, #71717a); margin: 0 0 10px; font-size: 0.9rem; }
+.ceqInline { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.ceqProblems { margin: 0; padding-left: 18px; color: var(--danger-color, #dc2626); font-size: 0.85rem; }
+.ceqLadders { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.ceqLadder { border: 1.5px solid var(--border, #e4e4e7); border-radius: 14px; padding: 12px; background: #fff; }
+.ceqLadderHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.ceqRung { display: flex; align-items: center; gap: 8px; margin-top: 6px; min-width: 0; }
+.ceqRung .MuiInputBase-root { min-width: 0; }
+.ceqLadder { min-width: 0; }
+.ceqValue {
+    flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+    background: #0ea5e9; color: #fff; font-weight: 800;
+}
+.ceqThemes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ceqTheme.ceqTheme {
+    padding: 8px 12px; border-radius: 999px; border: 1.5px solid var(--border, #e4e4e7);
+    background: #fff; cursor: pointer; font-weight: 600;
+}
+.ceqTheme small { color: var(--muted-foreground, #71717a); font-weight: 400; margin-left: 4px; }
+.ceqTheme:hover { border-color: #0ea5e9; }
