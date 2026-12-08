@@ -173,6 +173,17 @@ Chacun son tour, tu choisis ton barreau, et toi seul réponds. Les autres regard
 Un barreau joué ne se rejoue pas. Quand il n'en reste plus assez pour un tour complet, on compte les points.
 
 
+[regles_conquete]
+# Conquête : une grille de cases, chacun sa couleur.
+Conquête ! Une grille de cases, et chaque case cache une question.
+Chacun son tour, tu choisis une case. Seul toi réponds, les autres regardent.
+Bonne réponse : ta couleur gagne la case, et aussi ses voisines. Même celles déjà prises.
+Mauvaise réponse : la case devient grise, et personne ne peut plus la jouer.
+Tu peux donc voler les cases des autres. Choisis bien ton coup.
+Quand toutes les cases sont jouées, on compte. Le plus de cases à sa couleur gagne.
+En cas d'égalité, c'est celui qui a le plus de bonnes réponses.
+
+
 [regles_phare_ouest]
 # Phare Ouest (Hank l'explique toujours, tant qu'il est animateur).
 Phare Ouest : trois vies chacun, zéro point, et des revolvers.
