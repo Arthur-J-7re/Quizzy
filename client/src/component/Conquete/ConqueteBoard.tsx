@@ -129,7 +129,11 @@ export default function ConqueteBoard({ socket, username, isReferee = false }: {
             return Math.min(size - 1, row + 1) * size + col;
         });
     }, { enabled: Boolean(myPick) });
-    useHotkey("enter", () => pick(focus), { enabled: Boolean(myPick) });
+    useHotkey("enter", (e) => {
+        // Case de la grille focalisée (Tab) : sans ça, le clic natif du bouton partait en plus du raccourci, vers une autre case.
+        if ((e.target as HTMLElement | null)?.closest?.(".cqGrid")) e.preventDefault();
+        pick(focus);
+    }, { enabled: Boolean(myPick) });
 
     if (!state) {
         return (
@@ -204,6 +208,7 @@ export default function ConqueteBoard({ socket, username, isReferee = false }: {
                                 focus={focus}
                                 selected={selected}
                                 onCell={onCell}
+                                onFocusCell={setFocus}
                                 splash={result?.correct ? result : null}
                                 shake={result && !result.correct ? result.cell : null}
                             />

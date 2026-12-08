@@ -20,6 +20,7 @@ export function ConqueteGrid({
     focus,
     selected,
     onCell,
+    onFocusCell,
     splash,
     shake,
 }: {
@@ -31,6 +32,8 @@ export function ConqueteGrid({
     focus?: number | null;
     selected?: number | null;
     onCell?: (cell: number) => void;
+    /** Focus clavier (Tab) : la case focalisée devient celle que choisit Entrée. */
+    onFocusCell?: (cell: number) => void;
     splash?: { cell: number; painted: number[] } | null;
     shake?: number | null;
 }) {
@@ -62,6 +65,7 @@ export function ConqueteGrid({
                         style={style}
                         disabled={!selectable || !free}
                         onClick={() => onCell?.(i)}
+                        onFocus={() => onFocusCell?.(i)}
                         title={cell.hint ?? undefined}
                         aria-label={cell.hint ?? (cell.owner ? `Case de ${displayName(cell.owner)}` : cell.gray ? "Case grise" : "Case")}
                     >
