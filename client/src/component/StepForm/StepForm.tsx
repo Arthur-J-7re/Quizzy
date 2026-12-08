@@ -324,7 +324,8 @@ export function StepForm({
                 label="Choisir un quizz"
                 onChange={(e) => setStep(number, "quizz", e.target.value)}
               >
-                {(step.mode === "CINQETAGES" || step.mode === "CONQUETE") && <MenuItem value="">Grille tirée au hasard</MenuItem>}
+                {step.mode === "CINQETAGES" && <MenuItem value="">Plateau tiré au hasard</MenuItem>}
+                {step.mode === "CONQUETE" && <MenuItem value="">Grille tirée au hasard</MenuItem>}
                 {compatibleQuizz.map((q) => (
                   <MenuItem key={q.quizz_id} value={q.quizz_id}>
                     {q.title}
