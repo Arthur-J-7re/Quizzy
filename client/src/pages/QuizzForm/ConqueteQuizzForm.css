@@ -1,0 +1,15 @@
+/* Éditeur de quizz Conquête (préfixe cqq). */
+.cqqPage { padding: 40px; text-align: center; }
+.cqqHint { color: var(--muted-foreground, #71717a); margin: 0 0 10px; font-size: 0.9rem; }
+.cqqInline { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.cqqProblems { margin: 0; padding-left: 18px; color: var(--danger-color, #dc2626); font-size: 0.85rem; }
+.cqqGrid { display: grid; gap: 6px; margin-top: 12px; }
+.cqqCell.cqqCell {
+    min-width: 0; aspect-ratio: 1; padding: 4px; border-radius: 10px; cursor: pointer;
+    border: 2px dashed var(--border, #d4d4d8); background: #fff; color: inherit;
+    font-size: 0.75rem; font-weight: 600; overflow: hidden; overflow-wrap: anywhere;
+    display: grid; place-items: center; text-align: center;
+}
+.cqqCell.filled.filled { border: 2px solid #22c55e; background: #f0fdf4; }
+.cqqCell.selected.selected { border-color: #5850e0; box-shadow: 0 0 0 3px #5850e033; }
+.cqqEditor { margin-top: 16px; display: grid; gap: 12px; }
