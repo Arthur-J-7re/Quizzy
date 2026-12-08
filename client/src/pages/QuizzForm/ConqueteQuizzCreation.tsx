@@ -4,7 +4,7 @@ import { Button, Switch, TextField } from "@mui/material";
 import SaveRounded from "@mui/icons-material/SaveRounded";
 import { conqueteQuizzError, CONQUETE_BOUNDS, CONQUETE_HINT_MAX, DEFAULT_CONQUETE_SETTINGS } from "shared-types";
 import { QuizzModeNav } from "../../component/QuizzModeNav/QuizzModeNav";
-import { Stepper } from "../../component/CreateRoom/CreateRoom";
+import { Stepper } from "../../component/CreateRoom/Controls";
 import QuestionPicker from "../../component/QuestionPicker/QuestionPicker";
 import { AuthContext } from "../../context/authentContext";
 import makeRequest from "../../tools/requestScheme";
@@ -88,17 +88,13 @@ function ConqueteQuizzForm({ existingQuizz, isModifying }: { existingQuizz: Exis
 
     const patch = (i: number, change: Partial<Cell>) => setCells((prev) => prev.map((c, j) => (j === i ? { ...c, ...change } : c)));
 
-    const problems = useMemo(() => {
-        const list: string[] = [];
-        if (!title.trim()) list.push("Il faut un titre.");
-        const shape = conqueteQuizzError(size, cells.map((c) => ({ question: c.question ?? 0, hint: c.hint })));
-        if (shape) list.push(shape);
-        const filled = cells.filter((c) => c.question !== null).length;
-        if (shape && filled) list.push(`${filled} / ${cells.length} cases ont une question.`);
-        return list;
-    }, [title, size, cells]);
-    // `problems` contient aussi un compteur d'avancement : le blocage se recalcule sans lui.
-    const blocking = conqueteQuizzError(size, cells.map((c) => ({ question: c.question ?? 0, hint: c.hint }))) !== null || !title.trim();
+    const shape = useMemo(() => conqueteQuizzError(size, cells.map((c) => ({ question: c.question ?? 0, hint: c.hint }))), [size, cells]);
+    const blocking = shape !== null || !title.trim();
+    const filled = cells.filter((c) => c.question !== null).length;
+    const problems = [
+        ...(title.trim() ? [] : ["Il faut un titre."]),
+        ...(shape ? [shape, `${filled} / ${cells.length} cases ont une question.`] : []),
+    ];
 
     const save = async () => {
         if (blocking) {
