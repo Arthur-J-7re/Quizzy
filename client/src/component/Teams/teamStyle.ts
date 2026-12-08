@@ -18,7 +18,11 @@ const PATTERNS: Record<TeamPattern, string> = {
 
 /** Fond d'une pastille d'équipe : sa couleur et son motif. */
 export function teamSwatch(color: string): CSSProperties {
-    const pattern = teamPaletteOf(color)?.pattern ?? "solid";
+    return patternSwatch(color, teamPaletteOf(color)?.pattern ?? "solid");
+}
+
+/** Fond d'une couleur avec un motif donné (palette Conquête : ses 4 dernières couleurs ne sont pas des couleurs d'équipe). */
+export function patternSwatch(color: string, pattern: TeamPattern): CSSProperties {
     return { background: pattern === "solid" ? color : `${PATTERNS[pattern]}, ${color}` };
 }
 

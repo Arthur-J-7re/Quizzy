@@ -18,6 +18,7 @@ import BrBoard from "../../../component/BR/BrBoard";
 import MasqueMotBoard, { MasqueMotEnd } from "../../../component/MasqueMot/MasqueMotBoard";
 import PhareOuestBoard from "../../../component/PhareOuest/PhareOuestBoard";
 import CinqEtagesBoard from "../../../component/CinqEtages/CinqEtagesBoard";
+import ConqueteBoard from "../../../component/Conquete/ConqueteBoard";
 import { PhareOuestEnd } from "../../../component/PhareOuest/PhareOuestEnd";
 import { MASQUE_MOT_EVENTS, type MasqueMotFinished, HOST_IDS, PHARE_OUEST_EVENTS, type PhareOuestFinished } from "shared-types";
 import "../../Emission/emission.css";
@@ -981,6 +982,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                     <PhareOuestBoard socket={socket} username={username} />
                 ) : mode === "CINQETAGES" && socket ? (
                     <CinqEtagesBoard socket={socket} username={myActor} isReferee={isReferee} />
+                ) : mode === "CONQUETE" && socket ? (
+                    <ConqueteBoard socket={socket} username={myActor} isReferee={isReferee} />
                 ) : mode === "BR" && socket ? (
                     <BrBoard socket={socket} username={username} isPresentator={isPresentator} withPresentator={room.withPresentator} isReferee={isReferee} />
                 ) : (

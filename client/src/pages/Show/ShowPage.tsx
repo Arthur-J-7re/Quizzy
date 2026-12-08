@@ -5,6 +5,7 @@ import RoomLink from "../../tools/RoomLink";
 import GridBoard from "../../component/Grid/GridBoard";
 import PickBanBoard from "../../component/PickBan/PickBanBoard";
 import CinqEtagesBoard from "../../component/CinqEtages/CinqEtagesBoard";
+import ConqueteBoard from "../../component/Conquete/ConqueteBoard";
 import TimerBoard from "../../component/Timer/TimerBoard";
 import ShowListBoard from "../../component/Show/ShowListBoard";
 import "./ShowPage.css";
@@ -190,6 +191,8 @@ export default function ShowPage() {
             return <ShowListBoard socket={socket} />;
         case "CINQETAGES":
             return <CinqEtagesBoard socket={socket} username={SHOW_USERNAME} />;
+        case "CONQUETE":
+            return <ConqueteBoard socket={socket} username={SHOW_USERNAME} />;
         case "TIMER":
             return <TimerBoard socket={socket} username={SHOW_USERNAME} isPresentator={false} withPresentator={false} />;
         default:

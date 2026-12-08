@@ -166,6 +166,7 @@ export function GlobalShortcuts() {
                         <span className="fxShortcutsKeys"><Kbd>T</Kbd></span><span>Chambrer les autres joueurs</span>
                         <span className="fxShortcutsKeys"><Kbd>P</Kbd></span><span>Phare Ouest : revenir à « Prendre le point »</span>
                         <span className="fxShortcutsKeys"><Kbd>←</Kbd><Kbd>→</Kbd> puis <Kbd>1</Kbd>–<Kbd>5</Kbd></span><span>Cinq Étages : choisir l'échelle, puis le barreau</span>
+                        <span className="fxShortcutsKeys"><Kbd>←</Kbd><Kbd>↑</Kbd><Kbd>↓</Kbd><Kbd>→</Kbd> puis <Kbd>Entrée</Kbd></span><span>Conquête : choisir une case</span>
                         <span className="fxShortcutsKeys"><Kbd>Espace</Kbd><Kbd>Entrée</Kbd></span><span>Classement final : passer la cérémonie</span>
                         <span className="fxShortcutsKeys"><Kbd>Entrée</Kbd></span><span>Fin de partie : revenir au salon</span>
 
