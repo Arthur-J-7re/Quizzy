@@ -80,7 +80,7 @@ export async function drawCinqEtagesBoard(
     }
 }
 
-/** Tags candidats en base : au moins 5 questions approuvées dans les formats du mode. */
+/** Tags candidats en base : au moins `minQuestions` questions approuvées dans les formats du mode. */
 export async function mongoCandidates(wantedTagIds: number[] | undefined, blockedTagIds: number[], minQuestions = CINQ_ETAGES_RUNGS): Promise<CinqEtagesCandidate[]> {
     const tagFilter: Record<string, unknown> = {};
     if (wantedTagIds !== undefined) tagFilter.$in = wantedTagIds;

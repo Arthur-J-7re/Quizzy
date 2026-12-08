@@ -4,6 +4,7 @@ import {
     CONQUETE_PICK_MS,
     CONQUETE_REVEAL_MS,
     type ConqueteCellDef,
+    type ConqueteFinished,
     type ConquetePhase,
     type ConqueteResult,
     type ConqueteSettings,
@@ -193,7 +194,7 @@ export default class ConqueteGame extends PhaseTimerEngine<ConquetePhase, Conque
         this.phase = "finished";
         this.current = null;
         this.broadcastState();
-        this.io.to(this.roomId).emit(CONQUETE_EVENTS.finished, { counts: this.counts(), correct: { ...this.correctCount } });
+        this.io.to(this.roomId).emit(CONQUETE_EVENTS.finished, { counts: this.counts(), correct: { ...this.correctCount } } satisfies ConqueteFinished);
         this.finishWith(conqueteRanking(this.order, this.counts(), this.correctCount));
     }
 

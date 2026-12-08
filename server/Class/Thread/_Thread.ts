@@ -19,6 +19,9 @@ import BrGame, { type BrConfig } from "../BR/BrGame";
 import PhareOuestGame from "../PhareOuest/PhareOuestGame";
 import CinqEtagesGame from "../CinqEtages/CinqEtagesGame";
 import { drawCinqEtagesBoard, mongoCandidates } from "../../function/cinqEtagesBoard";
+import ConqueteGame from "../Conquete/ConqueteGame";
+import { drawConqueteBoard } from "../../function/conqueteBoard";
+import { sanitizeConqueteSettings, type ConqueteCellDef } from "../../../shared-types/conquete";
 import { sanitizeCinqEtagesSettings, type CinqEtagesTheme } from "../../../shared-types/cinqEtages";
 import { sanitizePhareOuestSettings } from "../../../shared-types/phareOuest";
 import type { TimerHostVerdict } from "../../../shared-types/timer";
@@ -45,6 +48,9 @@ import { recalcStepCounts } from "../../../shared-types/emission";
 const cinqEtagesSettingsOf = (step: any) => sanitizeCinqEtagesSettings({
     themes: step.cinqEtagesThemes, answerMs: step.cinqEtagesAnswerMs, penalty: step.cinqEtagesPenalty, dcc: step.cinqEtagesDcc,
 });
+const conqueteSettingsOf = (step: any) => sanitizeConqueteSettings({
+    size: step.conqueteSize, answerMs: step.conqueteAnswerMs, dcc: step.conqueteDcc,
+});
 const masqueMotSettingsOf = (step: any) => sanitizeMasqueMotSettings({
     rounds: step.masqueMotRounds, maskMs: step.masqueMotMaskMs, guessMs: step.masqueMotGuessMs, showTheme: step.masqueMotShowTheme,
 });
@@ -57,6 +63,7 @@ const STEP_QUIZZ: Record<string, { load: (id: number) => Promise<any>; label: st
     PICKANDBAN: { load: (id) => quizzManager.getPickAndBanQuizz(id), label: "quizz Pick & Ban" },
     TIMER: { load: (id) => quizzManager.getTimerOrFourInARowQuizz(id), label: "quizz Timer" },
     CINQETAGES: { load: (id) => quizzManager.getCinqEtagesQuizz(id), label: "quizz Cinq Étages" },
+    CONQUETE: { load: (id) => quizzManager.getConqueteQuizz(id), label: "quizz Conquête" },
 };
 
 /**
@@ -98,6 +105,9 @@ export default class Thread {
     private cinqEtages: CinqEtagesGame | null = null;
     /** Plateau généré tiré pendant preflightError, consommé par startCinqEtages. */
     private cinqEtagesDraw: CinqEtagesTheme[] | null = null;
+    private conquete: ConqueteGame | null = null;
+    /** Grille tirée pendant preflightError, consommée par startConquete. */
+    private conqueteDraw: ConqueteCellDef[] | null = null;
 
     constructor(room: Room) {
         this.room = room;
@@ -238,6 +248,9 @@ export default class Thread {
             case "CINQETAGES":
                 await this.startCinqEtages(step);
                 break;
+            case "CONQUETE":
+                await this.startConquete(step);
+                break;
             default:
                 logger.debug(`[thread] mode non implémenté : ${step.mode}`);
                 break;
@@ -304,6 +317,8 @@ export default class Thread {
         this.phareOuest = null;
         this.cinqEtages?.dispose();
         this.cinqEtages = null;
+        this.conquete?.dispose();
+        this.conquete = null;
     }
 
     private async startList(step: any): Promise<void> {
@@ -759,6 +774,36 @@ export default class Thread {
         await this.cinqEtages.start(this.playingActors());
     }
 
+    /** Conquête : grille du quizz choisi (sa taille prime), ou grille tirée pendant preflightError. */
+    private async startConquete(step: any): Promise<void> {
+        const settings = conqueteSettingsOf(step);
+        let cells = this.conqueteDraw;
+        this.conqueteDraw = null;
+        let size = settings.size;
+        if (!cells) {
+            const quizz: any = await this.stepQuizz(step, (id) => quizzManager.getConqueteQuizz(id));
+            cells = (quizz?.cells ?? []).map((c: any) => ({ question: Number(c.question), hint: String(c.hint ?? "") }));
+            if (quizz?.size) size = Number(quizz.size);
+        }
+        if (!cells?.length) {
+            io.to(String(this.room.id)).emit("conquete:error", { message: "Quizz Conquête introuvable." });
+            this.started = false;
+            return;
+        }
+        this.conquete = new ConqueteGame(String(this.room.id), io, {
+            size,
+            cells,
+            settings,
+            hasReferee: this.room.withRef,
+        }, {
+            getQuestions: (ids) => questionManager.getQuestionsByIds(ids),
+            isConnected: (name) => this.isActorConnected(name),
+        });
+        this.conquete.setSocketIdResolver((name) => this.socketTarget(name));
+        this.conquete.onFinished((ranking) => this.finishStep(ranking));
+        await this.conquete.start(this.playingActors());
+    }
+
     private async startBR(step: any): Promise<void> {
         const forcedType: ForcedQuestionType = step.brForcedType ?? "ALL";
         const drawQuestion = await this.buildQuestionDrawer(step.brWantedTags, step.brBlockedTags, forcedType);
@@ -858,6 +903,18 @@ export default class Thread {
             this.cinqEtagesDraw = draw.themes;
             return null;
         }
+        if (step.mode === "CONQUETE" && !step.quizz) {
+            const [wanted, blocked] = await Promise.all([
+                tagManager.lookupTagIds(step.conqueteWantedTags ?? []),
+                tagManager.lookupTagIds(step.conqueteBlockedTags ?? []),
+            ]);
+            const draw = await drawConqueteBoard({ size: conqueteSettingsOf(step).size }, {
+                candidates: () => mongoCandidates((step.conqueteWantedTags?.length ?? 0) > 0 ? wanted : undefined, blocked, 1),
+            });
+            if (!draw.ok) return draw.error;
+            this.conqueteDraw = draw.cells;
+            return null;
+        }
         if (step.mode === "PHAREOUEST" && this.stepRunner.playingPlayerNames().length < 2) {
             return "Phare Ouest se joue à 2 joueurs ou plus.";
         }
@@ -950,6 +1007,7 @@ export default class Thread {
         this.masqueMot?.sendStateTo(username);
         this.phareOuest?.sendStateTo(username);
         this.cinqEtages?.sendStateTo(actor);
+        this.conquete?.sendStateTo(actor);
 
         this.stepRunner.resendPendingBonusMalus();
     }
@@ -966,12 +1024,14 @@ export default class Thread {
         this.br?.sendPublicStateTo(socketId);
         this.phareOuest?.sendPublicStateTo(socketId);
         this.cinqEtages?.sendPublicStateTo(socketId);
+        this.conquete?.sendPublicStateTo(socketId);
     }
 
     // --- Mode Grid ---------------------------------------------------------
     public pick(username: string, index: number): void {
         this.grid?.pick(this.actorOf(username), index);
         this.cinqEtages?.pick(this.actorOf(username), index);
+        this.conquete?.pick(this.actorOf(username), index);
     }
 
     public answer(username: string, given: unknown): void {
@@ -990,6 +1050,7 @@ export default class Thread {
         this.masqueMot?.answer(username, given);
         this.phareOuest?.answer(username, given);
         this.cinqEtages?.answer(actor, given);
+        this.conquete?.answer(actor, given);
     }
 
     /**
@@ -1007,6 +1068,7 @@ export default class Thread {
         this.points?.overrideAnswer(target, correct);
         this.br?.overrideAnswer(target, correct);
         this.cinqEtages?.overrideAnswer(target, correct);
+        this.conquete?.overrideAnswer(target, correct);
     }
 
     // --- Mode Points ---------------------------------------------------------

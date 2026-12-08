@@ -91,6 +91,12 @@ export interface ConqueteQuestion {
   question: any;
 }
 
+/** Charge utile de `conquete:finished`. */
+export interface ConqueteFinished {
+  counts: Record<string, number>;
+  correct: Record<string, number>;
+}
+
 export interface ConqueteResult {
   player: string;
   cell: number;
