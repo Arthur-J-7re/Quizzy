@@ -1,6 +1,6 @@
 import mongoose from "../db";
 import { Document } from "mongoose";
-import { QuizzMode, Quizz, ListQuizz, GridQuizz, PickAndBanQuizz, CinqEtagesQuizz, TimerQuizz, FourInARowQuizz, CoupParCoupQuizz, FaceAFaceQuizz, NinePointsQuizz, JokerQuizz} from "../Interface/Quizz";
+import { QuizzMode, Quizz, ListQuizz, GridQuizz, PickAndBanQuizz, CinqEtagesQuizz, ConqueteQuizz, TimerQuizz, FourInARowQuizz, CoupParCoupQuizz, FaceAFaceQuizz, NinePointsQuizz, JokerQuizz} from "../Interface/Quizz";
 import { EmbeddedThemeSchema } from "./theme";
 import { CHALLENGE_STATUSES } from "../../shared-types/solo";
 
@@ -26,6 +26,7 @@ export type ListQuizzDocument = Document & ListQuizz;
 export type GridQuizzDocument = Document & GridQuizz;
 export type PickAndBanQuizzDocument = Document & PickAndBanQuizz;
 export type CinqEtagesQuizzDocument = Document & CinqEtagesQuizz;
+export type ConqueteQuizzDocument = Document & ConqueteQuizz;
 export type TimerQuizzDocument = Document & TimerQuizz;
 export type FourInARowQuizzDocument = Document & FourInARowQuizz;
 export type CoupParCoupQuizzDocument = Document & CoupParCoupQuizz;
@@ -97,6 +98,14 @@ export const CinqEtagesQuizzModel = QuizzModel.discriminator<CinqEtagesQuizzDocu
     "CINQETAGES",
     new mongoose.Schema({
         themes : {type :[EmbeddedThemeSchema], default : []},
+    })
+);
+
+export const ConqueteQuizzModel = QuizzModel.discriminator<ConqueteQuizzDocument>(
+    "CONQUETE",
+    new mongoose.Schema({
+        size : Number,
+        cells : [new mongoose.Schema({ question : Number, hint : String }, { _id : false })],
     })
 );
 
