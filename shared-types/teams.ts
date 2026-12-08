@@ -1,6 +1,6 @@
 // Équipes de salon : contrat commun client/serveur.
 
-export type TeamPattern = "solid" | "stripes" | "dots" | "checks" | "waves" | "cross";
+export type TeamPattern = "solid" | "stripes" | "dots" | "checks" | "waves" | "cross" | "diagonal" | "grid" | "zigzag" | "rings";
 
 /**
  * Couleurs d'équipe dans l'ordre d'attribution. Les 4 premières servent aux

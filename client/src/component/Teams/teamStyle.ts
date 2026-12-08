@@ -10,6 +10,10 @@ const PATTERNS: Record<TeamPattern, string> = {
     checks: `conic-gradient(${LIGHT} 25%, transparent 0 50%, ${LIGHT} 0 75%, transparent 0) 0 0 / 10px 10px`,
     waves: `radial-gradient(circle at 50% 100%, transparent 3px, ${LIGHT} 3.5px 5px, transparent 5.5px) 0 0 / 10px 6px`,
     cross: `repeating-linear-gradient(45deg, ${LIGHT} 0 2px, transparent 2px 7px), repeating-linear-gradient(-45deg, ${LIGHT} 0 2px, transparent 2px 7px)`,
+    diagonal: `repeating-linear-gradient(-45deg, ${LIGHT} 0 5px, transparent 5px 12px)`,
+    grid: `repeating-linear-gradient(0deg, ${LIGHT} 0 2px, transparent 2px 8px), repeating-linear-gradient(90deg, ${LIGHT} 0 2px, transparent 2px 8px)`,
+    zigzag: `linear-gradient(135deg, ${LIGHT} 25%, transparent 25%) -4px 0 / 8px 8px, linear-gradient(225deg, ${LIGHT} 25%, transparent 25%) -4px 0 / 8px 8px`,
+    rings: `radial-gradient(circle, transparent 2px, ${LIGHT} 2.5px 4px, transparent 4.5px) 0 0 / 12px 12px`,
 };
 
 /** Fond d'une pastille d'équipe : sa couleur et son motif. */
