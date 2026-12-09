@@ -132,6 +132,9 @@ export default class MasqueMotGame extends PhaseTimerEngine<MasqueMotPhase, Rank
     /** Fin normale seulement (jamais `abort`) ; un succès raté ne doit pas bloquer la fin de partie. */
     private countAchievements(): void {
         const perfect = this.total >= 10 && this.results.length === this.total && this.results.every((r) => r.correct);
+        // Deux comptes distincts exigés : pas de farm avec son propre onglet invité.
+        const [a, b] = this.userIds;
+        if (a === undefined || b === undefined || a === b) return;
         for (const id of this.userIds) {
             if (id === undefined) continue;
             void achievementManager.increment(id, "masqueMotPlayed");

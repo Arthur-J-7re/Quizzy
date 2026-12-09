@@ -57,4 +57,18 @@ export function resultKey(event: string, payload: unknown): string | null {
     return key === undefined || key === null ? null : `${event}#${key}`;
 }
 
+/**
+ * Joueurs mis hors jeu par le moteur lui-même (BR, Phare Ouest) : partir
+ * ensuite ne leur retire pas leur partie jouée, comme un éliminé d'émission.
+ */
+export function knockedOutPlayers(event: string, payload: unknown): string[] {
+    if (!payload || typeof payload !== "object") return [];
+    const p = payload as Payload;
+    const names: unknown[] =
+        event === BR_EVENTS.result ? p.eliminated ?? []
+        : event === PHARE_OUEST_EVENTS.result ? (p.events ?? []).filter((e: Payload) => e?.type === "lifeLost" && e.eliminated).map((e: Payload) => e.player)
+        : [];
+    return names.filter((n): n is string => typeof n === "string");
+}
+
 export const isResultEvent = (event: string) => Object.hasOwn(RULES, event);

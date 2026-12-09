@@ -204,9 +204,11 @@ describe("MasqueMotGame", () => {
             expect(increment.mock.calls).toEqual([[11, "masqueMotPlayed"], [22, "masqueMotPlayed"]]);
         });
 
-        it("invité : rien pour lui ; partie interrompue : rien", () => {
+        it("avec un invité ou deux fois le même compte : rien ; partie interrompue : rien", () => {
             play(2, -1, [11, undefined]);
-            expect(increment.mock.calls).toEqual([[11, "masqueMotPlayed"]]);
+            expect(increment).not.toHaveBeenCalled();
+            play(2, -1, [11, 11]);
+            expect(increment).not.toHaveBeenCalled();
             increment.mockClear();
             const game = setup();
             game.setPresence("B", false);

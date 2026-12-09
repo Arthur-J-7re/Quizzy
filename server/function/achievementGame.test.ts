@@ -30,14 +30,14 @@ describe("gameAchievementEntries", () => {
         expect(entries).toEqual([]);
     });
 
-    it("un compte avec un invité présent à la fin : partie jouée", () => {
+    it("un seul compte avec un invité présent à la fin : rien (2 comptes exigés)", () => {
         const entries = gameAchievementEntries({
             players: [p("a", 1), p("g", undefined)],
             ranking: [{ name: "a", rank: 1, score: 9 }, { name: "g", rank: 2, score: 3 }],
-            correctByPlayer: {},
+            correctByPlayer: { a: 2 },
             teams: false,
         });
-        expect(entries).toContainEqual({ userId: 1, counter: "played" });
+        expect(entries).toEqual([]);
     });
 
     it("deux équipes dont l'une s'est vidée : rien", () => {
@@ -119,12 +119,12 @@ describe("gameAchievementEntries", () => {
 
     it("un invité n'apparaît jamais", () => {
         const entries = gameAchievementEntries({
-            players: [p("a", undefined), p("b", 2)],
-            ranking: [{ name: "a", rank: 1, score: 9 }, { name: "b", rank: 2, score: 8 }],
+            players: [p("a", undefined), p("b", 2), p("c", 3)],
+            ranking: [{ name: "a", rank: 1, score: 9 }, { name: "b", rank: 2, score: 8 }, { name: "c", rank: 3, score: 1 }],
             correctByPlayer: { a: 5 },
             teams: false,
         });
-        expect(entries).toEqual([{ userId: 2, counter: "played" }]);
+        expect(entries).toEqual([{ userId: 2, counter: "played" }, { userId: 3, counter: "played" }]);
     });
 
     it("un seul joueur ou une seule équipe : rien", () => {

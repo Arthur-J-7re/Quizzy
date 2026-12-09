@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { correctPlayers, resultKey } from "./correctAnswers";
+import { correctPlayers, knockedOutPlayers, resultKey } from "./correctAnswers";
 
 describe("correctPlayers", () => {
     const answers = [{ player: "a", correct: true }, { player: "b", correct: false }];
@@ -47,5 +47,17 @@ describe("resultKey", () => {
         expect(resultKey("conquete:result", { cell: 7 })).toBe("conquete:result#7");
         expect(resultKey("duel:result", { questionIndex: 5 })).toBe("duel:result#5");
         expect(resultKey("timer:result", { player: "a" })).toBeNull();
+    });
+});
+
+describe("knockedOutPlayers", () => {
+    it("BR : les éliminés ; Phare Ouest : les vies perdues éliminatoires ; ailleurs : personne", () => {
+        expect(knockedOutPlayers("br:result", { eliminated: ["a", "b"] })).toEqual(["a", "b"]);
+        expect(knockedOutPlayers("phareouest:result", { events: [
+            { type: "lifeLost", player: "a", eliminated: true },
+            { type: "lifeLost", player: "b", eliminated: false },
+            { type: "point", player: "c", kept: true },
+        ] })).toEqual(["a"]);
+        expect(knockedOutPlayers("list:result", { eliminated: ["a"] })).toEqual([]);
     });
 });

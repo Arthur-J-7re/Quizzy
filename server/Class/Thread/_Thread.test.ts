@@ -938,6 +938,31 @@ describe("Thread", () => {
             room.dispose();
         });
 
+        it("l'arbitre qui joue compte sa partie et sa victoire", async () => {
+            vi.useFakeTimers();
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: accounts(), withRef: true });
+            await playList(room.getThread());
+            expect(incrementMany.mock.calls[0][0]).toEqual(expect.arrayContaining([{ userId: 1, counter: "played" }, { userId: 1, counter: "wins" }]));
+            room.dispose();
+        });
+
+        it("un joueur mis KO par le moteur puis parti compte sa partie", async () => {
+            vi.useFakeTimers();
+            const players = { ...accounts(), carol: { ...makePlayer("carol", "player"), userId: 3 } };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            const thread: any = room.getThread();
+            await thread.start("alice");
+            // Même chemin qu'un moteur BR : résultat diffusé au salon avec les éliminés.
+            thread.gameIo.to(String(room.id)).emit("br:result", { index: 0, answers: [], eliminated: ["carol"] });
+            thread.answer("alice", 2);
+            thread.answer("bob", 4);
+            thread.answer("carol", 4);
+            players.carol.connected = false;
+            await vi.advanceTimersByTimeAsync(4000 + 10);
+            expect(incrementMany.mock.calls[0][0]).toContainEqual({ userId: 3, counter: "played" });
+            room.dispose();
+        });
+
         it("une correction d'arbitre remplace le verdict de la même question", async () => {
             vi.useFakeTimers();
             const players = accounts();

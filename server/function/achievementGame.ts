@@ -25,6 +25,8 @@ export function gameAchievementEntries(input: {
     const sides = new Set(counted.map((p) => (input.teams ? p.teamOf : p.name)));
     sides.delete(undefined);
     if (sides.size < 2) return [];
+    // Décision de l'utilisateur : au moins 2 comptes distincts, sinon on farmerait avec un onglet invité.
+    if (new Set(counted.map((p) => p.userId).filter((id) => id !== undefined)).size < 2) return [];
     const ranked = new Set(input.ranking.map((r) => r.name));
     // buildFinalRanking donne des rangs distincts même à score égal : la victoire se partage au score de tête.
     const top = input.ranking.find((r) => r.rank === 1);

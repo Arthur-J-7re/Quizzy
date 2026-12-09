@@ -46,7 +46,7 @@ import { autoEmissionDeps, generateAutoEmission } from "../../function/autoEmiss
 import { recalcStepCounts } from "../../../shared-types/emission";
 import achievementManager from "../../function/achievementManager";
 import { gameAchievementEntries } from "../../function/achievementGame";
-import { correctPlayers, isResultEvent, resultKey } from "../../function/correctAnswers";
+import { correctPlayers, isResultEvent, knockedOutPlayers, resultKey } from "../../function/correctAnswers";
 
 const cinqEtagesSettingsOf = (step: any) => sanitizeCinqEtagesSettings({
     themes: step.cinqEtagesThemes, answerMs: step.cinqEtagesAnswerMs, penalty: step.cinqEtagesPenalty, dcc: step.cinqEtagesDcc,
@@ -122,6 +122,8 @@ export default class Thread {
     private lastAnswerer = new Map<string, string>();
     /** Phare Ouest : vainqueurs désignés par le moteur (une fin « personne ne gagne » n'en a aucun). */
     private phareOuestWinners: string[] | null = null;
+    /** Mis hors jeu par le moteur (KO en BR, Phare Ouest) : comptent comme éliminés pour les succès. */
+    private knockedOut = new Set<string>();
     /** Une fin d'émission ne se compte qu'une fois par lancement. */
     private achievementsRecorded = false;
 
@@ -145,6 +147,7 @@ export default class Thread {
                             const sent = fn.apply(opTarget, [event, ...rest]);
                             try {
                                 if (isResultEvent(event)) this.recordResult(event, rest[0]);
+                                for (const name of knockedOutPlayers(event, rest[0])) this.knockedOut.add(name);
                                 if (event === PHARE_OUEST_EVENTS.finished) {
                                     const end = (rest[0] as PhareOuestFinished | undefined)?.end;
                                     this.phareOuestWinners = end?.kind === "winners" ? end.winners : [];
@@ -190,14 +193,14 @@ export default class Thread {
         const masqueMot = Array.isArray(steps) && steps.some((s: any) => s?.mode === "MASQUEMOT");
         if (this.achievementsRecorded || this.room.duel || this.room.friendDuel || masqueMot) return;
         this.achievementsRecorded = true;
-        // Décision de spec : l'arbitre ne compte pas, même s'il joue ; s'il termine 1ᵉʳ, personne n'a la victoire.
-        const notPlaying = new Set([this.stepRunner.presentatorName(), this.stepRunner.refereeName()]);
+        // Décision de l'utilisateur : le présentateur ne compte pas, l'arbitre si (il peut gagner).
+        const presenter = this.stepRunner.presentatorName();
         const entries = gameAchievementEntries({
-            players: Object.values(this.players).filter((p) => !notPlaying.has(p.name)).map((p) => ({
+            players: Object.values(this.players).filter((p) => p.name !== presenter).map((p) => ({
                 name: p.name,
                 userId: p.userId,
                 stillHere: p.connected !== false,
-                eliminated: this.room.isEliminated(p.name),
+                eliminated: this.room.isEliminated(p.name) || this.knockedOut.has(p.name),
                 teamOf: this.room.teamOf(p.name)?.id,
             })),
             ranking: finalRanking,
@@ -301,6 +304,7 @@ export default class Thread {
             this.correctLoose = [];
             this.lastAnswerer.clear();
             this.phareOuestWinners = null;
+            this.knockedOut.clear();
             this.achievementsRecorded = false;
         }
 
