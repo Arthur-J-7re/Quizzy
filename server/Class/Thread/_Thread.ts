@@ -292,6 +292,11 @@ export default class Thread {
         return this.stepRunner.confirmBonusMalus(requester, adjustments);
     }
 
+    /** Réservé au présentateur : choisit les qualifiés parmi les ex æquo à la coupe. */
+    public resolveTie(requester: string, qualified: unknown): boolean {
+        return this.stepRunner.resolveTie(requester, qualified);
+    }
+
     private disposeGames(): void {
         this.grid?.dispose();
         this.grid = null;
@@ -1023,6 +1028,7 @@ export default class Thread {
         this.conquete?.sendStateTo(actor);
 
         this.stepRunner.resendPendingBonusMalus();
+        this.stepRunner.resendPendingTieBreak();
     }
 
     /** Renvoie l'état public courant à un spectateur `/show` (jamais de joueur inscrit). */

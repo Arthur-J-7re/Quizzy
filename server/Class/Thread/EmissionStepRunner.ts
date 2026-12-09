@@ -3,6 +3,8 @@ import Room from "../Room";
 import User from "../../Interface/User";
 import { SHOW_EVENTS, type ShowView } from "../../../shared-types/show";
 import logger from "../../utils/logger";
+import { computeStepCut } from "../../function/stepCut";
+import { EMISSION_TIEBREAK_EVENTS, type TieBreakState } from "../../../shared-types/emission";
 
 /**
  * Orchestration d'une émission (score, bonus/malus, élimination, équipes,
@@ -37,6 +39,18 @@ export default class EmissionStepRunner {
      */
     private pendingStepRanking: { name: string; score: number }[] | null = null;
     private pendingStepOpts: FinishStepOpts = {};
+
+    /**
+     * Ex æquo à la coupe, en attente du choix du présentateur (scores déjà
+     * crédités) : `cut` garde ce qui reste à jouer pour finir l'étape.
+     */
+    private pendingTieBreak: {
+        state: TieBreakState;
+        ranking: { name: string; score: number }[];
+        finishedStep: any;
+        qualified: string[];
+        eliminated: string[];
+    } | null = null;
 
     /**
      * Classement (noms, meilleur score en tête) de la dernière étape
@@ -80,6 +94,7 @@ export default class EmissionStepRunner {
         this.currentStep = 0;
         this.pendingStepRanking = null;
         this.pendingStepOpts = {};
+        this.pendingTieBreak = null;
         this.lastRankingOrder = [];
         this.room.resetSession();
         for (const player of Object.values(this.players)) player.score = 0;
@@ -193,10 +208,6 @@ export default class EmissionStepRunner {
     ): void {
         const finishedStep = this.currentStepData();
         const teamIds = new Set(this.room.getTeams().map((t) => t.id));
-        this.lastRankingOrder = (opts.keepOrder
-            ? [...ranking]
-            : [...ranking].sort((a, b) => (b.score + (adjustments[b.name] ?? 0)) - (a.score + (adjustments[a.name] ?? 0)))
-        ).map((entry) => entry.name);
         for (const entry of ranking) {
             const delta = entry.score + (adjustments[entry.name] ?? 0);
             if (teamIds.has(entry.name)) {
@@ -206,7 +217,57 @@ export default class EmissionStepRunner {
             }
         }
 
-        this.applyStepElimination(finishedStep, ranking, adjustments, opts);
+        const cut = computeStepCut(ranking, adjustments, finishedStep?.outputCount, Boolean(opts.keepOrder));
+        this.lastRankingOrder = cut.ordered.map((entry) => entry.name);
+
+        if (cut.tie && this.room.withPresentator) {
+            const outputCount = Number(finishedStep?.outputCount);
+            this.pendingTieBreak = {
+                state: { ranking: cut.ordered, cut: outputCount, tied: cut.tie.tied, slots: cut.tie.slots },
+                ranking,
+                finishedStep,
+                qualified: cut.qualified,
+                eliminated: cut.eliminated,
+            };
+            this.io.to(String(this.room.id)).emit(EMISSION_TIEBREAK_EVENTS.tieBreak, this.pendingTieBreak.state);
+            logger.debug(`[thread] ex æquo à la coupe, en attente du choix du présentateur`);
+            return;
+        }
+
+        this.completeStep(cut.eliminated, ranking, finishedStep);
+    }
+
+    /**
+     * Réservé au présentateur, pendant la pause de départage : `qualified` =
+     * exactement `slots` noms du groupe d'ex æquo. Les autres du groupe sortent.
+     */
+    public resolveTie(requester: string, qualified: unknown): boolean {
+        if (this.players[requester]?.role !== "creator" || !this.room.withPresentator) return false;
+        const pending = this.pendingTieBreak;
+        if (!pending || !Array.isArray(qualified)) return false;
+        const { tied, slots } = pending.state;
+        const chosen = new Set(qualified);
+        if (chosen.size !== slots || qualified.length !== slots || ![...chosen].every((n) => tied.includes(n as string))) return false;
+
+        this.pendingTieBreak = null;
+        // `pending.eliminated` a tranché le groupe dans l'ordre du tri : on rend leur place aux choisis.
+        const eliminated = [
+            ...pending.eliminated.filter((n) => !chosen.has(n)),
+            ...tied.filter((n) => !chosen.has(n) && !pending.eliminated.includes(n)),
+        ];
+        this.completeStep(eliminated, pending.ranking, pending.finishedStep);
+        return true;
+    }
+
+    /** Fin d'étape une fois les éliminés connus : sortie des éliminés, équipes, avancement, événement de fin. */
+    private completeStep(eliminated: string[], ranking: { name: string; score: number }[], finishedStep: any): void {
+        const teams = this.room.getTeams();
+        for (const name of eliminated) {
+            const team = teams.find((t) => t.id === name);
+            if (team) team.members.forEach((m) => this.room.eliminatePlayer(m, this.currentStep));
+            else this.room.eliminatePlayer(name, this.currentStep);
+        }
+        if (eliminated.length > 0) logger.debug(`[thread] élimination auto : ${eliminated.length} sorti(s) après l'étape`);
 
         if (finishedStep?.dissolveTeamsAfter) {
             this.room.clearTeams();
@@ -281,30 +342,6 @@ export default class EmissionStepRunner {
         return [...alive, ...out].map((p, i) => ({ rank: i + 1, ...p }));
     }
 
-    private applyStepElimination(
-        finishedStep: any,
-        ranking: { name: string; score: number }[],
-        adjustments: Record<string, number>,
-        opts: FinishStepOpts = {}
-    ): void {
-        const outputCount = Number(finishedStep?.outputCount);
-        if (!Number.isFinite(outputCount) || ranking.length === 0 || outputCount >= ranking.length) return;
-
-        const scored = ranking.map((entry) => ({ name: entry.name, score: entry.score + (adjustments[entry.name] ?? 0) }));
-        if (!opts.keepOrder) scored.sort((a, b) => b.score - a.score);
-
-        const teams = this.room.getTeams();
-        for (const entry of scored.slice(outputCount)) {
-            const team = teams.find((t) => t.id === entry.name);
-            if (team) {
-                team.members.forEach((m) => this.room.eliminatePlayer(m, this.currentStep));
-            } else {
-                this.room.eliminatePlayer(entry.name, this.currentStep);
-            }
-        }
-        logger.debug(`[thread] élimination auto : ${ranking.length - outputCount} sorti(s) après l'étape (outputCount=${outputCount})`);
-    }
-
     /**
      * Étape sans moteur de jeu : forme des équipes par classement (score
      * cumulé décroissant, appariées par extrémités opposées — 1er+dernier,
@@ -365,6 +402,13 @@ export default class EmissionStepRunner {
     public resendPendingBonusMalus(): void {
         if (this.pendingStepRanking) {
             this.io.to(String(this.room.id)).emit("emission:bonusMalus", { ranking: this.pendingStepRanking });
+        }
+    }
+
+    /** Reconnexion pendant la pause de départage : l'écran du présentateur doit réapparaître. */
+    public resendPendingTieBreak(): void {
+        if (this.pendingTieBreak) {
+            this.io.to(String(this.room.id)).emit(EMISSION_TIEBREAK_EVENTS.tieBreak, this.pendingTieBreak.state);
         }
     }
 
