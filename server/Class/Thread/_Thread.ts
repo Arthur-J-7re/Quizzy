@@ -1028,7 +1028,7 @@ export default class Thread {
         this.conquete?.sendStateTo(actor);
 
         this.stepRunner.resendPendingBonusMalus();
-        this.stepRunner.resendPendingTieBreak();
+        this.stepRunner.resendPendingTieBreak(this.players[username]?.socketId);
     }
 
     /** Renvoie l'état public courant à un spectateur `/show` (jamais de joueur inscrit). */

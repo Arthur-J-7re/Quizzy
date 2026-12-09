@@ -2,6 +2,8 @@ export interface StepCut {
     ordered: { name: string; score: number }[];
     qualified: string[];
     eliminated: string[];
+    /** Nombre de qualifiés effectif (après `floor`), égal à la taille du classement sans coupe. */
+    cut: number;
     tie: { tied: string[]; slots: number } | null;
 }
 
@@ -41,7 +43,7 @@ export function computeStepCut(
     // Un réglage absent ou illisible (null, "", "abc", négatif) ne doit pas éliminer tout le monde : pas de coupe.
     const n = outputCount === null || outputCount === "" ? NaN : Number(outputCount);
     if (!Number.isFinite(n) || n < 0 || n >= names.length || names.length === 0) {
-        return { ordered, qualified: names, eliminated: [], tie: null };
+        return { ordered, qualified: names, eliminated: [], cut: names.length, tie: null };
     }
     const cut = Math.floor(n);
     let tie: StepCut["tie"] = null;
@@ -49,5 +51,5 @@ export function computeStepCut(
         const first = keys.indexOf(keys[cut]);
         tie = { tied: names.filter((_, i) => keys[i] === keys[cut]), slots: cut - first };
     }
-    return { ordered, qualified: names.slice(0, cut), eliminated: names.slice(cut), tie };
+    return { ordered, qualified: names.slice(0, cut), eliminated: names.slice(cut), cut, tie };
 }

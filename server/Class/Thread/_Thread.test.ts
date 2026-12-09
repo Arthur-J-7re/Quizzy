@@ -508,6 +508,25 @@ describe("Thread", () => {
             room.dispose();
         });
 
+        it("classement façon moteur (rangs de compétition) : la pause part", async () => {
+            const { room, thread } = await setup(true);
+            thread.finishStep([{ name: "b", score: 8, rank: 1 }, { name: "c", score: 8, rank: 1 }, { name: "a", score: 2, rank: 3 }]);
+            thread.confirmBonusMalus("alice", {});
+            expect(eventsOf("emission:tieBreak").at(-1)?.payload).toMatchObject({ tied: ["b", "c"], slots: 1 });
+            room.dispose();
+        });
+
+        it("le bandeau de fin d'étape place le choisi devant", async () => {
+            const { room, thread } = await setup(true);
+            thread.finishStep([{ name: "b", score: 8, rank: 1 }, { name: "c", score: 8, rank: 1 }, { name: "a", score: 2, rank: 3 }]);
+            thread.confirmBonusMalus("alice", {});
+            thread.resolveTie("alice", ["c"]);
+            const ranking = eventsOf("emission:stepFinished")[0].payload.ranking;
+            expect(ranking.map((e: any) => e.name)).toEqual(["c", "b", "a"]);
+            expect(ranking.map((e: any) => e.score)).toEqual([8, 8, 2]);
+            room.dispose();
+        });
+
         it("renvoie la pause à la reconnexion", async () => {
             const { room, thread } = await setup(true);
             thread.finishStep(tiedRanking());
@@ -515,6 +534,7 @@ describe("Thread", () => {
             emissions = [];
             thread.sendStateTo("a");
             expect(eventsOf("emission:tieBreak")).toHaveLength(1);
+            expect(eventsOf("emission:tieBreak")[0].target).not.toBe(String(room.id)); // au seul reconnecté
             room.dispose();
         });
 

@@ -48,7 +48,6 @@ export default class EmissionStepRunner {
         state: TieBreakState;
         ranking: { name: string; score: number }[];
         finishedStep: any;
-        qualified: string[];
         eliminated: string[];
     } | null = null;
 
@@ -221,12 +220,10 @@ export default class EmissionStepRunner {
         this.lastRankingOrder = cut.ordered.map((entry) => entry.name);
 
         if (cut.tie && this.room.withPresentator) {
-            const outputCount = Number(finishedStep?.outputCount);
             this.pendingTieBreak = {
-                state: { ranking: cut.ordered, cut: outputCount, tied: cut.tie.tied, slots: cut.tie.slots },
+                state: { ranking: cut.ordered, cut: cut.cut, tied: cut.tie.tied, slots: cut.tie.slots },
                 ranking,
                 finishedStep,
-                qualified: cut.qualified,
                 eliminated: cut.eliminated,
             };
             this.io.to(String(this.room.id)).emit(EMISSION_TIEBREAK_EVENTS.tieBreak, this.pendingTieBreak.state);
@@ -255,7 +252,16 @@ export default class EmissionStepRunner {
             ...pending.eliminated.filter((n) => !chosen.has(n)),
             ...tied.filter((n) => !chosen.has(n) && !pending.eliminated.includes(n)),
         ];
-        this.completeStep(eliminated, pending.ranking, pending.finishedStep);
+        // Le bandeau de fin d'étape et l'ordre de qualification montrent les choisis devant les autres du groupe.
+        const chosenFirst = <T>(list: T[], nameOf: (item: T) => string): T[] => {
+            const out = [...list];
+            const idx = out.map((item, i) => (tied.includes(nameOf(item)) ? i : -1)).filter((i) => i >= 0);
+            const group = idx.map((i) => out[i]).sort((a, b) => Number(chosen.has(nameOf(b))) - Number(chosen.has(nameOf(a))));
+            idx.forEach((i, k) => (out[i] = group[k]));
+            return out;
+        };
+        this.lastRankingOrder = chosenFirst(this.lastRankingOrder, (n) => n);
+        this.completeStep(eliminated, chosenFirst(pending.ranking, (e) => e.name), pending.finishedStep);
         return true;
     }
 
@@ -406,9 +412,10 @@ export default class EmissionStepRunner {
     }
 
     /** Reconnexion pendant la pause de départage : l'écran du présentateur doit réapparaître. */
-    public resendPendingTieBreak(): void {
-        if (this.pendingTieBreak) {
-            this.io.to(String(this.room.id)).emit(EMISSION_TIEBREAK_EVENTS.tieBreak, this.pendingTieBreak.state);
+    public resendPendingTieBreak(socketId?: string): void {
+        // Au seul reconnecté : un envoi au salon remettrait à zéro les cases cochées par le présentateur.
+        if (this.pendingTieBreak && socketId) {
+            this.io.to(socketId).emit(EMISSION_TIEBREAK_EVENTS.tieBreak, this.pendingTieBreak.state);
         }
     }
 
