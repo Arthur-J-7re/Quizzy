@@ -23,6 +23,9 @@ describe("referencedQuestionIds", () => {
         expect(referencedQuestionIds({ questions: [1], questionList: [2], neutralQuestions: [3], themes: [{ questions: [4, 1] }] }).sort())
             .toEqual([1, 2, 3, 4]);
     });
+    it("couvre les cases d'un quizz Conquête", () => {
+        expect(referencedQuestionIds({ cells: [{ question: 5, hint: "a" }, { question: 6, hint: "b" }] }).sort()).toEqual([5, 6]);
+    });
 });
 
 describe("assertUsableQuestionIds", () => {
