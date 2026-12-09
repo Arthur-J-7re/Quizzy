@@ -1,4 +1,5 @@
 import type { Server, Socket } from "socket.io";
+import achievementManager from "../function/achievementManager";
 import { PresenceRegistry } from "./presenceRegistry";
 import { emitToUser, setSocialNamespace, userRoom } from "./emitter";
 import friendshipManager from "../function/friendshipManager";
@@ -82,6 +83,8 @@ export function initSocial(io: Server): void {
     nsp.on("connection", (socket) => {
         const userId: number = socket.data.userId;
         void socket.join(userRoom(userId));
+        // Sans bloquer la connexion : débloque « un an sur Quizzy » pour qui n'ouvre jamais la page des succès.
+        void achievementManager.checkSeniority(userId).catch(() => {});
         const initial = sanitizeOwnStatus(socket.handshake.auth?.status);
         const changed = presence.set(userId, socket.id, initial);
         if (changed) void broadcastStatus(userId, changed);

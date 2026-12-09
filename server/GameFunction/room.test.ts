@@ -10,6 +10,9 @@ vi.mock("../function/duelRatingManager", () => ({
     recordRankedDuel,
 }));
 
+// Les accès aux pièces vont chercher Mongo : ici, personne n'a que les pièces libres.
+vi.mock("../function/achievementManager", () => ({ default: { getAccess: async () => null } }));
+
 import room, { getRoom } from "./room";
 import * as duelRoomModule from "./duelRoom";
 import { DEFAULT_MASQUE_MOT_SETTINGS, masqueMotEmission } from "../../shared-types/masqueMot";
@@ -240,20 +243,36 @@ describe("salon : avatars", () => {
         const room_id = await createRoom(host);
         await join(host, room_id, "hote");
 
-        room.setAvatar({ avatar: { ...avatar, eyes: -1 } }, host, fakeIo);
+        await room.setAvatar({ avatar: { ...avatar, eyes: -1 } }, host, fakeIo);
         await room.getInfo(room_id, host);
         expect(host.last("infoRoom").player.hote.avatar).toBeNull();
 
-        room.setAvatar({ avatar }, host, fakeIo);
+        await room.setAvatar({ avatar }, host, fakeIo);
         await room.getInfo(room_id, host);
         expect(host.last("infoRoom").player.hote.avatar).toEqual(avatar);
 
         const intrus = fakeSocket();
         intrus.data.room_id = room_id;
         intrus.data.username = "hote";
-        room.setAvatar({ avatar: { ...avatar, color: 0 } }, intrus, fakeIo);
+        await room.setAvatar({ avatar: { ...avatar, color: 0 } }, intrus, fakeIo);
         await room.getInfo(room_id, host);
         expect(host.last("infoRoom").player.hote.avatar).toEqual(avatar);
+    });
+});
+
+describe("salon : pièces d'avatar", () => {
+    it("un invité ne garde pas la couronne, ni à l'entrée ni par player:setAvatar", async () => {
+        const host = fakeSocket();
+        const room_id = await createRoom(host);
+        const couronne = { color: 0, shape: 0, eyes: 0, mouth: 0, accessory: 2, pattern: 0 };
+        room.connect({ room_id, player: "hote", password: "", avatar: couronne }, host, fakeIo);
+        await new Promise((r) => setTimeout(r, 0));
+        await room.getInfo(room_id, host);
+        expect(host.last("infoRoom").player.hote.avatar.accessory).toBe(0);
+
+        await room.setAvatar({ avatar: { ...couronne, color: 3 } }, host, fakeIo);
+        await room.getInfo(room_id, host);
+        expect(host.last("infoRoom").player.hote.avatar).toEqual({ ...couronne, color: 3, accessory: 0 });
     });
 });
 

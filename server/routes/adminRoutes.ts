@@ -1,4 +1,5 @@
 import { Router } from "express";
+import achievementManager from "../function/achievementManager";
 import userManager from "../function/userManager";
 import statsManager from "../function/statsManager";
 import { presence } from "../social/socialSocket";
@@ -52,6 +53,7 @@ routes.put(
     if (!retour.success) {
       throw new HttpError(retour.message ? 404 : 500, retour.message ?? "La mise à jour du rôle a échoué.");
     }
+    achievementManager.invalidateAccess(targetId);
     res.json(retour);
   })
 );

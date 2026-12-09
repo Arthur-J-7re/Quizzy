@@ -215,6 +215,13 @@ function onNotification(n: AppNotification) {
         case "friend_accepted":
             toast.success(n.message, { title: "Nouvel ami" });
             break;
+        case "achievement_unlocked":
+        case "cosmetic_granted":
+            toast.success(n.message, {
+                title: n.type === "cosmetic_granted" ? "Nouvelle pièce" : "Succès",
+                action: { label: "Voir", onClick: () => navigateTo(ROUTES.profile) }, // Page des succès : tâche 7.
+            });
+            break;
     }
 }
 

@@ -5,6 +5,8 @@ import { signUserToken } from '../utils/jwt';
 import type { LoginInput, RegisterInput } from "../validation/userSchemas";
 import type { UserRole } from "../../shared-types/user";
 import { sanitizeAvatar, type AvatarConfig } from "../../shared-types/avatar";
+import { restrictAvatar } from "../../shared-types/achievements";
+import achievementManager from "./achievementManager";
 
 const regexEmail = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
@@ -83,7 +85,9 @@ const updateUsername = async (id : number, username : string) => {
 /** Avatar du compte, ou null s'il n'en a pas choisi (ou si la donnée stockée est invalide). */
 const getAvatar = async (id : number) : Promise<AvatarConfig | null> => {
     const user = await User.findOne({ user_id: id }).select("avatar").lean();
-    return sanitizeAvatar(user?.avatar);
+    const avatar = sanitizeAvatar(user?.avatar);
+    // Une pièce devenue verrouillée depuis l'enregistrement se relit « Aucun », sans erreur.
+    return avatar && restrictAvatar(avatar, await achievementManager.getAccess(id));
 };
 
 /** `avatar` doit déjà être passé par sanitizeAvatar. */
