@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { duelAchievementEntries, gameAchievementEntries } from "./achievementGame";
+import { duelAchievementEntries, modeWinCounter, gameAchievementEntries } from "./achievementGame";
 
 const p = (name: string, userId: number | undefined, extra: Partial<{ stillHere: boolean; eliminated: boolean; teamOf: string }> = {}) =>
     ({ name, userId, stillHere: true, eliminated: false, ...extra });
@@ -157,5 +157,27 @@ describe("duelAchievementEntries", () => {
         expect(duelAchievementEntries({ players, winner: null, forfeitLoser: null, correctByPlayer: {} })).toEqual([
             { userId: 1, counter: "played" }, { userId: 2, counter: "played" },
         ]);
+    });
+});
+
+describe("missions de mode", () => {
+    it("une émission d'un seul mode à mission donne son compteur ; mélange ou mode sans mission : rien", () => {
+        expect(modeWinCounter([{ mode: "PHAREOUEST" }])).toBe("phareOuestWins");
+        expect(modeWinCounter([{ mode: "JOKER" }, { mode: "JOKER" }])).toBe("jokerWins");
+        expect(modeWinCounter([{ mode: "JOKER" }, { mode: "LIST" }])).toBeUndefined();
+        expect(modeWinCounter([{ mode: "LIST" }])).toBeUndefined();
+        expect(modeWinCounter([{ mode: "toString" }])).toBeUndefined();
+    });
+
+    it("seul le vainqueur gagne le compteur du mode", () => {
+        const entries = gameAchievementEntries({
+            players: [p("a", 1), p("b", 2)],
+            ranking: [{ name: "a", rank: 1, score: 9 }, { name: "b", rank: 2, score: 3 }],
+            correctByPlayer: {},
+            teams: false,
+            modeWin: "jokerWins",
+        });
+        expect(entries).toContainEqual({ userId: 1, counter: "jokerWins" });
+        expect(entries).not.toContainEqual({ userId: 2, counter: "jokerWins" });
     });
 });

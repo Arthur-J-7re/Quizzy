@@ -10,7 +10,11 @@ import type { AvatarConfig } from "./avatar";
 export type AchievementCounter =
   | "played" | "wins" | "teamWins" | "rankedDuelWins" | "masqueMotPlayed" | "masqueMotPerfect"
   | "trainings" | "challenges" | "quizzCreated" | "emissionsCreated" | "questionsApproved"
-  | "friends" | "correctAnswers" | "seniorityDays" | "completed";
+  | "friends" | "correctAnswers" | "seniorityDays" | "completed"
+  | "phareOuestWins" | "jokerWins";
+
+/** Victoire dans une partie d'un seul mode : compteur propre au mode (missions de mode). */
+export const MODE_WIN_COUNTER: Partial<Record<string, AchievementCounter>> = { PHAREOUEST: "phareOuestWins", JOKER: "jokerWins" };
 
 export type PieceRef = { trait: "accessory" | "pattern" | "shape"; index: number };
 export type ReservedKey = "crown" | "founder" | "brush";
@@ -31,6 +35,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   a("wins10", "wins", 10, "Gagner 10 parties", acc(16)),
   a("wins50", "wins", 50, "Gagner 50 parties", acc(22)),
   a("teamWins10", "teamWins", 10, "Gagner 10 parties en équipe", pat(7)),
+  a("phareOuest1", "phareOuestWins", 1, "Gagner une partie de Phare Ouest", acc(28)),
+  a("joker1", "jokerWins", 1, "Gagner une partie de Joker en folie", acc(29)),
   a("duel1", "rankedDuelWins", 1, "Gagner un duel classé", acc(18)),
   a("masqueMot1", "masqueMotPlayed", 1, "Jouer une partie de Masque-mot", acc(17)),
   a("masqueMotPerfect", "masqueMotPerfect", 1, "Réussir un Masque-mot parfait (10 manches)", acc(7)),

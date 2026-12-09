@@ -1,4 +1,4 @@
-import type { AchievementCounter } from "../../shared-types/achievements";
+import { MODE_WIN_COUNTER, type AchievementCounter } from "../../shared-types/achievements";
 
 export type AchievementEntry = { userId: number; counter: AchievementCounter; by?: number };
 
@@ -19,6 +19,8 @@ export function gameAchievementEntries(input: {
     teams: boolean;
     /** Vainqueurs désignés par le moteur (Phare Ouest), à la place du score de tête ; vide : personne ne gagne. */
     winners?: string[];
+    /** Partie d'un seul mode doté d'une mission (MODE_WIN_COUNTER) : la victoire compte aussi pour ce mode. */
+    modeWin?: AchievementCounter;
 }): AchievementEntry[] {
     // Le classement garde les partis et les invités : seuls les participants comptés font une vraie partie à plusieurs.
     const counted = input.players.filter((p) => p.stillHere || p.eliminated);
@@ -40,9 +42,18 @@ export function gameAchievementEntries(input: {
             { userId: p.userId, counter: "played" },
             ...(won ? [{ userId: p.userId, counter: "wins" as const }] : []),
             ...(won && input.teams ? [{ userId: p.userId, counter: "teamWins" as const }] : []),
+            ...(won && input.modeWin ? [{ userId: p.userId, counter: input.modeWin }] : []),
             ...correctEntry(p.userId, input.correctByPlayer[p.name]),
         ];
     });
+}
+
+/** Mission de mode : seulement pour une émission dont toutes les étapes sont de ce mode. */
+export function modeWinCounter(steps: unknown): AchievementCounter | undefined {
+    if (!Array.isArray(steps) || steps.length === 0) return undefined;
+    const modes = new Set(steps.map((s: any) => s?.mode));
+    const [mode] = modes;
+    return modes.size === 1 && typeof mode === "string" && Object.hasOwn(MODE_WIN_COUNTER, mode) ? MODE_WIN_COUNTER[mode] : undefined;
 }
 
 /** Duel classé : le forfaiteur ne compte rien, un match nul compte une partie pour les deux. */

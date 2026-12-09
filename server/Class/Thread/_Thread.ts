@@ -45,7 +45,7 @@ import { autoFillQuestions } from "../../function/questionAutoFill";
 import { autoEmissionDeps, generateAutoEmission } from "../../function/autoEmission";
 import { recalcStepCounts } from "../../../shared-types/emission";
 import achievementManager from "../../function/achievementManager";
-import { gameAchievementEntries } from "../../function/achievementGame";
+import { gameAchievementEntries, modeWinCounter } from "../../function/achievementGame";
 import { correctPlayers, isResultEvent, knockedOutPlayers, resultKey } from "../../function/correctAnswers";
 
 const cinqEtagesSettingsOf = (step: any) => sanitizeCinqEtagesSettings({
@@ -206,6 +206,7 @@ export default class Thread {
             ranking: finalRanking,
             correctByPlayer: this.correctAnswersSnapshot(),
             winners: this.phareOuestWinners ?? undefined,
+            modeWin: modeWinCounter(steps),
             teams: this.room.isTeamRoom() && this.room.getTeams().length > 0,
         });
         if (entries.length) void achievementManager.incrementMany(entries).catch((error) => logger.error("[thread] succès de fin de partie non comptés", error));
