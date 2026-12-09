@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
     ACHIEVEMENTS, RESERVED_PIECES, canUsePiece, newlyReached, pieceStatus, restrictAvatar,
 } from "../../shared-types/achievements";
-import { AVATAR_OPTION_COUNTS, defaultAvatar } from "../../shared-types/avatar";
+import { AVATAR_KEYS, AVATAR_OPTION_COUNTS, defaultAvatar } from "../../shared-types/avatar";
 
 const acc = (index: number) => ({ trait: "accessory" as const, index });
 const noAccess = { unlocked: [], grants: [], superadmin: false };
@@ -46,11 +46,40 @@ describe("catalogue des succès", () => {
         expect(newlyReached({ wins: 10 }, ["wins1"])).toEqual(["wins10"]);
     });
 
-    it("l'avatar par défaut n'a que des pièces libres", () => {
+    it("chaque index valide a un statut connu, hors bornes réservé au super-admin", () => {
+        for (const trait of ["accessory", "pattern"] as const) {
+            for (let index = 0; index < AVATAR_OPTION_COUNTS[trait]; index++) {
+                expect(pieceStatus({ trait, index }).kind, `${trait} ${index}`).not.toBe("unknown");
+            }
+            const out = { trait, index: AVATAR_OPTION_COUNTS[trait] };
+            expect(pieceStatus(out).kind).toBe("unknown");
+            expect(canUsePiece(null, out)).toBe(false);
+            expect(canUsePiece({ ...noAccess, unlocked: ACHIEVEMENTS.map((x) => x.id) }, out)).toBe(false);
+            expect(canUsePiece({ ...noAccess, superadmin: true }, out)).toBe(true);
+        }
+    });
+
+    it("l'avatar par défaut n'a que des accessoires libres et ne change aucun autre trait", () => {
+        const hash = (t: string) => {
+            let h = 2166136261;
+            for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+            return h >>> 0;
+        };
+        const counts: Record<string, number> = { color: 10, shape: 4, eyes: 6, mouth: 6, accessory: 8 };
         for (let i = 0; i < 200; i++) {
-            const a = defaultAvatar(`joueur${i}`);
+            const name = `joueur${i}`;
+            let h = hash(name);
+            const old: Record<string, number> = {};
+            for (const key of AVATAR_KEYS) {
+                if (!counts[key]) { old[key] = 0; continue; }
+                old[key] = h % counts[key];
+                h = (Math.floor(h / counts[key]) ^ hash(key + name)) >>> 0;
+            }
+            const a = defaultAvatar(name);
             expect(pieceStatus(acc(a.accessory)).kind).toBe("free");
-            expect(pieceStatus({ trait: "pattern", index: a.pattern }).kind).toBe("free");
+            for (const key of AVATAR_KEYS) {
+                if (key !== "accessory") expect(a[key], `${name} ${key}`).toBe(old[key]);
+            }
         }
     });
 });

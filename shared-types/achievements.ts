@@ -68,14 +68,15 @@ export type AchievementSummary = {
 export function pieceStatus(ref: PieceRef):
   | { kind: "free" }
   | { kind: "achievement"; achievementId: string }
-  | { kind: "reserved"; key: ReservedKey } {
+  | { kind: "reserved"; key: ReservedKey }
+  | { kind: "unknown" } {
   if (FREE_PIECES[ref.trait].includes(ref.index)) return { kind: "free" };
   const same = (r: PieceRef) => r.trait === ref.trait && r.index === ref.index;
   const ach = ACHIEVEMENTS.find((x) => same(x.reward));
   if (ach) return { kind: "achievement", achievementId: ach.id };
   const key = (Object.keys(RESERVED_PIECES) as ReservedKey[]).find((k) => same(RESERVED_PIECES[k]));
-  // Hors catalogue = index invalide, déjà refusé par sanitizeAvatar : le test de couverture garde la table complète.
-  return key ? { kind: "reserved", key } : { kind: "free" };
+  // Index dans aucune table (pièce ajoutée sans être classée) : fermé, jamais libre par défaut.
+  return key ? { kind: "reserved", key } : { kind: "unknown" };
 }
 
 export function canUsePiece(access: PieceAccess, ref: PieceRef): boolean {
@@ -83,6 +84,7 @@ export function canUsePiece(access: PieceAccess, ref: PieceRef): boolean {
   if (s.kind === "free") return true;
   if (!access) return false;
   if (access.superadmin) return true;
+  if (s.kind === "unknown") return false;
   return s.kind === "achievement" ? access.unlocked.includes(s.achievementId) : access.grants.includes(s.key);
 }
 
