@@ -49,4 +49,29 @@ describe("computeStepCut", () => {
         const c = computeStepCut([r("a", 10), r("b", 8)], { a: -5 }, 1, false);
         expect(c.qualified).toEqual(["b"]);
     });
+    it("outputCount invalide : pas de coupe", () => {
+        for (const n of [-1, null, "abc", "", undefined]) {
+            const c = computeStepCut([r("a", 3), r("b", 2)], {}, n, false);
+            expect(c.eliminated).toEqual([]);
+            expect(c.tie).toBeNull();
+        }
+    });
+    it("outputCount 0 : tout le monde éliminé ; \"2\" converti", () => {
+        expect(computeStepCut([r("a", 3), r("b", 2)], {}, 0, false).eliminated).toEqual(["a", "b"]);
+        expect(computeStepCut([r("a", 3), r("b", 2), r("c", 1)], {}, "2", false).eliminated).toEqual(["c"]);
+    });
+    it("classement vide", () => {
+        const c = computeStepCut([], {}, 2, false);
+        expect(c).toEqual({ ordered: [], qualified: [], eliminated: [], tie: null });
+    });
+    it("rangs partiels : ordre d'entrée gardé, groupe ex æquo", () => {
+        const c = computeStepCut([r("a", 5), r("b", 5, 1), r("c", 5), r("d", 1)], {}, 1, false);
+        expect(c.ordered.map((e) => e.name)).toEqual(["a", "b", "c", "d"]);
+        expect(c.tie).toEqual({ tied: ["a", "b", "c"], slots: 1 });
+    });
+    it("le rank l'emporte sur l'ordre d'entrée", () => {
+        const c = computeStepCut([r("a", 5, 2), r("b", 5, 1), r("c", 1, 3)], {}, 1, false);
+        expect(c.qualified).toEqual(["b"]);
+        expect(c.tie).toBeNull();
+    });
 });

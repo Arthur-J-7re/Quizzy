@@ -275,13 +275,13 @@ export const EMISSION_BLUEPRINTS: EmissionBlueprint[] = [
 
 /** Pause de fin d'étape : le présentateur départage les ex æquo placés sur la coupe. */
 export interface TieBreakState {
-    /** Classement ajusté trié ; `score` est le score ajusté. */
-    ranking: { name: string; score: number }[];
-    /** Nombre de qualifiés (`outputCount`). */
-    cut: number;
-    tied: string[];
-    /** Places à pourvoir dans `tied`. */
-    slots: number;
+  /** Classement ajusté trié ; `score` est le score ajusté. */
+  ranking: { name: string; score: number }[];
+  /** Nombre de qualifiés (`outputCount`). */
+  cut: number;
+  tied: string[];
+  /** Places à pourvoir dans `tied`. */
+  slots: number;
 }
 
 export const EMISSION_TIEBREAK_EVENTS = { tieBreak: "emission:tieBreak", resolveTie: "emission:resolveTie" } as const;
