@@ -112,6 +112,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     const [phareOuestEnd, setPhareOuestEnd] = useState<PhareOuestFinished | null>(null);
     const [tieBreak, setTieBreak] = useState<TieBreakState | null>(null);
     const [tieChoice, setTieChoice] = useState<string[]>([]);
+    // Verrouille Valider et Entrée après l'envoi ; un refus serveur (emission:error) ou un nouvel écran de départage le libère.
+    const [tieSent, setTieSent] = useState(false);
     const [bonusMalus, setBonusMalus] = useState<{ ranking: { name: string; score: number }[] } | null>(null);
     const [bonusAdjustments, setBonusAdjustments] = useState<Record<string, number>>({});
     const [teams, setTeams] = useState<TeamInfo[]>(roomInfo.teams ?? []);
@@ -341,6 +343,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
             })
             socket.on("emission:error", ({ message }: { message: string }) => {
                 toast.error(message);
+                setTieSent(false);
                 setLobbyError(message);
                 setTimeout(() => setLobbyError(""), 5000);
             })
@@ -366,6 +369,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
             socket.on(EMISSION_TIEBREAK_EVENTS.tieBreak, (data: TieBreakState) => {
                 setInGame(false);
                 setTieChoice([]);
+                setTieSent(false);
                 setBonusMalus(null);
                 setTieBreak(data);
             })
@@ -375,6 +379,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
             socket.on("emission:bonusMalus", (data) => {
                 setInGame(false);
                 setBonusAdjustments({});
+                setTieBreak(null);
                 setBonusMalus(data);
             })
         }
@@ -702,7 +707,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     }
 
     const confirmTieBreak = () => {
-        if (!socket || !tieBreak || tieChoice.length !== tieBreak.slots) return;
+        if (!socket || !tieBreak || tieSent || tieChoice.length !== tieBreak.slots) return;
+        setTieSent(true);
         socket.emit(EMISSION_TIEBREAK_EVENTS.resolveTie, { qualified: tieChoice });
     }
     confirmTieRef.current = confirmTieBreak;
@@ -722,7 +728,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                 )}
                 {tieBreak.ranking.map((r, i) => (
                     <div key={r.name}>
-                        <div className="emissionLobbyThemeRow" style={tieBreak.tied.includes(r.name) ? { background: "rgba(34,197,94,0.12)" } : undefined}>
+                        <div className={`emissionLobbyThemeRow${tieBreak.tied.includes(r.name) ? " emissionTieRow" : ""}`}>
                             {isPresentator && tieBreak.tied.includes(r.name) && (
                                 <input
                                     type="checkbox"
@@ -740,7 +746,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                     </div>
                 ))}
                 {isPresentator && (
-                    <Button disabled={tieChoice.length !== tieBreak.slots} onClick={confirmTieBreak}>Valider</Button>
+                    <Button disabled={tieSent || tieChoice.length !== tieBreak.slots} onClick={confirmTieBreak}>Valider</Button>
                 )}
             </div>
         );
