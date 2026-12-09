@@ -149,7 +149,7 @@ const setGrants = async (userId: number, grants: ReservedKey[]): Promise<void> =
     const avatar = sanitizeAvatar(user?.avatar);
     if (!avatar) return;
     const fixed = restrictAvatar(avatar, await getAccess(userId));
-    if (fixed.accessory !== avatar.accessory || fixed.pattern !== avatar.pattern) {
+    if (fixed.accessory !== avatar.accessory || fixed.pattern !== avatar.pattern || fixed.shape !== avatar.shape) {
         await User.updateOne({ user_id: userId }, { $set: { avatar: fixed } });
     }
     } catch (error) {

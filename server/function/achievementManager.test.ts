@@ -44,6 +44,7 @@ vi.mock("./notificationManager", () => ({ default: { create: (...a: unknown[]) =
 vi.mock("../social/emitter", () => ({ emitToUser: (userId: number, event: string, payload: any) => emitted.push({ userId, event, payload }) }));
 
 import achievementManager from "./achievementManager";
+import { ACHIEVEMENTS } from "../../shared-types/achievements";
 
 const day = 86_400_000;
 const avatar = { color: 0, shape: 0, eyes: 0, mouth: 0, accessory: 0, pattern: 0 };
@@ -94,6 +95,23 @@ describe("achievementManager", () => {
         expect(progress.get(4).unlocked.map((u: any) => u.id)).toEqual(["senior1y"]);
         expect(progress.get(5)?.unlocked ?? []).toEqual([]);
         expect((await achievementManager.summary(5)).counters.seniorityDays).toBe(300);
+    });
+
+    it("checkSeniority débloque senior1y puis « complete » une seule fois", async () => {
+        const others = ACHIEVEMENTS.filter((x) => !x.hidden && x.id !== "senior1y").map((x) => ({ id: x.id, at: new Date() }));
+        users.set(6, { role: "user", createdAt: new Date(Date.now() - 300 * day) });
+        progress.set(6, { user_id: 6, counters: {}, unlocked: [...others], grants: [] });
+        await achievementManager.increment(6, "wins");
+        expect(progress.get(6).unlocked.map((u: any) => u.id)).not.toContain("complete");
+        users.get(6).createdAt = new Date(Date.now() - 366 * day);
+        await achievementManager.checkSeniority(6);
+        await achievementManager.checkSeniority(6);
+        await achievementManager.increment(6, "wins");
+        const ids = progress.get(6).unlocked.map((u: any) => u.id);
+        expect(ids.slice(-2)).toEqual(["senior1y", "complete"]);
+        expect(ids.filter((id: string) => id === "complete")).toHaveLength(1);
+        expect(emitted.filter((e) => e.payload.id === "complete")).toEqual([{ userId: 6, event: "achievement:unlocked", payload: { id: "complete" } }]);
+        expect(notify).toHaveBeenCalledWith(6, "achievement_unlocked", "Succès débloqué : 100 %");
     });
 
     it("le cache d'accès est invalidé par increment", async () => {

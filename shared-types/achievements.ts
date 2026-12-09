@@ -1,6 +1,7 @@
 /**
- * Succès et pièces d'avatar à débloquer. Seuls l'accessoire et le motif sont
- * soumis au catalogue : formes, yeux, bouches et couleurs sont toujours libres.
+ * Succès et pièces d'avatar à débloquer. Seuls l'accessoire, le motif et la
+ * forme 5 (point d'interrogation, mission cachée) sont soumis au catalogue :
+ * les autres formes, les yeux, les bouches et les couleurs sont toujours libres.
  * Le serveur est la seule source de vérité (compteurs, déblocages) ; ce module
  * ne porte que les règles pures partagées avec le client.
  */
@@ -9,15 +10,16 @@ import type { AvatarConfig } from "./avatar";
 export type AchievementCounter =
   | "played" | "wins" | "teamWins" | "rankedDuelWins" | "masqueMotPlayed" | "masqueMotPerfect"
   | "trainings" | "challenges" | "quizzCreated" | "emissionsCreated" | "questionsApproved"
-  | "friends" | "correctAnswers" | "seniorityDays";
+  | "friends" | "correctAnswers" | "seniorityDays" | "completed";
 
-export type PieceRef = { trait: "accessory" | "pattern"; index: number };
+export type PieceRef = { trait: "accessory" | "pattern" | "shape"; index: number };
 export type ReservedKey = "crown" | "founder" | "brush";
 
 const acc = (index: number): PieceRef => ({ trait: "accessory", index });
 const pat = (index: number): PieceRef => ({ trait: "pattern", index });
 
-type Achievement = { id: string; counter: AchievementCounter; threshold: number; label: string; reward: PieceRef };
+/** `hidden` : mission cachée, ni affichée ni comptée dans « tous les succès » tant qu'elle n'est pas débloquée. */
+type Achievement = { id: string; counter: AchievementCounter; threshold: number; label: string; reward: PieceRef; hidden?: boolean };
 const a = (id: string, counter: AchievementCounter, threshold: number, label: string, reward: PieceRef): Achievement =>
   ({ id, counter, threshold, label, reward });
 
@@ -41,6 +43,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   a("correct100", "correctAnswers", 100, "Donner 100 bonnes réponses", pat(5)),
   a("correct1000", "correctAnswers", 1000, "Donner 1000 bonnes réponses", pat(8)),
   a("senior1y", "seniorityDays", 365, "Un an sur Quizzy", pat(6)),
+  // Débloqué par newlyReached quand tous les autres le sont : le compteur `completed` n'est jamais incrémenté.
+  { id: "complete", counter: "completed", threshold: 1, label: "100 %", reward: { trait: "shape", index: 5 }, hidden: true },
 ];
 
 export const RESERVED_PIECES: Record<ReservedKey, PieceRef & { label: string }> = {
@@ -49,9 +53,10 @@ export const RESERVED_PIECES: Record<ReservedKey, PieceRef & { label: string }> 
   brush: { ...acc(26), label: "Pinceau" },
 };
 
-export const FREE_PIECES: { accessory: number[]; pattern: number[] } = {
+export const FREE_PIECES: Record<PieceRef["trait"], number[]> = {
   accessory: [0, 1, 3, 5, 6, 9, 10, 13, 19, 23, 27],
   pattern: [0, 1, 2, 3],
+  shape: [0, 1, 2, 3, 4],
 };
 
 /** `null` = invité : seules les pièces libres. */
@@ -91,12 +96,18 @@ export function canUsePiece(access: PieceAccess, ref: PieceRef): boolean {
 /** Les pièces interdites passent à 0 : un avatar déjà enregistré reste lisible. */
 export function restrictAvatar(avatar: AvatarConfig, access: PieceAccess): AvatarConfig {
   const out = { ...avatar };
-  for (const trait of ["accessory", "pattern"] as const) {
+  for (const trait of ["accessory", "pattern", "shape"] as const) {
     if (!canUsePiece(access, { trait, index: out[trait] })) out[trait] = 0;
   }
   return out;
 }
 
 export function newlyReached(counters: Partial<Record<AchievementCounter, number>>, unlocked: string[]): string[] {
-  return ACHIEVEMENTS.filter((x) => (counters[x.counter] ?? 0) >= x.threshold && !unlocked.includes(x.id)).map((x) => x.id);
+  const reached = ACHIEVEMENTS
+    .filter((x) => !x.hidden && (counters[x.counter] ?? 0) >= x.threshold && !unlocked.includes(x.id))
+    .map((x) => x.id);
+  // « 100 % » en dernier, quel que soit le succès qui complète la liste (ancienneté comprise).
+  const all = [...unlocked, ...reached];
+  if (!all.includes("complete") && ACHIEVEMENTS.every((x) => x.hidden || all.includes(x.id))) reached.push("complete");
+  return reached;
 }

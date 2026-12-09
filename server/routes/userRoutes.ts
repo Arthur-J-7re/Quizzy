@@ -82,7 +82,7 @@ routes.put(
     const avatar = sanitizeAvatar(req.body?.avatar);
     if (!avatar) throw new HttpError(400, "Avatar invalide.");
     const restricted = restrictAvatar(avatar, await achievementManager.getAccess(getIdFromReq(req)));
-    if (restricted.accessory !== avatar.accessory || restricted.pattern !== avatar.pattern) {
+    if (restricted.accessory !== avatar.accessory || restricted.pattern !== avatar.pattern || restricted.shape !== avatar.shape) {
       throw new HttpError(400, "Cette pièce n'est pas encore débloquée.");
     }
     if (!(await userManager.updateAvatar(getIdFromReq(req), avatar))) {

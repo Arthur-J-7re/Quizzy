@@ -29,6 +29,12 @@ describe("PUT /user/avatar", () => {
         expect(updateAvatar).not.toHaveBeenCalled();
     });
 
+    it("refuse la forme point d'interrogation sans la mission cachée", async () => {
+        getAccess.mockResolvedValue({ unlocked: [], grants: [], superadmin: false });
+        const { error } = await putAvatar({ avatar: { ...avatar, shape: 5 } });
+        expect(error.status ?? error.statusCode).toBe(400);
+    });
+
     it("accepte la pièce une fois la couronne donnée", async () => {
         getAccess.mockResolvedValue({ unlocked: [], grants: ["crown"], superadmin: false });
         const { json } = await putAvatar({ avatar: { ...avatar, accessory: 2 } });

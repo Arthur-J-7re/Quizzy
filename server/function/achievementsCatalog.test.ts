@@ -46,8 +46,25 @@ describe("catalogue des succès", () => {
         expect(newlyReached({ wins: 10 }, ["wins1"])).toEqual(["wins10"]);
     });
 
+    it("forme 5 (point d'interrogation) : récompense de la mission cachée, formes 0 à 4 libres", () => {
+        expect(pieceStatus({ trait: "shape", index: 5 })).toEqual({ kind: "achievement", achievementId: "complete" });
+        for (let i = 0; i < 5; i++) expect(pieceStatus({ trait: "shape", index: i }).kind).toBe("free");
+        const base = { color: 0, shape: 5, eyes: 0, mouth: 0, accessory: 0, pattern: 0 };
+        expect(restrictAvatar(base, null).shape).toBe(0);
+        expect(restrictAvatar(base, { ...noAccess, unlocked: ["complete"] }).shape).toBe(5);
+    });
+
+    it("newlyReached : « complete » quand tous les succès visibles sont là, quel que soit le dernier", () => {
+        const visible = ACHIEVEMENTS.filter((x) => !x.hidden).map((x) => x.id);
+        expect(ACHIEVEMENTS.find((x) => x.id === "complete")?.hidden).toBe(true);
+        expect(newlyReached({}, visible.filter((id) => id !== "friends3"))).toEqual([]);
+        expect(newlyReached({ friends: 3 }, visible.filter((id) => id !== "friends3"))).toEqual(["friends3", "complete"]);
+        expect(newlyReached({}, visible)).toEqual(["complete"]);
+        expect(newlyReached({ completed: 5 }, [...visible, "complete"])).toEqual([]);
+    });
+
     it("chaque index valide a un statut connu, hors bornes réservé au super-admin", () => {
-        for (const trait of ["accessory", "pattern"] as const) {
+        for (const trait of ["accessory", "pattern", "shape"] as const) {
             for (let index = 0; index < AVATAR_OPTION_COUNTS[trait]; index++) {
                 expect(pieceStatus({ trait, index }).kind, `${trait} ${index}`).not.toBe("unknown");
             }
@@ -77,6 +94,7 @@ describe("catalogue des succès", () => {
             }
             const a = defaultAvatar(name);
             expect(pieceStatus(acc(a.accessory)).kind).toBe("free");
+            expect(pieceStatus({ trait: "shape", index: a.shape }).kind).toBe("free");
             for (const key of AVATAR_KEYS) {
                 if (key !== "accessory") expect(a[key], `${name} ${key}`).toBe(old[key]);
             }

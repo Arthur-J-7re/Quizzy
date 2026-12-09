@@ -24,7 +24,7 @@ export const AVATAR_COLORS = [
 ];
 
 export const AVATAR_LABELS = {
-    shape: ["Rond", "Carré", "Patate", "Œuf", "Fantôme"],
+    shape: ["Rond", "Carré", "Patate", "Œuf", "Fantôme", "Point d'interrogation"],
     eyes: [
         "Points", "Joyeux", "Grands yeux", "Clin d'œil", "Endormi", "Étoiles", "Cœurs", "Spirales", "Colère", "Cyclope",
         "Pétillants", "Louchon", "Larmes", "K.O.", "Blasé", "Robot", "Reptile", "Trois yeux", "Cils", "Méfiant",

@@ -2,7 +2,7 @@ import { useContext, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import LockRounded from "@mui/icons-material/LockRounded";
 import EmojiEventsRounded from "@mui/icons-material/EmojiEventsRounded";
-import { ACHIEVEMENTS, RESERVED_PIECES, defaultAvatar, type AvatarConfig, type ReservedKey } from "shared-types";
+import { ACHIEVEMENTS, RESERVED_PIECES, defaultAvatar, type AvatarConfig, type PieceRef, type ReservedKey } from "shared-types";
 import { AuthContext } from "../../context/authentContext";
 import { Avatar, AVATAR_LABELS } from "../../component/Avatar/Avatar";
 import { useMyAvatar } from "../../component/Avatar/avatarStore";
@@ -38,8 +38,10 @@ export function Achievements() {
 
     const unlockedAt = new Map(summary?.unlocked.map((u) => [u.id, u.at]));
     const owned = (summary?.grants ?? []) as ReservedKey[];
-    const label = (r: { trait: "accessory" | "pattern"; index: number }) => AVATAR_LABELS[r.trait][r.index];
-    const preview = (r: { trait: "accessory" | "pattern"; index: number }): AvatarConfig => ({ ...base, [r.trait]: r.index });
+    const label = (r: PieceRef) => AVATAR_LABELS[r.trait][r.index];
+    const preview = (r: PieceRef): AvatarConfig => ({ ...base, [r.trait]: r.index });
+    // Mission cachée : invisible (et hors du total) tant qu'elle n'est pas débloquée.
+    const shownAchievements = ACHIEVEMENTS.filter((a) => !a.hidden || unlockedAt.has(a.id));
 
     return (
         <div className="achPage">
@@ -48,12 +50,12 @@ export function Achievements() {
                 <div className="achHeroText">
                     <span className="achKicker">Ta collection</span>
                     <h1>Mes succès</h1>
-                    <p>{summary ? `${unlockedAt.size} succès débloqué${unlockedAt.size > 1 ? "s" : ""} sur ${ACHIEVEMENTS.length}` : "Chargement…"}</p>
+                    <p>{summary ? `${unlockedAt.size} succès débloqué${unlockedAt.size > 1 ? "s" : ""} sur ${shownAchievements.length}` : "Chargement…"}</p>
                 </div>
             </header>
 
             <ul className="achGrid">
-                {ACHIEVEMENTS.map((a) => {
+                {shownAchievements.map((a) => {
                     const at = unlockedAt.get(a.id);
                     const value = summary?.counters[a.counter] ?? 0;
                     const shown = at ? a.threshold : Math.min(value, a.threshold);
@@ -61,6 +63,7 @@ export function Achievements() {
                         <li key={a.id} className={`achCard${at ? " done" : ""}`}>
                             <div className="achPreview"><Avatar config={preview(a.reward)} name={name} size={64} /></div>
                             <div className="achBody">
+                                {a.hidden && <span className="achKicker">Mission cachée</span>}
                                 <strong>{a.label}</strong>
                                 <span className="achReward">{label(a.reward)}</span>
                                 <div className="achBar" role="progressbar" aria-valuemin={0} aria-valuemax={a.threshold} aria-valuenow={shown} aria-label={a.label}>

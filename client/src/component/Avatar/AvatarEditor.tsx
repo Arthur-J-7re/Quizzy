@@ -30,15 +30,16 @@ function optionLabel(trait: Trait, i: number) {
 
 type Piece = { visible: boolean; usable: boolean; hint?: string };
 
-/** Accessoire et motif seuls sont au catalogue ; le reste est toujours libre. */
+/** Accessoire, motif et forme sont au catalogue (formes 0 à 4 libres) ; le reste est toujours libre. */
 function piece(trait: Trait, i: number, access: PieceAccess): Piece {
-    if (trait !== "accessory" && trait !== "pattern") return { visible: true, usable: true };
+    if (trait !== "accessory" && trait !== "pattern" && trait !== "shape") return { visible: true, usable: true };
     const ref = { trait, index: i };
     if (canUsePiece(access, ref)) return { visible: true, usable: true };
     const status = pieceStatus(ref);
-    // Pièce réservée (donnée par l'admin) : cachée tant qu'on ne l'a pas.
-    if (status.kind !== "achievement") return { visible: false, usable: false };
-    const label = ACHIEVEMENTS.find((a) => a.id === status.achievementId)?.label ?? "";
+    const ach = status.kind === "achievement" ? ACHIEVEMENTS.find((a) => a.id === status.achievementId) : undefined;
+    // Pièce réservée (donnée par l'admin) ou de mission cachée : invisible tant qu'on ne l'a pas.
+    if (!ach || ach.hidden) return { visible: false, usable: false };
+    const label = ach.label;
     return { visible: true, usable: false, hint: access ? label : `${label} · Crée un compte pour débloquer` };
 }
 
@@ -69,7 +70,7 @@ export function AvatarEditor({
     useEffect(() => {
         if (!summary && getToken()) return;
         const next = restrictAvatar(value, access);
-        if (next.accessory !== value.accessory || next.pattern !== value.pattern) onChange(next);
+        if (next.accessory !== value.accessory || next.pattern !== value.pattern || next.shape !== value.shape) onChange(next);
     }, [value, access, summary, onChange]);
 
     const apply = (next: AvatarConfig, pitch = 1) => {
@@ -103,7 +104,7 @@ export function AvatarEditor({
                     className="avatarEditorRandom"
                     onClick={() => {
                         const next = randomAvatar();
-                        for (const trait of ["accessory", "pattern"] as const) {
+                        for (const trait of ["accessory", "pattern", "shape"] as const) {
                             const ok = Array.from({ length: AVATAR_OPTION_COUNTS[trait] }, (_, i) => i).filter((i) => piece(trait, i, access).usable);
                             next[trait] = ok[Math.floor(Math.random() * ok.length)];
                         }
