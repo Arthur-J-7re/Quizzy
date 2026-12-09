@@ -132,9 +132,11 @@ export default class PhareOuestGame extends PhaseTimerEngine<PhareOuestPhase, Ph
         this.clearPhaseTimer();
         this.phase = "finished";
         const winners = end.kind === "winners" ? end.winners : [];
-        const ordered = [...this.players].sort((a, b) =>
-            Number(winners.includes(b.name)) - Number(winners.includes(a.name)) || b.points - a.points || b.lives - a.lives);
-        const ranking = ordered.map((p, i) => ({ rank: i + 1, name: p.name, score: winners.includes(p.name) ? 1 : 0 }));
+        const compare = (a: (typeof this.players)[number], b: (typeof this.players)[number]) =>
+            Number(winners.includes(b.name)) - Number(winners.includes(a.name)) || b.points - a.points || b.lives - a.lives;
+        const ordered = [...this.players].sort(compare);
+        // Rang de compétition sur la clé de tri : les ex æquo partagent leur rang.
+        const ranking = ordered.map((p) => ({ rank: 1 + ordered.filter((o) => compare(p, o) > 0).length, name: p.name, score: winners.includes(p.name) ? 1 : 0 }));
         this.broadcastState();
         this.io.to(this.roomId).emit(PHARE_OUEST_EVENTS.finished, { end, players: this.players });
         this.finishWith(ranking);

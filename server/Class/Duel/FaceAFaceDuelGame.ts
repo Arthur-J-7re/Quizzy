@@ -241,7 +241,12 @@ export default class FaceAFaceDuelGame extends DuelGame {
     protected override buildRanking(winnerIndex: 0 | 1 | null): DuelRanking[] {
         const scored = this.players.map((p, index) => ({ index, name: p.name, score: this.scores.get(p.name) ?? 0 }));
         scored.sort((a, b) => b.score - a.score || (winnerIndex === null ? 0 : a.index === winnerIndex ? -1 : 1));
-        return scored.map(({ name, score }, i) => ({ rank: i + 1, name, score }));
+        // Un vainqueur désigné (départage) garde le rang 1 ; sans lui, l'égalité partage le rang.
+        return scored.map(({ name, score }, i) => ({
+            rank: winnerIndex === null ? 1 + scored.filter((o) => o.score > score).length : i + 1,
+            name,
+            score,
+        }));
     }
 
     public override dispose(): void {

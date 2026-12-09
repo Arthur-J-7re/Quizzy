@@ -609,9 +609,9 @@ export default class PickBanGame extends PhaseTimerEngine<PickBanPhase, PickBanR
     private finish(): void {
         this.clearPhaseTimer();
         this.phase = "finished";
-        const ranking: PickBanRanking[] = [...this.players]
-            .sort((a, b) => b.score - a.score)
-            .map((p, i) => ({ rank: i + 1, name: p.name, score: p.score }));
+        const sorted = [...this.players].sort((a, b) => b.score - a.score);
+        // Rang de compétition : les ex æquo partagent leur rang (sinon le départage de la coupe ne se déclenche jamais).
+        const ranking: PickBanRanking[] = sorted.map((p) => ({ rank: 1 + sorted.filter((o) => o.score > p.score).length, name: p.name, score: p.score }));
         this.broadcastState();
         this.io.to(this.roomId).emit(PICKBAN_EVENTS.finished, { ranking });
         logger.debug(`[pickban ${this.roomId}] partie terminée`);

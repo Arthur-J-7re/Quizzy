@@ -240,9 +240,9 @@ export default class ListGame extends PhaseTimerEngine<ListPhase, ListRanking> {
     private finish(): void {
         this.clearPhaseTimer();
         this.phase = "finished";
-        const ranking: ListRanking[] = [...this.players]
-            .sort((a, b) => b.score - a.score)
-            .map((p, i) => ({ rank: i + 1, name: p.name, score: p.score }));
+        const sorted = [...this.players].sort((a, b) => b.score - a.score);
+        // Rang de compétition : les ex æquo partagent leur rang (sinon le départage de la coupe ne se déclenche jamais).
+        const ranking: ListRanking[] = sorted.map((p) => ({ rank: 1 + sorted.filter((o) => o.score > p.score).length, name: p.name, score: p.score }));
         this.broadcastState();
         this.io.to(this.roomId).emit(LIST_EVENTS.finished, { ranking });
         logger.debug(`[list ${this.roomId}] partie terminée`);

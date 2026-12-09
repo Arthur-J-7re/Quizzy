@@ -498,13 +498,12 @@ export default class TimerGame extends PhaseTimerEngine<TimerPhase, TimerRanking
         this.phase = "finished";
         // En mode équipe, le classement (et donc ce que Thread.finalizeStep
         // crédite) porte sur les ids d'équipe plutôt que sur les joueurs.
+        // Rang de compétition : les ex æquo partagent leur rang (sinon le départage de la coupe ne se déclenche jamais).
+        const teamSorted = [...this.teamScoreDeltas.entries()].sort((a, b) => b[1] - a[1]);
+        const playerSorted = [...this.players].sort((a, b) => b.score - a.score);
         const ranking: TimerRanking[] = this.config.teams
-            ? [...this.teamScoreDeltas.entries()]
-                .sort((a, b) => b[1] - a[1])
-                .map(([id, score], i) => ({ rank: i + 1, name: id, score }))
-            : [...this.players]
-                .sort((a, b) => b.score - a.score)
-                .map((p, i) => ({ rank: i + 1, name: p.name, score: p.score }));
+            ? teamSorted.map(([id, score]) => ({ rank: 1 + teamSorted.filter((o) => o[1] > score).length, name: id, score }))
+            : playerSorted.map((p) => ({ rank: 1 + playerSorted.filter((o) => o.score > p.score).length, name: p.name, score: p.score }));
         this.broadcastState();
         this.io.to(this.roomId).emit(TIMER_EVENTS.finished, { ranking });
         logger.debug(`[timer ${this.roomId}] partie terminée`);

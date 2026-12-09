@@ -248,9 +248,9 @@ export default class PointsGame extends PhaseTimerEngine<PointsPhase, PointsRank
     private finish(): void {
         this.clearPhaseTimer();
         this.phase = "finished";
-        const ranking: PointsRanking[] = [...this.players]
-            .sort((a, b) => b.score - a.score)
-            .map((p, i) => ({ rank: i + 1, name: p.name, score: p.score }));
+        const sorted = [...this.players].sort((a, b) => b.score - a.score);
+        // Rang de compétition : les ex æquo partagent leur rang (sinon le départage de la coupe ne se déclenche jamais).
+        const ranking: PointsRanking[] = sorted.map((p) => ({ rank: 1 + sorted.filter((o) => o.score > p.score).length, name: p.name, score: p.score }));
         this.broadcastState();
         this.io.to(this.roomId).emit(POINTS_EVENTS.finished, { ranking });
         logger.debug(`[points ${this.roomId}] partie terminée`);
