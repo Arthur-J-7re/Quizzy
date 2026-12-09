@@ -18,20 +18,27 @@ export default function AttachToLibrarySelect({
     setThemeIds,
     quizzListIds,
     setQuizzListIds,
+    folderId,
+    setFolderId,
 }: {
     themeIds: number[];
     setThemeIds: (ids: number[]) => void;
     quizzListIds: number[];
     setQuizzListIds: (ids: number[]) => void;
+    folderId: number | "";
+    setFolderId: (id: number | "") => void;
 }) {
     const [myThemes, setMyThemes] = useState<(NamedEntity & { theme_id: number })[]>([]);
     const [myLists, setMyLists] = useState<(NamedEntity & { quizz_id: number })[]>([]);
+    const [myFolders, setMyFolders] = useState<{ folder_id: number; name: string }[]>([]);
 
     useEffect(() => {
         tryRequest<(NamedEntity & { theme_id: number })[]>("/theme/", "GET", {}, [])
             .then((themes) => setMyThemes(themes ?? []));
         tryRequest<(NamedEntity & { quizz_id: number; mode: string })[]>("/quizz/", "GET", {}, [])
             .then((quizzes) => setMyLists((quizzes ?? []).filter((q) => q.mode === "LIST")));
+        tryRequest<{ folder_id: number; name: string }[]>("/folder", "GET", {}, [])
+            .then((folders) => setMyFolders(folders ?? []));
     }, []);
 
     const titleOf = <T extends NamedEntity>(options: T[], id: number, idOf: (opt: T) => number) =>
@@ -82,6 +89,20 @@ export default function AttachToLibrarySelect({
                     {myLists.length === 0 && <MenuItem disabled value="">Aucune quizz list disponible</MenuItem>}
                     {myLists.map((q) => (
                         <MenuItem key={q.quizz_id} value={q.quizz_id}>{q.title}</MenuItem>
+                    ))}
+                </Select>
+            </FormControl>
+            <FormControl size="small" className="attachSelect">
+                <InputLabel id="attach-folder-label" shrink>Ranger dans un dossier</InputLabel>
+                <Select<number | "">
+                    labelId="attach-folder-label"
+                    displayEmpty
+                    value={folderId}
+                    onChange={(e) => setFolderId(e.target.value === "" ? "" : Number(e.target.value))}
+                >
+                    <MenuItem value="">Sans dossier</MenuItem>
+                    {myFolders.map((f) => (
+                        <MenuItem key={f.folder_id} value={f.folder_id}>{f.name}</MenuItem>
                     ))}
                 </Select>
             </FormControl>

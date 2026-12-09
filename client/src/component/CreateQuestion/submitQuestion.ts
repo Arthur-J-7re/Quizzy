@@ -6,6 +6,8 @@ export interface QuestionAttachOptions {
     themeIds?: number[];
     /** Quizz lists existantes (du créateur) auxquelles rattacher la question créée. */
     quizzListIds?: number[];
+    /** Dossier (du créateur) où ranger la question créée. */
+    folder_id?: number;
     /** "Créer et publier" : demande de publication enchaînée à la création. */
     publish?: boolean;
 }

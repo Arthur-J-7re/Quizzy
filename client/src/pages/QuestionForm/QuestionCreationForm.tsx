@@ -97,6 +97,7 @@ export function QuestionCreationForm() {
     // Rattachement à des thèmes / quizz Liste : seulement à la création.
     const [themeIds, setThemeIds] = useState<number[]>([]);
     const [quizzListIds, setQuizzListIds] = useState<number[]>([]);
+    const [folderId, setFolderId] = useState<number | "">("");
 
     const checklist = useMemo(() => draftChecklist(draft), [draft]);
     const missing = checklist.filter((c) => !c.ok);
@@ -111,7 +112,7 @@ export function QuestionCreationForm() {
         }
         setSaving(true);
         try {
-            await submitQuestion(questionId, buildPayload(draft, userId), () => navigate(-1), { themeIds, quizzListIds, publish });
+            await submitQuestion(questionId, buildPayload(draft, userId), () => navigate(-1), { themeIds, quizzListIds, publish, ...(folderId === "" ? {} : { folder_id: folderId }) });
         } finally {
             setSaving(false);
         }
@@ -295,6 +296,8 @@ export function QuestionCreationForm() {
                             setThemeIds={setThemeIds}
                             quizzListIds={quizzListIds}
                             setQuizzListIds={setQuizzListIds}
+                            folderId={folderId}
+                            setFolderId={setFolderId}
                         />
                     </div>
                 )}
