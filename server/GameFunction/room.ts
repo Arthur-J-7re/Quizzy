@@ -77,6 +77,7 @@ const create = async (data : any, socket : any, io : any) => {
     );
     newRoom.creatorUserId = socket.data?.userId;
     newRoom.creatorSocketId = socket.id;
+    if (data.friendDuel === true) newRoom.friendDuel = true;
     if (teamCount > 0) newRoom.lobbyTeams = setTeamCount(newRoom.lobbyTeams, teamCount, []);
     rooms.set(roomId, newRoom);
     socket.emit("roomCreated", ({success : true, roomId : String(roomId)}));

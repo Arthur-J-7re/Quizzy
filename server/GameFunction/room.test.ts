@@ -11,7 +11,7 @@ vi.mock("../function/duelRatingManager", () => ({
 }));
 
 // Les accès aux pièces vont chercher Mongo : ici, personne n'a que les pièces libres.
-vi.mock("../function/achievementManager", () => ({ default: { getAccess: async () => null } }));
+vi.mock("../function/achievementManager", () => ({ default: { getAccess: async () => null, incrementMany: async () => {} } }));
 
 import room, { getRoom } from "./room";
 import * as duelRoomModule from "./duelRoom";

@@ -105,8 +105,17 @@ vi.mock("../../function/getterPlay", () => ({
     },
 }));
 
+// Pas de Mongo : on regarde seulement ce que Thread demande d'incrémenter.
+const incrementMany = vi.fn(async (_entries: any[]) => {});
+vi.mock("../../function/achievementManager", () => ({ default: { incrementMany: (e: any[]) => incrementMany(e) } }));
+
+// Registre des salons et Elo hors jeu : seul le comptage des succès d'un duel classé est testé ici.
+vi.mock("../../GameFunction/room", () => ({ registerRoom: (build: any) => build("duel1", () => {}), getRoom: () => undefined, removeRoom: () => {} }));
+vi.mock("../../function/duelRatingManager", () => ({ getRatings: async () => new Map(), recordRankedDuel: async () => ({}) }));
+
 // Imports réels (après les mocks) : on teste le vrai Room/Thread, rien n'est mocké côté prod.
 const { default: Room } = await import("../Room");
+const { createDuelRoom } = await import("../../GameFunction/duelRoom");
 
 function makePlayer(name: string, role: "creator" | "player", score = 0): User {
     return { name, role, socketId: `socket-${name}`, hasAnswered: false, answer: null, score, life: 0, connected: true };
@@ -875,6 +884,151 @@ describe("Thread", () => {
             await room.getThread().start("alice");
             expect(emissions.some((e) => e.event === "Starting game")).toBe(true);
             room.dispose();
+        });
+    });
+
+    describe("succès : fin de partie", () => {
+        const accounts = () => ({
+            alice: { ...makePlayer("alice", "creator"), userId: 1 },
+            bob: { ...makePlayer("bob", "player"), userId: 2 },
+        });
+        const playList = async (thread: any) => {
+            await thread.start("alice");
+            thread.answer("alice", 2); // juste
+            thread.answer("bob", 4);
+            await vi.advanceTimersByTimeAsync(4000 + 10);
+        };
+
+        beforeEach(() => incrementMany.mockClear());
+
+        it("une émission terminée est comptée une fois, bonnes réponses comprises", async () => {
+            vi.useFakeTimers();
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: accounts() });
+            await playList(room.getThread());
+            expect(incrementMany).toHaveBeenCalledTimes(1);
+            expect(incrementMany.mock.calls[0][0]).toEqual([
+                { userId: 1, counter: "played" }, { userId: 1, counter: "wins" }, { userId: 1, counter: "correctAnswers", by: 1 },
+                { userId: 2, counter: "played" },
+            ]);
+            room.dispose();
+        });
+
+        it("une relance recompte la nouvelle fin, une seule fois, sans cumuler les bonnes réponses", async () => {
+            vi.useFakeTimers();
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: accounts() });
+            await playList(room.getThread());
+            await playList(room.getThread());
+            expect(incrementMany).toHaveBeenCalledTimes(2);
+            expect(incrementMany.mock.calls[1][0]).toContainEqual({ userId: 1, counter: "correctAnswers", by: 1 });
+            room.dispose();
+        });
+
+        it("un joueur parti avant la fin ne compte rien", async () => {
+            vi.useFakeTimers();
+            const players = accounts();
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            const thread = room.getThread();
+            await thread.start("alice");
+            thread.answer("alice", 2);
+            thread.answer("bob", 4);
+            players.alice.connected = false;
+            await vi.advanceTimersByTimeAsync(4000 + 10);
+            expect(incrementMany.mock.calls[0][0]).toEqual([{ userId: 2, counter: "played" }]);
+            room.dispose();
+        });
+
+        it("une correction d'arbitre remplace le verdict de la même question", async () => {
+            vi.useFakeTimers();
+            const players = accounts();
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 2 }], players, withRef: true });
+            const thread = room.getThread();
+            await thread.start("alice");
+            thread.answer("alice", "paris");
+            thread.answer("bob", "lyon");
+            thread.refereeOverride("alice", "bob", true);
+            thread.refereeOverride("alice", "alice", false);
+            await vi.advanceTimersByTimeAsync(20000);
+            expect(thread.correctAnswersSnapshot()).toEqual({ bob: 1 });
+            room.dispose();
+        });
+
+        it("en équipe, la bonne réponse va au membre qui l'a envoyée", async () => {
+            vi.useFakeTimers();
+            const players = {
+                ...accounts(),
+                carol: { ...makePlayer("carol", "player"), userId: 3 },
+                dave: { ...makePlayer("dave", "player"), userId: 4 },
+            };
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            room.setTeamCount("alice", 2);
+            const thread = room.getThread();
+            await thread.start("alice");
+            const [rouge, bleu] = room.getTeams();
+            thread.answer(rouge.members[1], 2);
+            thread.answer(bleu.members[0], 4);
+            await vi.advanceTimersByTimeAsync(4000 + 10);
+            expect(thread.correctAnswersSnapshot()).toEqual({ [rouge.members[1]]: 1 });
+            const entries = incrementMany.mock.calls[0][0];
+            expect(entries.filter((e: any) => e.counter === "teamWins")).toHaveLength(2);
+            room.dispose();
+        });
+
+        it("rien pour un duel entre amis, un Masque-mot ni un salon de duel", async () => {
+            const friend = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: accounts() });
+            friend.friendDuel = true;
+            await friend.getThread().start("", true);
+            friend.getThread().forfeit("bob");
+
+            const duel = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: accounts() });
+            duel.duel = { toInfo: () => null } as any;
+            await duel.getThread().start("", true);
+            duel.getThread().forfeit("bob");
+
+            const masque = makeRoom({ steps: [{ mode: "MASQUEMOT" }], players: accounts() });
+            (masque.getThread() as any).stepRunner.finishStep([{ name: "alice", score: 1 }, { name: "bob", score: 0 }], { keepOrder: true });
+
+            expect(eventsOf("emission:finished")).toHaveLength(3);
+            expect(incrementMany).not.toHaveBeenCalled();
+            [friend, duel, masque].forEach((r) => r.dispose());
+        });
+
+        describe("duel classé", () => {
+            const duelRoom = () => {
+                const seats: any = [{ socketId: "socket-alice", userId: 1 }, { socketId: "socket-bob", userId: 2 }];
+                const room = createDuelRoom({ kind: "POINTS", variant: 15 } as any, true, seats, fakeIo, () => {});
+                Object.assign(room.players, accounts());
+                return room;
+            };
+            const finish = (room: any, ranking: { name: string; score: number }[]) =>
+                room.getThread().stepRunner.finishStep(ranking, { keepOrder: true });
+
+            it("gagnant : partie, victoire et duel classé ; perdant : partie", () => {
+                const room = duelRoom();
+                finish(room, [{ name: "alice", score: 3 }, { name: "bob", score: 1 }]);
+                expect(incrementMany).toHaveBeenCalledTimes(1);
+                expect(incrementMany.mock.calls[0][0]).toEqual([
+                    { userId: 1, counter: "played" }, { userId: 1, counter: "wins" }, { userId: 1, counter: "rankedDuelWins" },
+                    { userId: 2, counter: "played" },
+                ]);
+                room.duel?.dispose();
+            });
+
+            it("le forfaiteur ne compte rien", () => {
+                const room = duelRoom();
+                room.getThread()["stepRunner"].started = true;
+                (room.duel as any).hooks.forfeit("bob");
+                expect(incrementMany.mock.calls[0][0]).toEqual([
+                    { userId: 1, counter: "played" }, { userId: 1, counter: "wins" }, { userId: 1, counter: "rankedDuelWins" },
+                ]);
+                room.duel?.dispose();
+            });
+
+            it("match nul : une partie pour les deux", () => {
+                const room = duelRoom();
+                finish(room, [{ name: "alice", score: 2 }, { name: "bob", score: 2 }]);
+                expect(incrementMany.mock.calls[0][0]).toEqual([{ userId: 1, counter: "played" }, { userId: 2, counter: "played" }]);
+                room.duel?.dispose();
+            });
         });
     });
 

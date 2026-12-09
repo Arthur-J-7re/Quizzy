@@ -33,6 +33,8 @@ export default class Room implements RoomInterface {
     thread : Thread;
     /** Duel issu de la file d'attente : lobby « Prêt » sans chef, sièges réservés (cf. duelRoom.ts). */
     duel?: DuelLobby;
+    /** Duel entre amis (salon ordinaire à 2 places) : rien n'y compte pour les succès. */
+    friendDuel = false;
     onClose : (id : string) => void;
     private inactivityTimer?: NodeJS.Timeout;
     private idleWarned = false;

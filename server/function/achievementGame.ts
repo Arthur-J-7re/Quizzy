@@ -1,0 +1,54 @@
+import type { AchievementCounter } from "../../shared-types/achievements";
+
+export type AchievementEntry = { userId: number; counter: AchievementCounter; by?: number };
+
+type GamePlayer = { name: string; userId?: number; stillHere: boolean; eliminated: boolean; teamOf?: string };
+
+const correctEntry = (userId: number, count: number | undefined): AchievementEntry[] =>
+    count && count > 0 ? [{ userId, counter: "correctAnswers", by: count }] : [];
+
+/**
+ * Fin d'une émission de salon : partie jouée, victoire (rang 1, égalité
+ * comprise) et bonnes réponses, pour les comptes encore là à la fin ou
+ * éliminés avant. Le classement peut ranger des équipes (`teamOf`).
+ */
+export function gameAchievementEntries(input: {
+    players: GamePlayer[];
+    ranking: { name: string; rank: number }[];
+    correctByPlayer: Record<string, number>;
+    teams: boolean;
+}): AchievementEntry[] {
+    if (input.ranking.length < 2) return [];
+    const ranked = new Set(input.ranking.map((r) => r.name));
+    const winners = new Set(input.ranking.filter((r) => r.rank === 1).map((r) => r.name));
+    return input.players.flatMap((p): AchievementEntry[] => {
+        const entry = input.teams ? p.teamOf : p.name;
+        // Parti en cours de route : il peut rester au classement, mais sa partie ne compte pas.
+        if (p.userId === undefined || !entry || !ranked.has(entry) || (!p.stillHere && !p.eliminated)) return [];
+        const won = winners.has(entry);
+        return [
+            { userId: p.userId, counter: "played" },
+            ...(won ? [{ userId: p.userId, counter: "wins" as const }] : []),
+            ...(won && input.teams ? [{ userId: p.userId, counter: "teamWins" as const }] : []),
+            ...correctEntry(p.userId, input.correctByPlayer[p.name]),
+        ];
+    });
+}
+
+/** Duel classé : le forfaiteur ne compte rien, un match nul compte une partie pour les deux. */
+export function duelAchievementEntries(input: {
+    players: { name: string; userId?: number }[];
+    winner: string | null;
+    forfeitLoser: string | null;
+    correctByPlayer: Record<string, number>;
+}): AchievementEntry[] {
+    return input.players.flatMap((p): AchievementEntry[] => {
+        if (p.userId === undefined || p.name === input.forfeitLoser) return [];
+        const won = p.name === input.winner;
+        return [
+            { userId: p.userId, counter: "played" },
+            ...(won ? [{ userId: p.userId, counter: "wins" as const }, { userId: p.userId, counter: "rankedDuelWins" as const }] : []),
+            ...correctEntry(p.userId, input.correctByPlayer[p.name]),
+        ];
+    });
+}
