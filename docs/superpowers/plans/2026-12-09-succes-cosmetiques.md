@@ -22,9 +22,9 @@
 - **Super-admin (`role === "superadmin"`)** : toutes les pièces, sans condition.
 - **Seuls l'accessoire et le motif sont soumis au catalogue.** Formes, yeux, bouches et couleurs sont toujours libres.
 - **Pièces libres** :
-  - accessoires 0 Aucun, 1 Chapeau de fête, 3 Lunettes, 5 Casquette, 6 Nœud, 9 Moustache, 10 Fleur, 13 Bonnet, 19 Bandeau, 23 Écharpe ;
+  - accessoires 0 Aucun, 1 Chapeau de fête, 3 Lunettes, 5 Casquette, 6 Nœud, 9 Moustache, 10 Fleur, 13 Bonnet, 19 Bandeau, 23 Écharpe, 27 Bonnet de Père Noël ;
   - motifs 0 Aucun, 1 Taches, 2 Marinière, 3 Pois.
-- **Nouveaux dessins** : accessoires 24 Micro, 25 Badge fondateur, 26 Pinceau ; motif 8 Doré.
+- **Nouveaux dessins** : accessoires 24 Micro, 25 Badge fondateur, 26 Pinceau, 27 Bonnet de Père Noël (libre) ; motif 8 Doré.
 - **Pièces réservées** : accessoires 2 Couronne (clé `crown`), 25 Badge fondateur (`founder`), 26 Pinceau (`brush`).
 - **Catalogue des succès** (id, compteur, palier, récompense) :
 
@@ -98,7 +98,7 @@
 
 **Files :**
 - Create: `shared-types/achievements.ts` (et son export dans l'index de `shared-types` s'il y en a un)
-- Modify: `shared-types/avatar.ts` (`AVATAR_OPTION_COUNTS` accessoire 27, motif 9 ; `defaultAvatar`)
+- Modify: `shared-types/avatar.ts` (`AVATAR_OPTION_COUNTS` accessoire 28, motif 9 ; `defaultAvatar`)
 - Test: `server/function/achievementsCatalog.test.ts`
 
 **Interfaces — Produces :**
@@ -128,22 +128,23 @@
 - [ ] **Step 4 :** test vert. `cd server && npm run typecheck` et `cd client && npx tsc -b` (le client lit `AVATAR_OPTION_COUNTS`).
 - [ ] **Step 5 : commit** `feat(succès): catalogue des succès et règles d'accès aux pièces`.
 
-### Tâche 2 : dessiner les 4 nouvelles pièces
+### Tâche 2 : dessiner les 5 nouvelles pièces
 
 **Files :**
-- Create: `client/src/component/Avatar/svg/accessoire/24-micro.svg`, `25-badge-fondateur.svg`, `26-pinceau.svg`, `client/src/component/Avatar/svg/motif/8-dore.svg`
-- Modify: `client/src/component/Avatar/Avatar.tsx` (`AVATAR_LABELS` : « Micro », « Badge fondateur », « Pinceau », « Doré »)
+- Create: `client/src/component/Avatar/svg/accessoire/24-micro.svg`, `25-badge-fondateur.svg`, `26-pinceau.svg`, `27-bonnet-pere-noel.svg`, `client/src/component/Avatar/svg/motif/8-dore.svg`
+- Modify: `client/src/component/Avatar/Avatar.tsx` (`AVATAR_LABELS` : « Micro », « Badge fondateur », « Pinceau », « Bonnet de Père Noël », « Doré »)
 
-**Interfaces — Consumes :** les compteurs de la tâche 1 (27 accessoires, 9 motifs).
+**Interfaces — Consumes :** les compteurs de la tâche 1 (28 accessoires, 9 motifs).
 
 - [ ] **Step 1 :** lire `client/src/component/Avatar/svg/LISEZMOI.md` et 3 accessoires existants (dont `2-*.svg` couronne et `4-*.svg` casque audio) pour le style : trait `#1f2937`, pas d'`id`, viewBox 100×100.
   - **Micro** : micro de présentateur tenu ou posé à côté de la bouche, avec grille et manche.
   - **Badge fondateur** : médaille ou écusson épinglé, avec un « ? » vert `#22c55e` (le logo).
   - **Pinceau** : pinceau posé sur l'oreille ou derrière la tête, avec une goutte de peinture colorée.
+  - **Bonnet de Père Noël** : bonnet rouge à bord de fourrure blanche, pointe retombante terminée par un pompon blanc.
   - **Doré** : paillettes et reflets or (`#facc15`, `#eab308`, éclats blancs) sur tout le carré, découpés par le masque du corps comme les autres motifs.
-- [ ] **Step 2 : vérifier le rendu.** Une page temporaire `client/avatar-check.html` + `.tsx` affiche les 4 pièces sur 3 formes et 2 couleurs. Capture avec Edge headless, ou Playwright si Edge est absent. Supprimer ensuite la page temporaire. En dev, aucun avertissement `[Avatar]` ne doit apparaître dans la console.
+- [ ] **Step 2 : vérifier le rendu.** Une page temporaire `client/avatar-check.html` + `.tsx` affiche les 5 pièces sur 3 formes et 2 couleurs. Capture avec Edge headless, ou Playwright si Edge est absent. Supprimer ensuite la page temporaire. En dev, aucun avertissement `[Avatar]` ne doit apparaître dans la console.
 - [ ] **Step 3 :** `cd client && npx tsc -b && npm run build`.
-- [ ] **Step 4 : commit** `feat(avatar): micro, badge fondateur, pinceau et motif doré`.
+- [ ] **Step 4 : commit** `feat(avatar): micro, badge fondateur, pinceau, bonnet de Père Noël et motif doré`.
 
 ### Tâche 3 : fiche de compteurs, déblocage, accès et validation des avatars (serveur)
 

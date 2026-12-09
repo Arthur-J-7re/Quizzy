@@ -44,7 +44,7 @@ Donner aux joueurs une raison de revenir et de jouer : la plupart des accessoire
 Le catalogue est figé dans le code, dans `shared-types`, et commun au client et au serveur.
 
 **Pièces libres**, pour tous, invités compris :
-- **accessoires** : Aucun, Chapeau de fête, Lunettes, Casquette, Nœud, Moustache, Fleur, Bonnet, Bandeau, Écharpe ;
+- **accessoires** : Aucun, Chapeau de fête, Lunettes, Casquette, Nœud, Moustache, Fleur, Bonnet, Bandeau, Écharpe, et un nouveau **Bonnet de Père Noël** (à dessiner, libre : *mon choix*) ;
 - **motifs** : Aucun, Taches, Pois, Marinière.
 
 **Succès et pièce gagnée :**
@@ -75,7 +75,7 @@ Le catalogue est figé dans le code, dans `shared-types`, et commun au client et
 
 **Super-admin** : toutes les pièces, sans condition.
 
-Nouveaux dessins : Micro, badge fondateur, pinceau (accessoires) et Doré (motif). Ils suivent `component/Avatar/svg/LISEZMOI.md`, dans le style des avatars existants.
+Nouveaux dessins : Micro, badge fondateur, pinceau, Bonnet de Père Noël (accessoires) et Doré (motif). Ils suivent `component/Avatar/svg/LISEZMOI.md`, dans le style des avatars existants.
 
 ## Ce qui compte
 
