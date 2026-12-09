@@ -13,13 +13,18 @@ vi.mock("../Collection/challengeAttempt", () => ({
         create: vi.fn(async (doc: any) => { attempts.push({ ...doc }); return doc; }),
         updateOne: async (q: any, update: any) => {
             const a = attempts.find((x) => x.attempt_id === q.attempt_id);
-            if (a) Object.assign(a, update.$set);
+            if (!a || (q.finishedAt?.$exists === false && a.finishedAt)) return { modifiedCount: 0 };
+            Object.assign(a, update.$set);
+            return { modifiedCount: 1 };
         },
     },
 }));
 vi.mock("../Collection/questions", () => ({
     QuestionModel: { findOne: (q: any) => ({ lean: async () => questionDocs.get(q.question_id) ?? null }) },
 }));
+
+const increment = vi.fn();
+vi.mock("./achievementManager", () => ({ default: { increment: (...a: unknown[]) => increment(...a) } }));
 
 import ChallengeAttempt from "../Collection/challengeAttempt";
 import { answerQuestion, nextQuestion, startChallenge } from "./challengePlay";
@@ -30,6 +35,7 @@ describe("challengePlay", () => {
     beforeEach(() => {
         quizzes.clear(); attempts.length = 0; questionDocs.clear();
         vi.mocked(ChallengeAttempt.create).mockClear();
+        increment.mockClear();
         quizzes.set(1, { quizz_id: 1, mode: "LIST", creator: 9, title: "Capitales", challenge: "approved", questions: [1, 2], answerDurationMs: 20000, forcedType: "ALL" });
         questionDocs.set(1, qcm(1));
         questionDocs.set(2, qcm(2));
@@ -39,6 +45,7 @@ describe("challengePlay", () => {
         expect(await startChallenge(1, "user:9", 9)).toMatchObject({ ranked: false, unrankedReason: "creator" });
         expect(await startChallenge(1, "guest:a")).toMatchObject({ ranked: false, unrankedReason: "guest" });
         expect(ChallengeAttempt.create).not.toHaveBeenCalled();
+        expect(increment).not.toHaveBeenCalled();
     });
 
     it("un défi non approuvé est introuvable pour les autres", async () => {
@@ -67,6 +74,8 @@ describe("challengePlay", () => {
         expect(attempts[0].points).toBe(r2.total);
         expect(attempts[0].finishedAt).toBeTruthy();
         expect(r2.total).toBeGreaterThanOrEqual(400);
+
+        expect(increment.mock.calls).toEqual([[3, "challenges"]]); // une seule fois, même après la requête de fin
 
         expect(await nextQuestion(start.attemptId, "user:3")).toEqual({ finished: true, points: r2.total, correct: 1 });
 

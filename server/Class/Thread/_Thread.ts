@@ -840,7 +840,7 @@ export default class Thread {
         this.masqueMot = new MasqueMotGame(String(this.room.id), this.gameIo, masqueMotSettingsOf(step), rounds);
         this.masqueMot.setSocketIdResolver((name) => this.socketTarget(name));
         this.masqueMot.onFinished((ranking) => this.finishStep(ranking));
-        this.masqueMot.start([creator, other]);
+        this.masqueMot.start([creator, other], [this.players[creator]?.userId, this.players[other]?.userId]);
     }
 
     /** Phare Ouest : tirage façon BR, restreint aux QCM, réponses libres et Intrus (servi en QCM). */

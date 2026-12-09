@@ -1,4 +1,5 @@
 import getterPlay from "./getterPlay";
+import achievementManager from "./achievementManager";
 import { TagModel } from "../Collection/tag";
 import { HttpError } from "../utils/errorHandler";
 import { checkAnswer, loadQuestion, revealQuestion, soloSessions, toSoloQuestion } from "./challengePlay";
@@ -72,6 +73,11 @@ export async function nextTraining(sessionId: string, owner: string): Promise<So
 export async function answerTraining(sessionId: string, owner: string, given: unknown): Promise<SoloAnswerResult> {
     const session = trainingSession(sessionId, owner);
     const { question, correct } = await checkAnswer(session, given);
+    const userId = session.owner.startsWith("user:") ? Number(session.owner.slice(5)) : NaN;
+    if (!session.data.trainingCounted && Number.isFinite(userId)) {
+        session.data.trainingCounted = true; // après l'await de checkAnswer : pas de double comptage entre deux requêtes
+        void achievementManager.increment(userId, "trainings");
+    }
     return { correct, correctAnswer: revealQuestion(question), given, points: 0, total: 0, finished: false };
 }
 

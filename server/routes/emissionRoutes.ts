@@ -1,4 +1,5 @@
 import { Router } from "express";
+import achievementManager from "../function/achievementManager";
 import emissionManager from "../function/emissionManager";
 import token from "../utils/jwt";
 import getIdFromReq from "../utils/getIdFromReq";
@@ -84,6 +85,7 @@ routes.post(
     if (!emission.success || !emission.emission_id) {
       throw new HttpError(400, "La création de l'émission a échoué.");
     }
+    void achievementManager.increment(creator, "emissionsCreated");
     res.status(201).json({ success: true, emission_id: emission.emission_id });
   })
 );

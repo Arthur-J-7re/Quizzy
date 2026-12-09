@@ -1,4 +1,5 @@
 import { folderUpdate } from "./folderUpdate";
+import achievementManager from "./achievementManager";
 import escapeRegex from "../utils/escapeRegex";
 import {QuizzModel} from '../Collection/quizz';
 import { requeueChallengesWithQuestions } from "./challengeManager";
@@ -641,6 +642,9 @@ const approveQuestion = async (question_id: number, rawEdits: Record<string, unk
                 `Votre question "${title}" a été approuvée et est maintenant publique.`,
                 { payload: { question_id } }
             );
+            // Le filtre rend le marquage atomique : une ré-approbation après édition ne recompte pas.
+            const first = await QuestionModel.updateOne({ question_id, approvalCounted: { $ne: true } }, { $set: { approvalCounted: true } });
+            if (first.modifiedCount) void achievementManager.increment(question.creator, "questionsApproved");
         }
         return { success: true };
     } catch (error) {
