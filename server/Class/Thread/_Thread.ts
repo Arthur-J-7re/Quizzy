@@ -870,6 +870,13 @@ export default class Thread {
         return quizz && await canRoomUse(quizz, this.room.creatorUserId, isQuizzEffectivelyPublic) ? quizz : null;
     }
 
+    /** Équipes comprises : preflightError tourne avant formTeams, donc `playingActors()` rendrait encore les pseudos. */
+    private actorCountBeforeStart(): number {
+        return this.room.isTeamRoom()
+            ? this.room.lobbyTeamsFor(this.stepRunner.playingPlayerNames()).length
+            : this.playingActors().length;
+    }
+
     private async preflightError(step: any): Promise<string | null> {
         if (this.room.isTeamRoom()) {
             const steps: any[] = Array.isArray(this.room.emission?.steps) ? this.room.emission.steps : [];
@@ -906,7 +913,7 @@ export default class Thread {
             return null;
         }
         // La palette n'a que 10 couleurs : au-delà, le client retombait sur celle du premier joueur.
-        if (step.mode === "CONQUETE" && this.playingActors().length > CONQUETE_PALETTE.length) {
+        if (step.mode === "CONQUETE" && this.actorCountBeforeStart() > CONQUETE_PALETTE.length) {
             return `Conquête se joue à ${CONQUETE_PALETTE.length} joueurs au plus.`;
         }
         if (step.mode === "CONQUETE" && !step.quizz) {

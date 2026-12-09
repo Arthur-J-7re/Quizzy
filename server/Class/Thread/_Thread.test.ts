@@ -630,6 +630,17 @@ describe("Thread", () => {
             room.dispose();
         });
 
+        it("en équipes, la limite de 10 compte les équipes et non les joueurs", async () => {
+            vi.useFakeTimers();
+            const many = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`p${i}`, makePlayer(`p${i}`, i === 0 ? "creator" : "player")]));
+            const room = makeRoom({ steps: [{ mode: "CONQUETE", quizz: 60 }], players: many });
+            room.setTeamCount("p0", 3);
+            await room.getThread().start("p0");
+            expect(eventsOf("emission:error")).toHaveLength(0);
+            expect(eventsOf("conquete:state").length).toBeGreaterThan(0);
+            room.dispose();
+        });
+
         it("n'envoie pas au moteur un quizz dont les cases ne correspondent pas à la taille", async () => {
             const room = makeRoom({ steps: [{ mode: "CONQUETE", quizz: 61 }], players: players() });
             await room.getThread().start("alice");
