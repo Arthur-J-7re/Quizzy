@@ -20,7 +20,7 @@ import PhareOuestBoard from "../../../component/PhareOuest/PhareOuestBoard";
 import CinqEtagesBoard from "../../../component/CinqEtages/CinqEtagesBoard";
 import ConqueteBoard from "../../../component/Conquete/ConqueteBoard";
 import { PhareOuestEnd } from "../../../component/PhareOuest/PhareOuestEnd";
-import { MASQUE_MOT_EVENTS, type MasqueMotFinished, HOST_IDS, PHARE_OUEST_EVENTS, type PhareOuestFinished } from "shared-types";
+import { EMISSION_TIEBREAK_EVENTS, type TieBreakState, MASQUE_MOT_EVENTS, type MasqueMotFinished, HOST_IDS, PHARE_OUEST_EVENTS, type PhareOuestFinished } from "shared-types";
 import "../../Emission/emission.css";
 import "./Room.css";
 import { RoomLogo } from "./RoomLogo";
@@ -110,6 +110,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     // Masque-mot : son propre écran de fin remplace le podium (jeu coopératif à deux).
     const [masqueMotEnd, setMasqueMotEnd] = useState<MasqueMotFinished | { message: string } | null>(null);
     const [phareOuestEnd, setPhareOuestEnd] = useState<PhareOuestFinished | null>(null);
+    const [tieBreak, setTieBreak] = useState<TieBreakState | null>(null);
+    const [tieChoice, setTieChoice] = useState<string[]>([]);
     const [bonusMalus, setBonusMalus] = useState<{ ranking: { name: string; score: number }[] } | null>(null);
     const [bonusAdjustments, setBonusAdjustments] = useState<Record<string, number>>({});
     const [teams, setTeams] = useState<TeamInfo[]>(roomInfo.teams ?? []);
@@ -349,6 +351,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                 setInGame(false);
                 setStepBanner(data);
                 setBonusMalus(null);
+                setTieBreak(null);
             })
             socket.on(MASQUE_MOT_EVENTS.finished, (data: MasqueMotFinished) => setMasqueMotEnd(data));
             socket.on(MASQUE_MOT_EVENTS.aborted, (data: { message: string }) => setMasqueMotEnd(data));
@@ -357,6 +360,14 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                 setInGame(false);
                 setEmissionFinished(data);
                 setBonusMalus(null);
+                setTieBreak(null);
+            })
+            // Ex æquo à cheval sur la coupe : le présentateur départage (renvoyé aussi à la reconnexion).
+            socket.on(EMISSION_TIEBREAK_EVENTS.tieBreak, (data: TieBreakState) => {
+                setInGame(false);
+                setTieChoice([]);
+                setBonusMalus(null);
+                setTieBreak(data);
             })
             // Épreuve terminée, présentateur actif : écran bonus/malus avant
             // de passer à la suite (cf. emission:stepFinished/finished, émis
@@ -419,7 +430,15 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         if (e.repeat) return;
         e.preventDefault();
         tryStartRef.current();
-    }, { enabled: isCreator && !inGame && !bonusMalus && !emissionFinished });
+    }, { enabled: isCreator && !inGame && !bonusMalus && !tieBreak && !emissionFinished });
+
+    // Départage : Entrée valide (le handler lit tieBreak/tieChoice via la ref, comme tryStartRef).
+    const confirmTieRef = useRef<() => void>(() => {});
+    useHotkey("Enter", (e) => {
+        if (e.repeat) return;
+        e.preventDefault();
+        confirmTieRef.current();
+    }, { enabled: isPresentator && !!tieBreak });
 
     // Duel au hasard : compte à rebours du « Prêt », et Entrée pour se déclarer prêt.
     const [duelNow, setDuelNow] = useState(Date.now());
@@ -682,6 +701,51 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         );
     }
 
+    const confirmTieBreak = () => {
+        if (!socket || !tieBreak || tieChoice.length !== tieBreak.slots) return;
+        socket.emit(EMISSION_TIEBREAK_EVENTS.resolveTie, { qualified: tieChoice });
+    }
+    confirmTieRef.current = confirmTieBreak;
+    const renderTieBreak = () => {
+        if (!tieBreak) return null;
+        const toggle = (name: string) => setTieChoice((prev) =>
+            prev.includes(name) ? prev.filter((n) => n !== name) : prev.length < tieBreak.slots ? [...prev, name] : prev);
+        return (
+            <div className="emissionLobbyThemes">
+                <h3>Départage des ex æquo</h3>
+                {isPresentator ? (
+                    <p className="emissionHint">
+                        Choisis {tieBreak.slots} joueur{tieBreak.slots > 1 ? "s" : ""} parmi les ex æquo ({tieChoice.length}/{tieBreak.slots}).
+                    </p>
+                ) : (
+                    <p className="emissionThemeMissing">Le présentateur départage les ex æquo…</p>
+                )}
+                {tieBreak.ranking.map((r, i) => (
+                    <div key={r.name}>
+                        <div className="emissionLobbyThemeRow" style={tieBreak.tied.includes(r.name) ? { background: "rgba(34,197,94,0.12)" } : undefined}>
+                            {isPresentator && tieBreak.tied.includes(r.name) && (
+                                <input
+                                    type="checkbox"
+                                    aria-label={`Qualifier ${displayName(r.name)}`}
+                                    checked={tieChoice.includes(r.name)}
+                                    onChange={() => toggle(r.name)}
+                                />
+                            )}
+                            <PlayerTag name={r.name} you={r.name === myActor} />
+                            <span>{r.score} pts</span>
+                        </div>
+                        {i + 1 === tieBreak.cut && i + 1 < tieBreak.ranking.length && (
+                            <p className="emissionHint">↑ qualifiés · éliminés ↓</p>
+                        )}
+                    </div>
+                ))}
+                {isPresentator && (
+                    <Button disabled={tieChoice.length !== tieBreak.slots} onClick={confirmTieBreak}>Valider</Button>
+                )}
+            </div>
+        );
+    }
+
     const renderBonusMalus = () => {
         if (!bonusMalus) return null;
         return (
@@ -778,6 +842,12 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
             <div className="roomPage">
                 <RoomLogo confirmLeave />
                 <div className="roomContent">{renderFinalRanking()}</div>
+            </div>
+        );
+        if (tieBreak) return (
+            <div className="roomPage">
+                <RoomLogo confirmLeave />
+                <div className="roomContent">{renderTieBreak()}</div>
             </div>
         );
         if (bonusMalus) return (
