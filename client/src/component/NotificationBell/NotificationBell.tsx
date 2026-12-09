@@ -98,7 +98,7 @@ export default function NotificationBell() {
             navigate(ROUTES.questionEdit(question));
         } else if (n.type === "achievement_unlocked" || n.type === "cosmetic_granted") {
             close();
-            navigate(ROUTES.profile); // La page des succès arrive avec la tâche 7.
+            navigate(ROUTES.achievements);
         } else if (n.type === "friend_accepted") {
             close();
             setPanelOpen(true);

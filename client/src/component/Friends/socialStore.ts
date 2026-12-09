@@ -112,7 +112,7 @@ export async function connectSocial(userId: number) {
     s.on(SOCIAL_EVENTS.message, onMessage);
     s.on(SOCIAL_EVENTS.invited, onInvite);
     s.on(SOCIAL_EVENTS.notification, onNotification);
-    s.on("achievement:unlocked", (data: { id?: string; grant?: ReservedKey }) => onUnlocked(data, () => navigateTo(ROUTES.profile))); // Page des succès : tâche 7.
+    s.on("achievement:unlocked", (data: { id?: string; grant?: ReservedKey }) => onUnlocked(data, () => navigateTo(ROUTES.achievements)));
     s.on(SOCIAL_EVENTS.notificationsChanged, () => set((st) => ({ notifVersion: st.notifVersion + 1 })));
 }
 

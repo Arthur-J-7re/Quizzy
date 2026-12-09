@@ -5,6 +5,7 @@ import InsightsRounded from "@mui/icons-material/InsightsRounded";
 import GavelRounded from "@mui/icons-material/GavelRounded";
 import EmojiEventsRounded from "@mui/icons-material/EmojiEventsRounded";
 import AdminPanelSettingsRounded from "@mui/icons-material/AdminPanelSettingsRounded";
+import CheckroomRounded from "@mui/icons-material/CheckroomRounded";
 import RecordVoiceOverRounded from "@mui/icons-material/RecordVoiceOverRounded";
 import { AuthContext } from "../../context/authentContext";
 import "./Admin.css";
@@ -30,6 +31,7 @@ export function AdminShell({ title, subtitle, actions, children }: {
         { to: ROUTES.adminChallenges, label: "Défis", icon: <EmojiEventsRounded fontSize="small" /> },
         ...(superadmin ? [{ to: ROUTES.adminTeam, label: "Admins", icon: <AdminPanelSettingsRounded fontSize="small" /> }] : []),
         ...(superadmin ? [{ to: ROUTES.adminHosts, label: "Animateurs", icon: <RecordVoiceOverRounded fontSize="small" /> }] : []),
+        ...(superadmin ? [{ to: ROUTES.adminCosmetics, label: "Pièces", icon: <CheckroomRounded fontSize="small" /> }] : []),
     ];
 
     return (

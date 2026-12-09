@@ -10,6 +10,7 @@ import { HttpError } from "../utils/errorHandler";
 import { hostSettingsSchema, setRoleSchema } from "../validation/adminSchemas";
 import HostSettingsModel from "../Collection/hostSettings";
 import { HOST_IDS } from "../../shared-types/rules";
+import { RESERVED_PIECES, type ReservedKey } from "../../shared-types/achievements";
 
 const routes = Router();
 
@@ -55,6 +56,35 @@ routes.put(
     }
     achievementManager.invalidateAccess(targetId);
     res.json(retour);
+  })
+);
+
+const userIdParam = (raw: string) => {
+  const id = Number(raw);
+  if (!Number.isInteger(id)) throw new HttpError(400, "Identifiant d'utilisateur invalide.");
+  return id;
+};
+
+routes.get(
+  "/cosmetics/:userId",
+  asyncHandler(async (req, res) => {
+    res.json({ grants: (await achievementManager.summary(userIdParam(req.params.userId))).grants });
+  })
+);
+
+routes.put(
+  "/cosmetics/:userId",
+  asyncHandler(async (req, res) => {
+    const userId = userIdParam(req.params.userId);
+    const grants = req.body?.grants;
+    const known = Object.keys(RESERVED_PIECES);
+    if (!Array.isArray(grants) || grants.some((g) => !known.includes(g))) {
+      throw new HttpError(400, "Pièces invalides.");
+    }
+    if (!(await userManager.getRole(userId))) throw new HttpError(404, "Joueur introuvable.");
+    const unique = [...new Set(grants)] as ReservedKey[];
+    await achievementManager.setGrants(userId, unique);
+    res.json({ grants: unique });
   })
 );
 

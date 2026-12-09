@@ -26,6 +26,7 @@ export const ROUTES = {
     login: "/connexion",
     profile: "/profil",
     accountEdit: "/profil/modifier",
+    achievements: "/profil/succes",
     qrShare: "/qr",
 
     play: "/jouer",
@@ -65,6 +66,7 @@ export const ROUTES = {
     adminChallenges: "/admin/defis",
     adminTeam: "/admin/equipe",
     adminHosts: "/admin/animateurs",
+    adminCosmetics: "/admin/pieces",
 } as const;
 
 /** Page de modification (`…/:id/modifier`) plutôt que de création. */

@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@mui/material";
+import EmojiEventsRounded from "@mui/icons-material/EmojiEventsRounded";
 import AddRounded from "@mui/icons-material/AddRounded";
 import ArrowForwardRounded from "@mui/icons-material/ArrowForwardRounded";
 import HelpOutlineRounded from "@mui/icons-material/HelpOutlineRounded";
@@ -125,6 +126,10 @@ export function Profil() {
                             : <>{total} création{total > 1 ? "s" : ""}{qs && qs.approved > 0 && <> · {qs.approved} question{qs.approved > 1 ? "s" : ""} jouable{qs.approved > 1 ? "s" : ""} par tous</>}</>}
                     </p>
                 </div>
+                <button type="button" className="mcLink" onClick={() => navigate(ROUTES.achievements)}>
+                    <EmojiEventsRounded fontSize="small" /> Mes succès
+                    <span className="fxKbdHint" aria-hidden><Kbd>G</Kbd><Kbd>A</Kbd></span>
+                </button>
                 <button type="button" className="mcPrimary" onClick={() => navigate(ROUTES.questionNew)}>
                     <AddRounded fontSize="small" /> Nouvelle question
                     <span className="fxKbdHint" aria-hidden><Kbd>G</Kbd><Kbd>C</Kbd></span>

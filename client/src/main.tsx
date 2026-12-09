@@ -41,6 +41,8 @@ import { Dashboard } from './pages/Admin/Dashboard.tsx';
 import { AdminUsers } from './pages/Admin/AdminUsers.tsx';
 import { AdminGuard } from './pages/Admin/AdminGuard.tsx';
 import { AdminHosts } from './pages/Admin/AdminHosts.tsx';
+import { AdminCosmetics } from './pages/Admin/AdminCosmetics.tsx';
+import { Achievements } from './pages/Profil/Achievements.tsx';
 
 // Le jeu (plateaux, socket, framer-motion) est chargé à la demande : la page
 // d'accueil et la bibliothèque n'embarquent pas tout le moteur d'animation.
@@ -142,6 +144,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path={ROUTES.home} element={<Home />} />
         <Route path={ROUTES.login} element={<Login />} />
         <Route path={ROUTES.profile} element={<Profil />} />
+        <Route path={ROUTES.achievements} element={<Achievements />} />
         <Route path={ROUTES.accountEdit} element={<AccountUpdate/>}/>
         <Route path={ROUTES.qrShare} element={<QrShare/>}/>
 
@@ -168,6 +171,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path={ROUTES.adminChallenges} element={<AdminGuard><ChallengeBacklog/></AdminGuard>}/>
         <Route path={ROUTES.adminTeam} element={<AdminGuard superadmin><AdminUsers/></AdminGuard>}/>
         <Route path={ROUTES.adminHosts} element={<AdminGuard superadmin><AdminHosts/></AdminGuard>}/>
+        <Route path={ROUTES.adminCosmetics} element={<AdminGuard superadmin><AdminCosmetics/></AdminGuard>}/>
 
         <Route path={`${ROUTES.play}/*`} element={<Suspense fallback={<div className="loading"><div className="spinner" /></div>}><PlayRoutes/></Suspense>}/>
 
