@@ -229,7 +229,7 @@ const allowedAvatar = async (raw : unknown, userId : number | undefined) => {
     return avatar ? restrictAvatar(avatar, await achievementManager.getAccess(userId)) : undefined;
 }
 
-const createUser = async (socket: any, data : any, io : any, room : Room, role : string) => {
+const createUser = async (socket: any, data : any, io : any, room : Room, role : string, avatar : Awaited<ReturnType<typeof allowedAvatar>>) => {
     const name = String(data.player ?? "").trim();
     if (!name) return;
     if (name.length > 30){
@@ -258,7 +258,7 @@ const createUser = async (socket: any, data : any, io : any, room : Room, role :
         score : 0,
         life : 0,//à changer ici
         connected : true,
-        avatar : await allowedAvatar(data.avatar, socket.data?.userId),
+        avatar,
     };
     room.addPlayer(newUser);
     room.touch();
@@ -277,6 +277,9 @@ const createUser = async (socket: any, data : any, io : any, room : Room, role :
 }
 
 const joinRoom = async (socket : any, data : any, io : any) => {
+    // Lu avant tout contrôle : un await entre « pseudo libre / salon non plein » et addPlayer
+    // laisserait deux connexions simultanées prendre le même pseudo ou dépasser la capacité.
+    const avatar = await allowedAvatar(data?.avatar, socket.data?.userId);
     const room = rooms.get(data.room_id);
     if (!room) return;
     const isCreator = isRoomCreator(room, socket);
@@ -289,10 +292,10 @@ const joinRoom = async (socket : any, data : any, io : any) => {
     }
     if (isCreator){
         if (!existing) room.creator = name;
-        await createUser(socket, data, io, room, "creator");
+        await createUser(socket, data, io, room, "creator", avatar);
         socket.emit("ownerOfRoom");
     } else if (existing || Object.keys(room.getPlayers()).length < room.numberOfParticipantMax){
-        await createUser(socket,data,io,room,"player");
+        await createUser(socket,data,io,room,"player",avatar);
         if (room.duel && room.players[name]?.socketId === socket.id){
             room.duel.bindName(socket.id, socket.data?.userId, name);
             io.to(room.id).emit("infoRoom", room.getInfo());

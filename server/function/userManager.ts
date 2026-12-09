@@ -142,9 +142,16 @@ const setRole = async (user_id : number, role : "user" | "admin") => {
     }
 };
 
+/** Ramène à « Aucun » les pièces auxquelles chaque compte n'a pas droit (une requête pour tous). */
+const restrictAvatars = async <T extends { user_id?: number | null; avatar: AvatarConfig | null }>(rows : T[]) : Promise<T[]> => {
+    const access = await achievementManager.getAccessMany(rows.flatMap((r) => typeof r.user_id === "number" ? [r.user_id] : []));
+    return rows.map((r) => r.avatar && typeof r.user_id === "number" ? { ...r, avatar: restrictAvatar(r.avatar, access.get(r.user_id) ?? null) } : r);
+};
+
 const listUsersByRole = async (role : UserRole) => {
     try {
-        return await User.find().select("user_id username email role avatar createdAt").where("role").equals(role).sort({ username: 1 });
+        const users = await User.find().select("user_id username email role avatar createdAt").where("role").equals(role).sort({ username: 1 }).lean();
+        return await restrictAvatars(users.map((u) => ({ ...u, avatar: sanitizeAvatar(u.avatar) })));
     } catch (error) {
         console.error("erreur lors de la récupération des utilisateurs par rôle", error);
         return [];
@@ -159,7 +166,7 @@ const searchUsers = async (query : string, excludeUserId : number) => {
         const regex = new RegExp(escapeRegex(safe), "i");
         const users = await User.find({ username: regex, user_id: { $ne: excludeUserId } })
             .select("user_id username avatar").limit(10).lean();
-        return users.map((u) => ({ user_id: u.user_id, username: u.username, avatar: sanitizeAvatar(u.avatar) }));
+        return await restrictAvatars(users.map((u) => ({ user_id: u.user_id, username: u.username, avatar: sanitizeAvatar(u.avatar) })));
     } catch (error) {
         console.error("erreur lors de la recherche d'utilisateurs", error);
         return [];
@@ -181,8 +188,9 @@ const getProfiles = async (ids : number[]) : Promise<Map<number, { username?: st
     const profiles = new Map<number, { username?: string; avatar: AvatarConfig | null }>();
     if (ids.length === 0) return profiles;
     const users = await User.find({ user_id: { $in: ids } }).select("user_id username avatar").lean();
-    for (const u of users) {
-        if (typeof u.user_id === "number") profiles.set(u.user_id, { username: u.username ?? undefined, avatar: sanitizeAvatar(u.avatar) });
+    const rows = await restrictAvatars(users.map((u) => ({ user_id: u.user_id, username: u.username, avatar: sanitizeAvatar(u.avatar) })));
+    for (const u of rows) {
+        if (typeof u.user_id === "number") profiles.set(u.user_id, { username: u.username ?? undefined, avatar: u.avatar });
     }
     return profiles;
 };

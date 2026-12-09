@@ -276,6 +276,18 @@ describe("salon : pièces d'avatar", () => {
     });
 });
 
+describe("salon : connexions simultanées", () => {
+    it("deux connexions sous le même pseudo : une seule réussit", async () => {
+        const host = fakeSocket();
+        const room_id = await createRoom(host);
+        const a = fakeSocket(), b = fakeSocket();
+        await Promise.all([a, b].map((s) => (room.connect({ room_id, player: "meme", password: "" }, s, fakeIo), null)));
+        await new Promise((r) => setTimeout(r, 10));
+        const results = [a, b].map((s) => s.last("connexion")?.success);
+        expect(results.filter(Boolean)).toHaveLength(1);
+    });
+});
+
 describe("salon : équipes", () => {
     it("crée un salon en équipes ; les arrivants sont répartis, seul le chef règle, chacun rejoint", async () => {
         const host = fakeSocket();

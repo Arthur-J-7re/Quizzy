@@ -15,9 +15,17 @@ const DAY_MS = 86_400_000;
 
 // Lu à chaque pièce d'avatar écrite ou diffusée : un aller-retour Mongo par joueur à chaque fois serait trop.
 // shortcut: cache par processus, valable tant qu'il n'y a qu'une instance serveur.
-const accessCache = new Map<number, Exclude<PieceAccess, null>>();
+type Access = Exclude<PieceAccess, null>;
+const ACCESS_TTL_MS = 5 * 60_000;
+const accessCache = new Map<number, { access: Access; expires: number }>();
+// Une lecture en vol ne doit pas réécrire une valeur périmée après une invalidation survenue pendant elle.
+const generations = new Map<number, number>();
+const generationOf = (userId: number) => generations.get(userId) ?? 0;
 
-const invalidateAccess = (userId: number) => { accessCache.delete(userId); };
+const invalidateAccess = (userId: number) => {
+    accessCache.delete(userId);
+    generations.set(userId, generationOf(userId) + 1);
+};
 
 // Les types lean de Mongoose (DocumentArray) ne se laissent pas affiner : on lit à la main.
 const unlockedIds = (doc: { unlocked?: Iterable<{ id?: string | null }> } | null): string[] =>
@@ -62,24 +70,40 @@ const incrementMany = async (entries: { userId: number; counter: AchievementCoun
     await Promise.all(entries.map((e) => increment(e.userId, e.counter, e.by)));
 };
 
-const getAccess = async (userId: number | undefined): Promise<PieceAccess> => {
-    if (userId === undefined) return null;
-    const cached = accessCache.get(userId);
-    if (cached) return cached;
-    try {
-        const [doc, user] = await Promise.all([
-            AchievementProgressModel.findOne({ user_id: userId }).lean(),
-            User.findOne({ user_id: userId }).select("role").lean(),
-        ]);
-        const access = { unlocked: unlockedIds(doc), grants: (doc?.grants ?? []) as ReservedKey[], superadmin: user?.role === "superadmin" };
-        accessCache.set(userId, access);
-        return access;
-    } catch (error) {
-        // Panne Mongo : on retombe sur les pièces libres plutôt que de casser l'entrée en salon.
-        logger.error("erreur lors de la lecture des accès aux pièces", error);
-        return null;
+const toAccess = (doc: { unlocked?: Iterable<{ id?: string | null }>; grants?: string[] } | null | undefined, role: unknown): Access =>
+    ({ unlocked: unlockedIds(doc ?? null), grants: (doc?.grants ?? []) as ReservedKey[], superadmin: role === "superadmin" });
+
+/** Accès de plusieurs comptes en deux requêtes (les comptes déjà en cache n'en coûtent aucune). */
+const getAccessMany = async (userIds: number[]): Promise<Map<number, PieceAccess>> => {
+    const out = new Map<number, PieceAccess>();
+    const missing: number[] = [];
+    for (const id of new Set(userIds)) {
+        const hit = accessCache.get(id);
+        if (hit && hit.expires > Date.now()) out.set(id, hit.access);
+        else missing.push(id);
     }
+    if (!missing.length) return out;
+    const gens = new Map(missing.map((id) => [id, generationOf(id)]));
+    try {
+        const [docs, users] = await Promise.all([
+            AchievementProgressModel.find({ user_id: { $in: missing } }).lean(),
+            User.find({ user_id: { $in: missing } }).select("user_id role").lean(),
+        ]);
+        for (const id of missing) {
+            const access = toAccess(docs.find((d) => d.user_id === id), users.find((u) => u.user_id === id)?.role);
+            if (generationOf(id) === gens.get(id)) accessCache.set(id, { access, expires: Date.now() + ACCESS_TTL_MS });
+            out.set(id, access);
+        }
+    } catch (error) {
+        // Panne Mongo : pièces libres plutôt qu'une lecture cassée.
+        logger.error("erreur lors de la lecture des accès aux pièces", error);
+        for (const id of missing) out.set(id, null);
+    }
+    return out;
 };
+
+const getAccess = async (userId: number | undefined): Promise<PieceAccess> =>
+    userId === undefined ? null : (await getAccessMany([userId])).get(userId) ?? null;
 
 const checkSeniority = async (userId: number): Promise<void> => {
     try {
@@ -109,7 +133,9 @@ const summary = async (userId: number): Promise<AchievementSummary> => {
     };
 };
 
+/** Journalise puis relance : l'appelant admin doit savoir que l'enregistrement a échoué. */
 const setGrants = async (userId: number, grants: ReservedKey[]): Promise<void> => {
+    try {
     const before = await AchievementProgressModel.findOneAndUpdate(
         { user_id: userId }, { $set: { grants } }, { upsert: true, new: false },
     ).lean();
@@ -126,6 +152,10 @@ const setGrants = async (userId: number, grants: ReservedKey[]): Promise<void> =
     if (fixed.accessory !== avatar.accessory || fixed.pattern !== avatar.pattern) {
         await User.updateOne({ user_id: userId }, { $set: { avatar: fixed } });
     }
+    } catch (error) {
+        logger.error("erreur lors de l'enregistrement des pièces données", error);
+        throw error;
+    }
 };
 
-export default { increment, incrementMany, getAccess, checkSeniority, summary, setGrants, invalidateAccess };
+export default { increment, incrementMany, getAccess, getAccessMany, checkSeniority, summary, setGrants, invalidateAccess };

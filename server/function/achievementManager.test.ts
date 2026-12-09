@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const progress = new Map<number, any>();
 const users = new Map<number, any>();
 const userUpdates: any[] = [];
+const readGate = { current: Promise.resolve() as Promise<unknown> };
 const notify = vi.fn(async () => ({ success: true }));
 const emitted: { userId: number; event: string; payload: any }[] = [];
 
@@ -28,12 +29,14 @@ vi.mock("../Collection/achievementProgress", () => ({
             doc.unlocked.push(update.$push.unlocked);
             return { modifiedCount: 1 };
         },
-        findOne: (filter: any) => ({ lean: async () => progress.get(filter.user_id) ?? null }),
+        findOne: (filter: any) => ({ lean: async () => { await readGate.current; return progress.get(filter.user_id) ?? null; } }),
+        find: (filter: any) => ({ lean: async () => { await readGate.current; return filter.user_id.$in.flatMap((id: number) => progress.get(id) ?? []); } }),
     },
 }));
 vi.mock("../Collection/user", () => ({
     default: {
         findOne: (filter: any) => ({ select: () => ({ lean: async () => users.get(filter.user_id) ?? null }) }),
+        find: (filter: any) => ({ select: () => ({ lean: async () => filter.user_id.$in.flatMap((id: number) => users.has(id) ? [{ user_id: id, ...users.get(id) }] : []) }) }),
         updateOne: async (filter: any, update: any) => { userUpdates.push({ filter, update }); users.get(filter.user_id).avatar = update.$set.avatar; },
     },
 }));
@@ -47,7 +50,8 @@ const avatar = { color: 0, shape: 0, eyes: 0, mouth: 0, accessory: 0, pattern: 0
 
 describe("achievementManager", () => {
     beforeEach(() => {
-        progress.clear(); users.clear(); userUpdates.length = 0; emitted.length = 0; notify.mockClear();
+        for (let id = 1; id <= 9; id++) achievementManager.invalidateAccess(id);
+        readGate.current = Promise.resolve(); progress.clear(); users.clear(); userUpdates.length = 0; emitted.length = 0; notify.mockClear();
         users.set(1, { role: "user", createdAt: new Date(), avatar });
     });
 
@@ -106,5 +110,26 @@ describe("achievementManager", () => {
         users.get(1).avatar = { ...avatar, accessory: 2 };
         await achievementManager.setGrants(1, []);
         expect(users.get(1).avatar.accessory).toBe(0);
+    });
+
+    it("getAccessMany : un accès par compte en une lecture", async () => {
+        users.set(6, { role: "superadmin" });
+        progress.set(1, { user_id: 1, counters: {}, unlocked: [{ id: "played1", at: new Date() }], grants: ["crown"] });
+        const m = await achievementManager.getAccessMany([1, 6, 9]);
+        expect(m.get(1)).toEqual({ unlocked: ["played1"], grants: ["crown"], superadmin: false });
+        expect(m.get(6)?.superadmin).toBe(true);
+        expect(m.get(9)?.unlocked).toEqual([]);
+    });
+
+    it("une lecture en vol n'écrit pas dans le cache après une invalidation", async () => {
+        let release!: () => void;
+        readGate.current = new Promise<void>((r) => { release = r; });
+        const pending = achievementManager.getAccess(1); // lit l'ancien état (sans couronne)
+        progress.set(1, { user_id: 1, counters: {}, unlocked: [], grants: ["crown"] });
+        achievementManager.invalidateAccess(1);
+        release();
+        await pending;
+        readGate.current = Promise.resolve();
+        expect((await achievementManager.getAccess(1))?.grants).toEqual(["crown"]);
     });
 });
