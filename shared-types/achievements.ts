@@ -36,6 +36,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   a("wins50", "wins", 50, "Gagner 50 parties", acc(22)),
   a("teamWins10", "teamWins", 10, "Gagner 10 parties en équipe", pat(7)),
   a("phareOuest1", "phareOuestWins", 1, "Gagner une partie de Phare Ouest", acc(28)),
+  a("phareOuest10", "phareOuestWins", 10, "Gagner 10 parties de Phare Ouest", acc(30)),
   a("joker1", "jokerWins", 1, "Gagner une partie de Joker en folie", acc(29)),
   a("duel1", "rankedDuelWins", 1, "Gagner un duel classé", acc(18)),
   a("masqueMot1", "masqueMotPlayed", 1, "Jouer une partie de Masque-mot", acc(17)),
