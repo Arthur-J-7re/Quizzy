@@ -20,7 +20,7 @@
 - **Tous les compteurs partent de zéro**, sauf l'ancienneté, calculée sur `users.createdAt`.
 - **Un succès débloqué le reste**, même si le compteur baisse ou si la pièce change de statut.
 - **Super-admin (`role === "superadmin"`)** : toutes les pièces, sans condition.
-- **Seuls l'accessoire et le motif sont soumis au catalogue.** Formes, yeux, bouches et couleurs sont toujours libres.
+- **Seuls l'accessoire, le motif et la forme 5 (point d'interrogation, tâche 8) sont soumis au catalogue.** Les formes 0 à 4, les yeux, les bouches et les couleurs sont toujours libres.
 - **Pièces libres** :
   - accessoires 0 Aucun, 1 Chapeau de fête, 3 Lunettes, 5 Casquette, 6 Nœud, 9 Moustache, 10 Fleur, 13 Bonnet, 19 Bandeau, 23 Écharpe, 27 Bonnet de Père Noël ;
   - motifs 0 Aucun, 1 Taches, 2 Marinière, 3 Pois.
@@ -315,3 +315,33 @@
     - celle d'un compte neuf, après une partie de salon à 2 joueurs (bot ou second onglet), avec le toast « Succès débloqué ! » après la cérémonie ;
     - l'onglet admin.
 - [ ] **Step 6 : commit** `feat(succès): page des succès et attribution des pièces spéciales`.
+
+### Tâche 8 : mission cachée « 100 % » et forme point d'interrogation
+
+**Files :**
+- Modify: `shared-types/achievements.ts`
+  - `PieceRef.trait` accepte aussi `"shape"` ;
+  - `FREE_PIECES.shape = [0, 1, 2, 3, 4]` ;
+  - nouveau succès `{ id: "complete", counter: "completed", threshold: 1, label: "100 %", reward: { trait: "shape", index: 5 }, hidden: true }`, où `hidden?: boolean` est ajouté au type et `"completed"` à `AchievementCounter` ;
+  - `restrictAvatar` traite aussi la forme.
+- Modify: `shared-types/avatar.ts` (`AVATAR_OPTION_COUNTS.shape` 6 ; `defaultAvatar` ne tire que parmi les formes libres, avec `DEFAULT_AVATAR_COUNTS.shape` déjà à 4, inchangé)
+- Create: `client/src/component/Avatar/svg/corps/5-point-interrogation.svg` ; libellé « Point d'interrogation » dans `AVATAR_LABELS.shape`
+- Modify: `server/function/achievementManager.ts` : après tout déblocage, si tous les succès non cachés sont débloqués et pas `complete`, débloquer `complete`, avec notification et événement comme les autres.
+- Modify: la page des succès et l'éditeur (tâches 6 et 7) : un succès `hidden` non débloqué n'est pas affiché, et sa pièce non plus. Une fois débloqué, il est affiché comme les autres, avec la mention « Mission cachée ».
+- Test: `server/function/achievementsCatalog.test.ts`, `server/function/achievementManager.test.ts`
+
+**Interfaces — Consumes :** tâches 1, 3, 6 et 7.
+
+- [ ] **Step 1 : écrire les tests.**
+  - `pieceStatus({ trait: "shape", index: 5 })` vaut `achievement` `complete`, et les formes 0 à 4 sont libres.
+  - `restrictAvatar({ shape: 5 }, null)` donne `shape: 0`.
+  - Un compte qui a tous les succès sauf `senior1y` n'a pas `complete`. Quand `checkSeniority` débloque `senior1y`, `complete` est débloqué dans la foulée, une seule fois.
+  - Le test de couverture inclut la forme.
+- [ ] **Step 2 :** lancer les tests et constater l'échec.
+- [ ] **Step 3 : dessiner la forme.**
+  - Un corps en point d'interrogation, dans l'esprit du logo et de l'animateur Quizzy (`client/src/component/Host/hosts/quizzy/`), mais avec la couleur du joueur (`var(--av-body)`, `var(--av-dark)`) et le trait `#1f2937` des autres corps.
+  - Le visage (`visage`, yeux, bouche) doit tomber sur la partie haute de la boucle, et les motifs sont découpés par ce fichier, comme pour les autres formes.
+  - Vérifier le rendu avec quelques yeux, bouches, accessoires et motifs (capture, comme à la tâche 2). Ajuster si les accessoires flottent trop, ou documenter la limite.
+- [ ] **Step 4 :** implémenter, puis tests verts, suite serveur, `npm run typecheck`, `cd client && npx tsc -b && npm run lint && npm run build`.
+- [ ] **Step 5 :** paragraphe CLAUDE.md mis à jour (mission cachée).
+- [ ] **Step 6 : commit** `feat(succès): mission cachée 100 % et forme point d'interrogation`.

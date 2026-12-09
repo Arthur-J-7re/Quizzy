@@ -71,6 +71,11 @@ Le catalogue est figé dans le code, dans `shared-types`, et commun au client et
 | Bonnes réponses | 1000 | **motif Doré** (nouveau : corps pailleté d'or) |
 | Ancienneté | 1 an | motif Étoiles |
 
+**Mission cachée « 100 % »** (décision de l'utilisateur) : débloquée quand **tous les autres succès** du tableau sont débloqués, y compris « Un an sur Quizzy ». Elle donne une **nouvelle forme de corps : un point d'interrogation**, comme le logo et l'animateur Quizzy. Les pièces réservées ne comptent pas.
+- Tant qu'elle n'est pas débloquée, elle n'apparaît ni sur la page des succès ni dans l'éditeur, et la forme non plus.
+- Une fois débloquée, elle apparaît sur la page des succès, et la forme dans l'éditeur.
+- C'est la seule forme soumise au catalogue : les 5 autres restent libres.
+
 **Pièces réservées** : la Couronne (accessoire existant), plus deux nouveaux accessoires à dessiner, le **badge fondateur** et le **pinceau**.
 
 **Super-admin** : toutes les pièces, sans condition.
