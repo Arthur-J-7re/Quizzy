@@ -130,8 +130,8 @@ export default function ConqueteBoard({ socket, username, isReferee = false }: {
         });
     }, { enabled: Boolean(myPick) });
     useHotkey("enter", (e) => {
-        // Case de la grille focalisée (Tab) : sans ça, le clic natif du bouton partait en plus du raccourci, vers une autre case.
-        if ((e.target as HTMLElement | null)?.closest?.(".cqGrid")) e.preventDefault();
+        // Sur un bouton (case focalisée au Tab, « Choisir »), son clic natif agit : sinon il partait en plus du raccourci, vers une autre case.
+        if ((e.target as HTMLElement | null)?.closest?.("button")) return;
         pick(focus);
     }, { enabled: Boolean(myPick) });
 
