@@ -752,15 +752,18 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
 
     const renderFinalRanking = () => {
         if (!emissionFinished) return null;
+        // Salon Conquête à une étape : le score est un nombre de cases, pas des points d'émission.
+        const steps = room.emission?.steps ?? [];
+        const soleConquete = steps.length === 1 && steps[0]?.mode === "CONQUETE";
         if (masqueMotEnd) return <MasqueMotEnd data={masqueMotEnd} onContinue={() => { setEmissionFinished(null); setMasqueMotEnd(null); }} />;
         if (phareOuestEnd) return <PhareOuestEnd data={phareOuestEnd} me={username} onContinue={() => { setEmissionFinished(null); setPhareOuestEnd(null); }} />;
         return (
             <FinalRanking
-                title={duel ? "Duel terminé !" : "Émission terminée !"}
+                title={duel ? "Duel terminé !" : soleConquete ? "Partie terminée !" : "Émission terminée !"}
                 ranking={emissionFinished.ranking}
                 currentUsername={teams.find((t) => t.members.includes(username))?.id ?? username}
                 getDisplayName={displayName}
-                renderScore={(r) => finalRankingLabel(r, emissionFinished.ranking)}
+                renderScore={soleConquete ? (r) => `${r.score} case${r.score > 1 ? "s" : ""}` : (r) => finalRankingLabel(r, emissionFinished.ranking)}
                 renderBadge={duelResult ? (r) => duelBadge(duelResult, r.name) : undefined}
                 subtitle={duelResult?.forfeit ? "Victoire par abandon" : undefined}
                 // Chacun revient au salon quand il veut ; le chef peut y relancer

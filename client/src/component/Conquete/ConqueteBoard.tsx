@@ -199,6 +199,19 @@ export default function ConqueteBoard({ socket, username, isReferee = false }: {
                         </div>
                     ) : (
                         <div className="gStage">
+                            {/* Au-dessus de la grille : dessous, l'arène des joueurs la cachait. */}
+                            {myPick && (selectedHint ? (
+                                <div className="cqPicked">
+                                    <span>{selectedHint}</span>
+                                    <button type="button" className="cqPickButton" onClick={() => pick(selected!)}>Choisir</button>
+                                </div>
+                            ) : (
+                                <p className="cqHintLine">
+                                    Choisis une case
+                                    {/* Masqué sur écran tactile (fx.css). */}
+                                    <span className="fxKbdHint" aria-hidden>ou <kbd className="fxKbd">←</kbd><kbd className="fxKbd">↑</kbd><kbd className="fxKbd">↓</kbd><kbd className="fxKbd">→</kbd> puis <kbd className="fxKbd">Entrée</kbd></span>
+                                </p>
+                            ))}
                             <ConqueteGrid
                                 size={state.size}
                                 cells={state.cells}
@@ -212,18 +225,6 @@ export default function ConqueteBoard({ socket, username, isReferee = false }: {
                                 splash={result?.correct ? result : null}
                                 shake={result && !result.correct ? result.cell : null}
                             />
-                            {myPick && (selectedHint ? (
-                                <div className="cqPicked">
-                                    <span>{selectedHint}</span>
-                                    <button type="button" className="cqPickButton" onClick={() => pick(selected!)}>Choisir</button>
-                                </div>
-                            ) : (
-                                <p className="cqHintLine">
-                                    Choisis une case
-                                    {/* Masqué sur écran tactile (fx.css). */}
-                                    <span className="fxKbdHint" aria-hidden>ou <kbd className="fxKbd">←</kbd><kbd className="fxKbd">↑</kbd><kbd className="fxKbd">↓</kbd><kbd className="fxKbd">→</kbd> puis <kbd className="fxKbd">Entrée</kbd></span>
-                                </p>
-                            ))}
                         </div>
                     )}
                     {result && isReferee && (
