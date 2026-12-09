@@ -1,6 +1,12 @@
-import { useState } from "react";
-import { AVATAR_OPTION_COUNTS, randomAvatar, type AvatarConfig } from "shared-types";
+import { useEffect, useState } from "react";
+import {
+    ACHIEVEMENTS, AVATAR_OPTION_COUNTS, canUsePiece, pieceStatus, randomAvatar, restrictAvatar,
+    type AvatarConfig, type PieceAccess,
+} from "shared-types";
 import CasinoRounded from "@mui/icons-material/CasinoRounded";
+import Lock from "@mui/icons-material/Lock";
+import { getToken } from "../../tools/requestScheme";
+import { useAchievements } from "../Achievements/achievementStore";
 import { Avatar, AVATAR_COLORS, AVATAR_LABELS } from "./Avatar";
 import { play } from "../../fx/sound";
 import { useHotkey } from "../../fx/hooks";
@@ -20,6 +26,20 @@ const TABS: { key: Trait; label: string }[] = [
 function optionLabel(trait: Trait, i: number) {
     if (trait === "color") return AVATAR_COLORS[i].name;
     return AVATAR_LABELS[trait][i];
+}
+
+type Piece = { visible: boolean; usable: boolean; hint?: string };
+
+/** Accessoire et motif seuls sont au catalogue ; le reste est toujours libre. */
+function piece(trait: Trait, i: number, access: PieceAccess): Piece {
+    if (trait !== "accessory" && trait !== "pattern") return { visible: true, usable: true };
+    const ref = { trait, index: i };
+    if (canUsePiece(access, ref)) return { visible: true, usable: true };
+    const status = pieceStatus(ref);
+    // Pièce réservée (donnée par l'admin) : cachée tant qu'on ne l'a pas.
+    if (status.kind !== "achievement") return { visible: false, usable: false };
+    const label = ACHIEVEMENTS.find((a) => a.id === status.achievementId)?.label ?? "";
+    return { visible: true, usable: false, hint: access ? label : `${label} · Crée un compte pour débloquer` };
 }
 
 /**
@@ -42,6 +62,16 @@ export function AvatarEditor({
     const [tab, setTab] = useState<Trait>("color");
     const [bump, setBump] = useState(0);
 
+    const { summary, access } = useAchievements();
+
+    // Avatar mémorisé avec une pièce devenue inaccessible. Un compte dont le résumé
+    // n'est pas encore arrivé n'est pas jugé : on lui retirerait des pièces à tort.
+    useEffect(() => {
+        if (!summary && getToken()) return;
+        const next = restrictAvatar(value, access);
+        if (next.accessory !== value.accessory || next.pattern !== value.pattern) onChange(next);
+    }, [value, access, summary, onChange]);
+
     const apply = (next: AvatarConfig, pitch = 1) => {
         onChange(next);
         setBump((b) => b + 1);
@@ -50,7 +80,14 @@ export function AvatarEditor({
 
     const cycle = (delta: number) => {
         const count = AVATAR_OPTION_COUNTS[tab];
-        apply({ ...value, [tab]: (value[tab] + delta + count) % count });
+        // Saute les pièces verrouillées ou cachées.
+        for (let step = 1; step <= count; step++) {
+            const i = (value[tab] + delta * step + count * step) % count;
+            if (piece(tab, i, access).usable) {
+                apply({ ...value, [tab]: i });
+                return;
+            }
+        }
     };
     useHotkey("ArrowRight", () => cycle(1));
     useHotkey("ArrowLeft", () => cycle(-1));
@@ -65,7 +102,12 @@ export function AvatarEditor({
                     type="button"
                     className="avatarEditorRandom"
                     onClick={() => {
-                        apply(randomAvatar(), 1.2);
+                        const next = randomAvatar();
+                        for (const trait of ["accessory", "pattern"] as const) {
+                            const ok = Array.from({ length: AVATAR_OPTION_COUNTS[trait] }, (_, i) => i).filter((i) => piece(trait, i, access).usable);
+                            next[trait] = ok[Math.floor(Math.random() * ok.length)];
+                        }
+                        apply(next, 1.2);
                         play("pop");
                     }}
                     aria-label="Avatar aléatoire"
@@ -93,15 +135,19 @@ export function AvatarEditor({
                 <div className="avatarEditorOptions" role="tabpanel">
                     {Array.from({ length: AVATAR_OPTION_COUNTS[tab] }, (_, i) => {
                         const selected = value[tab] === i;
+                        const p = piece(tab, i, access);
+                        if (!p.visible) return null;
                         return (
                             <button
                                 key={`${tab}-${i}`}
                                 type="button"
-                                className={`avatarEditorOption${selected ? " selected" : ""}`}
-                                onClick={() => apply({ ...value, [tab]: i }, 1 + i * 0.04)}
-                                title={optionLabel(tab, i)}
+                                className={`avatarEditorOption${selected ? " selected" : ""}${p.usable ? "" : " locked"}`}
+                                onClick={() => p.usable && apply({ ...value, [tab]: i }, 1 + i * 0.04)}
+                                title={p.usable ? optionLabel(tab, i) : `${optionLabel(tab, i)} (verrouillé) : ${p.hint}`}
                                 aria-label={optionLabel(tab, i)}
                                 aria-pressed={selected}
+                                // aria-disabled plutôt que disabled : l'infobulle d'un bouton désactivé ne s'affiche pas.
+                                aria-disabled={!p.usable}
                                 data-sfx="off"
                             >
                                 {tab === "color" ? (
@@ -109,6 +155,7 @@ export function AvatarEditor({
                                 ) : (
                                     <Avatar config={{ ...value, [tab]: i }} size={compact ? 44 : 52} />
                                 )}
+                                {!p.usable && <Lock className="avatarEditorLock" fontSize="inherit" />}
                             </button>
                         );
                     })}

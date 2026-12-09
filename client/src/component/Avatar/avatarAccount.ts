@@ -1,7 +1,8 @@
 import { useContext, useEffect } from "react";
-import { sanitizeAvatar, type AvatarConfig } from "shared-types";
+import { restrictAvatar, sanitizeAvatar, type AvatarConfig } from "shared-types";
 import makeRequest, { getToken } from "../../tools/requestScheme";
 import { AuthContext } from "../../context/authentContext";
+import { currentAccess, loadAchievements } from "../Achievements/achievementStore";
 import { getMyAvatar, setMyAvatar, subscribeMyAvatar } from "./avatarStore";
 
 /**
@@ -13,6 +14,12 @@ import { getMyAvatar, setMyAvatar, subscribeMyAvatar } from "./avatarStore";
 
 /** Dernier avatar connu du serveur (JSON), pour ne pas renvoyer ce qu'il a déjà. */
 let synced: string | null = null;
+
+/** Une pièce verrouillée ferait refuser l'envoi (400) à chaque tentative : on l'écarte avant. */
+async function allowed(avatar: AvatarConfig): Promise<AvatarConfig> {
+    if (!currentAccess()) await loadAchievements();
+    return restrictAvatar(avatar, currentAccess());
+}
 
 /** Enregistre l'avatar sur le compte, puis l'applique localement. */
 export async function saveAccountAvatar(avatar: AvatarConfig): Promise<AvatarConfig> {
@@ -36,7 +43,7 @@ async function pullAccountAvatar() {
         return;
     }
     const local = getMyAvatar();
-    if (local) await saveAccountAvatar(local);
+    if (local) await saveAccountAvatar(await allowed(local));
 }
 
 const SAVE_DELAY_MS = 800;
@@ -62,7 +69,7 @@ export function AvatarAccountSync() {
             timer = window.setTimeout(() => {
                 const current = getMyAvatar();
                 if (cancelled || !current || !getToken() || JSON.stringify(current) === synced) return;
-                saveAccountAvatar(current).catch(() => undefined);
+                allowed(current).then(saveAccountAvatar).catch(() => undefined);
             }, SAVE_DELAY_MS);
         });
         return () => {
