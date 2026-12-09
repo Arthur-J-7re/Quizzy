@@ -62,16 +62,7 @@ export function createDuelRoom(format: DuelFormat, ranked: boolean, seats: [Duel
         if (!lobby) return;
         const { winner } = duelOutcome(stepRanking, forfeitLoser);
         const forfeit = forfeitLoser !== null;
-        if (ranked) {
-            // Seul le duel classé compte pour les succès (Thread écarte les salons de duel).
-            const entries = duelAchievementEntries({
-                players: stepRanking.slice(0, 2).map((entry) => ({ name: entry.name, userId: room.players[entry.name]?.userId })),
-                winner,
-                forfeitLoser,
-                correctByPlayer: room.getThread().correctAnswersSnapshot(),
-            });
-            void achievementManager.incrementMany(entries).catch((error) => logger.error(`[duel ${roomId}] succès non comptés`, error));
-        }
+        const forfeiter = forfeitLoser;
         forfeitLoser = null;
         lobby.gameOver();
         void finishDuel(stepRanking, winner, forfeit).then((elo) => {
@@ -80,6 +71,21 @@ export function createDuelRoom(format: DuelFormat, ranked: boolean, seats: [Duel
             // Salon déjà fermé (adversaire parti) : rien à rouvrir.
             if (getRoom(roomId)) lobby.openReady();
         });
+        // Une fois le résultat et l'Elo lancés, et sous garde : les succès ne bloquent jamais le match.
+        // Seul le duel classé compte (Thread écarte les salons de duel).
+        if (ranked) {
+            try {
+                const entries = duelAchievementEntries({
+                    players: stepRanking.slice(0, 2).map((entry) => ({ name: entry.name, userId: room.players[entry.name]?.userId })),
+                    winner,
+                    forfeitLoser: forfeiter,
+                    correctByPlayer: room.getThread().correctAnswersSnapshot(),
+                });
+                void achievementManager.incrementMany(entries).catch((error) => logger.error(`[duel ${roomId}] succès non comptés`, error));
+            } catch (error) {
+                logger.error(`[duel ${roomId}] succès non comptés`, error);
+            }
+        }
     });
 
     /** Duel classé : Elo appliqué et historique écrit ; en cas d'échec base, le résultat part quand même, sans Elo. */

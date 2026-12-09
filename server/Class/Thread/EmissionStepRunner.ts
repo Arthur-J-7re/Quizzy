@@ -310,7 +310,12 @@ export default class EmissionStepRunner {
             // classement final reflète ce qu'ils ont réellement gagné.
             const finalRanking = this.buildFinalRanking();
             this.io.to(roomId).emit("emission:finished", { ranking: finalRanking });
-            this.onFinalRanking?.(finalRanking);
+            try {
+                this.onFinalRanking?.(finalRanking);
+            } catch (error) {
+                // Les succès ne doivent jamais empêcher la fin de partie (duel : résultat et Elo).
+                logger.error("[thread] succès de fin de partie non comptés", error);
+            }
             this.onEmissionFinished?.(ranking);
             logger.debug(`[thread] émission terminée`);
         }

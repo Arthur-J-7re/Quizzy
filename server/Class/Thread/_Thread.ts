@@ -23,7 +23,7 @@ import ConqueteGame from "../Conquete/ConqueteGame";
 import { drawConqueteBoard } from "../../function/conqueteBoard";
 import { CONQUETE_PALETTE, conqueteQuizzError, sanitizeConqueteSettings, type ConqueteCellDef } from "../../../shared-types/conquete";
 import { sanitizeCinqEtagesSettings, type CinqEtagesTheme } from "../../../shared-types/cinqEtages";
-import { sanitizePhareOuestSettings } from "../../../shared-types/phareOuest";
+import { PHARE_OUEST_EVENTS, sanitizePhareOuestSettings, type PhareOuestFinished } from "../../../shared-types/phareOuest";
 import type { TimerHostVerdict } from "../../../shared-types/timer";
 import type { DuelHostVerdict } from "../../../shared-types/duel";
 import type { ShowView } from "../../../shared-types/show";
@@ -118,7 +118,10 @@ export default class Thread {
     /** Résultats sans index de question (Timer) : simple cumul. */
     private correctLoose: string[] = [];
     /** Salon en équipes : dernier membre qui a répondu pour chaque équipe, crédité de ses bonnes réponses. */
+    // shortcut: un coéquipier dont la réponse arrive après celle qui a compté (ignorée par le moteur) prend le crédit ; limite acceptée.
     private lastAnswerer = new Map<string, string>();
+    /** Phare Ouest : vainqueurs désignés par le moteur (une fin « personne ne gagne » n'en a aucun). */
+    private phareOuestWinners: string[] | null = null;
     /** Une fin d'émission ne se compte qu'une fois par lancement. */
     private achievementsRecorded = false;
 
@@ -138,8 +141,18 @@ export default class Thread {
                         const fn = Reflect.get(opTarget, opProp, opReceiver);
                         if (opProp !== "emit") return fn;
                         return (event: string, ...rest: unknown[]) => {
-                            if (isResultEvent(event)) this.recordResult(event, rest[0]);
-                            return fn.apply(opTarget, [event, ...rest]);
+                            // Le jeu d'abord : un succès raté ne doit jamais bloquer l'envoi.
+                            const sent = fn.apply(opTarget, [event, ...rest]);
+                            try {
+                                if (isResultEvent(event)) this.recordResult(event, rest[0]);
+                                if (event === PHARE_OUEST_EVENTS.finished) {
+                                    const end = (rest[0] as PhareOuestFinished | undefined)?.end;
+                                    this.phareOuestWinners = end?.kind === "winners" ? end.winners : [];
+                                }
+                            } catch (error) {
+                                logger.error("[thread] résultat non relevé pour les succès", error);
+                            }
+                            return sent;
                         };
                     },
                 });
@@ -177,6 +190,7 @@ export default class Thread {
         const masqueMot = Array.isArray(steps) && steps.some((s: any) => s?.mode === "MASQUEMOT");
         if (this.achievementsRecorded || this.room.duel || this.room.friendDuel || masqueMot) return;
         this.achievementsRecorded = true;
+        // Décision de spec : l'arbitre ne compte pas, même s'il joue ; s'il termine 1ᵉʳ, personne n'a la victoire.
         const notPlaying = new Set([this.stepRunner.presentatorName(), this.stepRunner.refereeName()]);
         const entries = gameAchievementEntries({
             players: Object.values(this.players).filter((p) => !notPlaying.has(p.name)).map((p) => ({
@@ -188,6 +202,7 @@ export default class Thread {
             })),
             ranking: finalRanking,
             correctByPlayer: this.correctAnswersSnapshot(),
+            winners: this.phareOuestWinners ?? undefined,
             teams: this.room.isTeamRoom() && this.room.getTeams().length > 0,
         });
         if (entries.length) void achievementManager.incrementMany(entries).catch((error) => logger.error("[thread] succès de fin de partie non comptés", error));
@@ -285,6 +300,7 @@ export default class Thread {
             this.correctByKey.clear();
             this.correctLoose = [];
             this.lastAnswerer.clear();
+            this.phareOuestWinners = null;
             this.achievementsRecorded = false;
         }
 

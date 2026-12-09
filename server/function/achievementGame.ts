@@ -17,12 +17,14 @@ export function gameAchievementEntries(input: {
     ranking: { name: string; rank: number; score: number; eliminatedAt?: string }[];
     correctByPlayer: Record<string, number>;
     teams: boolean;
+    /** Vainqueurs désignés par le moteur (Phare Ouest), à la place du score de tête ; vide : personne ne gagne. */
+    winners?: string[];
 }): AchievementEntry[] {
     if (input.ranking.length < 2) return [];
     const ranked = new Set(input.ranking.map((r) => r.name));
     // buildFinalRanking donne des rangs distincts même à score égal : la victoire se partage au score de tête.
     const top = input.ranking.find((r) => r.rank === 1);
-    const winners = new Set(input.ranking.filter((r) => top && !r.eliminatedAt && r.score === top.score).map((r) => r.name));
+    const winners = input.winners ? new Set(input.winners) : new Set(input.ranking.filter((r) => top && !r.eliminatedAt && r.score === top.score).map((r) => r.name));
     return input.players.flatMap((p): AchievementEntry[] => {
         const entry = input.teams ? p.teamOf : p.name;
         // Parti en cours de route : il peut rester au classement, mais sa partie ne compte pas.

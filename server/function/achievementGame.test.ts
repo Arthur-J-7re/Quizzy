@@ -50,6 +50,28 @@ describe("gameAchievementEntries", () => {
         expect(entries.filter((e) => e.counter === "wins").map((e) => e.userId)).toEqual([1]);
     });
 
+    it("Phare Ouest, fin « personne ne gagne » : aucune victoire, même en tête au score", () => {
+        const entries = gameAchievementEntries({
+            players: [p("a", 1), p("b", 2)],
+            ranking: [{ name: "a", rank: 1, score: 0 }, { name: "b", rank: 2, score: 0 }],
+            correctByPlayer: {},
+            teams: false,
+            winners: [],
+        });
+        expect(entries).toEqual([{ userId: 1, counter: "played" }, { userId: 2, counter: "played" }]);
+    });
+
+    it("Phare Ouest avec vainqueurs : seuls ceux du moteur gagnent", () => {
+        const entries = gameAchievementEntries({
+            players: [p("a", 1), p("b", 2), p("c", 3)],
+            ranking: [{ name: "a", rank: 1, score: 1 }, { name: "b", rank: 2, score: 1 }, { name: "c", rank: 3, score: 1 }],
+            correctByPlayer: {},
+            teams: false,
+            winners: ["a", "b"],
+        });
+        expect(entries.filter((e) => e.counter === "wins").map((e) => e.userId)).toEqual([1, 2]);
+    });
+
     it("équipe gagnante : wins et teamWins pour chaque membre", () => {
         const entries = gameAchievementEntries({
             players: [p("a", 1, { teamOf: "team-rouge" }), p("b", 2, { teamOf: "team-rouge" }), p("c", 3, { teamOf: "team-bleu" })],

@@ -992,6 +992,45 @@ describe("Thread", () => {
             [friend, duel, masque].forEach((r) => r.dispose());
         });
 
+        it("un relevé de résultat qui lève n'empêche pas l'envoi de l'événement", () => {
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: accounts() });
+            const thread: any = room.getThread();
+            thread.recordResult = () => { throw new Error("boom"); };
+            thread.gameIo.to("room1").emit("list:result", { index: 0, answers: [{ player: "alice", correct: true }] });
+            expect(eventsOf("list:result")).toHaveLength(1);
+            room.dispose();
+        });
+
+        it("une fin de partie qui lève côté succès appelle quand même onEmissionFinished", () => {
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: accounts() });
+            const thread: any = room.getThread();
+            thread.stepRunner.onFinalRanking = () => { throw new Error("boom"); };
+            const seen: any[] = [];
+            thread.onEmissionFinished((r: any) => seen.push(r));
+            thread.stepRunner.finishStep([{ name: "alice", score: 1 }, { name: "bob", score: 0 }], { keepOrder: true });
+            expect(seen).toHaveLength(1);
+            room.dispose();
+        });
+
+        describe("Phare Ouest : vainqueurs du moteur", () => {
+            const end = (payload: any) => {
+                const room = makeRoom({ steps: [{ mode: "PHAREOUEST" }], players: accounts() });
+                const thread: any = room.getThread();
+                thread.gameIo.to("room1").emit("phareouest:finished", payload);
+                thread.stepRunner.finishStep([{ name: "alice", score: 0 }, { name: "bob", score: 0 }], { keepOrder: true });
+                room.dispose();
+                return incrementMany.mock.calls[0][0].filter((e: any) => e.counter === "wins");
+            };
+
+            it("personne ne gagne : aucune victoire", () => {
+                expect(end({ end: { kind: "nobody", reason: "noQuestions" }, players: [] })).toEqual([]);
+            });
+
+            it("vainqueurs désignés : eux seuls", () => {
+                expect(end({ end: { kind: "winners", winners: ["bob"] }, players: [] })).toEqual([{ userId: 2, counter: "wins" }]);
+            });
+        });
+
         describe("duel classé", () => {
             const duelRoom = () => {
                 const seats: any = [{ socketId: "socket-alice", userId: 1 }, { socketId: "socket-bob", userId: 2 }];

@@ -41,7 +41,7 @@ const RULES: Record<string, Rule> = {
 
 /** Noms (ou ids d'équipe) jugés justes ; vide pour un événement qui n'est pas un résultat. */
 export function correctPlayers(event: string, payload: unknown): string[] {
-    const rule = RULES[event];
+    const rule = Object.hasOwn(RULES, event) ? RULES[event] : undefined;
     if (!rule || !payload || typeof payload !== "object") return [];
     return rule.correct(payload).filter((n): n is string => typeof n === "string");
 }
@@ -51,10 +51,10 @@ export function correctPlayers(event: string, payload: unknown): string[] {
  * de la même question, et la dernière émission fait foi. `null` : cumul simple.
  */
 export function resultKey(event: string, payload: unknown): string | null {
-    const rule = RULES[event];
+    const rule = Object.hasOwn(RULES, event) ? RULES[event] : undefined;
     if (!rule?.key || !payload || typeof payload !== "object") return null;
     const key = rule.key(payload);
     return key === undefined || key === null ? null : `${event}#${key}`;
 }
 
-export const isResultEvent = (event: string) => event in RULES;
+export const isResultEvent = (event: string) => Object.hasOwn(RULES, event);
