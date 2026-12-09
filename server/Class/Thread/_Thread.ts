@@ -21,7 +21,7 @@ import CinqEtagesGame from "../CinqEtages/CinqEtagesGame";
 import { drawCinqEtagesBoard, mongoCandidates } from "../../function/cinqEtagesBoard";
 import ConqueteGame from "../Conquete/ConqueteGame";
 import { drawConqueteBoard } from "../../function/conqueteBoard";
-import { sanitizeConqueteSettings, type ConqueteCellDef } from "../../../shared-types/conquete";
+import { CONQUETE_PALETTE, conqueteQuizzError, sanitizeConqueteSettings, type ConqueteCellDef } from "../../../shared-types/conquete";
 import { sanitizeCinqEtagesSettings, type CinqEtagesTheme } from "../../../shared-types/cinqEtages";
 import { sanitizePhareOuestSettings } from "../../../shared-types/phareOuest";
 import type { TimerHostVerdict } from "../../../shared-types/timer";
@@ -784,6 +784,8 @@ export default class Thread {
             const quizz: any = await this.stepQuizz(step, (id) => quizzManager.getConqueteQuizz(id));
             cells = (quizz?.cells ?? []).map((c: any) => ({ question: Number(c.question), hint: String(c.hint ?? "") }));
             if (quizz?.size) size = Number(quizz.size);
+            // Un quizz incohérent en base (taille et cases) ne doit pas atteindre le moteur.
+            if (conqueteQuizzError(size, cells)) cells = [];
         }
         if (!cells?.length) {
             io.to(String(this.room.id)).emit("conquete:error", { message: "Quizz Conquête introuvable." });
@@ -902,6 +904,10 @@ export default class Thread {
             if (!draw.ok) return draw.error;
             this.cinqEtagesDraw = draw.themes;
             return null;
+        }
+        // La palette n'a que 10 couleurs : au-delà, le client retombait sur celle du premier joueur.
+        if (step.mode === "CONQUETE" && this.playingActors().length > CONQUETE_PALETTE.length) {
+            return `Conquête se joue à ${CONQUETE_PALETTE.length} joueurs au plus.`;
         }
         if (step.mode === "CONQUETE" && !step.quizz) {
             const [wanted, blocked] = await Promise.all([
