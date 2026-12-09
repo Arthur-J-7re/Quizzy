@@ -461,10 +461,12 @@ const getFilteredQuestions = async (userId: number, query: QuestionSearchQuery) 
             filter.$or = [{ creator: userId }, { status: "approved" }];
         }
 
-        if (query.folder_id === "none") {
-            filter.folder_id = { $exists: false };
-        } else if (query.folder_id !== undefined) {
-            filter.folder_id = query.folder_id;
+        // Un dossier (« Sans dossier » compris) ne range que ses propres questions :
+        // sans ça, « Sans dossier » remontait les questions publiques des autres.
+        if (query.folder_id !== undefined) {
+            delete filter.$or;
+            filter.creator = userId;
+            filter.folder_id = query.folder_id === "none" ? { $exists: false } : query.folder_id;
         }
 
         if (query.tags?.length) {
