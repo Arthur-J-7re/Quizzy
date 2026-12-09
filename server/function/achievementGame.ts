@@ -20,7 +20,11 @@ export function gameAchievementEntries(input: {
     /** Vainqueurs désignés par le moteur (Phare Ouest), à la place du score de tête ; vide : personne ne gagne. */
     winners?: string[];
 }): AchievementEntry[] {
-    if (input.ranking.length < 2) return [];
+    // Le classement garde les partis et les invités : seuls les participants comptés font une vraie partie à plusieurs.
+    const counted = input.players.filter((p) => p.stillHere || p.eliminated);
+    const sides = new Set(counted.map((p) => (input.teams ? p.teamOf : p.name)));
+    sides.delete(undefined);
+    if (sides.size < 2) return [];
     const ranked = new Set(input.ranking.map((r) => r.name));
     // buildFinalRanking donne des rangs distincts même à score égal : la victoire se partage au score de tête.
     const top = input.ranking.find((r) => r.rank === 1);

@@ -20,6 +20,36 @@ describe("gameAchievementEntries", () => {
         ]);
     });
 
+    it("un compte seul avec un invité parti avant la fin : rien", () => {
+        const entries = gameAchievementEntries({
+            players: [p("a", 1), p("g", undefined, { stillHere: false })],
+            ranking: [{ name: "a", rank: 1, score: 9 }, { name: "g", rank: 2, score: 3 }],
+            correctByPlayer: {},
+            teams: false,
+        });
+        expect(entries).toEqual([]);
+    });
+
+    it("un compte avec un invité présent à la fin : partie jouée", () => {
+        const entries = gameAchievementEntries({
+            players: [p("a", 1), p("g", undefined)],
+            ranking: [{ name: "a", rank: 1, score: 9 }, { name: "g", rank: 2, score: 3 }],
+            correctByPlayer: {},
+            teams: false,
+        });
+        expect(entries).toContainEqual({ userId: 1, counter: "played" });
+    });
+
+    it("deux équipes dont l'une s'est vidée : rien", () => {
+        const entries = gameAchievementEntries({
+            players: [p("a", 1, { teamOf: "team-rouge" }), p("b", 2, { teamOf: "team-bleu", stillHere: false })],
+            ranking: [{ name: "team-rouge", rank: 1, score: 9 }, { name: "team-bleu", rank: 2, score: 3 }],
+            correctByPlayer: {},
+            teams: true,
+        });
+        expect(entries).toEqual([]);
+    });
+
     it("un éliminé déjà parti compte sa partie", () => {
         const entries = gameAchievementEntries({
             players: [p("a", 1), p("b", 2, { stillHere: false, eliminated: true })],

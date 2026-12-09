@@ -925,15 +925,16 @@ describe("Thread", () => {
 
         it("un joueur parti avant la fin ne compte rien", async () => {
             vi.useFakeTimers();
-            const players = accounts();
+            const players = { ...accounts(), carol: { ...makePlayer("carol", "player"), userId: 3 } };
             const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
             const thread = room.getThread();
             await thread.start("alice");
             thread.answer("alice", 2);
             thread.answer("bob", 4);
+            thread.answer("carol", 4);
             players.alice.connected = false;
             await vi.advanceTimersByTimeAsync(4000 + 10);
-            expect(incrementMany.mock.calls[0][0]).toEqual([{ userId: 2, counter: "played" }]);
+            expect(incrementMany.mock.calls[0][0]).toEqual([{ userId: 2, counter: "played" }, { userId: 3, counter: "played" }]);
             room.dispose();
         });
 
