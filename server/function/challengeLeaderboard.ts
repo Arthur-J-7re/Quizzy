@@ -1,5 +1,7 @@
 import { ListQuizzModel } from "../Collection/quizz";
 import ChallengeAttempt from "../Collection/challengeAttempt";
+import userManager from "./userManager";
+import { sanitizeAvatar } from "../../shared-types/avatar";
 import User from "../Collection/user";
 import { LEADERBOARD_SIZE } from "../../shared-types/duelMatch";
 import type { ChallengeLeaderboard, ChallengeLeaderboardRow } from "../../shared-types/solo";
@@ -27,7 +29,7 @@ export async function challengeLeaderboard(userId?: number): Promise<ChallengeLe
     const mine = myIndex >= LEADERBOARD_SIZE ? ranked[myIndex] : null;
     const shown = [...top, ...(mine ? [mine] : [])];
     const users: any[] = shown.length ? await User.find({ user_id: { $in: shown.map(([id]) => id) } }, { user_id: 1, username: 1, avatar: 1 }).lean() : [];
-    const byId = new Map(users.map((u) => [u.user_id, u]));
+    const byId = new Map((await userManager.restrictAvatars(users.map((u) => ({ ...u, avatar: sanitizeAvatar(u.avatar) })))).map((u) => [u.user_id, u]));
     // Ex æquo : même rang (le premier de la série).
     const rankOf = (index: number) => {
         let i = index;

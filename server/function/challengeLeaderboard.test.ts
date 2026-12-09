@@ -19,8 +19,11 @@ vi.mock("../Collection/challengeAttempt", () => ({
     default: { find: (q: any) => ({ lean: async () => attempts.filter((a) => a.finishedAt && q.quizz_id.$in.includes(a.quizz_id)) }) },
 }));
 vi.mock("../Collection/user", () => ({
-    default: { find: (q: any) => ({ lean: async () => q.user_id.$in.map((id: number) => ({ user_id: id, username: `joueur${id}`, avatar: null })) }) },
+    default: { find: (q: any) => ({ lean: async () => q.user_id.$in.map((id: number) => ({ user_id: id, username: `joueur${id}`, avatar: { color: 0, shape: 0, eyes: 0, mouth: 0, accessory: 2, pattern: 0 } })) }) },
 }));
+
+// Aucun accès aux pièces : l'accessoire 2 (réservé à un succès) doit ressortir à 0.
+vi.mock("./achievementManager", () => ({ default: { getAccessMany: async (ids: number[]) => new Map(ids.map((id) => [id, null])) } }));
 
 import { challengeLeaderboard } from "./challengeLeaderboard";
 import { listApprovedChallenges } from "./challengeManager";
@@ -37,6 +40,11 @@ describe("classement et liste des défis", () => {
             { user_id: 3, quizz_id: 2, points: 500, finishedAt: new Date() },
             { user_id: 4, quizz_id: 1, points: 1000, finishedAt: new Date() },
         );
+    });
+
+    it("les avatars du classement et des cartes sont restreints aux pièces permises", async () => {
+        expect((await challengeLeaderboard()).rows[0].avatar?.accessory).toBe(0);
+        expect((await listApprovedChallenges(undefined, {}))[0].creator.avatar?.accessory).toBe(0);
     });
 
     it("additionne les points des défis approuvés", async () => {

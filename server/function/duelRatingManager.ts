@@ -1,6 +1,8 @@
 import DuelRating from "../Collection/duelRating";
 import DuelMatch from "../Collection/duelMatch";
 import { ELO_START, eloAfter, type DuelScore } from "./elo";
+import userManager from "./userManager";
+import { sanitizeAvatar } from "../../shared-types/avatar";
 import User from "../Collection/user";
 import { DUEL_KINDS, LEADERBOARD_MIN_GAMES, LEADERBOARD_SIZE, type DuelKind, type Leaderboard, type LeaderboardRow, type MyDuelRatings } from "../../shared-types/duelMatch";
 
@@ -62,7 +64,7 @@ export async function leaderboard(kind: DuelKind, userId?: number): Promise<Lead
     }
     const ids = [...top, ...(mine ? [mine] : [])].map((r) => r.user_id);
     const users: any[] = ids.length ? await User.find({ user_id: { $in: ids } }, { user_id: 1, username: 1, avatar: 1 }).lean() : [];
-    const byId = new Map(users.map((u) => [u.user_id, u]));
+    const byId = new Map((await userManager.restrictAvatars(users.map((u) => ({ ...u, avatar: sanitizeAvatar(u.avatar) })))).map((u) => [u.user_id, u]));
     const row = (r: any, rank: number): LeaderboardRow => ({
         rank,
         userId: r.user_id,

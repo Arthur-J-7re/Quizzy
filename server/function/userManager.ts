@@ -197,4 +197,4 @@ const getProfiles = async (ids : number[]) : Promise<Map<number, { username?: st
 
 export default {login, register, updateUsername, getAvatar, updateAvatar,
 usernameExist, emailExist,
-getRole, setRole, listUsersByRole, searchUsers, getUsernameById, getProfiles};
+getRole, setRole, listUsersByRole, searchUsers, getUsernameById, getProfiles, restrictAvatars};

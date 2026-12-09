@@ -26,9 +26,12 @@ vi.mock("../Collection/duelRating", () => ({
     },
 }));
 vi.mock("../Collection/user", () => ({
-    default: { find: (q: any) => ({ lean: async () => q.user_id.$in.map((id: number) => ({ user_id: id, username: `joueur${id}`, avatar: null })) }) },
+    default: { find: (q: any) => ({ lean: async () => q.user_id.$in.map((id: number) => ({ user_id: id, username: `joueur${id}`, avatar: { color: 0, shape: 0, eyes: 0, mouth: 0, accessory: 2, pattern: 0 } })) }) },
 }));
 vi.mock("../Collection/duelMatch", () => ({ default: { create: async (doc: any) => { matches.push(doc); return doc; } } }));
+
+// Aucun accès aux pièces : l'accessoire 2 (réservé à un succès) doit ressortir à 0.
+vi.mock("./achievementManager", () => ({ default: { getAccessMany: async (ids: number[]) => new Map(ids.map((id) => [id, null])) } }));
 
 import { getRatings, recordRankedDuel, leaderboard } from "./duelRatingManager";
 
@@ -36,6 +39,11 @@ const players = (s1: number, s2: number) => [{ userId: 1, name: "Ana", score: s1
 
 describe("duelRatingManager", () => {
     beforeEach(() => { ratings.clear(); matches.length = 0; });
+
+    it("l'avatar du classement est restreint aux pièces permises", async () => {
+        ratings.set("1:CHRONO", { user_id: 1, kind: "CHRONO", elo: 1100, games: 6 });
+        expect((await leaderboard("CHRONO")).rows[0].avatar?.accessory).toBe(0);
+    });
 
     it("un compte sans duel part de 1000", async () => {
         expect((await getRatings([5], "POINTS")).get(5)).toEqual({ elo: 1000, games: 0 });
