@@ -85,17 +85,21 @@ Nouveaux dessins : Micro, badge fondateur, pinceau (accessoires) et Doré (motif
   - Il faut au moins 2 joueurs ou équipes.
   - Un joueur éliminé en cours d'émission a quand même joué.
   - Un salon fermé ou abandonné en cours de route ne compte pas.
-  - Masque-mot compte comme partie jouée (*mon choix*).
+  - **Il faut être encore là à la fin, ou avoir été éliminé avant** (décision de l'utilisateur) : un joueur parti en cours de partie ne compte pas, sinon on farmerait en lançant une partie puis en quittant. « Encore là » : connecté au salon à la fin.
+  - Les duels entre amis (salon à 2 places de la page Duo) ne comptent pas (voir Duel gagné).
+  - Masque-mot ne compte pas : il a son propre compteur.
 - **Victoire** : rang 1 du classement final, égalité en tête comprise.
   - Masque-mot n'a pas de vainqueur.
   - En équipe, la victoire compte pour chaque membre de l'équipe gagnante, et aussi en **victoire en équipe**.
   - Un forfait de l'adversaire en duel compte comme victoire.
   - Un match nul en duel ne compte pas.
-- **Duel gagné** : une victoire dans un duel de la page Duo, classé ou entre amis (*mon choix*).
-- **Bonnes réponses** : les réponses jugées justes d'un compte en salon ou en duel.
+- **Duels** : **seuls les duels classés comptent** (décision de l'utilisateur), pour tous les compteurs (parties jouées, victoires, duels gagnés, bonnes réponses). Un duel libre ou entre amis ne compte pour rien.
+- **Duel gagné** : une victoire dans un duel classé.
+- **Bonnes réponses** : les réponses jugées justes d'un compte en salon ou en duel classé, dans une partie qui compte comme partie jouée pour lui.
   - Une correction de l'arbitre compte.
   - En équipe, seul le membre qui a validé la réponse progresse (*mon choix*).
   - Le solo ne compte pas : l'entraînement est sans fin, on pourrait y farmer les 1000 (*mon choix*).
+- **Parties de Masque-mot** : compteur propre (décision de l'utilisateur), incrémenté à la fin normale d'une partie, pour les deux partenaires.
 - **Masque-mot sans faute** : toutes les manches trouvées, dans une partie d'**au moins 10 manches**. Les deux partenaires débloquent le succès.
 - **Entraînement solo** : une série d'au moins une question répondue.
 - **Défi joué** : une tentative de défi terminée.
@@ -148,7 +152,7 @@ Nouveaux dessins : Micro, badge fondateur, pinceau (accessoires) et Doré (motif
 - **Indices** : les pièces gardent leur numéro actuel dans `svg/accessoire` et `svg/motif` (Couronne 2, Casque audio 4, Auréole 7…). Le statut de chaque pièce (libre, succès, réservée) est rangé dans une table de `shared-types`, et les 4 nouveaux dessins prennent les numéros suivants.
 - **Ancienneté** : aucun événement ne la déclenche. Elle est évaluée à la connexion (et à l'ouverture de la page des succès), qui envoie l'annonce et la notification si besoin.
 - **Synchronisation d'avatar** : `AvatarAccountSync` remet à 0 les traits verrouillés avant d'envoyer l'avatar du navigateur à un compte qui n'en a pas, pour ne pas prendre un 400. L'avatar de `tryConnect` est validé comme celui de `player:setAvatar`.
-- **Forfait en duel** : le forfaiteur a lui aussi joué une partie.
+- **Forfait en duel** : le forfaiteur ne compte pas de partie jouée (il est parti) ; l'adversaire compte une partie et une victoire.
 - **Questions validées** : une seule fois par question, même si elle est réapprouvée après modification.
 - **Doublons** : chaque fin de partie a une clé (salon + numéro de manche d'émission, ou id de match), pour ne compter qu'une fois en cas de relance ou de double passage d'un duel.
 
