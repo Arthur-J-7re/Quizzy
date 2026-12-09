@@ -49,6 +49,7 @@ document.addEventListener("visibilitychange", () => {
 const GRANT_LABEL: Record<ReservedKey, string> = { crown: "la couronne", founder: "le badge fondateur", brush: "le pinceau" };
 
 type Unlocked = { id?: string; grant?: ReservedKey };
+const CEREMONY_SETTLE_MS = 1500;
 let ceremony = false;
 const queue: (() => void)[] = [];
 
@@ -70,8 +71,11 @@ export function onUnlocked(data: Unlocked, goToAchievements: () => void) {
         play("fanfare");
         toast.success(label, { title: "Succès débloqué !", celebrate: true, action: { label: "Voir", onClick: goToAchievements } });
     };
-    if (ceremony) queue.push(announce);
-    else announce();
+    // FinalRanking ne se déclare qu'après son montage, alors que l'événement peut le précéder : on tranche un peu plus tard.
+    setTimeout(() => {
+        if (ceremony) queue.push(announce);
+        else announce();
+    }, CEREMONY_SETTLE_MS);
 }
 
 // ---------- Lecture ----------

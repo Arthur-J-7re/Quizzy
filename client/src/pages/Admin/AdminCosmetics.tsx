@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import SearchRounded from "@mui/icons-material/SearchRounded";
 import { RESERVED_PIECES, defaultAvatar, type AvatarConfig, type ReservedKey } from "shared-types";
 import makeRequest from "../../tools/requestScheme";
@@ -22,6 +22,8 @@ export function AdminCosmetics() {
     const [target, setTarget] = useState<SearchResult | null>(null);
     const [grants, setGrants] = useState<ReservedKey[] | null>(null);
     const [busy, setBusy] = useState(false);
+    // Cible courante : une réponse tardive d'un joueur précédent ne doit pas s'afficher sous le suivant.
+    const targetId = useRef<number | null>(null);
 
     // Recherche au fil de la frappe, 300 ms après la dernière touche (comme l'onglet Admins).
     useEffect(() => {
@@ -36,13 +38,16 @@ export function AdminCosmetics() {
     }, [query]);
 
     const pick = async (user: SearchResult) => {
+        targetId.current = user.user_id;
         setTarget(user);
         setGrants(null);
         try {
             const r: { grants: ReservedKey[] } = await makeRequest(`/admin/cosmetics/${user.user_id}`);
-            setGrants(r.grants);
+            if (targetId.current === user.user_id) setGrants(r.grants);
         } catch (e) {
+            if (targetId.current !== user.user_id) return;
             toast.error(errorMessage(e, "Impossible de charger les pièces du joueur."));
+            targetId.current = null;
             setTarget(null);
         }
     };
@@ -53,6 +58,7 @@ export function AdminCosmetics() {
         setBusy(true);
         try {
             const r: { grants: ReservedKey[] } = await makeRequest(`/admin/cosmetics/${target.user_id}`, "PUT", { grants: next });
+            if (targetId.current !== target.user_id) { setBusy(false); return; }
             setGrants(r.grants);
             toast.success(`${RESERVED_PIECES[key].label} : ${r.grants.includes(key) ? "donné" : "retiré"} à ${target.username}.`);
         } catch (e) {
