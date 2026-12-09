@@ -37,8 +37,9 @@ export const AVATAR_LABELS = {
         "Aucun", "Chapeau de fête", "Couronne", "Lunettes", "Casque audio", "Casquette", "Nœud", "Auréole",
         "Haut-de-forme", "Moustache", "Fleur", "Cornes", "Antennes", "Bonnet", "Chapeau de sorcier", "Cache-œil",
         "Lunettes de soleil", "Monocle", "Masque de héros", "Bandeau", "Casquette à hélice", "Toque de chef", "Casque de viking", "Écharpe",
+        "Micro", "Badge fondateur", "Pinceau", "Bonnet de Père Noël",
     ],
-    pattern: ["Aucun", "Taches", "Marinière", "Pois", "Ventre", "Tigre", "Étoiles", "Trempé"],
+    pattern: ["Aucun", "Taches", "Marinière", "Pois", "Ventre", "Tigre", "Étoiles", "Trempé", "Doré"],
 };
 
 // Un dossier par trait, un fichier par variante (cf. svg/LISEZMOI.md).
