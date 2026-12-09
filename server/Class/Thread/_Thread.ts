@@ -171,7 +171,7 @@ export default class Thread {
     }
 
     /** Fin d'émission de salon : parties, victoires et bonnes réponses des comptes (cf. gameAchievementEntries). */
-    private recordGameAchievements(finalRanking: { rank: number; name: string }[]): void {
+    private recordGameAchievements(finalRanking: { rank: number; name: string; score: number; eliminatedAt?: string }[]): void {
         // Duels (classé : compté par duelRoom ; entre amis : rien) et Masque-mot (compteurs propres) à part.
         const steps = this.room.emission?.steps;
         const masqueMot = Array.isArray(steps) && steps.some((s: any) => s?.mode === "MASQUEMOT");

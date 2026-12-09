@@ -8,7 +8,7 @@ describe("gameAchievementEntries", () => {
     it("partie jouée et victoire ; un joueur parti ne compte rien, même classé", () => {
         const entries = gameAchievementEntries({
             players: [p("a", 1), p("b", 2), p("c", 3, { stillHere: false })],
-            ranking: [{ name: "a", rank: 1 }, { name: "b", rank: 2 }, { name: "c", rank: 3 }],
+            ranking: [{ name: "a", rank: 1, score: 9 }, { name: "b", rank: 2, score: 8 }, { name: "c", rank: 3, score: 7 }],
             correctByPlayer: { a: 3, c: 4 },
             teams: false,
         });
@@ -23,27 +23,37 @@ describe("gameAchievementEntries", () => {
     it("un éliminé déjà parti compte sa partie", () => {
         const entries = gameAchievementEntries({
             players: [p("a", 1), p("b", 2, { stillHere: false, eliminated: true })],
-            ranking: [{ name: "a", rank: 1 }, { name: "b", rank: 2 }],
+            ranking: [{ name: "a", rank: 1, score: 9 }, { name: "b", rank: 2, score: 8 }],
             correctByPlayer: {},
             teams: false,
         });
         expect(entries).toContainEqual({ userId: 2, counter: "played" });
     });
 
-    it("égalité au rang 1 : deux victoires", () => {
+    it("égalité de score en tête (rangs distincts) : deux victoires", () => {
         const entries = gameAchievementEntries({
-            players: [p("a", 1), p("b", 2)],
-            ranking: [{ name: "a", rank: 1 }, { name: "b", rank: 1 }],
+            players: [p("a", 1), p("b", 2), p("c", 3)],
+            ranking: [{ name: "a", rank: 1, score: 9 }, { name: "b", rank: 2, score: 9 }, { name: "c", rank: 3, score: 4 }],
             correctByPlayer: {},
             teams: false,
         });
         expect(entries.filter((e) => e.counter === "wins").map((e) => e.userId)).toEqual([1, 2]);
     });
 
+    it("scores différents : une seule victoire ; un éliminé à 0 point ne partage jamais", () => {
+        const entries = gameAchievementEntries({
+            players: [p("a", 1), p("b", 2), p("c", 3, { eliminated: true })],
+            ranking: [{ name: "a", rank: 1, score: 0 }, { name: "b", rank: 2, score: -1 }, { name: "c", rank: 3, score: 0, eliminatedAt: "Étape 1" }],
+            correctByPlayer: {},
+            teams: false,
+        });
+        expect(entries.filter((e) => e.counter === "wins").map((e) => e.userId)).toEqual([1]);
+    });
+
     it("équipe gagnante : wins et teamWins pour chaque membre", () => {
         const entries = gameAchievementEntries({
             players: [p("a", 1, { teamOf: "team-rouge" }), p("b", 2, { teamOf: "team-rouge" }), p("c", 3, { teamOf: "team-bleu" })],
-            ranking: [{ name: "team-rouge", rank: 1 }, { name: "team-bleu", rank: 2 }],
+            ranking: [{ name: "team-rouge", rank: 1, score: 9 }, { name: "team-bleu", rank: 2, score: 8 }],
             correctByPlayer: { b: 2 },
             teams: true,
         });
@@ -58,7 +68,7 @@ describe("gameAchievementEntries", () => {
     it("un invité n'apparaît jamais", () => {
         const entries = gameAchievementEntries({
             players: [p("a", undefined), p("b", 2)],
-            ranking: [{ name: "a", rank: 1 }, { name: "b", rank: 2 }],
+            ranking: [{ name: "a", rank: 1, score: 9 }, { name: "b", rank: 2, score: 8 }],
             correctByPlayer: { a: 5 },
             teams: false,
         });
@@ -66,10 +76,10 @@ describe("gameAchievementEntries", () => {
     });
 
     it("un seul joueur ou une seule équipe : rien", () => {
-        expect(gameAchievementEntries({ players: [p("a", 1)], ranking: [{ name: "a", rank: 1 }], correctByPlayer: { a: 1 }, teams: false })).toEqual([]);
+        expect(gameAchievementEntries({ players: [p("a", 1)], ranking: [{ name: "a", rank: 1, score: 9 }], correctByPlayer: { a: 1 }, teams: false })).toEqual([]);
         expect(gameAchievementEntries({
             players: [p("a", 1, { teamOf: "team-rouge" }), p("b", 2, { teamOf: "team-rouge" })],
-            ranking: [{ name: "team-rouge", rank: 1 }], correctByPlayer: {}, teams: true,
+            ranking: [{ name: "team-rouge", rank: 1, score: 9 }], correctByPlayer: {}, teams: true,
         })).toEqual([]);
     });
 });

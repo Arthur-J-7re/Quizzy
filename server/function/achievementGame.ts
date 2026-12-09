@@ -8,19 +8,21 @@ const correctEntry = (userId: number, count: number | undefined): AchievementEnt
     count && count > 0 ? [{ userId, counter: "correctAnswers", by: count }] : [];
 
 /**
- * Fin d'une émission de salon : partie jouée, victoire (rang 1, égalité
- * comprise) et bonnes réponses, pour les comptes encore là à la fin ou
+ * Fin d'une émission de salon : partie jouée, victoire (score du rang 1,
+ * égalité comprise, éliminés exclus) et bonnes réponses, pour les comptes encore là à la fin ou
  * éliminés avant. Le classement peut ranger des équipes (`teamOf`).
  */
 export function gameAchievementEntries(input: {
     players: GamePlayer[];
-    ranking: { name: string; rank: number }[];
+    ranking: { name: string; rank: number; score: number; eliminatedAt?: string }[];
     correctByPlayer: Record<string, number>;
     teams: boolean;
 }): AchievementEntry[] {
     if (input.ranking.length < 2) return [];
     const ranked = new Set(input.ranking.map((r) => r.name));
-    const winners = new Set(input.ranking.filter((r) => r.rank === 1).map((r) => r.name));
+    // buildFinalRanking donne des rangs distincts même à score égal : la victoire se partage au score de tête.
+    const top = input.ranking.find((r) => r.rank === 1);
+    const winners = new Set(input.ranking.filter((r) => top && !r.eliminatedAt && r.score === top.score).map((r) => r.name));
     return input.players.flatMap((p): AchievementEntry[] => {
         const entry = input.teams ? p.teamOf : p.name;
         // Parti en cours de route : il peut rester au classement, mais sa partie ne compte pas.
