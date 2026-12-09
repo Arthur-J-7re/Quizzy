@@ -270,10 +270,9 @@ export default function FinalRanking({
     };
 
     // Pas d'annonce de succès pendant la mise en scène (« Passer » la fait aussi passer à « done »).
-    useEffect(() => {
-        setCeremonyActive(phase !== "done");
-        return () => setCeremonyActive(false);
-    }, [phase]);
+    // Sans cleanup sur [phase] : il rouvrirait la file entre deux phases.
+    useEffect(() => setCeremonyActive(phase !== "done"), [phase]);
+    useEffect(() => () => setCeremonyActive(false), []);
 
     const clearTimers = () => {
         timers.current.forEach((t) => window.clearTimeout(t));

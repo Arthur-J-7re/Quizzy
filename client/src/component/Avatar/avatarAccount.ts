@@ -15,9 +15,12 @@ import { getMyAvatar, setMyAvatar, subscribeMyAvatar } from "./avatarStore";
 /** Dernier avatar connu du serveur (JSON), pour ne pas renvoyer ce qu'il a déjà. */
 let synced: string | null = null;
 
-/** Une pièce verrouillée ferait refuser l'envoi (400) à chaque tentative : on l'écarte avant. */
-async function allowed(avatar: AvatarConfig): Promise<AvatarConfig> {
-    if (!currentAccess()) await loadAchievements();
+/**
+ * Une pièce verrouillée ferait refuser l'envoi (400) à chaque tentative : on l'écarte avant.
+ * Sans résumé (échec réseau), `null` : juger un compte avec l'accès d'un invité lui ferait perdre ses pièces.
+ */
+async function allowed(avatar: AvatarConfig): Promise<AvatarConfig | null> {
+    if (!currentAccess() && !(await loadAchievements())) return null;
     return restrictAvatar(avatar, currentAccess());
 }
 
@@ -43,7 +46,8 @@ async function pullAccountAvatar() {
         return;
     }
     const local = getMyAvatar();
-    if (local) await saveAccountAvatar(await allowed(local));
+    const ok = local && (await allowed(local));
+    if (ok) await saveAccountAvatar(ok);
 }
 
 const SAVE_DELAY_MS = 800;
@@ -69,7 +73,7 @@ export function AvatarAccountSync() {
             timer = window.setTimeout(() => {
                 const current = getMyAvatar();
                 if (cancelled || !current || !getToken() || JSON.stringify(current) === synced) return;
-                allowed(current).then(saveAccountAvatar).catch(() => undefined);
+                allowed(current).then((ok) => ok && saveAccountAvatar(ok)).catch(() => undefined);
             }, SAVE_DELAY_MS);
         });
         return () => {

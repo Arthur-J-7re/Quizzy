@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { ACHIEVEMENTS, RESERVED_PIECES, type AchievementSummary, type PieceAccess, type ReservedKey } from "shared-types";
+import { ACHIEVEMENTS, type AchievementSummary, type PieceAccess, type ReservedKey } from "shared-types";
 import makeRequest, { getToken } from "../../tools/requestScheme";
 import { toast } from "../../fx/toast";
 import { play } from "../../fx/sound";
@@ -16,16 +16,18 @@ const notify = () => listeners.forEach((l) => l());
 // Chaque chargement porte un numéro : une réponse arrivée après une déconnexion est jetée.
 let loadId = 0;
 
-export async function loadAchievements() {
-    if (!getToken()) return;
+/** `true` si le résumé est à jour : l'appelant ne doit jamais juger un compte sans lui. */
+export async function loadAchievements(): Promise<boolean> {
+    if (!getToken()) return false;
     const mine = ++loadId;
     try {
         const next = (await makeRequest("/user/achievements")) as AchievementSummary;
-        if (mine !== loadId) return;
+        if (mine !== loadId) return false;
         summary = next;
         notify();
+        return true;
     } catch {
-        /* silencieux : les pièces restent verrouillées jusqu'au prochain essai */
+        return false; // silencieux : les pièces restent verrouillées jusqu'au prochain essai
     }
 }
 
@@ -38,10 +40,13 @@ export function resetAchievements() {
 
 // Retour sur l'onglet : un succès a pu tomber pendant que le socket dormait.
 document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && summary) void loadAchievements();
+    // Aussi sans résumé mais avec un token : un premier chargement a pu échouer.
+    if (document.visibilityState === "visible" && (summary || getToken())) void loadAchievements();
 });
 
 // ---------- Annonce ----------
+
+const GRANT_LABEL: Record<ReservedKey, string> = { crown: "la couronne", founder: "le badge fondateur", brush: "le pinceau" };
 
 type Unlocked = { id?: string; grant?: ReservedKey };
 let ceremony = false;
@@ -58,7 +63,7 @@ export function setCeremonyActive(active: boolean) {
 export function onUnlocked(data: Unlocked, goToAchievements: () => void) {
     void loadAchievements();
     const label = data.grant
-        ? `Tu as reçu ${RESERVED_PIECES[data.grant]?.label.toLowerCase() ?? "une pièce"} !`
+        ? `Tu as reçu ${GRANT_LABEL[data.grant] ?? "une pièce"} !`
         : ACHIEVEMENTS.find((a) => a.id === data.id)?.label;
     if (!label) return;
     const announce = () => {
