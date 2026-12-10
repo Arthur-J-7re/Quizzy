@@ -31,7 +31,17 @@ const securityHeaders = (serverUrl: string) => ({
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      // Hors de client/, shared-types n'était pas surveillé : une modification restait invisible
+      // (ancien code servi, export « introuvable ») jusqu'au redémarrage de Vite.
+      name: 'surveiller-shared-types',
+      configureServer(server) {
+        server.watcher.add(fileURLToPath(new URL('../shared-types', import.meta.url)))
+      },
+    },
+  ],
   resolve: {
     alias: {
       // Doit rester aligné avec les "paths" de tsconfig.app.json.

@@ -38,17 +38,28 @@ describe("catalogue des succès", () => {
 
     it("restrictAvatar ramène les pièces interdites à 0", () => {
         const base = { color: 0, shape: 0, eyes: 9, mouth: 0, accessory: 2, pattern: 6 };
-        expect(restrictAvatar(base, null)).toEqual({ ...base, accessory: 0, pattern: 0 });
+        // Cyclope (yeux 9) : mission Pick & Ban, fermé aux invités comme le reste.
+        expect(restrictAvatar(base, null)).toEqual({ ...base, eyes: 0, accessory: 0, pattern: 0 });
         expect(restrictAvatar(base, { ...noAccess, superadmin: true })).toEqual(base);
+    });
+
+    it("missions de mode : chaque pièce n'est la récompense que d'un seul succès", () => {
+        expect(pieceStatus({ trait: "shape", index: 4 })).toEqual({ kind: "achievement", achievementId: "pickBan10" });
+        expect(pieceStatus({ trait: "eyes", index: 9 })).toEqual({ kind: "achievement", achievementId: "pickBan1" });
+        expect(pieceStatus({ trait: "mouth", index: 7 })).toEqual({ kind: "achievement", achievementId: "list1" });
+        const rewards = ACHIEVEMENTS.map((x) => `${x.reward.trait}:${x.reward.index}`);
+        expect(new Set(rewards).size).toBe(rewards.length);
+        // Une récompense ne peut pas être aussi libre, sinon le succès ne débloquerait rien.
+        for (const x of ACHIEVEMENTS) expect(pieceStatus(x.reward).kind).toBe("achievement");
     });
 
     it("newlyReached ignore les succès déjà débloqués", () => {
         expect(newlyReached({ wins: 10 }, ["wins1"])).toEqual(["wins10"]);
     });
 
-    it("forme 5 (point d'interrogation) : récompense de la mission cachée, formes 0 à 4 libres", () => {
+    it("forme 5 (point d'interrogation) : récompense de la mission cachée, formes 0 à 3 et 6 libres", () => {
         expect(pieceStatus({ trait: "shape", index: 5 })).toEqual({ kind: "achievement", achievementId: "complete" });
-        for (let i = 0; i < 5; i++) expect(pieceStatus({ trait: "shape", index: i }).kind).toBe("free");
+        for (const i of [0, 1, 2, 3, 6]) expect(pieceStatus({ trait: "shape", index: i }).kind).toBe("free");
         const base = { color: 0, shape: 5, eyes: 0, mouth: 0, accessory: 0, pattern: 0 };
         expect(restrictAvatar(base, null).shape).toBe(0);
         expect(restrictAvatar(base, { ...noAccess, unlocked: ["complete"] }).shape).toBe(5);

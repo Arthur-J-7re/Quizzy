@@ -41,11 +41,11 @@ const MODES: ModeInfo[] = [
     { key: "Grid", title: "Grid mémoire", tagline: "Mémorise la grille, vise les cases de ton thème.", accent: "#f97316" },
     { key: "PickBan", title: "Pick & Ban", tagline: "Choisis, bannis, puis défends tes thèmes.", accent: "#ef4444" },
     { key: "Joker", title: "Joker en folie", tagline: "Bloque, vole et double grâce à tes jokers.", accent: "#a855f7" },
-    { key: "Auto", title: "Émission auto", tagline: "Un enchaînement d'épreuves généré pour toi.", accent: "#0ea5e9" },
-    { key: "Personalise", title: "Mon émission", tagline: "Lance une émission que tu as créée.", accent: "#334155", needsAccount: true },
     { key: "PhareOuest", title: "Phare Ouest", tagline: "Prends le point, tire ou protège-toi. Dernier debout… s'il a 5 points.", accent: "#b45309" },
     { key: "CinqEtages", title: "Cinq Étages", tagline: "Chacun son tour, choisis ta marche : de 1 à 5 points.", accent: "#0ea5e9" },
     { key: "Conquete", title: "Conquête", tagline: "Chacun son tour, colorie une case et ses voisines. La plus grande zone gagne.", accent: "#14b8a6" },
+    { key: "Auto", title: "Émission auto", tagline: "Un enchaînement d'épreuves généré pour toi.", accent: "#0ea5e9" },
+    { key: "Personalise", title: "Mon émission", tagline: "Lance une émission que tu as créée.", accent: "#334155", needsAccount: true },
 ];
 
 const FUN_NAMES = [

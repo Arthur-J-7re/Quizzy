@@ -1,7 +1,7 @@
 /**
- * Succès et pièces d'avatar à débloquer. Seuls l'accessoire, le motif et la
- * forme 5 (point d'interrogation, mission cachée) sont soumis au catalogue :
- * les autres formes, les yeux, les bouches et les couleurs sont toujours libres.
+ * Succès et pièces d'avatar à débloquer. Forme, yeux, bouche, accessoire et
+ * motif sont soumis au catalogue (`CATALOG_TRAITS`) ; seules les couleurs sont
+ * toujours libres.
  * Le serveur est la seule source de vérité (compteurs, déblocages) ; ce module
  * ne porte que les règles pures partagées avec le client.
  */
@@ -23,11 +23,16 @@ export const MODE_WIN_COUNTER: Partial<Record<string, AchievementCounter>> = {
   PICKANDBAN: "pickBanWins", TIMER: "timerWins", DUEL: "duelWins", CINQETAGES: "cinqEtagesWins", CONQUETE: "conqueteWins",
 };
 
-export type PieceRef = { trait: "accessory" | "pattern" | "shape"; index: number };
+/** Traits dont certaines pièces se débloquent (les couleurs restent toutes libres). */
+export const CATALOG_TRAITS = ["accessory", "pattern", "shape", "eyes", "mouth"] as const;
+export type PieceRef = { trait: (typeof CATALOG_TRAITS)[number]; index: number };
 export type ReservedKey = "crown" | "founder" | "brush";
 
 const acc = (index: number): PieceRef => ({ trait: "accessory", index });
 const pat = (index: number): PieceRef => ({ trait: "pattern", index });
+const shape = (index: number): PieceRef => ({ trait: "shape", index });
+const eyes = (index: number): PieceRef => ({ trait: "eyes", index });
+const mouth = (index: number): PieceRef => ({ trait: "mouth", index });
 
 /** `hidden` : mission cachée, ni affichée ni comptée dans « tous les succès » tant qu'elle n'est pas débloquée. */
 type Achievement = { id: string; counter: AchievementCounter; threshold: number; label: string; reward: PieceRef; hidden?: boolean };
@@ -45,6 +50,14 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   a("phareOuest1", "phareOuestWins", 1, "Gagner une partie de Phare Ouest", acc(28)),
   a("phareOuest10", "phareOuestWins", 10, "Gagner 10 parties de Phare Ouest", acc(30)),
   a("joker1", "jokerWins", 1, "Gagner une partie de Joker en folie", acc(29)),
+  a("pickBan1", "pickBanWins", 1, "Gagner une partie de Pick & Ban", eyes(9)),
+  a("pickBan10", "pickBanWins", 10, "Gagner 10 parties de Pick & Ban", shape(4)),
+  a("br1", "brWins", 1, "Gagner une partie de Battle Royale", acc(10)),
+  a("list1", "listWins", 1, "Gagner une partie de Quizz", mouth(7)),
+  a("points1", "pointsWins", 1, "Gagner une partie de Points", mouth(12)),
+  a("grid1", "gridWins", 1, "Gagner une partie de Grid", eyes(17)),
+  a("cinqEtages1", "cinqEtagesWins", 1, "Gagner une partie de Cinq Étages", acc(23)),
+  a("conquete1", "conqueteWins", 1, "Gagner une partie de Conquête", eyes(16)),
   a("duel1", "rankedDuelWins", 1, "Gagner un duel classé", acc(18)),
   a("masqueMot1", "masqueMotPlayed", 1, "Jouer une partie de Masque-mot", acc(17)),
   a("masqueMotPerfect", "masqueMotPerfect", 1, "Réussir un Masque-mot parfait (10 manches)", acc(7)),
@@ -68,9 +81,13 @@ export const RESERVED_PIECES: Record<ReservedKey, PieceRef & { label: string }> 
 };
 
 export const FREE_PIECES: Record<PieceRef["trait"], number[]> = {
-  accessory: [0, 1, 3, 5, 6, 9, 10, 13, 19, 23, 27],
+  accessory: [0, 1, 3, 5, 6, 9, 13, 19, 27],
   pattern: [0, 1, 2, 3],
-  shape: [0, 1, 2, 3, 4, 6],
+  shape: [0, 1, 2, 3, 6],
+  // Cyclope (9), Reptile (16) et Trois yeux (17) : missions de mode.
+  eyes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 18, 19],
+  // Bisou (7) et Bec (12) : missions de mode.
+  mouth: [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 13],
 };
 
 /** `null` = invité : seules les pièces libres. */
@@ -110,10 +127,15 @@ export function canUsePiece(access: PieceAccess, ref: PieceRef): boolean {
 /** Les pièces interdites passent à 0 : un avatar déjà enregistré reste lisible. */
 export function restrictAvatar(avatar: AvatarConfig, access: PieceAccess): AvatarConfig {
   const out = { ...avatar };
-  for (const trait of ["accessory", "pattern", "shape"] as const) {
+  for (const trait of CATALOG_TRAITS) {
     if (!canUsePiece(access, { trait, index: out[trait] })) out[trait] = 0;
   }
   return out;
+}
+
+/** Vrai si restrictAvatar a retiré une pièce. */
+export function piecesDiffer(a: AvatarConfig, b: AvatarConfig): boolean {
+  return CATALOG_TRAITS.some((t) => a[t] !== b[t]);
 }
 
 export function newlyReached(counters: Partial<Record<AchievementCounter, number>>, unlocked: string[]): string[] {
