@@ -1,5 +1,5 @@
 import type { Socket } from "socket.io-client";
-import { MASQUE_MOT_EVENTS, PHARE_OUEST_EVENTS, type MasqueMotResult, type PhareOuestResult } from "shared-types";
+import { CINQ_ETAGES_EVENTS, MASQUE_MOT_EVENTS, PHARE_OUEST_EVENTS, type CinqEtagesResult, type MasqueMotResult, type PhareOuestResult } from "shared-types";
 import {
     BR_EVENTS,
     DUEL_EVENTS,
@@ -77,6 +77,10 @@ export function onOutcomes(socket: Socket, handler: (outcomes: Outcome[]) => voi
         // Masque-mot : on gagne ou on perd à deux, même verdict pour l'émetteur et le devineur.
         [MASQUE_MOT_EVENTS.result, (r: MasqueMotResult) => emit(fromAnswers([r.emitter, r.guesser].map((player) => ({ player, correct: r.correct, given: r.given, pointsEarned: r.points }))))],
         [PHARE_OUEST_EVENTS.result, (r: PhareOuestResult) => emit(fromPhareOuest(r))],
+        [CINQ_ETAGES_EVENTS.result, (r: CinqEtagesResult) =>
+            emit([r.correct
+                ? { player: r.player, verdict: "correct", points: r.points }
+                : { player: r.player, verdict: r.given === null ? "late" : "wrong", detail: r.points < 0 ? `${r.points} pts` : undefined }])],
         [BR_EVENTS.result, (r: BrQuestionResult) =>
             emit(r.answers.map((a) => r.eliminated.includes(a.player)
                 ? { player: a.player, verdict: "eliminated" as const }

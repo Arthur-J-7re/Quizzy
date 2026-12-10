@@ -17,7 +17,7 @@ const themeFields = {
     // absent = "sans dossier".
     folder: { type: String, enum: THEME_FOLDER_VALUES, required: false },
     // Ce schéma est aussi embarqué comme sous-document dans les quizz Grid/
-    // PickAndBan/BigBucket/Timer (quizz.ts) : sur une copie embarquée, cette
+    // PickAndBan/CinqEtages/Timer (quizz.ts) : sur une copie embarquée, cette
     // date représente le moment de l'embarquement, pas celle du thème de
     // bibliothèque d'origine — comportement attendu, pas un bug.
     createdAt: { type: Date, default: Date.now },
@@ -30,7 +30,7 @@ ThemeSchema.index({ theme_id: 1 }, { unique: true });
 ThemeSchema.index({ creator: 1 });
 
 /**
- * Copie d'un thème embarquée dans un quizz (Grid/PickAndBan/BigBucket/Timer/
+ * Copie d'un thème embarquée dans un quizz (Grid/PickAndBan/CinqEtages/Timer/
  * 4 à la suite) : mêmes champs, SANS le plugin d'auto-incrément. Avec, chaque
  * copie recevait un nouveau theme_id à l'enregistrement du quizz : l'éditeur ne
  * retrouvait plus ses thèmes et le thème mystère pointait à côté.

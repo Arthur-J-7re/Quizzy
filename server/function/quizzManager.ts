@@ -1,4 +1,5 @@
-import {QuizzModel, ListQuizzModel, GridQuizzModel, PickAndBanQuizzModel, BigBucketQuizzModel, TimerQuizzModel, FourInARowQuizzModel, CoupParCoupQuizzModel, FaceAFaceQuizzModel, NinePointsQuizzModel, JokerQuizzModel} from "../Collection/quizz";
+import {QuizzModel, ListQuizzModel, GridQuizzModel, PickAndBanQuizzModel, CinqEtagesQuizzModel, TimerQuizzModel, FourInARowQuizzModel, CoupParCoupQuizzModel, FaceAFaceQuizzModel, NinePointsQuizzModel, JokerQuizzModel} from "../Collection/quizz";
+import { cinqEtagesQuizzError } from "../../shared-types/cinqEtages";
 import { jokerCompatibilityError, nextChoiceCount } from "../../shared-types/joker";
 import { ninePointsCompatibilityError } from "../../shared-types/ninePoints";
 import { QuestionModel } from "../Collection/questions";
@@ -34,8 +35,8 @@ const createQuizz = async ( data : any) => {
             return createGridQuizz(data);
         case "PICKANDBAN":
             return createPickAndBanQuizz(data);
-        case "BIGBUCKET":
-            return createBigBucketQuizz(data);
+        case "CINQETAGES":
+            return createCinqEtagesQuizz(data);
         case "TIMER":
             return createTimerQuizz(data);
         case "FOUR_IN_A_ROW":
@@ -221,50 +222,38 @@ const updatePickAndBanQuizzObj = async (quizzObj : any) =>{
     }
 }
 
-const createBigBucketQuizz = async (data : any) =>{
+const createCinqEtagesQuizz = async (data : any) =>{
+    const error = cinqEtagesQuizzError(data.themes);
+    if (error) return { success: false, error };
     try {
-        let newQuizz;
-                
-        newQuizz = await BigBucketQuizzModel.create({
+        const newQuizz = await CinqEtagesQuizzModel.create({
             creator: Number(data.creator),
-            mode: QuizzMode.BIGBUCKET,
+            mode: QuizzMode.CINQETAGES,
             tags: data.tags,
             title: data.title,
             private: data.private,
             themes : data.themes,
-            width : data.width,
-            height : data.height
         });
-        logger.debug("après la création BigBucket");
         return ({success : true, quizz_id : newQuizz.quizz_id, creator:newQuizz.creator})
-        
-            
     } catch (error) {
-        if (error instanceof Error) {
-            console.error(error.message);
-        } else {
-            console.error("Une erreur inconnue est survenue", error);
-        }
+        logger.error("Erreur lors de la création du quizz Cinq Étages", error);
         return ({success : false});
     }
 }
 
-const updateBigBucketQuizzObj = async (quizzObj : any) =>{
+const updateCinqEtagesQuizzObj = async (quizzObj : any) =>{
+    const error = cinqEtagesQuizzError(quizzObj.themes);
+    if (error) return { success: false, error };
     try {
-        logger.debug("les infos de l'update", quizzObj);
-        logger.debug("l'id", quizzObj.quizz_id);
-        const quizzUPdated = await BigBucketQuizzModel.updateOne({ quizz_id: quizzObj.quizz_id},{$set : {
+        await CinqEtagesQuizzModel.updateOne({ quizz_id: quizzObj.quizz_id},{$set : {
             tags: quizzObj.tags,
             title: quizzObj.title,
             private: quizzObj.private,
             themes : quizzObj.themes,
-            width : quizzObj.width,
-            height : quizzObj.height
         }});
-        logger.debug(quizzUPdated);
         return({success : true});
     } catch (error) {
-        console.error("Erreur lors de l'update du quizz big bucket", error);
+        logger.error("Erreur lors de l'update du quizz Cinq Étages", error);
         return({success : false});
     }
 }
@@ -668,7 +657,7 @@ const updateQuizz = async (information : any) =>{
             LIST: updateListQuizzObj,
             GRID: updateGridQuizzObj,
             PICKANDBAN: updatePickAndBanQuizzObj,
-            BIGBUCKET: updateBigBucketQuizzObj,
+            CINQETAGES: updateCinqEtagesQuizzObj,
             TIMER: updateTimerQuizzObj,
             FOUR_IN_A_ROW: updateFourInARowQuizzObj,
             COUP_PAR_COUP: updateCoupParCoupQuizzObj,
@@ -825,9 +814,13 @@ const getPickAndBanQuizz = async (id : number) => {
     return await PickAndBanQuizzModel.findOne().where("quizz_id").equals(id);
 };
 
+const getCinqEtagesQuizz = async (id : number) => {
+    return await CinqEtagesQuizzModel.findOne().where("quizz_id").equals(id);
+};
+
 export default{createQuizz,updateQuizz,attachQuestionToLists,deleteQuizz,
 handleDeletedQuestion, getQuestionsOfQuizz,getPublicQuizz,
-getQuizzByCreator, getAvailableQuizz, getQuizzByIds, getCreatorOfQuizz, getListQuizz, getGridQuizz, getPickAndBanQuizz, getTimerQuizz,
+getQuizzByCreator, getAvailableQuizz, getQuizzByIds, getCreatorOfQuizz, getListQuizz, getGridQuizz, getPickAndBanQuizz, getCinqEtagesQuizz, getTimerQuizz,
 getFourInARowQuizz, getTimerOrFourInARowQuizz,
 getCoupParCoupQuizz, getFaceAFaceQuizz, getNinePointsQuizz, getJokerQuizz, jokerQuizzPlayabilityError, getListFamilyQuizz, cascadeIntrusEntryCountChange,
 getPublicationStatus};

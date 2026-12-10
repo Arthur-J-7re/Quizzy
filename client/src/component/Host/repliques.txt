@@ -165,6 +165,14 @@ Une mauvaise réponse, ou pas de réponse du tout, et tu perds une vie.
 Plus de vies, tu es éliminé. Le dernier debout gagne.
 
 
+[regles_cinq_etages]
+# Cinq Étages : une échelle par thème, chacun son tour.
+Cinq Étages ! Chaque thème est une échelle de cinq barreaux.
+En bas, une question facile qui rapporte un point. Tout en haut, la plus dure, qui en rapporte cinq.
+Chacun son tour, tu choisis ton barreau, et toi seul réponds. Les autres regardent… et prennent des notes.
+Un barreau joué ne se rejoue pas. Quand il n'en reste plus assez pour un tour complet, on compte les points.
+
+
 [regles_phare_ouest]
 # Phare Ouest (Hank l'explique toujours, tant qu'il est animateur).
 Phare Ouest : trois vies chacun, zéro point, et des revolvers.

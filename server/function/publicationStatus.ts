@@ -11,7 +11,7 @@ import { QuizzModel } from "../Collection/quizz";
 /**
  * Union de toutes les questions référencées par un quizz : directement
  * (`questions`, `neutralQuestions` pour Grid) ou via les thèmes embarqués
- * (`themes[].questions` — Grid/PickAndBan/BigBucket/Timer embarquent une
+ * (`themes[].questions` — Grid/PickAndBan/CinqEtages/Timer embarquent une
  * copie de chaque thème, cf. server/Collection/quizz.ts).
  */
 export function collectQuizzQuestionIds(quizz: any): number[] {

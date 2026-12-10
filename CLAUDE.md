@@ -153,6 +153,16 @@ Les avatars (`component/Avatar/svg/`), les animateurs (`component/Host/hosts/<id
 - **Plateau** (`component/PhareOuest/`) : `AnswerCard` + cercle de visée (`PhareOuestCircle` : avatars HTML sur un cercle, soi en bas, traits SVG). Clic sur un adversaire = tirer, sur soi = se protéger, « Prendre le point » ou `P` annule. Le brouillon (réponse + action) part tout seul à 0 s (`AnswerCard onSelect`). Résolution mise en scène : anneaux (vert point, bleu protection, rouge touché), puis un tir toutes les 450 ms (`bang`, `ricochet` s'il est paré). Fin : `PhareOuestEnd` remplace le podium dans `Room`.
 - **Hank explique toujours les règles** tant qu'il est dans `HOST_IDS` (`Room.requestStart`). Section `[regles_phare_ouest]` de `repliques.txt` : **ne pas la coller dans le commentaire d'en-tête**, qui cite `[regles_grid]` en exemple (le mode partait sans règles).
 
+### Cinq Étages (branche `feat/cinq-etages`)
+
+- **Remplace Big Bucket** : `BIGBUCKET` est renommé `CINQETAGES` partout (enum, discriminator, quizz `themes` de 5 questions). **En prod, lancer une fois `cd server && npm run migrate:bigbucket`** : il convertit les anciens quizz dans la collection brute `quizzs` (`convertBigBucket`, ne supprime rien, idempotent).
+- **Contrat** `shared-types/cinqEtages.ts` : réglages (3–6 thèmes, 10–60 s, `penalty`, `dcc` `AUTO`/`CARRE`/`CASH`), `cinqEtagesQuizzError`, `cinqEtagesEmission`, événements `cinqetages:*`. Case = `cellIndex(theme, rung)` = `theme * 5 + rung`.
+- **Règles pures** `server/function/cinqEtagesRules.ts` (testées) : ordre fixe, `nextTurn` saute les déconnectés, choix auto du barreau libre le plus bas après `CINQ_ETAGES_PICK_MS` (15 s), fin quand il reste moins de barreaux que de joueurs (`isOver`). DCC `AUTO` : Carré sur les barreaux 1-3, Cash sur 4-5, jamais Duo (règle du chef de projet).
+- **Plateau tiré au hasard** (`cinqEtagesBoard.ts`) : un thème = un tag avec au moins 5 questions approuvées, une question par barreau rangée par niveau. Tiré au `preflightError`, avant le contrôle de quizz, pour qu'un manque de questions refuse dès le lobby.
+- **Moteur** `server/Class/CinqEtages/CinqEtagesGame.ts` (`PhaseTimerEngine`). **Lancer `startPhaseTimer` avant `broadcastState`** : sinon `remainingMs` part à 0 et le client n'affiche pas le chrono du choix. Un intrus est servi en QCM (`resolveIntrusAsQcm`) ; l'arbitre corrige libre et Cash.
+- **Éditeur** `pages/QuizzForm/CinqEtagesQuizzCreation.tsx` (préfixe `ceq`) : une échelle par thème de la bibliothèque, barreaux pré-remplis par niveau.
+- **Plateau** `component/CinqEtages/` (préfixe `ce`) : échelles en JSX, nom du thème au-dessus ; jusqu'à 4 thèmes une rangée, à 5-6 deux rangées sur ordinateur (3 + 2 ou 3 + 3, échelles resserrées à 200 px pour tenir au-dessus de l'arène sur 900 px) et une seule rangée élastique sur téléphone ; barreau joué grisé, `←`/`→` puis `1`–`5`, avatar qui grimpe (la question n'apparaît qu'en haut, `CLIMB_MS`), saute ou glisse. Le verdict prend la place du bandeau `gTurn`, pour que les échelles ne bougent pas. Réponses via `GameQuestionAnswer` (tous formats).
+
 ### Plateaux de jeu : kit `component/GameUI`
 
 Les plateaux (List, Points, BR, Grid, Pick & Ban, Timer, Duel, Face à face, 9 points, Joker, Phare Ouest) partagent le même habillage. **Un nouveau plateau doit l'utiliser** :

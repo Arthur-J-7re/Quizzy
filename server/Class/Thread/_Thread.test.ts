@@ -65,6 +65,7 @@ vi.mock("../../function/quizzManager", () => {
             getListFamilyQuizz: getListQuizz,
             getGridQuizz: async () => null,
             getPickAndBanQuizz: async () => null,
+            getCinqEtagesQuizz: async (id: number) => id === 50 ? { quizz_id: 50, creator: 1, mode: "CINQETAGES", themes: [{ title: "Cinéma", questions: [1, 2, 3, 99, 1] }] } : null,
             getTimerQuizz: async () => null,
             jokerQuizzPlayabilityError: async (quizz: any) =>
                 quizz.questions.length < 15 ? "Ce quizz Joker ne respecte plus la composition : trop peu de questions." : null,
@@ -78,6 +79,8 @@ let autoEmissionCrash: Error | null = null;
 const autoFillQuestions = vi.fn(async () => ({ questions: [] }));
 const drawMasqueMotRounds = vi.fn(async (_count: number): Promise<any> => null);
 const getRandomDocWithTags = vi.fn(async (_query: any): Promise<any> => null);
+const drawCinqEtagesBoard = vi.fn(async (_opts: any, _deps: any): Promise<any> => ({ ok: false, error: "Pas assez de thèmes pour ce plateau." }));
+vi.mock("../../function/cinqEtagesBoard", () => ({ drawCinqEtagesBoard: (o: any, d: any) => drawCinqEtagesBoard(o, d), mongoCandidates: async () => [] }));
 vi.mock("../../function/masqueMotQuestions", () => ({ drawMasqueMotRounds: (n: number) => drawMasqueMotRounds(n) }));
 vi.mock("../../function/questionAutoFill", () => ({ autoFillQuestions: (...args: any[]) => (autoFillQuestions as any)(...args) }));
 
@@ -538,6 +541,44 @@ describe("Thread", () => {
             await room.getThread().start("alice");
             expect(getRandomDocWithTags.mock.calls[0][0].allowedModes).toEqual(["QCM", "FREE", "INTRUS"]);
             expect(eventsOf("phareouest:error")[0].payload.message).toBe("Aucune question ne correspond aux tags choisis.");
+            room.dispose();
+        });
+    });
+
+    describe("Cinq Étages", () => {
+        const players = () => ({ alice: makePlayer("alice", "creator"), bob: makePlayer("bob", "player") });
+
+        it("refuse un quizz introuvable dès le lobby", async () => {
+            const room = makeRoom({ steps: [{ mode: "CINQETAGES", quizz: 404 }], players: players() });
+            await room.getThread().start("alice");
+            expect(eventsOf("emission:error")[0].payload.message).toContain("quizz Cinq Étages introuvable");
+            room.dispose();
+        });
+
+        it("refuse un plateau généré impossible à tirer", async () => {
+            const room = makeRoom({ steps: [{ mode: "CINQETAGES", cinqEtagesThemes: 4, cinqEtagesWantedTags: ["CINÉMA"] }], players: players() });
+            await room.getThread().start("alice");
+            expect(drawCinqEtagesBoard.mock.calls.at(-1)?.[0]).toEqual({ themes: 4 });
+            expect(eventsOf("emission:error")[0].payload).toEqual({ message: "Pas assez de thèmes pour ce plateau." });
+            room.dispose();
+        });
+
+        it("joue un quizz Cinq Étages, le chef du salon en premier", async () => {
+            vi.useFakeTimers();
+            const room = makeRoom({ steps: [{ mode: "CINQETAGES", quizz: 50, cinqEtagesPenalty: true }], players: players() });
+            await room.getThread().start("alice");
+            expect(eventsOf("cinqetages:state").at(-1)?.payload).toMatchObject({
+                phase: "pick", order: ["alice", "bob"], turn: "alice", settings: { penalty: true },
+            });
+            room.dispose();
+        });
+
+        it("joue un plateau généré", async () => {
+            vi.useFakeTimers();
+            drawCinqEtagesBoard.mockResolvedValueOnce({ ok: true, themes: [{ title: "SPORT", questions: [1, 2, 3, 99, 1] }] });
+            const room = makeRoom({ steps: [{ mode: "CINQETAGES" }], players: players() });
+            await room.getThread().start("alice");
+            expect(eventsOf("cinqetages:state").at(-1)?.payload.themes).toEqual([{ title: "SPORT", played: [false, false, false, false, false] }]);
             room.dispose();
         });
     });

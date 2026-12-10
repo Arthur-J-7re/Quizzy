@@ -11,6 +11,7 @@ import { POINTS_ACTIONS } from "../../shared-types/points";
 import { MASQUE_MOT_ACTIONS } from "../../shared-types/masqueMot";
 import { BR_ACTIONS } from "../../shared-types/br";
 import { PHARE_OUEST_ACTIONS } from "../../shared-types/phareOuest";
+import { CINQ_ETAGES_ACTIONS } from "../../shared-types/cinqEtages";
 import { REFEREE_ACTIONS } from "../../shared-types/referee";
 import { SHOW_ACTIONS, type ShowView } from "../../shared-types/show";
 import logger from "../utils/logger";
@@ -290,6 +291,21 @@ export default function threadSocket (io : any, socket : Socket) {
         const { room_id, username } = socket.data ?? {};
         if (!room_id || !username) return;
         room.gridAnswer(room_id, username, { answer: data?.answer, action: data?.action });
+    })
+
+    // --- Cinq Étages : le joueur du tour choisit un barreau, puis y répond seul ---
+    socket.on(CINQ_ETAGES_ACTIONS.pick, (data) => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        const cell = Number(data?.cell);
+        if (!Number.isInteger(cell)) return;
+        room.gridPick(room_id, username, cell);
+    })
+
+    socket.on(CINQ_ETAGES_ACTIONS.answer, (data) => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        room.gridAnswer(room_id, username, data?.answer);
     })
 
     // --- Émission (multi-épreuves) -----------------------------------------

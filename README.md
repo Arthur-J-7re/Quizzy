@@ -129,6 +129,21 @@ manuellement (via un futur écran d'administration de l'émission, ou en test).
 
 À implémenter.
 
+### Cinq Étages
+
+Une échelle de 5 barreaux par thème : le barreau 1 rapporte 1 point (question
+facile), le 5 en rapporte 5. Chacun son tour, dans un ordre fixe, un joueur
+choisit un barreau libre et lui seul répond ; sans choix au bout de 15 s, le
+barreau le plus bas libre est pris pour lui. Une mauvaise réponse rapporte 0 ou
+fait perdre la valeur du barreau (réglage). La partie s'arrête quand il ne reste
+plus assez de barreaux pour un tour complet. Le plateau vient d'un quizz Cinq
+Étages (éditeur `/quizz/cinq-etages/nouveau`) ou est tiré au hasard parmi les
+tags (3 à 6 thèmes, niveaux de difficulté répartis sur les barreaux). Les
+Duo-Carré-Cash sont servis en Carré sur les barreaux 1-3 et en Cash sur 4-5,
+ou toujours en Carré, ou toujours en Cash. Jouable en salon et en étape
+d'émission. Remplace l'ancien mode Big Bucket : lancer une fois
+`npm run migrate:bigbucket` (dans `server/`) sur chaque base existante.
+
 ### Phare Ouest
 
 Mode de salon uniquement (refusé dans les émissions), à partir de 2 joueurs.

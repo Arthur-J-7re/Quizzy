@@ -55,7 +55,7 @@ const ORDER: CreationKind[] = ["question", "quizz", "theme", "emission"];
 
 const MODE_LABEL: Record<string, string> = {
     QCM: "QCM", FREE: "Libre", DCC: "Duo / Carré / Cash", VF: "Vrai ou faux", INTRUS: "Intrus", FACE_A_FACE: "Face à face",
-    LIST: "Liste", GRID: "Grille", PICKANDBAN: "Pick & Ban", TIMER: "Chrono", JOKER: "Joker", NINE_POINTS: "9 points",
+    LIST: "Liste", GRID: "Grille", PICKANDBAN: "Pick & Ban", CINQETAGES: "Cinq Étages", TIMER: "Chrono", JOKER: "Joker", NINE_POINTS: "9 points",
 };
 
 const STATUS: { key: keyof CreationsSummary["questionStatus"]; label: string }[] = [

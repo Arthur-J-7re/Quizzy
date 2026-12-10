@@ -25,6 +25,7 @@ import "./createRoom.css";
 
 import { ROUTES } from "../../routes";
 import { DEFAULT_PHARE_OUEST_SETTINGS, PHARE_OUEST_BOUNDS, phareOuestEmission, sanitizePhareOuestSettings } from "shared-types";
+import { CINQ_ETAGES_BOUNDS, DEFAULT_CINQ_ETAGES_SETTINGS, cinqEtagesEmission, sanitizeCinqEtagesSettings, type CinqEtagesDcc } from "shared-types";
 interface ModeInfo {
     key: string;
     title: string;
@@ -42,6 +43,7 @@ const MODES: ModeInfo[] = [
     { key: "Auto", title: "Émission auto", tagline: "Un enchaînement d'épreuves généré pour toi.", accent: "#0ea5e9" },
     { key: "Personalise", title: "Mon émission", tagline: "Lance une émission que tu as créée.", accent: "#334155", needsAccount: true },
     { key: "PhareOuest", title: "Phare Ouest", tagline: "Prends le point, tire ou protège-toi. Dernier debout… s'il a 5 points.", accent: "#b45309" },
+    { key: "CinqEtages", title: "Cinq Étages", tagline: "Chacun son tour, choisis ta marche : de 1 à 5 points.", accent: "#0ea5e9" },
 ];
 
 const FUN_NAMES = [
@@ -207,6 +209,13 @@ export default function CreateRoom () {
     const [poAnswerSec, setPoAnswerSec] = useState(DEFAULT_PHARE_OUEST_SETTINGS.answerMs / 1000);
     const [poWantedTags, setPoWantedTags] = useState<string[]>([]);
     const [poBlockedTags, setPoBlockedTags] = useState<string[]>([]);
+    const [ceSource, setCeSource] = useState<"random" | "quizz">("random");
+    const [ceThemes, setCeThemes] = useState(DEFAULT_CINQ_ETAGES_SETTINGS.themes);
+    const [ceAnswerSec, setCeAnswerSec] = useState(DEFAULT_CINQ_ETAGES_SETTINGS.answerMs / 1000);
+    const [cePenalty, setCePenalty] = useState(DEFAULT_CINQ_ETAGES_SETTINGS.penalty);
+    const [ceDcc, setCeDcc] = useState<CinqEtagesDcc>(DEFAULT_CINQ_ETAGES_SETTINGS.dcc);
+    const [ceWantedTags, setCeWantedTags] = useState<string[]>([]);
+    const [ceBlockedTags, setCeBlockedTags] = useState<string[]>([]);
     const [withPresentator, setWithPresentator] = useState(false);
     const [numberOfParticipantMax, setNumberOfParticipantMax] = useState(10);
     const [isPrivate, setIsPrivate] = useState(false);
@@ -276,17 +285,23 @@ export default function CreateRoom () {
         if (key === mode) return;
         setMode(key);
         play("select", { pitch: 1 + MODES.findIndex((m) => m.key === key) * 0.05 });
-        const wanted = key === "Grid" ? "GRID" : key === "PickBan" ? "PICKANDBAN" : key === "Joker" ? "JOKER" : key === "Points" ? "LIST" : null;
+        const wanted = key === "Grid" ? "GRID" : key === "PickBan" ? "PICKANDBAN" : key === "CinqEtages" ? "CINQETAGES" : key === "Joker" ? "JOKER" : key === "Points" ? "LIST" : null;
         const first = wanted ? quizzOfMode(wanted)[0] : undefined;
         if (first) setQuizzIdForModePoints(first.quizz_id);
     };
 
-    useHotkey(["1", "2", "3", "4", "5", "6", "7", "8"], (e) => {
+    useHotkey(["1", "2", "3", "4", "5", "6", "7", "8", "9"], (e) => {
         const m = MODES[Number(e.key) - 1];
         if (m && (!m.needsAccount || connected)) chooseMode(m.key);
     });
 
     const createEmission = async (mode : string) => {
+        if (mode === "CinqEtages") {
+            const settings = sanitizeCinqEtagesSettings({ themes: ceThemes, answerMs: ceAnswerSec * 1000, penalty: cePenalty, dcc: ceDcc });
+            return cinqEtagesEmission(settings, ceSource === "quizz"
+                ? { quizz: Number(quizzIdForModePoints) }
+                : { wanted: ceWantedTags, blocked: ceBlockedTags });
+        }
         if (mode === "PhareOuest") {
             const settings = sanitizePhareOuestSettings({ lives: poLives, target: poTarget, lastStandMin: poLastStand, answerMs: poAnswerSec * 1000 });
             return phareOuestEmission(settings, { wanted: poWantedTags, blocked: poBlockedTags });
@@ -505,6 +520,48 @@ export default function CreateRoom () {
                                 <small>{emission.steps?.length ?? 0} étape{(emission.steps?.length ?? 0) > 1 ? "s" : ""}</small>
                             </button>
                         ))}
+                    </div>
+                );
+            case "CinqEtages":
+                return (
+                    <div className="crSettingsGrid">
+                        <div className="crWide">
+                            <Segmented value={ceSource} onChange={setCeSource} options={[
+                                { value: "random", label: "Questions au hasard" },
+                                { value: "quizz", label: "Un de mes quizz" },
+                            ]} />
+                        </div>
+                        {ceSource === "quizz" ? (
+                            <div className="crWide">
+                                <QuizzSelect
+                                    label="Quizz Cinq Étages"
+                                    quizz={quizzOfMode("CINQETAGES")}
+                                    value={quizzIdForModePoints}
+                                    onChange={setQuizzIdForModePoints}
+                                    emptyText="Aucun quizz Cinq Étages disponible."
+                                    createHref={ROUTES.quizzNew("CINQETAGES")}
+                                />
+                            </div>
+                        ) : (
+                            <Stepper label="Thèmes" value={ceThemes} onChange={setCeThemes} min={CINQ_ETAGES_BOUNDS.themes.min} max={CINQ_ETAGES_BOUNDS.themes.max} />
+                        )}
+                        <Stepper label="Secondes par question" value={ceAnswerSec} onChange={setCeAnswerSec} min={CINQ_ETAGES_BOUNDS.answerMs.min / 1000} max={CINQ_ETAGES_BOUNDS.answerMs.max / 1000} step={5} />
+                        <div className="crField">
+                            <span className="crFieldLabel">Mauvaise réponse</span>
+                            <Segmented value={cePenalty ? "on" : "off"} onChange={(v) => setCePenalty(v === "on")} options={[
+                                { value: "off", label: "0 point" },
+                                { value: "on", label: "Perd la valeur" },
+                            ]} />
+                        </div>
+                        <div className="crField">
+                            <span className="crFieldLabel">Duo-Carré-Cash servi en</span>
+                            <Segmented value={ceDcc} onChange={setCeDcc} options={[
+                                { value: "AUTO", label: "Selon la marche" },
+                                { value: "CARRE", label: "Carré" },
+                                { value: "CASH", label: "Cash" },
+                            ]} />
+                        </div>
+                        {ceSource === "random" && <div className="crWide">{tagPicker(setCeWantedTags, setCeBlockedTags)}</div>}
                     </div>
                 );
             case "PhareOuest":
