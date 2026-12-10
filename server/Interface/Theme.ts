@@ -3,6 +3,4 @@
 // noms historiquement utilisés côté serveur (cf. Interface/Question.ts).
 export {
     type ITheme as Theme,
-    type ThemeFolder,
-    THEME_FOLDER_VALUES,
 } from "../../shared-types/theme";

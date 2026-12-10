@@ -1,3 +1,4 @@
+import { folderUpdate } from "./folderUpdate";
 import escapeRegex from "../utils/escapeRegex";
 import {QuizzModel} from '../Collection/quizz';
 import { requeueChallengesWithQuestions } from "./challengeManager";
@@ -16,16 +17,7 @@ import type { QuestionStatus } from "../../shared-types/questionStatus";
 
 const regexEmail = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
-/**
- * `folder_id` est optionnel côté question ("sans dossier" = absent) : un
- * `$set` classique ignore les clés `undefined` (Mongoose les retire avant
- * l'envoi à Mongo), donc retirer une question d'un dossier exige un `$unset`
- * explicite plutôt qu'un `$set: {folder_id: undefined}`.
- */
-const buildQuestionUpdate = (fields: Record<string, unknown>, folder_id?: number) => ({
-    $set: folder_id != null ? { ...fields, folder_id } : fields,
-    ...(folder_id == null ? { $unset: { folder_id: "" } } : {}),
-});
+const buildQuestionUpdate = (fields: Record<string, unknown>, folder_id: unknown) => folderUpdate("folder_id", folder_id, fields);
 
 /**
  * Statut appliqué par un simple edit créateur (jamais choisi par le client) :
@@ -685,7 +677,16 @@ const getQuizzOfQuestion = async (id : number) => {
     return retour?.quizz;
 };
 
-export default {update, createQCMQuestion,updateQCMQuestion,
+/** Range des questions dans un dossier (ou les en sort), sans toucher à leur statut. */
+const moveToFolder = async (question_ids: number[], folder_id: number | null) => {
+    await QuestionModel.updateMany(
+        { question_id: { $in: question_ids } },
+        folder_id === null ? { $unset: { folder_id: "" } } : { $set: { folder_id } },
+    );
+    return { success: true };
+};
+
+export default {update, moveToFolder, createQCMQuestion,updateQCMQuestion,
 createFreeQuestion, updateFreeQuestion, createDCCQuestion,
 updateDCCQuestion, createVFQuestion, updateVFQuestion,
 createIntrusQuestion, updateIntrusQuestion,

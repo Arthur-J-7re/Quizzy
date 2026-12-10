@@ -7,6 +7,7 @@ import AddRounded from "@mui/icons-material/AddRounded";
 import LockRounded from "@mui/icons-material/LockRounded";
 import CampaignRounded from "@mui/icons-material/CampaignRounded";
 import GavelRounded from "@mui/icons-material/GavelRounded";
+import GroupsRounded from "@mui/icons-material/GroupsRounded";
 import RocketLaunchRounded from "@mui/icons-material/RocketLaunchRounded";
 import RefreshRounded from "@mui/icons-material/RefreshRounded";
 import { generateRoomPassword } from "../../tools/roomPassword";
@@ -181,6 +182,8 @@ export default function CreateRoom () {
     const [name, setName] = useState(() => randomName());
 
     const [withRef, setWithRef] = useState(false);
+    // 0 : sans équipes ; sinon 2 à 4, réglable ensuite dans le lobby.
+    const [teamCount, setTeamCount] = useState(0);
     const [mode,setMode] = useState("Points");
     const [numberOfLife, setLife] = useState(3)
     const [quizzIdForModePoints, setQuizzIdForModePoints] = useState<number | string>("");
@@ -419,6 +422,8 @@ export default function CreateRoom () {
 
     const autoProblems = mode === "Auto" ? autoEmissionProblems(autoEmission) : [];
     const noHostRoles = mode === "PhareOuest";
+    // Battle Royale et Phare Ouest ne se jouent pas en équipes.
+    const noTeams = mode === "BR" || mode === "PhareOuest";
     const blocker = (() => {
         if (!name.trim()) return "Donne un nom à ton salon.";
         if (mode === "Personalise" && !selectedEmissionId) return "Choisis une émission.";
@@ -450,6 +455,7 @@ export default function CreateRoom () {
             withPresentator: noHostRoles ? false : withPresentator,
             withRef: noHostRoles ? false : withRef,
             numberOfParticipantMax: numberOfParticipantMax,
+            teamCount: noTeams ? 0 : teamCount,
             emission,
         })
         // Pas de réponse du serveur (déconnexion) : on ne laisse pas le bouton bloqué.
@@ -784,6 +790,18 @@ export default function CreateRoom () {
                                 onChange={() => setWithRef((p) => !p)}
                             />
                             </>}
+                            {!noTeams && (
+                                <OptionToggle
+                                    icon={<GroupsRounded />}
+                                    title="Jouer en équipes"
+                                    description="Chacun choisit son équipe dans le salon ; une réponse par équipe."
+                                    checked={teamCount > 0}
+                                    onChange={() => setTeamCount((n) => (n > 0 ? 0 : 2))}
+                                />
+                            )}
+                            {!noTeams && teamCount > 0 && (
+                                <Stepper label="Nombre d'équipes" value={teamCount} onChange={setTeamCount} min={2} max={4} />
+                            )}
                             <Stepper
                                 label="Places dans le salon"
                                 value={numberOfParticipantMax}
@@ -842,6 +860,7 @@ export default function CreateRoom () {
                             <li><span>Jeu</span><strong>{current.title}</strong></li>
                             <li><span>Places</span><strong>{numberOfParticipantMax}</strong></li>
                             <li><span>Accès</span><strong>{isPrivate ? "Privé" : "Ouvert"}</strong></li>
+                            {!noTeams && teamCount > 0 && <li><span>Équipes</span><strong>{teamCount}</strong></li>}
                             {!noHostRoles && (withPresentator || withRef) && (
                                 <li><span>Rôle de l'hôte</span><strong>{withPresentator ? "Présentateur" : "Arbitre"}</strong></li>
                             )}

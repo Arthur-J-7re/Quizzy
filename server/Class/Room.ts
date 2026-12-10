@@ -1,8 +1,12 @@
 import User from '../Interface/User';
 import { Theme } from '../Interface/Theme';
+import { teamColorOf, type LobbyTeams } from "../../shared-types/teams";
+import * as lobby from "../function/lobbyTeams";
 import Team from '../Interface/Team';
 import RoomInterface from "../Interface/Room";
 import Thread from './Thread/_Thread';
+import { io } from '../index';
+import { ROOM_IDLE, ROOM_IDLE_EVENTS } from "../../shared-types/roomIdle";
 import type { DuelLobby } from '../GameFunction/duelLobby';
 
 export default class Room implements RoomInterface {
@@ -31,7 +35,7 @@ export default class Room implements RoomInterface {
     duel?: DuelLobby;
     onClose : (id : string) => void;
     private inactivityTimer?: NodeJS.Timeout;
-    private readonly INACTIVITY_DELAY = 180_000; // 3 min
+    private idleWarned = false;
 
     /**
      * Thème associé à chaque joueur, par étape "dynamique" (Grid/Timer avec
@@ -59,6 +63,8 @@ export default class Room implements RoomInterface {
      */
     private teams: Team[] = [];
     private nextTeamId = 1;
+    /** Équipes réglées dans le lobby (count 0 : salon sans équipes), formées au lancement. */
+    public lobbyTeams: LobbyTeams = { count: 0, assignments: {} };
 
     constructor(id: string, name: string, creator: number | string, 
         isPrivate: boolean, password: string, emission: any, withRef: boolean, 
@@ -95,27 +101,93 @@ export default class Room implements RoomInterface {
     }
 
     public touch() {
+        // Un joueur a réagi à l'avertissement : on retire le compte à rebours chez tous.
+        if (this.idleWarned) io.to(String(this.id)).emit(ROOM_IDLE_EVENTS.cleared);
         this.resetInactivityTimer();
     }
 
+    /**
+     * Sans activité pendant 3 min : avertissement au salon, puis fermeture une
+     * minute plus tard si personne ne réagit (avant, le salon disparaissait
+     * sans prévenir et les joueurs restaient sur un lobby mort).
+     */
     private resetInactivityTimer() {
-        if (this.inactivityTimer) {
-            clearTimeout(this.inactivityTimer);
-        }
-
+        clearTimeout(this.inactivityTimer);
+        this.idleWarned = false;
         this.inactivityTimer = setTimeout(() => {
-            this.onClose(this.id);
-        }, this.INACTIVITY_DELAY);
+            this.idleWarned = true;
+            io.to(String(this.id)).emit(ROOM_IDLE_EVENTS.warning, { closesInMs: ROOM_IDLE.closeAfterWarningMs });
+            this.inactivityTimer = setTimeout(() => {
+                io.to(String(this.id)).emit(ROOM_IDLE_EVENTS.closed);
+                this.onClose(this.id);
+            }, ROOM_IDLE.closeAfterWarningMs);
+        }, ROOM_IDLE.warnAfterMs);
     }
 
     public dispose() {
-        if (this.inactivityTimer) {
-            clearTimeout(this.inactivityTimer);
-        }
+        clearTimeout(this.inactivityTimer);
     }
 
     public addPlayer(user: User): void {
         this.players[user.name] = user;
+        if (!this.isTeamCandidate(user.name)) return;
+        this.lobbyTeams = lobby.addPlayer(this.lobbyTeams, user.name);
+        // Arrivé en cours d'émission : rejoint l'équipe formée la moins nombreuse.
+        if (this.isTeamRoom() && this.teams.length > 0 && !this.teamOf(user.name)) {
+            const smallest = this.teams.reduce((a, b) => (b.members.length < a.members.length ? b : a));
+            smallest.members.push(user.name);
+        }
+    }
+
+    public isTeamRoom(): boolean {
+        return this.lobbyTeams.count > 0;
+    }
+
+    /** Le présentateur ne joue pas, donc n'a pas d'équipe. */
+    private isTeamCandidate(name: string): boolean {
+        const p = this.players[name];
+        return Boolean(p) && (p.role === "player" || (p.role === "creator" && !this.withPresentator));
+    }
+
+    private teamCandidates(): string[] {
+        return Object.keys(this.players).filter((name) => this.isTeamCandidate(name));
+    }
+
+    /** Partie lancée ou émission en cours (entre deux étapes) : les équipes sont figées. */
+    private teamsLocked(): boolean {
+        const total = Array.isArray(this.emission?.steps) ? this.emission.steps.length : 0;
+        const step = this.thread.currentStep;
+        return this.thread.started || (step > 0 && step < total);
+    }
+
+    private isCreatorName(name: string): boolean {
+        return this.players[name]?.role === "creator";
+    }
+
+    /** Réglage du chef : nombre d'équipes (0 = sans équipes). Renvoie true si quelque chose a changé. */
+    public setTeamCount(by: string, count: number): boolean {
+        if (!this.isCreatorName(by) || this.teamsLocked()) return false;
+        this.lobbyTeams = lobby.setTeamCount(this.lobbyTeams, count, this.teamCandidates());
+        return true;
+    }
+
+    public joinTeam(player: string, index: number): boolean {
+        if (!this.isTeamCandidate(player) || this.teamsLocked()) return false;
+        const next = lobby.joinTeam(this.lobbyTeams, player, index);
+        if (next === this.lobbyTeams) return false;
+        this.lobbyTeams = next;
+        return true;
+    }
+
+    public shuffleTeams(by: string): boolean {
+        if (!this.isCreatorName(by) || this.teamsLocked() || !this.isTeamRoom()) return false;
+        this.lobbyTeams = lobby.shuffleTeams(this.lobbyTeams, this.teamCandidates());
+        return true;
+    }
+
+    /** Équipes du lobby à former pour ces joueurs (non vides). */
+    public lobbyTeamsFor(players: string[]) {
+        return lobby.teamsFromLobby(this.lobbyTeams, players);
     }
 
     /** Associe un thème à un joueur pour une étape "dynamique" précise. */
@@ -160,13 +232,16 @@ export default class Room implements RoomInterface {
      * Remplace les équipes courantes par ces paires. Appelé une fois par
      * l'étape TEAM_FORMATION (classement automatique) — n'importe quelle
      * étape ultérieure qui consulte `getTeams()`/`teamOf()` bascule alors en
-     * jeu par équipe (Timer, Pick & Ban).
+     * jeu par équipe (Timer, Pick & Ban). Aussi appelé au lancement d'un
+     * salon en équipes, avec id, nom et couleur fixés par le lobby.
      */
-    public formTeams(pairs: { members: [string, string] }[]): void {
-        this.teams = pairs.map((pair) => ({
-            id: `team-${this.nextTeamId++}`,
-            name: pair.members.join(" & "),
-            members: pair.members,
+    public formTeams(teams: { id?: string; name?: string; color?: string; members: string[] }[]): void {
+        this.teams = teams.map((team, index) => ({
+            // Ids numérotés par défaut, jamais réutilisés d'une formation à l'autre.
+            id: team.id ?? `team-${this.nextTeamId++}`,
+            name: team.name ?? team.members.join(" & "),
+            color: team.color ?? teamColorOf(index),
+            members: [...team.members],
             score: 0,
         }));
     }
@@ -226,6 +301,7 @@ export default class Room implements RoomInterface {
             currentStep: this.thread.currentStep,
             totalSteps: Array.isArray(this.emission?.steps) ? this.emission.steps.length : 0,
             teams: this.teams,
+            lobbyTeams: this.lobbyTeams,
             duel: this.duel?.toInfo() ?? null,
             player: Object.fromEntries(
                 Object.entries(this.players).map(([name, user]) => [

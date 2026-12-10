@@ -83,7 +83,6 @@ function PickBanQuizzCreationForm({ existingQuizz, isModifying }: { existingQuiz
         return () => { cancelled = true; };
     }, [isPrivate, existingQuizz?.quizz_id]);
     const [columns, setColumns] = useState(existingQuizz?.columns || 6);
-    const [draftSeconds, setDraftSeconds] = useState(existingQuizz?.draftTurnDurationMs ? existingQuizz.draftTurnDurationMs / 1000 : 20);
     const [answerSeconds, setAnswerSeconds] = useState(existingQuizz?.answerDurationMs ? existingQuizz.answerDurationMs / 1000 : 20);
     const [forcedType, setForcedType] = useState(existingQuizz?.forcedType || "ALL");
     const [correctPoints, setCorrectPoints] = useState(existingQuizz?.scoring?.correctPoints ?? 1);
@@ -175,7 +174,6 @@ function PickBanQuizzCreationForm({ existingQuizz, isModifying }: { existingQuiz
                 private: isPrivate,
                 tags: [],
                 columns,
-                draftTurnDurationMs: draftSeconds * 1000,
                 answerDurationMs: answerSeconds * 1000,
                 allowBan,
                 themes: selectedThemes.map((t) => ({
@@ -269,11 +267,6 @@ function PickBanQuizzCreationForm({ existingQuizz, isModifying }: { existingQuiz
                         Colonnes d'affichage : {columns}
                         <Slider value={columns} min={2} max={10} step={1}
                             onChange={(_, v) => setColumns(v as number)} />
-                    </label>
-                    <label>
-                        Temps par action de draft : {draftSeconds} s
-                        <Slider value={draftSeconds} min={5} max={60} step={5}
-                            onChange={(_, v) => setDraftSeconds(v as number)} />
                     </label>
                     <label>
                         Temps de réponse : {answerSeconds} s

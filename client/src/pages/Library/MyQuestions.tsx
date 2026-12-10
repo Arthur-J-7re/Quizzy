@@ -126,19 +126,13 @@ export function MyQuestions() {
     /** Déplacement d'une ou plusieurs questions — partagé entre le drag & drop (un seul id) et le mode sélection (plusieurs). */
     const moveQuestionsToFolder = useCallback(async (ids: number[], target: number | "none" | "") => {
         if (ids.length === 0) return;
-        const targets = questions.filter((q) => ids.includes(q.question_id));
-        await Promise.all(targets.map((q) =>
-            makeRequest("/question/update", "PUT", {
-                question_id: q.question_id,
-                data: {
-                    ...q,
-                    folder_id: target === "" || target === "none" ? undefined : target,
-                },
-            })
-        ));
+        await makeRequest("/question/folder", "PUT", {
+            question_ids: ids,
+            folder_id: target === "" || target === "none" ? null : target,
+        });
         setSelectedIds(new Set());
         fetchQuestions(0);
-    }, [questions, fetchQuestions]);
+    }, [fetchQuestions]);
 
     if (!auth?.user) {
         return (

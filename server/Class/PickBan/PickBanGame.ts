@@ -17,7 +17,7 @@ import PhaseTimerEngine, { ANSWER_GRACE_MS } from "../PhaseTimerEngine";
 /** Duo formé en amont (étape TEAM_FORMATION) : les 2 usernames qui le composent. */
 export interface PickBanTeamInput {
     id: string;
-    members: [string, string];
+    members: string[];
 }
 
 /**
@@ -36,6 +36,8 @@ export interface PickBanConfig {
     presentatorName?: string;
     scoring?: PickBanScoringConfig;
     forcedType?: ForcedQuestionType;
+    /** Découverte des images avant la draft (0 ou absent : la draft commence tout de suite). */
+    previewDurationMs?: number;
     /** Manche "Ban" présente dans le roulement Pick → Ban → Give. Défaut : true. */
     allowBan?: boolean;
     /**
@@ -166,9 +168,20 @@ export default class PickBanGame extends PhaseTimerEngine<PickBanPhase, PickBanR
         this.draftAction = "pick";
         this.currentGiveOffset = 1;
         this.giveRoundCount = 0;
+        if (this.config.previewDurationMs && this.config.previewDurationMs > 0) {
+            this.phase = "preview";
+            this.startPhaseTimer(this.config.previewDurationMs, () => this.beginDraft());
+            this.broadcastState();
+            return;
+        }
+        this.beginDraft();
+    }
+
+    private beginDraft(): void {
         this.phase = "draft";
-        this.broadcastState();
+        // Chrono lancé avant la diffusion : sinon remainingMs part à 0 et le client n'affiche rien.
         this.startDraftTimer();
+        this.broadcastState();
         logger.debug(`[pickban ${this.roomId}] draft lancée (${this.themes.length} thèmes)`);
     }
 
@@ -284,7 +297,7 @@ export default class PickBanGame extends PhaseTimerEngine<PickBanPhase, PickBanR
         action: () => void
     ): void {
         if (this.phase !== "draft") {
-            this.emitErrorTo(username, "La draft est terminée.");
+            this.emitErrorTo(username, this.phase === "preview" ? "La draft n'a pas encore commencé." : "La draft est terminée.");
             return;
         }
         if (this.actorIdentity(username) !== this.currentPlayerName()) {
@@ -326,8 +339,8 @@ export default class PickBanGame extends PhaseTimerEngine<PickBanPhase, PickBanR
                 this.giveRoundCount++;
             }
         }
-        this.broadcastState();
         this.startDraftTimer();
+        this.broadcastState();
     }
 
     private nextDraftAction(current: PickBanDraftAction): PickBanDraftAction {
@@ -369,7 +382,17 @@ export default class PickBanGame extends PhaseTimerEngine<PickBanPhase, PickBanR
             this.finish();
             return;
         }
+        this.startChooseTimer();
         this.broadcastState();
+    }
+
+    /** Sans choix à temps, le premier thème non joué du joueur est lancé pour lui : la partie ne bloque jamais. */
+    private startChooseTimer(): void {
+        this.startPhaseTimer(this.config.draftTurnDurationMs, () => {
+            const player = this.currentPlayerName();
+            const theme = player ? this.ownedUnplayedThemes(player)[0] : undefined;
+            if (player && theme) this.choose(player, theme.theme_id);
+        });
     }
 
     /** Fait avancer le tour jusqu'à trouver un joueur avec un thème à jouer. */
@@ -579,6 +602,7 @@ export default class PickBanGame extends PhaseTimerEngine<PickBanPhase, PickBanR
             this.finish();
             return;
         }
+        this.startChooseTimer();
         this.broadcastState();
     }
 

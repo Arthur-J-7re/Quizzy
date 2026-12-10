@@ -1,0 +1,202 @@
+/* Équipes de salon (préfixe tm). */
+
+.tmSetup {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.tmSetupLabel {
+    font-weight: 800;
+    font-size: 0.9rem;
+}
+
+.tmSegmented {
+    display: inline-flex;
+    padding: 4px;
+    border-radius: 14px;
+    background: var(--muted);
+    gap: 4px;
+}
+
+.tmSegmented button,
+.tmShuffle,
+.tmJoin {
+    border: none;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.tmSegmented button {
+    padding: 6px 14px;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-size: 0.9rem;
+}
+
+.tmSegmented button.active {
+    background: var(--background);
+    color: var(--foreground);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.tmShuffle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+    font-size: 0.9rem;
+}
+
+.tmShuffle:hover {
+    background: var(--secondary-hover);
+}
+
+.tmColumns {
+    display: grid;
+    grid-template-columns: repeat(var(--tm-cols, 2), minmax(0, 1fr));
+    gap: 12px;
+}
+
+.tmColumn {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 12px;
+    border-radius: 18px;
+    background: var(--muted);
+    border: 2px solid transparent;
+    border-top: 6px solid var(--tm-color);
+}
+
+.tmColumn.mine {
+    border-color: var(--tm-color);
+    border-top-width: 6px;
+    background: color-mix(in srgb, var(--tm-color) 8%, var(--background));
+}
+
+.tmColumnHead {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.tmColumnHead h3 {
+    flex: 1;
+    min-width: 0;
+    font-size: 1rem;
+    font-weight: 800;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tmSwatch {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+
+.tmCount {
+    flex: none;
+    min-width: 1.6em;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--background);
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-align: center;
+}
+
+.tmMembers {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tmMember {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 4px 8px 4px 4px;
+    border-radius: 12px;
+    background: var(--background);
+}
+
+.tmMember.off {
+    opacity: 0.55;
+    filter: grayscale(0.9);
+}
+
+.tmMemberName {
+    flex: 1;
+    min-width: 0;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tmEmpty {
+    padding: 14px 6px;
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    color: var(--muted-foreground);
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+.tmJoin {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: auto;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--tm-color);
+    color: var(--tm-ink, #fff);
+    font-size: 0.9rem;
+}
+
+.tmJoin:hover {
+    filter: brightness(1.08);
+}
+
+/* 3-4 équipes sur téléphone : deux colonnes. */
+@media (max-width: 600px) {
+    .tmColumn {
+        padding: 10px 8px;
+    }
+
+    .tmColumnHead h3 {
+        font-size: 0.9rem;
+        white-space: normal;
+        line-height: 1.15;
+    }
+
+    /* Place comptée : l'anneau et le fond de la carte suffisent à se repérer. */
+    .tmMember .roomTag {
+        display: none;
+    }
+
+    .tmColumns.many {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { Document } from "mongoose";
-import { Theme, THEME_FOLDER_VALUES } from "../Interface/Theme";
+import { Theme } from "../Interface/Theme";
 
 const AutoIncrement = require('mongoose-sequence')(mongoose);
 export type ThemeDocument = Document & Theme;
@@ -13,9 +13,9 @@ const themeFields = {
     title: { type: String, required: true },
     questions: { type: [Number], default: [] },
     tags: { type: [String], default: [] },
-    // Facet de filtre fixe, purement indicatif (cf. shared-types/theme.ts) :
-    // absent = "sans dossier".
-    folder: { type: String, enum: THEME_FOLDER_VALUES, required: false },
+    // Dossier libre du créateur (absent = "sans dossier"). Remplace les
+    // anciennes catégories fixes `folder` (Pick & Ban, Grid…), ignorées.
+    folder_id: { type: Number, required: false },
     // Ce schéma est aussi embarqué comme sous-document dans les quizz Grid/
     // PickAndBan/CinqEtages/Timer (quizz.ts) : sur une copie embarquée, cette
     // date représente le moment de l'embarquement, pas celle du thème de

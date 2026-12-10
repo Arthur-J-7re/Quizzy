@@ -3,6 +3,8 @@ import { Socket } from "socket.io";
 import logger from "../utils/logger";
 import { AVATAR_ACTIONS, TAUNT_ACTIONS, TAUNT_COOLDOWN_MS } from "../../shared-types/avatar";
 import { RULES_ACTIONS } from "../../shared-types/rules";
+import { TEAM_ACTIONS } from "../../shared-types/teams";
+import { ROOM_IDLE_ACTIONS } from "../../shared-types/roomIdle";
 
 export const current: { [name: string |number]: string } = {};
 
@@ -62,6 +64,28 @@ export default function roomSocket (io : any, socket : Socket) {
         lastRulesAt = now;
         room.showRules(data, socket, io);
     })
+
+    // Équipes du lobby : chaque changement rediffuse le salon, donc cadencé.
+    let lastTeamAt = 0;
+    const teamAction = (handler : (data : any, socket : any, io : any) => void) => (data : any) => {
+        const now = Date.now();
+        if (now - lastTeamAt < 150) return;
+        lastTeamAt = now;
+        handler(data, socket, io);
+    };
+    socket.on(TEAM_ACTIONS.setup, teamAction(room.teamSetup));
+    socket.on(TEAM_ACTIONS.join, teamAction(room.teamJoin));
+    socket.on(TEAM_ACTIONS.shuffle, teamAction(room.teamShuffle));
+    // Sélection en cours (clic ou frappe) relayée aux coéquipiers : cadence propre.
+    let lastDraftAt = 0;
+    socket.on(TEAM_ACTIONS.draft, (data) => {
+        const now = Date.now();
+        if (now - lastDraftAt < 100) return;
+        lastDraftAt = now;
+        room.teamDraft(data, socket, io);
+    });
+
+    socket.on(ROOM_IDLE_ACTIONS.stillHere, (data) => room.stillHere(data, socket, io));
 
     socket.on("ping", (data)=>{
         room.ping(data, socket, io);

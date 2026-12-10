@@ -13,7 +13,7 @@ export interface GamePlayersValue {
     /** Nom lisible (ex : « Duo 1 » pour l'id d'équipe « team-1 »). */
     displayName: (name: string) => string;
     /** Équipes (mode duo) : un id d'équipe s'affiche avec les avatars de ses membres. */
-    teams?: { id: string; members: string[] }[];
+    teams?: { id: string; members: string[]; color?: string }[];
 }
 
 const GamePlayersContext = createContext<GamePlayersValue>({
@@ -51,7 +51,7 @@ export function PlayerAvatar({
         return (
             <span
                 className="gTeamAvatar"
-                style={{ width: size, height: size, boxShadow: ring ? `0 0 0 3px ${ring}` : undefined }}
+                style={{ width: size, height: size, boxShadow: (ring ?? team.color) ? `0 0 0 3px ${ring ?? team.color}` : undefined }}
                 title={displayName(name)}
             >
                 {team.members.slice(0, 2).map((m, i) => (

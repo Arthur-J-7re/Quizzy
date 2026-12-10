@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import Room from "../Class/Room";
+import { sanitizeTeamDraft, teamStepError, TEAM_EVENTS } from "../../shared-types/teams";
+import { setTeamCount } from "../function/lobbyTeams";
 import User from "../Interface/User";
 import { createLimiter } from "../utils/rateLimit";
 import createId from "../utils/createId";
@@ -57,6 +59,15 @@ const create = async (data : any, socket : any, io : any) => {
         socket.emit("roomCreated", ({success : false, message : masqueMotError}));
         return;
     }
+    // Un salon en équipes refuse dès la création les modes qui ne s'y jouent pas.
+    const teamCount = Math.trunc(Number(data.teamCount)) || 0;
+    const teamError = teamCount > 0 && Array.isArray(data.emission?.steps)
+        ? data.emission.steps.map((s : any) => teamStepError(s ?? {})).find(Boolean)
+        : null;
+    if (teamError){
+        socket.emit("roomCreated", ({success : false, message : teamError}));
+        return;
+    }
     const roomId = createRoomId();
     const newRoom = new Room(roomId, roomName, String(data.creator ?? "").trim().slice(0, 30), isPrivate,
         isPrivate ? password : "", data.emission, data.withRef, data.withPresentator, maxPlayers, {},
@@ -64,6 +75,7 @@ const create = async (data : any, socket : any, io : any) => {
     );
     newRoom.creatorUserId = socket.data?.userId;
     newRoom.creatorSocketId = socket.id;
+    if (teamCount > 0) newRoom.lobbyTeams = setTeamCount(newRoom.lobbyTeams, teamCount, []);
     rooms.set(roomId, newRoom);
     socket.emit("roomCreated", ({success : true, roomId : String(roomId)}));
 }
@@ -241,6 +253,7 @@ const createUser = async (socket: any, data : any, io : any, room : Room, role :
         avatar : sanitizeAvatar(data.avatar) ?? undefined,
     };
     room.addPlayer(newUser);
+    room.touch();
     // Laissez-passer d'invitation à usage unique : consommé une fois entré (une
     // reprise passe par resumeToken), pas avant, pour qu'un échec (pseudo pris,
     // salon plein) ne le brûle pas.
@@ -293,6 +306,51 @@ const setAvatar = (data : any, socket : any, io : any) => {
     if (!room || !player || !avatar || player.socketId !== socket.id) return;
     player.avatar = avatar;
     io.to(room.id).emit("infoRoom", room.getInfo());
+}
+
+/** Joueur lié à ce socket dans son salon (jamais le pseudo du payload). */
+const boundPlayer = (socket : any) => {
+    const room = rooms.get(socket.data?.room_id);
+    const name = socket.data?.username;
+    const player = room?.players[name];
+    if (!room || !player || player.socketId !== socket.id) return null;
+    return { room, name };
+}
+
+/** Réglages d'équipes du lobby : chaque changement rediffuse le salon. */
+const teamSetup = (data : any, socket : any, io : any) => {
+    const bound = boundPlayer(socket);
+    if (!bound) return;
+    bound.room.touch();
+    if (bound.room.setTeamCount(bound.name, Number(data?.count))) io.to(bound.room.id).emit("infoRoom", bound.room.getInfo());
+}
+
+const teamJoin = (data : any, socket : any, io : any) => {
+    const bound = boundPlayer(socket);
+    if (!bound) return;
+    bound.room.touch();
+    if (bound.room.joinTeam(bound.name, Number(data?.index))) io.to(bound.room.id).emit("infoRoom", bound.room.getInfo());
+}
+
+const teamShuffle = (_data : any, socket : any, io : any) => {
+    const bound = boundPlayer(socket);
+    if (!bound) return;
+    bound.room.touch();
+    if (bound.room.shuffleTeams(bound.name)) io.to(bound.room.id).emit("infoRoom", bound.room.getInfo());
+}
+
+/** Réponse à l'avertissement d'inactivité : le salon reste ouvert. */
+const stillHere = (_data : any, socket : any, _io : any) => {
+    boundPlayer(socket)?.room.touch();
+}
+
+/** Réponse commune : la sélection en cours part aux coéquipiers seulement. */
+const teamDraft = (data : any, socket : any, io : any) => {
+    const bound = boundPlayer(socket);
+    const draft = sanitizeTeamDraft(data);
+    if (!bound || !draft) return;
+    const targets = bound.room.getThread().teammateSockets(bound.name);
+    if (targets.length > 0) io.to(targets).emit(TEAM_EVENTS.draft, { from: bound.name, ...draft });
 }
 
 /** Taunt d'un joueur, relayé tel quel au salon (index validé, cadence limitée par RoomFunction). */
@@ -701,7 +759,7 @@ const setDccMode = async (room_id :string, username:string, mode: string) => {
 }/**/
 
 
-export default {create, getInfo, connect,ping,start, inviteToRoom, autoConnect, disconnect, leave, showJoin, setAvatar, taunt, showRules,
+export default {create, getInfo, connect,ping,start, inviteToRoom, autoConnect, disconnect, leave, showJoin, setAvatar, taunt, showRules, teamSetup, teamJoin, teamShuffle, teamDraft, stillHere,
     gridPick, gridAnswer: gameAnswer, timerHostJudge, timerClaimTurn, timerPickTheme, duelHostJudge, duelChoose, duelBuzz,
     pbDraftPick, pbDraftGive, pbDraftBan, pbChoose,
     assignPlayerTheme, eliminatePlayer, confirmBonusMalus, resetScores,

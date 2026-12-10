@@ -22,9 +22,12 @@ export interface FolderSummary {
 export default function FolderManager({
     folders,
     onChanged,
+    kind = "question",
 }: {
     folders: FolderSummary[];
     onChanged: () => void;
+    /** Dossiers de questions ou de thèmes : deux listes séparées. */
+    kind?: "question" | "theme";
 }) {
     const [newName, setNewName] = useState("");
     const [editingId, setEditingId] = useState<number | null>(null);
@@ -33,7 +36,7 @@ export default function FolderManager({
     const createFolder = async () => {
         const name = newName.trim();
         if (!name) return;
-        await makeRequest("/folder/create", "POST", { name });
+        await makeRequest("/folder/create", "POST", { name, kind });
         setNewName("");
         onChanged();
     };

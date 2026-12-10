@@ -460,7 +460,7 @@ describe("Thread", () => {
             room.eliminatePlayer("p3", 1);
             room.eliminatePlayer("p2", 2);
 
-            expect(thread.stepRunner.buildFinalRanking()).toEqual([
+            expect((thread as any).stepRunner.buildFinalRanking()).toEqual([
                 { rank: 1, name: "p1", score: 4 },
                 { rank: 2, name: "p2", score: 0, eliminatedAt: "Face à face" },
                 { rank: 3, name: "p3", score: 0, eliminatedAt: "4 à la suite" },
@@ -736,6 +736,223 @@ describe("Thread", () => {
             expect(teams.find((t) => t.members.includes("bob"))!.members).toContain("carol");
             expect(eventsOf("emission:bonusMalus")).toHaveLength(0);
             expect(thread.currentStep).toBe(1);
+            room.dispose();
+        });
+    });
+
+    describe("salon inactif", () => {
+        it("prévient le salon au bout de 3 min, ferme une minute plus tard sans réaction", () => {
+            vi.useFakeTimers();
+            const onClose = vi.fn();
+            const room = new Room("room1", "Room 1", 1, false, "", { steps: [] }, false, false, 8, {}, onClose);
+            vi.advanceTimersByTime(180_000 - 1);
+            expect(eventsOf("room:idleWarning")).toHaveLength(0);
+            vi.advanceTimersByTime(1);
+            expect(eventsOf("room:idleWarning")[0]).toMatchObject({ target: "room1", payload: { closesInMs: 60_000 } });
+
+            room.touch(); // quelqu'un réagit : le salon reste ouvert
+            expect(eventsOf("room:idleCleared")).toHaveLength(1);
+            vi.advanceTimersByTime(60_000);
+            expect(onClose).not.toHaveBeenCalled();
+
+            vi.advanceTimersByTime(120_000 + 60_000);
+            expect(eventsOf("room:idleWarning")).toHaveLength(2);
+            expect(eventsOf("room:closed")).toHaveLength(1);
+            expect(onClose).toHaveBeenCalledWith("room1");
+            room.dispose();
+            vi.useRealTimers();
+        });
+    });
+
+    describe("salon en équipes", () => {
+        const four = () => ({
+            alice: makePlayer("alice", "creator"),
+            bob: makePlayer("bob", "player"),
+            carol: makePlayer("carol", "player"),
+            dave: makePlayer("dave", "player"),
+        });
+
+        it("refuse de lancer avec une seule équipe garnie", async () => {
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: four() });
+            room.setTeamCount("alice", 2);
+            for (const name of ["alice", "bob", "carol", "dave"]) room.joinTeam(name, 0);
+            await room.getThread().start("alice");
+            expect(room.getThread().started).toBe(false);
+            expect(eventsOf("emission:error").at(-1)?.payload.message).toBe("Il faut au moins 2 équipes avec des joueurs.");
+            room.dispose();
+        });
+
+        it("refuse un mode qui ne se joue pas en équipes", async () => {
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }, { mode: "BR", quizz: 1 }], players: four() });
+            room.setTeamCount("alice", 2);
+            await room.getThread().start("alice");
+            expect(room.getThread().started).toBe(false);
+            expect(eventsOf("emission:error").at(-1)?.payload.message).toBe("Ce mode ne se joue pas en équipes.");
+            room.dispose();
+        });
+
+        it("forme les équipes du lobby au lancement, avec leurs couleurs", async () => {
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: four() });
+            room.setTeamCount("alice", 2);
+            await room.getThread().start("alice");
+            const teams = room.getTeams();
+            expect(teams.map((t) => t.id)).toEqual(["team-rouge", "team-bleu"]);
+            expect(teams[0]).toMatchObject({ name: "Équipe rouge", color: "#ef4444" });
+            expect(teams.flatMap((t) => t.members).sort()).toEqual(["alice", "bob", "carol", "dave"]);
+            room.dispose();
+        });
+
+        it("une émission relancée reforme les équipes, scores à zéro", async () => {
+            vi.useFakeTimers();
+            const players = four();
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players });
+            room.setTeamCount("alice", 2);
+            const thread = room.getThread();
+            await thread.start("alice");
+            for (const name of Object.keys(players)) thread.answer(name, 2);
+            await vi.advanceTimersByTimeAsync(4000 + 10);
+            expect(thread.started).toBe(false);
+            room.addTeamScore("team-rouge", 50);
+
+            await thread.start("alice");
+            expect(room.getTeams()).toHaveLength(2);
+            expect(room.getTeams().every((t) => t.score === 0)).toBe(true);
+            room.dispose();
+            vi.useRealTimers();
+        });
+
+        it("seul le chef règle les équipes, et plus rien ne bouge une fois lancé", async () => {
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: four() });
+            room.setTeamCount("bob", 2);
+            expect(room.lobbyTeams.count).toBe(0);
+            room.setTeamCount("alice", 2);
+            const before = { ...room.lobbyTeams.assignments };
+            room.shuffleTeams("bob");
+            expect(room.lobbyTeams.assignments).toEqual(before);
+            await room.getThread().start("alice");
+            room.joinTeam("bob", 1 - before.bob);
+            expect(room.lobbyTeams.assignments.bob).toBe(before.bob);
+            room.dispose();
+        });
+
+        it("un salon sans équipes reste individuel", async () => {
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: four() });
+            expect(room.getInfo().lobbyTeams.count).toBe(0);
+            await room.getThread().start("alice");
+            expect(room.getTeams()).toHaveLength(0);
+            room.dispose();
+        });
+
+        // Répartition à l'arrivée : alice→rouge, bob→bleu, carol→rouge, dave→bleu.
+        const teamRoom = (steps: any[] = [{ mode: "LIST", quizz: 1 }]) => {
+            const players = four();
+            const room = makeRoom({ steps, players });
+            room.setTeamCount("alice", 2);
+            return { room, thread: room.getThread(), players };
+        };
+
+        it("la réponse d'un membre compte pour son équipe, une seule par équipe", async () => {
+            const { room, thread } = teamRoom();
+            await thread.start("alice");
+            thread.answer("carol", 2);
+            thread.answer("alice", 1); // second membre de l'équipe rouge : ignoré
+            const state = eventsOf("list:state").at(-1)!.payload;
+            expect(state.answeredNames).toEqual(["team-rouge"]);
+            room.dispose();
+        });
+
+        it("le classement porte les équipes et crédite leur score", async () => {
+            vi.useFakeTimers();
+            const { room, thread } = teamRoom();
+            await thread.start("alice");
+            thread.answer("carol", 2);
+            thread.answer("dave", 1);
+            await vi.advanceTimersByTimeAsync(4000 + 10);
+            const rouge = room.getTeams().find((t) => t.id === "team-rouge")!;
+            const bleu = room.getTeams().find((t) => t.id === "team-bleu")!;
+            expect(rouge.score).toBeGreaterThan(0);
+            expect(bleu.score).toBe(0);
+            room.dispose();
+            vi.useRealTimers();
+        });
+
+        it("le classement de fin d'émission range les équipes, pas leurs membres", async () => {
+            const { room, thread, players } = teamRoom();
+            room.formTeams(room.lobbyTeamsFor(Object.keys(players)));
+            room.addTeamScore("team-bleu", 3);
+            room.addTeamScore("team-rouge", 1);
+            expect(thread.stepRunner.buildFinalRanking()).toEqual([
+                { rank: 1, name: "team-bleu", score: 3 },
+                { rank: 2, name: "team-rouge", score: 1 },
+            ]);
+            room.dispose();
+        });
+
+        it("une équipe est connectée tant qu'un de ses membres l'est", () => {
+            const { room, thread, players } = teamRoom();
+            room.formTeams(room.lobbyTeamsFor(Object.keys(players)));
+            players.alice.connected = false;
+            expect(thread.isActorConnected("team-rouge")).toBe(true);
+            players.carol.connected = false;
+            expect(thread.isActorConnected("team-rouge")).toBe(false);
+            expect(thread.socketsOf("team-bleu").sort()).toEqual(["socket-bob", "socket-dave"]);
+            room.dispose();
+        });
+
+        it("le Timer garde la réponse du joueur, pas de son équipe", () => {
+            const { room, thread, players } = teamRoom();
+            room.formTeams(room.lobbyTeamsFor(Object.keys(players)));
+            const timer = { answer: vi.fn() };
+            (thread as any).timer = timer;
+            thread.answer("alice", 1);
+            expect(timer.answer).toHaveBeenCalledWith("alice", 1);
+            room.dispose();
+        });
+
+        it("la sélection d'un membre ne part qu'à ses coéquipiers, pendant la partie", async () => {
+            const { room, thread } = teamRoom();
+            expect(thread.teammateSockets("alice")).toEqual([]);
+            await thread.start("alice");
+            expect(thread.teammateSockets("alice")).toEqual(["socket-carol"]);
+            room.dispose();
+        });
+
+        it("les jokers sont joués et buzzés au nom de l'équipe", () => {
+            const { room, thread, players } = teamRoom();
+            room.formTeams(room.lobbyTeamsFor(Object.keys(players)));
+            const joker = { useJoker: vi.fn(), buzz: vi.fn() };
+            (thread as any).joker = joker;
+            thread.jokerUse("carol", "block", "team-bleu");
+            thread.jokerBuzz("dave");
+            expect(joker.useJoker).toHaveBeenCalledWith("team-rouge", "block", "team-bleu");
+            expect(joker.buzz).toHaveBeenCalledWith("team-bleu");
+            room.dispose();
+        });
+
+        it("sans équipes, chaque joueur reste son propre acteur", () => {
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: four() });
+            const thread = room.getThread();
+            expect(thread.actorOf("alice")).toBe("alice");
+            expect(thread.playingActors()).toEqual(["alice", "bob", "carol", "dave"]);
+            expect(thread.teammateSockets("alice")).toEqual([]);
+            room.dispose();
+        });
+
+        it("le présentateur n'est placé dans aucune équipe", () => {
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: four(), withPresentator: true });
+            room.setTeamCount("alice", 2);
+            expect(room.lobbyTeams.assignments.alice).toBeUndefined();
+            room.dispose();
+        });
+    });
+
+    describe("formTeams", () => {
+        it("accepte des équipes de toute taille et leur donne une couleur", () => {
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1 }], players: {} });
+            room.formTeams([{ members: ["x", "y", "z"] }, { members: ["w"], name: "Les W" }]);
+            const [a, b] = room.getTeams();
+            expect(a).toMatchObject({ members: ["x", "y", "z"], color: "#ef4444", name: "x & y & z", score: 0 });
+            expect(b).toMatchObject({ members: ["w"], color: "#3b82f6", name: "Les W" });
             room.dispose();
         });
     });

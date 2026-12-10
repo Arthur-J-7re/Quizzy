@@ -5,6 +5,8 @@ import LockRounded from "@mui/icons-material/LockRounded";
 import { play } from "../../fx/sound";
 import { vibrate } from "../../fx/celebrate";
 import { useHotkey } from "../../fx/hooks";
+import { useTeamDraft } from "../Teams/useTeamDraft";
+import { PlayerAvatar, useGamePlayers } from "../GameUI/gamePlayers";
 import "./GameQuestionAnswer.css";
 
 export interface AnswerOption {
@@ -51,6 +53,9 @@ export default function AnswerCard({
     const [locked, setLocked] = useState<string | number | null>(null);
     const lastTap = useRef<{ key: string | number; at: number } | null>(null);
     const list = options ?? [];
+    // Salon en équipes : sélections des coéquipiers (réponse commune).
+    const team = useTeamDraft(title);
+    const { displayName } = useGamePlayers();
 
     const submit = (value: string | number = selected) => {
         if (!canAnswer || value === "" || value === locked) return;
@@ -64,6 +69,7 @@ export default function AnswerCard({
         if (!canAnswer) return;
         setSelected(key);
         onSelect?.(key);
+        team.send(key);
         play("select", { pitch: 1 + index * 0.06 });
         vibrate(8);
     };
@@ -113,6 +119,7 @@ export default function AnswerCard({
                             onChange={(e) => {
                                 setSelected(e.target.value);
                                 onSelect?.(e.target.value);
+                                team.send(e.target.value);
                                 if (locked !== null) setLocked(null);
                             }}
                             onKeyDown={(e) => {
@@ -121,6 +128,12 @@ export default function AnswerCard({
                                 }
                             }}
                         />
+                        {team.drafts.filter((d) => d.value !== "").map((d) => (
+                            <div key={d.from} className="gaMateDraft">
+                                <PlayerAvatar name={d.from} size={22} />
+                                <span><strong>{displayName(d.from)}</strong> : {String(d.value)}</span>
+                            </div>
+                        ))}
                     </div>
                 ) : (
                     list.map((opt, i) => {
@@ -147,6 +160,13 @@ export default function AnswerCard({
                             >
                                 {canAnswer && i < 9 && <span className="gaKey" aria-hidden>{i + 1}</span>}
                                 <span className="gaLabel">{opt.label}</span>
+                                {team.drafts.some((d) => d.value === opt.key) && (
+                                    <span className="gaMates" aria-label="Choisi par ton équipe">
+                                        {team.drafts.filter((d) => d.value === opt.key).map((d) => (
+                                            <PlayerAvatar key={d.from} name={d.from} size={22} />
+                                        ))}
+                                    </span>
+                                )}
                                 {isSelected && isLocked && (
                                     <span className="gaLockBadge" aria-label="Réponse envoyée">
                                         <LockRounded fontSize="inherit" />

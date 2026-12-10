@@ -1,5 +1,7 @@
 import Room from "../Room";
 import User from "../../Interface/User";
+import { teamStepError } from "../../../shared-types/teams";
+import { PICKBAN_CHOICE_MS, PICKBAN_PREVIEW_MS } from "../../../shared-types/pickban";
 import GridGame, { type GridConfig, DEFAULT_SCORING as DEFAULT_GRID_SCORING } from "../Grid/GridGame";
 import EmissionGridGame, { type EmissionGridConfig } from "../Grid/EmissionGridGame";
 import PickBanGame, { type PickBanConfig, DEFAULT_SCORING as DEFAULT_PICKBAN_SCORING } from "../PickBan/PickBanGame";
@@ -190,6 +192,12 @@ export default class Thread {
             return;
         }
 
+        // Salon en équipes : les équipes du lobby sont formées au début de l'émission.
+        if (this.room.isTeamRoom() && this.stepRunner.currentStep === 0) {
+            this.room.formTeams(this.room.lobbyTeamsFor(this.stepRunner.playingPlayerNames()));
+            this.stepRunner.broadcastRoomInfo();
+        }
+
         io.to(String(this.room.id)).emit("Starting game");
 
         switch (step.mode) {
@@ -330,7 +338,7 @@ export default class Thread {
                 },
                 (ids: number[]) => questionManager.getQuestionsByIds(ids)
             );
-            this.ninePoints.setSocketIdResolver((name) => this.players[name]?.socketId);
+            this.ninePoints.setSocketIdResolver((name) => this.socketTarget(name));
             this.ninePoints.onFinished((ranking) => this.finishStep(ranking, { keepOrder: true }));
             await this.ninePoints.start(this.stepRunner.playingPlayerNames());
             return;
@@ -357,9 +365,9 @@ export default class Thread {
         const loadQuestions = (ids: number[]) => questionManager.getQuestionsByIds(ids);
 
         this.list = new ListGame(String(this.room.id), io, config, loadQuestions);
-        this.list.setSocketIdResolver((name) => this.players[name]?.socketId);
+        this.list.setSocketIdResolver((name) => this.socketTarget(name));
         this.list.onFinished((ranking) => this.finishStep(ranking));
-        await this.list.start(this.stepRunner.playingPlayerNames());
+        await this.list.start(this.playingActors());
     }
 
     private toGridThemeInput(theme: any) {
@@ -416,7 +424,7 @@ export default class Thread {
                 return;
             }
 
-            playerNames = this.stepRunner.playingPlayerNames();
+            playerNames = this.playingActors();
             const config: GridConfig = {
                 width: quizz.width ?? 4,
                 height: quizz.height ?? 4,
@@ -435,7 +443,7 @@ export default class Thread {
             this.grid = new GridGame(String(this.room.id), io, config, loadQuestions);
         }
 
-        this.grid.setSocketIdResolver((name) => this.players[name]?.socketId);
+        this.grid.setSocketIdResolver((name) => this.socketTarget(name));
         this.grid.onFinished((ranking) => this.finishStep(ranking));
         await this.grid.start(playerNames);
     }
@@ -452,7 +460,9 @@ export default class Thread {
 
         const config: PickBanConfig = {
             columns: quizz.columns ?? 6,
-            draftTurnDurationMs: quizz.draftTurnDurationMs ?? 20000,
+            // Choix limités à 30 s et 1 min 30 de découverte des images : une équipe absente ne bloque plus la draft.
+            draftTurnDurationMs: PICKBAN_CHOICE_MS,
+            previewDurationMs: PICKBAN_PREVIEW_MS,
             answerDurationMs: quizz.answerDurationMs ?? 20000,
             themes: (quizz.themes ?? []).map((t: any) => ({
                 theme_id: Number(t.theme_id),
@@ -483,7 +493,7 @@ export default class Thread {
             config,
             (ids) => questionManager.getQuestionsByIds(ids)
         );
-        this.pickBan.setSocketIdResolver((name) => this.players[name]?.socketId);
+        this.pickBan.setSocketIdResolver((name) => this.socketTarget(name));
         this.pickBan.onFinished((ranking) => this.finishStep(ranking));
 
         await this.pickBan.start(this.stepRunner.playingPlayerNames());
@@ -577,7 +587,7 @@ export default class Thread {
             }
         }
 
-        this.timer.setSocketIdResolver((name) => this.players[name]?.socketId);
+        this.timer.setSocketIdResolver((name) => this.socketTarget(name));
         this.timer.onFinished((ranking) => this.finishStep(ranking));
         await this.timer.start(playerNames);
     }
@@ -692,9 +702,9 @@ export default class Thread {
         };
 
         this.points = new PointsGame(String(this.room.id), io, config, drawQuestion);
-        this.points.setSocketIdResolver((name) => this.players[name]?.socketId);
+        this.points.setSocketIdResolver((name) => this.socketTarget(name));
         this.points.onFinished((ranking) => this.finishStep(ranking));
-        await this.points.start(this.stepRunner.playingPlayerNames());
+        await this.points.start(this.playingActors());
     }
 
     private startMasqueMot(step: any): void {
@@ -706,7 +716,7 @@ export default class Thread {
         const creator = names.find((n) => this.players[n]?.role === "creator") ?? names[0];
         const other = names.find((n) => n !== creator) ?? "";
         this.masqueMot = new MasqueMotGame(String(this.room.id), io, masqueMotSettingsOf(step), rounds);
-        this.masqueMot.setSocketIdResolver((name) => this.players[name]?.socketId);
+        this.masqueMot.setSocketIdResolver((name) => this.socketTarget(name));
         this.masqueMot.onFinished((ranking) => this.finishStep(ranking));
         this.masqueMot.start([creator, other]);
     }
@@ -718,7 +728,7 @@ export default class Thread {
             lives: step.phareOuestLives, target: step.phareOuestTarget, lastStandMin: step.phareOuestLastStand, answerMs: step.phareOuestAnswerMs,
         });
         this.phareOuest = new PhareOuestGame(String(this.room.id), io, settings, drawQuestion);
-        this.phareOuest.setSocketIdResolver((name) => this.players[name]?.socketId);
+        this.phareOuest.setSocketIdResolver((name) => this.socketTarget(name));
         this.phareOuest.onFinished((ranking) => this.finishStep(ranking));
         await this.phareOuest.start(this.stepRunner.playingPlayerNames());
     }
@@ -742,11 +752,11 @@ export default class Thread {
             hasReferee: this.room.withRef,
         }, {
             getQuestions: (ids) => questionManager.getQuestionsByIds(ids),
-            isConnected: (name) => this.players[name]?.connected !== false,
+            isConnected: (name) => this.isActorConnected(name),
         });
-        this.cinqEtages.setSocketIdResolver((name) => this.players[name]?.socketId);
+        this.cinqEtages.setSocketIdResolver((name) => this.socketTarget(name));
         this.cinqEtages.onFinished((ranking) => this.finishStep(ranking));
-        await this.cinqEtages.start(this.stepRunner.playingPlayerNames());
+        await this.cinqEtages.start(this.playingActors());
     }
 
     private async startBR(step: any): Promise<void> {
@@ -764,7 +774,7 @@ export default class Thread {
         };
 
         this.br = new BrGame(String(this.room.id), io, config, drawQuestion);
-        this.br.setSocketIdResolver((name) => this.players[name]?.socketId);
+        this.br.setSocketIdResolver((name) => this.socketTarget(name));
         this.br.onFinished((ranking) => this.finishStep(ranking));
         await this.br.start(this.stepRunner.playingPlayerNames());
     }
@@ -775,9 +785,9 @@ export default class Thread {
      */
     private async startJokerGame(config: { questions: number[]; choiceCount: number }): Promise<void> {
         this.joker = new JokerGame(String(this.room.id), io, config, (ids: number[]) => questionManager.getQuestionsByIds(ids));
-        this.joker.setSocketIdResolver((name) => this.players[name]?.socketId);
+        this.joker.setSocketIdResolver((name) => this.socketTarget(name));
         this.joker.onFinished((ranking) => this.finishStep(ranking));
-        await this.joker.start(this.stepRunner.playingPlayerNames());
+        await this.joker.start(this.playingActors());
     }
 
     /** Partie Joker sans quizz : tirage des questions approuvées (cf. remplissage automatique, profil JOKER). */
@@ -814,6 +824,14 @@ export default class Thread {
     }
 
     private async preflightError(step: any): Promise<string | null> {
+        if (this.room.isTeamRoom()) {
+            const steps: any[] = Array.isArray(this.room.emission?.steps) ? this.room.emission.steps : [];
+            const blocked = steps.map((s) => teamStepError(s)).find(Boolean);
+            if (blocked) return blocked;
+            if (this.room.lobbyTeamsFor(this.stepRunner.playingPlayerNames()).length < 2) {
+                return "Il faut au moins 2 équipes avec des joueurs.";
+            }
+        }
         const auto = this.room.emission?.auto;
         if (auto && !this.autoQuizzes) {
             // Les entrées/sorties viennent du formulaire : on les recale sur les joueurs réellement présents.
@@ -872,19 +890,66 @@ export default class Thread {
     }
 
     /** Renvoie l'état courant à un joueur qui (re)rejoint la partie. */
+    // --- Équipes de salon : l'équipe joue comme un joueur -----------------------
+    // Seulement dans un salon en équipes : les duos d'une étape TEAM_FORMATION
+    // gardent leur fonctionnement (Timer et Pick & Ban seulement).
+
+    /** Id de l'équipe du joueur dans un salon en équipes, sinon son pseudo. */
+    public actorOf(username: string): string {
+        if (!this.room.isTeamRoom()) return username;
+        return this.room.teamOf(username)?.id ?? username;
+    }
+
+    /** Équipes ayant au moins un joueur en lice, sinon les joueurs. */
+    public playingActors(): string[] {
+        const names = this.stepRunner.playingPlayerNames();
+        if (!this.room.isTeamRoom() || this.room.getTeams().length === 0) return names;
+        return this.room.getTeams().filter((t) => t.members.some((m) => names.includes(m))).map((t) => t.id);
+    }
+
+    private teamOfActor(actor: string) {
+        return this.room.isTeamRoom() ? this.room.getTeams().find((t) => t.id === actor) : undefined;
+    }
+
+    public socketsOf(actor: string): string[] {
+        const names = this.teamOfActor(actor)?.members ?? [actor];
+        return names.map((n) => this.players[n]?.socketId).filter((id): id is string => Boolean(id));
+    }
+
+    /** Cible des envois d'un moteur : les sockets d'une équipe, ou celui du joueur. */
+    private socketTarget(actor: string): string | string[] | undefined {
+        return this.teamOfActor(actor) ? this.socketsOf(actor) : this.players[actor]?.socketId;
+    }
+
+    public isActorConnected(actor: string): boolean {
+        const names = this.teamOfActor(actor)?.members ?? [actor];
+        return names.some((n) => this.players[n] && this.players[n].connected !== false);
+    }
+
+    /** Sockets des coéquipiers (réponse commune), pendant une partie seulement. */
+    public teammateSockets(username: string): string[] {
+        const team = this.started && this.room.isTeamRoom() ? this.room.teamOf(username) : undefined;
+        if (!team) return [];
+        return team.members
+            .filter((m) => m !== username)
+            .map((m) => this.players[m]?.socketId)
+            .filter((id): id is string => Boolean(id));
+    }
+
     public sendStateTo(username: string): void {
-        this.grid?.sendStateTo(username);
+        const actor = this.actorOf(username);
+        this.grid?.sendStateTo(actor);
         this.pickBan?.sendStateTo(username);
-        this.list?.sendStateTo(username);
+        this.list?.sendStateTo(actor);
         this.ninePoints?.sendStateTo(username);
-        this.joker?.sendStateTo(username);
+        this.joker?.sendStateTo(actor);
         this.timer?.sendStateTo(username);
         this.duel?.sendStateTo(username);
-        this.points?.sendStateTo(username);
+        this.points?.sendStateTo(actor);
         this.br?.sendStateTo(username);
         this.masqueMot?.sendStateTo(username);
         this.phareOuest?.sendStateTo(username);
-        this.cinqEtages?.sendStateTo(username);
+        this.cinqEtages?.sendStateTo(actor);
 
         this.stepRunner.resendPendingBonusMalus();
     }
@@ -905,23 +970,26 @@ export default class Thread {
 
     // --- Mode Grid ---------------------------------------------------------
     public pick(username: string, index: number): void {
-        this.grid?.pick(username, index);
-        this.cinqEtages?.pick(username, index);
+        this.grid?.pick(this.actorOf(username), index);
+        this.cinqEtages?.pick(this.actorOf(username), index);
     }
 
     public answer(username: string, given: unknown): void {
-        this.grid?.answer(username, given);
+        // Salon en équipes : un membre répond pour son équipe. Timer (manche par
+        // joueur) et Pick & Ban (config `teams`) gèrent leurs équipes eux-mêmes.
+        const actor = this.actorOf(username);
+        this.grid?.answer(actor, given);
         this.pickBan?.answer(username, given);
-        this.list?.answer(username, given);
+        this.list?.answer(actor, given);
         this.ninePoints?.answer(username, given);
-        this.joker?.answer(username, given);
+        this.joker?.answer(actor, given);
         this.timer?.answer(username, given);
         this.duel?.answer(username, given);
-        this.points?.answer(username, given);
+        this.points?.answer(actor, given);
         this.br?.answer(username, given);
         this.masqueMot?.answer(username, given);
         this.phareOuest?.answer(username, given);
-        this.cinqEtages?.answer(username, given);
+        this.cinqEtages?.answer(actor, given);
     }
 
     /**
@@ -1019,11 +1087,11 @@ export default class Thread {
 
     // --- Mode "Joker en folie" ---------------------------------------------------
     public jokerUse(username: string, joker: JokerKind, target?: string): void {
-        this.joker?.useJoker(username, joker, target);
+        this.joker?.useJoker(this.actorOf(username), joker, target);
     }
 
     public jokerBuzz(username: string): void {
-        this.joker?.buzz(username);
+        this.joker?.buzz(this.actorOf(username));
     }
 
     // --- Mode List (quizz "avec présentateur") --------------------------------

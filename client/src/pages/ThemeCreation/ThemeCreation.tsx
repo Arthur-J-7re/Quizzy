@@ -54,7 +54,8 @@ export function ThemeCreation () {
         img: base ? base.img : "",
         questions: base ? base.questions : [],
         tags: base ? base.tags : [],
-        folder: base ? base.folder : undefined,
+        // Une copie ne garde pas le dossier : il peut appartenir à quelqu'un d'autre.
+        folder_id: existingTheme ? existingTheme.folder_id : undefined,
     })
 
     // Le useState ci-dessus ne capture `existingTheme` qu'au premier rendu :
@@ -70,7 +71,7 @@ export function ThemeCreation () {
             img: existingTheme.img,
             questions: existingTheme.questions,
             tags: existingTheme.tags,
-            folder: existingTheme.folder,
+            folder_id: existingTheme.folder_id,
         });
     }, [existingTheme]);
 

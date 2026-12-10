@@ -1,11 +1,3 @@
-// Dossier fixe (facet de filtre) qu'un thème peut porter : indique pour quel
-// usage il est destiné, sans que ce soit vérifié contre l'usage réel.
-// "PLAYER" = thème destiné à être assigné manuellement à un joueur en
-// émission (cf. Room.assignPlayerTheme côté serveur), pas à un pool de quizz.
-export type ThemeFolder = "PICKANDBAN" | "GRID" | "TIMER" | "PLAYER";
-
-export const THEME_FOLDER_VALUES: ThemeFolder[] = ["PICKANDBAN", "GRID", "TIMER", "PLAYER"];
-
 export interface ITheme {
   theme_id: number;
   creator: number;
@@ -15,6 +7,7 @@ export interface ITheme {
   img?: string;
   questions: number[];
   tags: string[];
-  // Absent = "sans dossier" (défaut).
-  folder?: ThemeFolder;
+  // Dossier libre du créateur, comme pour les questions (cf. IFolder, kind "theme").
+  // Absent = "sans dossier".
+  folder_id?: number;
 }

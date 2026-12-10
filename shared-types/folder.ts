@@ -4,4 +4,6 @@ export interface IFolder {
   folder_id: number;
   creator: number;
   name: string;
+  /** Absent : dossier de questions (créé avant les dossiers de thèmes). */
+  kind?: "question" | "theme";
 }

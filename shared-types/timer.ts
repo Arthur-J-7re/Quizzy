@@ -36,7 +36,7 @@ export interface TimerState {
    * Mode équipe (duo) uniquement : en phase "awaitingDuoChoice", les 2
    * membres qui peuvent réclamer ce tour (n'importe lequel des deux).
    */
-  awaitingDuoMembers?: [string, string];
+  awaitingDuoMembers?: string[];
   /**
    * Variante "4 à la suite" (cf. FourInARowTimerGame) uniquement : en phase
    * "themeChoice", qui doit choisir et parmi quels thèmes encore disponibles

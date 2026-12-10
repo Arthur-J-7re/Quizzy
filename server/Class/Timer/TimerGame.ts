@@ -20,10 +20,10 @@ export interface TimerThemeInput {
     questions: number[];
 }
 
-/** Duo formé en amont (étape TEAM_FORMATION) : les 2 usernames qui le composent. */
+/** Équipe (duo de TEAM_FORMATION ou équipe de salon) : les usernames qui la composent. */
 export interface TimerTeamInput {
     id: string;
-    members: [string, string];
+    members: string[];
 }
 
 /**
@@ -158,17 +158,20 @@ export default class TimerGame extends PhaseTimerEngine<TimerPhase, TimerRanking
     }
 
     /**
-     * Manche 1 puis manche 2, un tour par équipe et par manche (donc 2 tours
-     * par joueur au total). L'ordre des équipes est mélangé ; au sein d'une
-     * équipe, le membre par défaut de chaque manche n'est qu'un choix
-     * provisoire — `claimTurn` permute les 2 manches de ce duo si l'autre
-     * membre réclame le tour en premier.
+     * Une manche par rang de membre : manche k = le k-ième membre de chaque
+     * équipe qui en a un (une équipe plus nombreuse joue plus de manches,
+     * décision du chef de projet). L'ordre des équipes est mélangé une fois ;
+     * en manche 1, le membre prévu n'est qu'un choix provisoire — `claimTurn`
+     * permute avec le créneau ultérieur du membre qui réclame le tour.
      */
     private buildTeamTurnOrder(): string[] {
         const teams = shuffle([...this.config.teams!]);
-        const round1 = teams.map((t) => t.members[0]);
-        const round2 = teams.map((t) => t.members[1]);
-        return [...round1, ...round2];
+        const rounds = Math.max(...teams.map((t) => t.members.length));
+        const order: string[] = [];
+        for (let k = 0; k < rounds; k++) {
+            for (const t of teams) if (t.members[k]) order.push(t.members[k]);
+        }
+        return order;
     }
 
     /** Résout un thème par joueur puis peuple `players`. Renvoie false si `resolvePlayerThemes` a refusé. */
@@ -294,17 +297,15 @@ export default class TimerGame extends PhaseTimerEngine<TimerPhase, TimerRanking
         const index = this.currentTurnIndex;
         if (!this.isUnresolvedTeamStart(index)) return;
 
-        const teamSize = this.config.teams!.length;
-        const partnerIndex = index + teamSize;
-        const a = this.turnOrder[index];
-        const b = this.turnOrder[partnerIndex];
-        if (username !== a && username !== b) return; // pas un membre de ce duo
-
-        if (username === b) {
-            // L'autre membre a réclamé le tour en premier : sa manche 2
-            // (déjà positionnée) devient sa manche 1, et vice-versa.
-            this.turnOrder[index] = b;
-            this.turnOrder[partnerIndex] = a;
+        const planned = this.turnOrder[index];
+        if (username !== planned) {
+            const team = this.config.teams!.find((t) => t.members.includes(planned));
+            if (!team?.members.includes(username)) return; // pas un membre de cette équipe
+            const later = this.turnOrder.indexOf(username, index + 1);
+            if (later < 0) return;
+            // Le réclamant prend ce créneau, le membre prévu prend le sien.
+            this.turnOrder[index] = username;
+            this.turnOrder[later] = planned;
         }
         this.resolvedTeamStarts.add(index);
         this.beginTurn();
@@ -520,7 +521,7 @@ export default class TimerGame extends PhaseTimerEngine<TimerPhase, TimerRanking
             done: p.done,
         }));
 
-        let awaitingDuoMembers: [string, string] | undefined;
+        let awaitingDuoMembers: string[] | undefined;
         if (this.phase === "awaitingDuoChoice") {
             const player = this.playerByName(this.turnOrder[this.currentTurnIndex]);
             const team = this.config.teams?.find((t) => t.id === player?.teamId);

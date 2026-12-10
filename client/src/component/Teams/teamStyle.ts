@@ -1,0 +1,24 @@
+import type { CSSProperties } from "react";
+import { teamPaletteOf, type TeamPattern } from "shared-types";
+
+// Motif clair posé sur la couleur : distingue les équipes sans compter sur la couleur seule.
+const LIGHT = "rgba(255, 255, 255, 0.45)";
+const PATTERNS: Record<TeamPattern, string> = {
+    solid: "none",
+    stripes: `repeating-linear-gradient(45deg, ${LIGHT} 0 3px, transparent 3px 8px)`,
+    dots: `radial-gradient(circle, ${LIGHT} 1.6px, transparent 2px) 0 0 / 7px 7px`,
+    checks: `conic-gradient(${LIGHT} 25%, transparent 0 50%, ${LIGHT} 0 75%, transparent 0) 0 0 / 10px 10px`,
+    waves: `radial-gradient(circle at 50% 100%, transparent 3px, ${LIGHT} 3.5px 5px, transparent 5.5px) 0 0 / 10px 6px`,
+    cross: `repeating-linear-gradient(45deg, ${LIGHT} 0 2px, transparent 2px 7px), repeating-linear-gradient(-45deg, ${LIGHT} 0 2px, transparent 2px 7px)`,
+};
+
+/** Fond d'une pastille d'équipe : sa couleur et son motif. */
+export function teamSwatch(color: string): CSSProperties {
+    const pattern = teamPaletteOf(color)?.pattern ?? "solid";
+    return { background: pattern === "solid" ? color : `${PATTERNS[pattern]}, ${color}` };
+}
+
+/** Texte lisible sur la couleur d'équipe (le jaune est trop clair pour du blanc). */
+export function teamInk(color: string): string {
+    return color === "#eab308" ? "#422006" : "#ffffff";
+}

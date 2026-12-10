@@ -17,7 +17,7 @@ import { GameHud } from "../GameUI/GameHud";
 import { GameWaiting } from "../GameUI/GameWaiting";
 import { LiveScoreboard } from "../GameUI/LiveScoreboard";
 import { ResultReveal } from "../GameUI/ResultReveal";
-import { PlayerTag } from "../GameUI/gamePlayers";
+import { PlayerTag, useGamePlayers } from "../GameUI/gamePlayers";
 import "./PickBanBoard.css";
 
 /**
@@ -92,7 +92,8 @@ export default function PickBanBoard({
         const onState = (next: PickBanState) => {
             setState(next);
             if (next.phase !== "answering") setActiveQuestion(null);
-            if (next.phase === "draft") startCountdown(next.remainingMs ?? 0);
+            // Découverte, draft et choix du thème à jouer sont chronométrés (30 s par choix).
+            if (next.phase === "preview" || next.phase === "draft" || next.phase === "playing") startCountdown(next.remainingMs ?? 0);
         };
         const onQuestion = (payload: PickBanQuestionPayload) => {
             setActiveQuestion((prev) =>
@@ -145,7 +146,11 @@ export default function PickBanBoard({
     const myIdentity = myTeamId ?? username;
     const displayName = (id: string) => teams.find((t) => t.id === id)?.name ?? id;
     const myTurn = state?.currentPlayer === myIdentity;
+    const { teams: roomTeams } = useGamePlayers();
     const colorFor = (id: string) => {
+        // Salon en équipes : la couleur de l'équipe, comme partout ailleurs (pas la palette par ordre de joueur).
+        const teamColor = roomTeams?.find((t) => t.id === id)?.color;
+        if (teamColor) return teamColor;
         const index = state?.players.findIndex((p) => p.name === id) ?? -1;
         return IDENTITY_COLORS[(index < 0 ? 0 : index) % IDENTITY_COLORS.length];
     };
@@ -188,6 +193,8 @@ export default function PickBanBoard({
 
     const phaseLabel = () => {
         switch (state.phase) {
+            case "preview":
+                return "Découvrez les thèmes : la draft commence bientôt";
             case "draft":
                 return myTurn
                     ? `À vous : ${draftActionLabel(state.draftAction)}`
@@ -206,7 +213,7 @@ export default function PickBanBoard({
     // Une fois la draft terminée, la grille de thèmes (grisée/coloriée par
     // propriétaire) ne sert plus à rien : tout le monde bascule sur une
     // colonne équipes/score/thème, plus lisible pour la suite de la partie.
-    const draftDone = state.phase !== "draft";
+    const draftDone = state.phase !== "draft" && state.phase !== "preview";
 
     return (
         <div className="gBoard pbBoardContainer">

@@ -37,21 +37,6 @@ export function getForcedQuestionTypeOptions (withDcc: boolean = false) {
     return options;
 }
 
-/**
- * Facet de filtre fixe des thèmes (pas un dossier libre comme pour les
- * questions) : indique pour quel usage le thème est destiné, purement
- * indicatif (cf. shared-types/theme.ts, ThemeFolder).
- */
-export function getThemeFolderOptions () {
-    return [
-        {value:"", title: "Sans dossier"},
-        {value:"PICKANDBAN", title: "Pick & Ban"},
-        {value:"GRID", title: "Grid"},
-        {value:"TIMER", title: "Timer"},
-        {value:"PLAYER", title: "Joueur (émission)"},
-    ];
-}
-
 export function getDefaultFilter () {
     return ({
         type: "all",
