@@ -40,6 +40,9 @@ interface Step {
   cinqEtagesAnswerMs?: number;
   cinqEtagesPenalty?: boolean;
   cinqEtagesDcc?: string;
+  conqueteSize?: number;
+  conqueteAnswerMs?: number;
+  conqueteDcc?: string;
 }
 
 /** Modes pouvant utiliser une étape "dynamique" (thème par joueur, pas de quizz en base). */
@@ -53,6 +56,7 @@ export const AVAILABLE_MODES = [
   { value: "TEAM_FORMATION", label: "Formation d'équipes" },
   { value: "DUEL", label: "Duel (face à face)" },
   { value: "CINQETAGES", label: "Cinq Étages" },
+  { value: "CONQUETE", label: "Conquête" },
 ];
 
 /** Ces modes n'ont pas de quizz associé : rien à choisir dans le sélecteur. */
@@ -321,6 +325,7 @@ export function StepForm({
                 onChange={(e) => setStep(number, "quizz", e.target.value)}
               >
                 {step.mode === "CINQETAGES" && <MenuItem value="">Plateau tiré au hasard</MenuItem>}
+                {step.mode === "CONQUETE" && <MenuItem value="">Grille tirée au hasard</MenuItem>}
                 {compatibleQuizz.map((q) => (
                   <MenuItem key={q.quizz_id} value={q.quizz_id}>
                     {q.title}
@@ -364,6 +369,30 @@ export function StepForm({
             <Select value={step.cinqEtagesDcc ?? "AUTO"} label="Duo-Carré-Cash servi en"
               onChange={(e) => setStep(number, "cinqEtagesDcc", e.target.value)}>
               <MenuItem value="AUTO">Selon la marche (Carré en bas, Cash en haut)</MenuItem>
+              <MenuItem value="CARRE">Carré</MenuItem>
+              <MenuItem value="CASH">Cash</MenuItem>
+            </Select>
+          </FormControl>
+        </div>
+      )}
+      {step.mode === "CONQUETE" && (
+        <div className="stepFormDynamicFields">
+          {!step.quizz && (
+            <label className="stepFormSliderLabel">
+              Taille de la grille : {step.conqueteSize ?? 6} × {step.conqueteSize ?? 6}
+              <Slider value={step.conqueteSize ?? 6} min={5} max={8} step={1}
+                onChange={(_, v) => setStep(number, "conqueteSize", v as number)} />
+            </label>
+          )}
+          <label className="stepFormSliderLabel">
+            Temps de réponse : {Math.round((step.conqueteAnswerMs ?? 20000) / 1000)} s
+            <Slider value={Math.round((step.conqueteAnswerMs ?? 20000) / 1000)} min={10} max={60} step={5}
+              onChange={(_, v) => setStep(number, "conqueteAnswerMs", (v as number) * 1000)} />
+          </label>
+          <FormControl fullWidth>
+            <InputLabel>Duo-Carré-Cash servi en</InputLabel>
+            <Select value={step.conqueteDcc ?? "CARRE"} label="Duo-Carré-Cash servi en"
+              onChange={(e) => setStep(number, "conqueteDcc", e.target.value)}>
               <MenuItem value="CARRE">Carré</MenuItem>
               <MenuItem value="CASH">Cash</MenuItem>
             </Select>

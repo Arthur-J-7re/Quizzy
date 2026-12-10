@@ -28,6 +28,7 @@ import { QuizzCreation } from './pages/QuizzForm/QuizzCreation.tsx';
 import { GridQuizzCreation } from './pages/QuizzForm/GridQuizzCreation.tsx';
 import { PickBanQuizzCreation } from './pages/QuizzForm/PickBanQuizzCreation.tsx';
 import { CinqEtagesQuizzCreation } from './pages/QuizzForm/CinqEtagesQuizzCreation.tsx';
+import { ConqueteQuizzCreation } from './pages/QuizzForm/ConqueteQuizzCreation.tsx';
 import { TimerQuizzCreation } from './pages/QuizzForm/TimerQuizzCreation.tsx';
 import { JokerQuizzCreation } from './pages/QuizzForm/JokerQuizzCreation.tsx';
 import { ThemeCreation } from './pages/ThemeCreation/ThemeCreation.tsx';
@@ -71,6 +72,7 @@ const QUIZZ_PAGES: [string, () => JSX.Element][] = [
   ["GRID", GridQuizzCreation],
   ["PICKANDBAN", PickBanQuizzCreation],
   ["CINQETAGES", CinqEtagesQuizzCreation],
+  ["CONQUETE", ConqueteQuizzCreation],
   ["TIMER", TimerQuizzCreation],
   ["JOKER", JokerQuizzCreation],
 ];

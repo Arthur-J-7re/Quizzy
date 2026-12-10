@@ -12,6 +12,7 @@ export function referencedQuestionIds(body: any): number[] {
     add(body?.questionList);
     add(body?.neutralQuestions);
     if (Array.isArray(body?.themes)) body.themes.forEach((theme: any) => add(theme?.questions));
+    if (Array.isArray(body?.cells)) body.cells.forEach((cell: any) => ids.add(Number(cell?.question)));
     return [...ids];
 }
 

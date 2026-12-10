@@ -5,7 +5,7 @@ import { DUEL_KINDS, DUEL_KIND_LABEL, LEADERBOARD_MIN_GAMES, type AvatarConfig, 
 import { AuthContext } from "../../../context/authentContext";
 import makeRequest from "../../../tools/requestScheme";
 import { Avatar } from "../../../component/Avatar/Avatar";
-import { Segmented } from "../../../component/CreateRoom/CreateRoom";
+import { Segmented } from "../../../component/CreateRoom/Controls";
 import { ROUTES } from "../../../routes";
 import "../../../component/CreateRoom/createRoom.css";
 import "../../CommonCss.css";

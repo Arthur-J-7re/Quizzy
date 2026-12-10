@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { canRoomUse } from "./publicationStatus";
+import { canRoomUse, collectQuizzQuestionIds } from "./publicationStatus";
 
 describe("canRoomUse", () => {
     const isPublic = async () => true;
@@ -23,5 +23,12 @@ describe("canRoomUse", () => {
 
     it("un invité n'hérite pas du contenu d'un compte sans créateur", async () => {
         expect(await canRoomUse({ private: true }, undefined, isPublic)).toBe(false);
+    });
+});
+
+describe("collectQuizzQuestionIds", () => {
+    // Sans cela, la cascade de suppression voyait 0 question et privatisait tout quizz Conquête public.
+    it("compte les questions des cases d'un quizz Conquête", () => {
+        expect(collectQuizzQuestionIds({ cells: [{ question: 4, hint: "a" }, { question: 9, hint: "b" }] }).sort()).toEqual([4, 9]);
     });
 });

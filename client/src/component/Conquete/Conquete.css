@@ -1,0 +1,50 @@
+/* Conquête (préfixe cq). N'animer que transform/opacity. */
+/* Grille carrée qui tient au-dessus de l'arène des joueurs (hauteur d'écran déduite du HUD et de l'arène). */
+.cqGrid {
+    display: grid; grid-template-columns: repeat(var(--cq-size), 1fr); gap: 3px;
+    width: min(100%, 560px, max(300px, 100dvh - 330px)); margin: 6px auto 0;
+}
+.cqCell.cqCell {
+    aspect-ratio: 1; min-width: 0; padding: 1px; border: 2px solid #1f2937; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    background: #fff; color: #1f2937; font: inherit; cursor: default;
+    transition: transform 0.15s var(--fx-spring, ease-out);
+}
+.cqCell.free { background: #f4f4f5; }
+.cqCell.gray { background: #d4d4d8; border-color: #a1a1aa; }
+.cqCell.owned { border-color: rgba(31, 41, 55, 0.55); }
+.cqCell:not(:disabled) { cursor: pointer; background: #fff; }
+.cqCell:not(:disabled):hover, .cqCell.focus, .cqCell.selected { transform: scale(1.06); }
+.cqCell.focus, .cqCell.selected { outline: 3px solid #5850e0; outline-offset: 1px; }
+.cqCell.current { outline: 3px solid #facc15; outline-offset: 1px; }
+/* Indice tronqué sur 2 lignes ; en entier dans le title, ou sous la grille au toucher. */
+.cqHint {
+    font-size: clamp(0.55rem, 1.6vw, 0.78rem); font-weight: 700; line-height: 1.15; text-align: center;
+    overflow-wrap: anywhere; hyphens: auto;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.cqCell.splash { animation: cqSplash 0.45s var(--fx-spring, cubic-bezier(0.3, 1.5, 0.5, 1)) both; }
+.cqCell.shake { animation: cqShake 0.4s ease-in-out; }
+@keyframes cqSplash { from { transform: scale(0.6); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
+@keyframes cqShake {
+    20%, 60% { transform: translateX(-3px); }
+    40%, 80% { transform: translateX(3px); }
+}
+
+.cqTerritory { display: flex; height: 12px; margin: 6px auto 2px; width: min(100%, 560px); border: 2px solid #1f2937; border-radius: 999px; overflow: hidden; }
+.cqTerritory span { min-width: 0; }
+.cqTerritory .gray { background: #a1a1aa; }
+.cqTerritory .free { background: #f4f4f5; }
+
+.cqVerdict { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 14px; }
+.cqVerdict strong { font-size: 1.2rem; }
+.cqVerdict.ok strong { color: #16a34a; }
+.cqVerdict.ko strong { color: #dc2626; }
+.cqVerdict span { color: var(--muted-foreground, #71717a); }
+.cqHintLine { text-align: center; color: var(--muted-foreground, #71717a); font-size: 0.85rem; margin: 0 0 6px; }
+.cqPicked { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 8px; font-weight: 700; text-align: center; }
+.cqPickButton.cqPickButton { padding: 6px 16px; border: none; border-radius: 8px; background: #22c55e; color: #fff; font-weight: 800; cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+    .cqCell.splash, .cqCell.shake { animation: none; }
+}

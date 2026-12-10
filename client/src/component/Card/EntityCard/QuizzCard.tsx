@@ -8,6 +8,7 @@ const QUIZZ_MODE_LABELS: Record<string, string> = {
     GRID: "Grid",
     PICKANDBAN: "Pick & Ban",
     CINQETAGES: "Cinq Étages",
+    CONQUETE: "Conquête",
     TIMER: "Timer",
     FOUR_IN_A_ROW: "4 à la suite",
     COUP_PAR_COUP: "Coup par Coup",

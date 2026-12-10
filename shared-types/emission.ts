@@ -172,7 +172,7 @@ export function stepPlayerCounts(steps: Step[]): number[] {
  * blueprint qui les utiliserait afficherait un mode d'étape vide dans le
  * formulaire, donc ils sont exclus des templates tant que ce n'est pas fait.
  */
-export const EMISSION_STEP_EDITOR_MODES = ["LIST", "GRID", "PICKANDBAN", "TIMER", "TEAM_FORMATION", "DUEL", "CINQETAGES"] as const;
+export const EMISSION_STEP_EDITOR_MODES = ["LIST", "GRID", "PICKANDBAN", "TIMER", "TEAM_FORMATION", "DUEL", "CINQETAGES", "CONQUETE"] as const;
 
 /** Bornes du formulaire de création (cf. Emission.tsx : slider 2-20, 5 étapes max). */
 export const EMISSION_BLUEPRINT_LIMITS = { minPlayers: 2, maxPlayers: 20, maxSteps: 5 };

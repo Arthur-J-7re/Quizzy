@@ -69,4 +69,16 @@ export const StepSchema = new mongoose.Schema({
     brBlockedTags: { type: [String], default: [] },
     brForcedType: String,
     brNumberOfLife: Number,
+    // Cinq Étages et Conquête : sans ces champs, le schéma strict les supprimait à l'enregistrement.
+    cinqEtagesThemes: Number,
+    cinqEtagesAnswerMs: Number,
+    cinqEtagesPenalty: Boolean,
+    cinqEtagesDcc: String,
+    cinqEtagesWantedTags: { type: [String], default: [] },
+    cinqEtagesBlockedTags: { type: [String], default: [] },
+    conqueteSize: Number,
+    conqueteAnswerMs: Number,
+    conqueteDcc: String,
+    conqueteWantedTags: { type: [String], default: [] },
+    conqueteBlockedTags: { type: [String], default: [] },
 });

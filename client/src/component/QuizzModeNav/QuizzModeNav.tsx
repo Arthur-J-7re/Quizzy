@@ -45,6 +45,7 @@ const MODES = [
     { path: ROUTES.quizzNew("TIMER"), art: "Timer", label: "Timer", desc: "Chacun son thème, un max de réponses avant la fin du chrono." },
     { path: ROUTES.quizzNew("JOKER"), art: "Joker", label: "Joker en folie", desc: "Bloque, vole et double grâce à tes jokers." },
     { path: ROUTES.quizzNew("CINQETAGES"), art: "CinqEtages", label: "Cinq Étages", desc: "Choisis ta marche : 1 à 5 points selon la difficulté." },
+    { path: ROUTES.quizzNew("CONQUETE"), art: "Conquete", label: "Conquête", desc: "Colorie la grille à ta couleur." },
 ];
 
 /**

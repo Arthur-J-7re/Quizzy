@@ -8,7 +8,7 @@ import {
 } from "shared-types";
 import { useSocket } from "../../../context/socketContext";
 import { AuthContext } from "../../../context/authentContext";
-import { Segmented, Stepper } from "../../../component/CreateRoom/CreateRoom";
+import { Segmented, Stepper } from "../../../component/CreateRoom/Controls";
 import { toast } from "../../../fx/toast";
 import { play } from "../../../fx/sound";
 import { ROUTES } from "../../../routes";

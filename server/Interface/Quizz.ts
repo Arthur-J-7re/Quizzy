@@ -7,6 +7,7 @@ export enum QuizzMode {
     GRID = "GRID",
     PICKANDBAN = "PICKANDBAN",
     CINQETAGES = "CINQETAGES",
+    CONQUETE = "CONQUETE",
     TIMER = "TIMER",
     /**
      * Round "4 à la suite" (Questions pour un Champion) : 4 thèmes exactement,
@@ -123,6 +124,12 @@ export interface PickAndBanQuizz extends Quizz {
 /** Cinq Étages : chaque thème est une échelle de 5 questions (1 à 5 points). */
 export interface CinqEtagesQuizz extends Quizz {
     themes : Theme[],
+}
+
+/** Conquête : grille carrée size×size, chaque case a une question (id) et un indice. */
+export interface ConqueteQuizz extends Quizz {
+    size : number,
+    cells : { question : number, hint : string }[],
 }
 
 /**

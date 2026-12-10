@@ -16,7 +16,7 @@ type DrawResult = { ok: true; themes: CinqEtagesTheme[] } | { ok: false; error: 
 
 const NOT_ENOUGH = "Pas assez de thèmes pour ce plateau.";
 
-function shuffle<T>(items: T[], random: () => number): T[] {
+export function shuffle<T>(items: T[], random: () => number): T[] {
     const out = [...items];
     for (let i = out.length - 1; i > 0; i--) {
         const j = Math.floor(random() * (i + 1));
@@ -80,8 +80,8 @@ export async function drawCinqEtagesBoard(
     }
 }
 
-/** Tags candidats en base : au moins 5 questions approuvées dans les formats du mode. */
-export async function mongoCandidates(wantedTagIds: number[] | undefined, blockedTagIds: number[]): Promise<CinqEtagesCandidate[]> {
+/** Tags candidats en base : au moins `minQuestions` questions approuvées dans les formats du mode. */
+export async function mongoCandidates(wantedTagIds: number[] | undefined, blockedTagIds: number[], minQuestions = CINQ_ETAGES_RUNGS): Promise<CinqEtagesCandidate[]> {
     const tagFilter: Record<string, unknown> = {};
     if (wantedTagIds !== undefined) tagFilter.$in = wantedTagIds;
     if (blockedTagIds.length) tagFilter.$nin = blockedTagIds;
@@ -90,7 +90,7 @@ export async function mongoCandidates(wantedTagIds: number[] | undefined, blocke
         { $unwind: "$tags" },
         ...(Object.keys(tagFilter).length ? [{ $match: { tags: tagFilter } }] : []),
         { $group: { _id: "$tags", questions: { $push: { question_id: "$question_id", level: "$level" } } } },
-        { $match: { [`questions.${CINQ_ETAGES_RUNGS - 1}`]: { $exists: true } } },
+        { $match: { [`questions.${minQuestions - 1}`]: { $exists: true } } },
         { $lookup: { from: "tags", localField: "_id", foreignField: "tag_id", as: "tag" } },
         { $unwind: "$tag" },
     ]);

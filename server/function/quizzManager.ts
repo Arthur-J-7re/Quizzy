@@ -1,5 +1,6 @@
-import {QuizzModel, ListQuizzModel, GridQuizzModel, PickAndBanQuizzModel, CinqEtagesQuizzModel, TimerQuizzModel, FourInARowQuizzModel, CoupParCoupQuizzModel, FaceAFaceQuizzModel, NinePointsQuizzModel, JokerQuizzModel} from "../Collection/quizz";
+import {QuizzModel, ListQuizzModel, GridQuizzModel, PickAndBanQuizzModel, CinqEtagesQuizzModel, ConqueteQuizzModel, TimerQuizzModel, FourInARowQuizzModel, CoupParCoupQuizzModel, FaceAFaceQuizzModel, NinePointsQuizzModel, JokerQuizzModel} from "../Collection/quizz";
 import { cinqEtagesQuizzError } from "../../shared-types/cinqEtages";
+import { conqueteQuizzError } from "../../shared-types/conquete";
 import { jokerCompatibilityError, nextChoiceCount } from "../../shared-types/joker";
 import { ninePointsCompatibilityError } from "../../shared-types/ninePoints";
 import { QuestionModel } from "../Collection/questions";
@@ -37,6 +38,8 @@ const createQuizz = async ( data : any) => {
             return createPickAndBanQuizz(data);
         case "CINQETAGES":
             return createCinqEtagesQuizz(data);
+        case "CONQUETE":
+            return createConqueteQuizz(data);
         case "TIMER":
             return createTimerQuizz(data);
         case "FOUR_IN_A_ROW":
@@ -254,6 +257,48 @@ const updateCinqEtagesQuizzObj = async (quizzObj : any) =>{
         return({success : true});
     } catch (error) {
         logger.error("Erreur lors de l'update du quizz Cinq Étages", error);
+        return({success : false});
+    }
+}
+
+// L'indice est validé après trim : on enregistre donc la forme normalisée.
+const normalizeConqueteCells = (cells : any) =>
+    Array.isArray(cells) ? cells.map((c : any) => ({ question: Number(c.question), hint: String(c.hint).trim() })) : cells;
+
+const createConqueteQuizz = async (data : any) =>{
+    const error = conqueteQuizzError(data.size, data.cells);
+    if (error) return { success: false, error };
+    try {
+        const newQuizz = await ConqueteQuizzModel.create({
+            creator: Number(data.creator),
+            mode: QuizzMode.CONQUETE,
+            tags: data.tags,
+            title: data.title,
+            private: data.private,
+            size: Number(data.size),
+            cells: normalizeConqueteCells(data.cells),
+        });
+        return ({success : true, quizz_id : newQuizz.quizz_id, creator:newQuizz.creator})
+    } catch (error) {
+        logger.error("Erreur lors de la création du quizz Conquête", error);
+        return ({success : false});
+    }
+}
+
+const updateConqueteQuizzObj = async (quizzObj : any) =>{
+    const error = conqueteQuizzError(quizzObj.size, quizzObj.cells);
+    if (error) return { success: false, error };
+    try {
+        await ConqueteQuizzModel.updateOne({ quizz_id: quizzObj.quizz_id},{$set : {
+            tags: quizzObj.tags,
+            title: quizzObj.title,
+            private: quizzObj.private,
+            size: Number(quizzObj.size),
+            cells: normalizeConqueteCells(quizzObj.cells),
+        }});
+        return({success : true});
+    } catch (error) {
+        logger.error("Erreur lors de l'update du quizz Conquête", error);
         return({success : false});
     }
 }
@@ -658,6 +703,7 @@ const updateQuizz = async (information : any) =>{
             GRID: updateGridQuizzObj,
             PICKANDBAN: updatePickAndBanQuizzObj,
             CINQETAGES: updateCinqEtagesQuizzObj,
+            CONQUETE: updateConqueteQuizzObj,
             TIMER: updateTimerQuizzObj,
             FOUR_IN_A_ROW: updateFourInARowQuizzObj,
             COUP_PAR_COUP: updateCoupParCoupQuizzObj,
@@ -818,9 +864,13 @@ const getCinqEtagesQuizz = async (id : number) => {
     return await CinqEtagesQuizzModel.findOne().where("quizz_id").equals(id);
 };
 
+const getConqueteQuizz = async (id : number) => {
+    return await ConqueteQuizzModel.findOne().where("quizz_id").equals(id);
+};
+
 export default{createQuizz,updateQuizz,attachQuestionToLists,deleteQuizz,
 handleDeletedQuestion, getQuestionsOfQuizz,getPublicQuizz,
-getQuizzByCreator, getAvailableQuizz, getQuizzByIds, getCreatorOfQuizz, getListQuizz, getGridQuizz, getPickAndBanQuizz, getCinqEtagesQuizz, getTimerQuizz,
+getQuizzByCreator, getAvailableQuizz, getQuizzByIds, getCreatorOfQuizz, getListQuizz, getGridQuizz, getPickAndBanQuizz, getCinqEtagesQuizz, getConqueteQuizz, getTimerQuizz,
 getFourInARowQuizz, getTimerOrFourInARowQuizz,
 getCoupParCoupQuizz, getFaceAFaceQuizz, getNinePointsQuizz, getJokerQuizz, jokerQuizzPlayabilityError, getListFamilyQuizz, cascadeIntrusEntryCountChange,
 getPublicationStatus};

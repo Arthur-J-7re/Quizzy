@@ -2,8 +2,6 @@ import { useContext, useEffect, useState, type CSSProperties, type ReactNode } f
 import { useNavigate } from "react-router-dom";
 import { InputLabel, Select, MenuItem, Button, Switch, FormControl, TextField } from "@mui/material";
 import CasinoRounded from "@mui/icons-material/CasinoRounded";
-import RemoveRounded from "@mui/icons-material/RemoveRounded";
-import AddRounded from "@mui/icons-material/AddRounded";
 import LockRounded from "@mui/icons-material/LockRounded";
 import CampaignRounded from "@mui/icons-material/CampaignRounded";
 import GavelRounded from "@mui/icons-material/GavelRounded";
@@ -23,9 +21,11 @@ import { toast } from "../../fx/toast";
 import { play } from "../../fx/sound";
 import { useHotkey } from "../../fx/hooks";
 import "./createRoom.css";
+import { Segmented, Stepper } from "./Controls";
 
 import { ROUTES } from "../../routes";
 import { DEFAULT_PHARE_OUEST_SETTINGS, PHARE_OUEST_BOUNDS, phareOuestEmission, sanitizePhareOuestSettings } from "shared-types";
+import { CONQUETE_BOUNDS, DEFAULT_CONQUETE_SETTINGS, conqueteEmission, sanitizeConqueteSettings, type ConqueteDcc } from "shared-types";
 import { CINQ_ETAGES_BOUNDS, DEFAULT_CINQ_ETAGES_SETTINGS, cinqEtagesEmission, sanitizeCinqEtagesSettings, type CinqEtagesDcc } from "shared-types";
 interface ModeInfo {
     key: string;
@@ -45,6 +45,7 @@ const MODES: ModeInfo[] = [
     { key: "Personalise", title: "Mon émission", tagline: "Lance une émission que tu as créée.", accent: "#334155", needsAccount: true },
     { key: "PhareOuest", title: "Phare Ouest", tagline: "Prends le point, tire ou protège-toi. Dernier debout… s'il a 5 points.", accent: "#b45309" },
     { key: "CinqEtages", title: "Cinq Étages", tagline: "Chacun son tour, choisis ta marche : de 1 à 5 points.", accent: "#0ea5e9" },
+    { key: "Conquete", title: "Conquête", tagline: "Chacun son tour, colorie une case et ses voisines. La plus grande zone gagne.", accent: "#14b8a6" },
 ];
 
 const FUN_NAMES = [
@@ -57,69 +58,6 @@ const randomName = (current?: string) => {
     const pool = FUN_NAMES.filter((n) => n !== current);
     return pool[Math.floor(Math.random() * pool.length)];
 };
-
-/** Compteur −/+ tactile (remplace les petits champs numériques). */
-export function Stepper({ label, value, onChange, min = 1, max = 99, step = 1, hint }: {
-    label: string;
-    value: number;
-    onChange: (v: number) => void;
-    min?: number;
-    max?: number;
-    step?: number;
-    hint?: string;
-}) {
-    const set = (v: number) => onChange(Math.min(max, Math.max(min, v)));
-    return (
-        <div className="crStepper">
-            <span className="crStepperLabel">
-                {label}
-                {hint && <small>{hint}</small>}
-            </span>
-            <div className="crStepperControl">
-                <button type="button" onClick={() => set(value - step)} disabled={value <= min} aria-label={`${label} : moins`}>
-                    <RemoveRounded fontSize="small" />
-                </button>
-                <input
-                    type="number"
-                    value={value}
-                    min={min}
-                    max={max}
-                    step={step}
-                    aria-label={label}
-                    onChange={(e) => onChange(Number(e.target.value))}
-                    onBlur={() => set(value)}
-                />
-                <button type="button" onClick={() => set(value + step)} disabled={value >= max} aria-label={`${label} : plus`}>
-                    <AddRounded fontSize="small" />
-                </button>
-            </div>
-        </div>
-    );
-}
-
-/** Choix exclusif en pastilles (remplace un Select à 2 options). */
-export function Segmented<T extends string>({ value, onChange, options }: {
-    value: T;
-    onChange: (v: T) => void;
-    options: { value: T; label: string }[];
-}) {
-    return (
-        <div className="crSegmented" role="radiogroup">
-            {options.map((o) => (
-                <button
-                    key={o.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={value === o.value}
-                    className={value === o.value ? "active" : ""}
-                    onClick={() => onChange(o.value)}
-                >
-                    {o.label}
-                </button>
-            ))}
-        </div>
-    );
-}
 
 /** Interrupteur présenté comme une carte (titre, description, icône). */
 function OptionToggle({ icon, title, description, checked, onChange, disabled }: {
@@ -219,6 +157,12 @@ export default function CreateRoom () {
     const [ceDcc, setCeDcc] = useState<CinqEtagesDcc>(DEFAULT_CINQ_ETAGES_SETTINGS.dcc);
     const [ceWantedTags, setCeWantedTags] = useState<string[]>([]);
     const [ceBlockedTags, setCeBlockedTags] = useState<string[]>([]);
+    const [cqSource, setCqSource] = useState<"random" | "quizz">("random");
+    const [cqSize, setCqSize] = useState(DEFAULT_CONQUETE_SETTINGS.size);
+    const [cqAnswerSec, setCqAnswerSec] = useState(DEFAULT_CONQUETE_SETTINGS.answerMs / 1000);
+    const [cqDcc, setCqDcc] = useState<ConqueteDcc>(DEFAULT_CONQUETE_SETTINGS.dcc);
+    const [cqWantedTags, setCqWantedTags] = useState<string[]>([]);
+    const [cqBlockedTags, setCqBlockedTags] = useState<string[]>([]);
     const [withPresentator, setWithPresentator] = useState(false);
     const [numberOfParticipantMax, setNumberOfParticipantMax] = useState(10);
     const [isPrivate, setIsPrivate] = useState(false);
@@ -288,13 +232,14 @@ export default function CreateRoom () {
         if (key === mode) return;
         setMode(key);
         play("select", { pitch: 1 + MODES.findIndex((m) => m.key === key) * 0.05 });
-        const wanted = key === "Grid" ? "GRID" : key === "PickBan" ? "PICKANDBAN" : key === "CinqEtages" ? "CINQETAGES" : key === "Joker" ? "JOKER" : key === "Points" ? "LIST" : null;
+        const wanted = key === "Grid" ? "GRID" : key === "PickBan" ? "PICKANDBAN" : key === "CinqEtages" ? "CINQETAGES" : key === "Conquete" ? "CONQUETE" : key === "Joker" ? "JOKER" : key === "Points" ? "LIST" : null;
         const first = wanted ? quizzOfMode(wanted)[0] : undefined;
         if (first) setQuizzIdForModePoints(first.quizz_id);
     };
 
-    useHotkey(["1", "2", "3", "4", "5", "6", "7", "8", "9"], (e) => {
-        const m = MODES[Number(e.key) - 1];
+    useHotkey(["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"], (e) => {
+        // 0 = 10ᵉ carte.
+        const m = MODES[(Number(e.key) || 10) - 1];
         if (m && (!m.needsAccount || connected)) chooseMode(m.key);
     });
 
@@ -304,6 +249,12 @@ export default function CreateRoom () {
             return cinqEtagesEmission(settings, ceSource === "quizz"
                 ? { quizz: Number(quizzIdForModePoints) }
                 : { wanted: ceWantedTags, blocked: ceBlockedTags });
+        }
+        if (mode === "Conquete") {
+            const settings = sanitizeConqueteSettings({ size: cqSize, answerMs: cqAnswerSec * 1000, dcc: cqDcc });
+            return conqueteEmission(settings, cqSource === "quizz"
+                ? { quizz: Number(quizzIdForModePoints) }
+                : { wanted: cqWantedTags, blocked: cqBlockedTags });
         }
         if (mode === "PhareOuest") {
             const settings = sanitizePhareOuestSettings({ lives: poLives, target: poTarget, lastStandMin: poLastStand, answerMs: poAnswerSec * 1000 });
@@ -570,6 +521,40 @@ export default function CreateRoom () {
                         {ceSource === "random" && <div className="crWide">{tagPicker(setCeWantedTags, setCeBlockedTags)}</div>}
                     </div>
                 );
+            case "Conquete":
+                return (
+                    <div className="crSettingsGrid">
+                        <div className="crWide">
+                            <Segmented value={cqSource} onChange={setCqSource} options={[
+                                { value: "random", label: "Au hasard" },
+                                { value: "quizz", label: "Un de mes quizz" },
+                            ]} />
+                        </div>
+                        {cqSource === "quizz" ? (
+                            <div className="crWide">
+                                <QuizzSelect
+                                    label="Quizz Conquête"
+                                    quizz={quizzOfMode("CONQUETE")}
+                                    value={quizzIdForModePoints}
+                                    onChange={setQuizzIdForModePoints}
+                                    emptyText="Aucun quizz Conquête disponible."
+                                    createHref={ROUTES.quizzNew("CONQUETE")}
+                                />
+                            </div>
+                        ) : (
+                            <Stepper label="Taille de la grille" value={cqSize} onChange={setCqSize} min={CONQUETE_BOUNDS.size.min} max={CONQUETE_BOUNDS.size.max} />
+                        )}
+                        <Stepper label="Secondes par question" value={cqAnswerSec} onChange={setCqAnswerSec} min={CONQUETE_BOUNDS.answerMs.min / 1000} max={CONQUETE_BOUNDS.answerMs.max / 1000} step={5} />
+                        <div className="crField">
+                            <span className="crFieldLabel">Duo-Carré-Cash servi en</span>
+                            <Segmented value={cqDcc} onChange={setCqDcc} options={[
+                                { value: "CARRE", label: "Carré" },
+                                { value: "CASH", label: "Cash" },
+                            ]} />
+                        </div>
+                        {cqSource === "random" && <div className="crWide">{tagPicker(setCqWantedTags, setCqBlockedTags)}</div>}
+                    </div>
+                );
             case "PhareOuest":
                 return (
                     <div className="crSettingsGrid">
@@ -750,7 +735,7 @@ export default function CreateRoom () {
                                         title={locked ? "Connecte-toi pour lancer tes émissions" : undefined}
                                         data-sfx="off"
                                     >
-                                        <span className="crModeKey" aria-hidden>{i + 1}</span>
+                                        <span className="crModeKey" aria-hidden>{i === 9 ? 0 : i + 1}</span>
                                         <span className="crModeArt"><ModeIcon /></span>
                                         <strong>{m.title}</strong>
                                         <small>{locked ? "Connecte-toi pour l'utiliser" : m.tagline}</small>

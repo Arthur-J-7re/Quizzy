@@ -159,6 +159,20 @@ dernier survivant gagne s'il a au moins 5 points ; sinon (ou si tout le monde
 meurt en même temps) tout le monde perd. Vies, objectif, seuil du survivant et
 temps de réponse se règlent à la création du salon.
 
+### Conquête
+
+Une grille de 5×5 à 8×8 ; chaque case cache une question, et une case libre
+montre son indice. Chacun son tour, un joueur (ou une équipe) choisit une case
+libre et lui seul répond ; sans choix au bout de 15 s, une case libre est tirée
+au hasard. Bonne réponse : la case et ses 4 voisines prennent sa couleur, même
+déjà coloriées ou grises ; mauvaise réponse : la case se grise. La partie
+s'arrête quand il n'y a plus de case libre ; la plus grande zone gagne (à
+égalité, le plus de bonnes réponses). La grille vient d'un quizz Conquête
+(éditeur `/quizz/conquete/nouveau`, un indice de 40 caractères par case) ou est
+tirée au hasard parmi les tags (l'indice est alors le tag de la question). Les
+Duo-Carré-Cash sont servis en Carré ou en Cash (réglage). Jouable en salon, en
+étape d'émission et en équipes.
+
 ### Salons en équipes
 
 Option « Jouer en équipes » à la création du salon : 2 à 4 équipes de couleur,
@@ -166,5 +180,5 @@ formées dans le salon (chacun choisit la sienne, ou le chef répartit au hasard
 L'équipe joue comme un seul joueur : une réponse par équipe, préparée ensemble
 (chacun voit ce que ses coéquipiers sélectionnent), et un classement par
 équipe. Jouable en Quizz, Points, Grid, Pick & Ban, Timer (chaque membre joue sa
-manche, l'équipe additionne), Joker et Cinq Étages ; refusé en Battle Royale et
+manche, l'équipe additionne), Joker, Cinq Étages et Conquête ; refusé en Battle Royale et
 Phare Ouest.

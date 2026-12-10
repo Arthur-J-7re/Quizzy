@@ -21,6 +21,7 @@ export function collectQuizzQuestionIds(quizz: any): number[] {
     (quizz?.themes ?? []).forEach((theme: any) => {
         (theme?.questions ?? []).forEach((id: number) => ids.add(id));
     });
+    (quizz?.cells ?? []).forEach((cell: any) => ids.add(Number(cell?.question)));
     return [...ids];
 }
 

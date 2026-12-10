@@ -66,6 +66,8 @@ vi.mock("../../function/quizzManager", () => {
             getGridQuizz: async () => null,
             getPickAndBanQuizz: async () => null,
             getCinqEtagesQuizz: async (id: number) => id === 50 ? { quizz_id: 50, creator: 1, mode: "CINQETAGES", themes: [{ title: "Cinéma", questions: [1, 2, 3, 99, 1] }] } : null,
+            getConqueteQuizz: async (id: number) => id === 60 ? { quizz_id: 60, creator: 1, mode: "CONQUETE", size: 5, cells: Array.from({ length: 25 }, () => ({ question: 1, hint: "indice" })) }
+                : id === 61 ? { quizz_id: 61, creator: 1, mode: "CONQUETE", size: 5, cells: [{ question: 1, hint: "indice" }] } : null,
             getTimerQuizz: async () => null,
             jokerQuizzPlayabilityError: async (quizz: any) =>
                 quizz.questions.length < 15 ? "Ce quizz Joker ne respecte plus la composition : trop peu de questions." : null,
@@ -80,6 +82,8 @@ const autoFillQuestions = vi.fn(async () => ({ questions: [] }));
 const drawMasqueMotRounds = vi.fn(async (_count: number): Promise<any> => null);
 const getRandomDocWithTags = vi.fn(async (_query: any): Promise<any> => null);
 const drawCinqEtagesBoard = vi.fn(async (_opts: any, _deps: any): Promise<any> => ({ ok: false, error: "Pas assez de thèmes pour ce plateau." }));
+const drawConqueteBoard = vi.fn(async (_opts: any, _deps: any): Promise<any> => ({ ok: false, error: "Pas assez de questions pour cette grille." }));
+vi.mock("../../function/conqueteBoard", () => ({ drawConqueteBoard: (o: any, d: any) => drawConqueteBoard(o, d) }));
 vi.mock("../../function/cinqEtagesBoard", () => ({ drawCinqEtagesBoard: (o: any, d: any) => drawCinqEtagesBoard(o, d), mongoCandidates: async () => [] }));
 vi.mock("../../function/masqueMotQuestions", () => ({ drawMasqueMotRounds: (n: number) => drawMasqueMotRounds(n) }));
 vi.mock("../../function/questionAutoFill", () => ({ autoFillQuestions: (...args: any[]) => (autoFillQuestions as any)(...args) }));
@@ -579,6 +583,97 @@ describe("Thread", () => {
             const room = makeRoom({ steps: [{ mode: "CINQETAGES" }], players: players() });
             await room.getThread().start("alice");
             expect(eventsOf("cinqetages:state").at(-1)?.payload.themes).toEqual([{ title: "SPORT", played: [false, false, false, false, false] }]);
+            room.dispose();
+        });
+    });
+
+    describe("Conquête", () => {
+        const players = () => ({ alice: makePlayer("alice", "creator"), bob: makePlayer("bob", "player") });
+
+        it("refuse un quizz introuvable dès le lobby", async () => {
+            const room = makeRoom({ steps: [{ mode: "CONQUETE", quizz: 404 }], players: players() });
+            await room.getThread().start("alice");
+            expect(eventsOf("emission:error")[0].payload.message).toContain("quizz Conquête introuvable");
+            room.dispose();
+        });
+
+        it("refuse une grille générée impossible à tirer", async () => {
+            const room = makeRoom({ steps: [{ mode: "CONQUETE", conqueteSize: 6 }], players: players() });
+            await room.getThread().start("alice");
+            expect(drawConqueteBoard.mock.calls.at(-1)?.[0]).toEqual({ size: 6 });
+            expect(eventsOf("emission:error")[0].payload).toEqual({ message: "Pas assez de questions pour cette grille." });
+            room.dispose();
+        });
+
+        it("joue un quizz Conquête, la taille vient du quizz", async () => {
+            vi.useFakeTimers();
+            const room = makeRoom({ steps: [{ mode: "CONQUETE", quizz: 60, conqueteSize: 8 }], players: players() });
+            await room.getThread().start("alice");
+            expect(eventsOf("conquete:state").at(-1)?.payload).toMatchObject({ phase: "pick", turn: "alice", size: 5 });
+            room.dispose();
+        });
+
+        it("joue une grille générée", async () => {
+            vi.useFakeTimers();
+            drawConqueteBoard.mockResolvedValueOnce({ ok: true, cells: Array.from({ length: 36 }, () => ({ question: 1, hint: "x" })) });
+            const room = makeRoom({ steps: [{ mode: "CONQUETE", conqueteSize: 6 }], players: players() });
+            await room.getThread().start("alice");
+            expect(eventsOf("conquete:state").at(-1)?.payload).toMatchObject({ phase: "pick", size: 6 });
+            room.dispose();
+        });
+
+        it("refuse à plus de 10 joueurs dès le lobby", async () => {
+            const many = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`p${i}`, makePlayer(`p${i}`, i === 0 ? "creator" : "player")]));
+            const room = makeRoom({ steps: [{ mode: "CONQUETE", quizz: 60 }], players: many });
+            await room.getThread().start("p0");
+            expect(eventsOf("emission:error")[0].payload.message).toBe("Conquête se joue à 10 joueurs au plus.");
+            room.dispose();
+        });
+
+        it("en équipes, la limite de 10 compte les équipes et non les joueurs", async () => {
+            vi.useFakeTimers();
+            const many = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`p${i}`, makePlayer(`p${i}`, i === 0 ? "creator" : "player")]));
+            const room = makeRoom({ steps: [{ mode: "CONQUETE", quizz: 60 }], players: many });
+            room.setTeamCount("p0", 3);
+            await room.getThread().start("p0");
+            expect(eventsOf("emission:error")).toHaveLength(0);
+            expect(eventsOf("conquete:state").length).toBeGreaterThan(0);
+            room.dispose();
+        });
+
+        it("n'envoie pas au moteur un quizz dont les cases ne correspondent pas à la taille", async () => {
+            const room = makeRoom({ steps: [{ mode: "CONQUETE", quizz: 61 }], players: players() });
+            await room.getThread().start("alice");
+            expect(eventsOf("conquete:error")[0].payload.message).toBe("Quizz Conquête introuvable.");
+            expect(eventsOf("conquete:state")).toHaveLength(0);
+            room.dispose();
+        });
+
+        it("en équipes, la réponse d'un membre vaut pour son équipe et l'autre équipe est ignorée", async () => {
+            vi.useFakeTimers();
+            const room = makeRoom({ steps: [{ mode: "CONQUETE", quizz: 60 }], players: { ...players(), carol: makePlayer("carol", "player"), dave: makePlayer("dave", "player") } });
+            room.setTeamCount("alice", 2);
+            const thread = room.getThread();
+            await thread.start("alice");
+            thread.pick("bob", 3); // bob est dans l'autre équipe : ce n'est pas son tour
+            expect(eventsOf("conquete:question")).toHaveLength(0);
+            thread.pick("carol", 3);
+            thread.answer("bob", "x");
+            expect(eventsOf("conquete:result")).toHaveLength(0);
+            thread.answer("carol", "x");
+            expect(eventsOf("conquete:result").at(-1)?.payload.player).toBe("team-rouge");
+            room.dispose();
+        });
+
+        it("en équipes, le choix d'un membre arrive au moteur sous l'id de son équipe", async () => {
+            vi.useFakeTimers();
+            const room = makeRoom({ steps: [{ mode: "CONQUETE", quizz: 60 }], players: { ...players(), carol: makePlayer("carol", "player"), dave: makePlayer("dave", "player") } });
+            room.setTeamCount("alice", 2);
+            const thread = room.getThread();
+            await thread.start("alice");
+            thread.pick("carol", 3); // carol est dans l'équipe rouge, comme alice : c'est son tour
+            expect(eventsOf("conquete:state").at(-1)?.payload.colors["team-rouge"]).toBe(0);
+            expect(eventsOf("conquete:question").at(-1)?.payload.player).toBe("team-rouge");
             room.dispose();
         });
     });
