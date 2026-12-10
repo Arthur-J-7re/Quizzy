@@ -87,6 +87,11 @@
     background: rgba(34, 197, 94, 0.12);
 }
 
+/* La ligne entière coche le joueur (label) : seulement côté présentateur, où elle a une case. */
+label.emissionTieRow:has(input) {
+    cursor: pointer;
+}
+
 .emissionLobbyThemeRow:last-child {
     border-bottom: none;
 }
