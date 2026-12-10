@@ -44,7 +44,10 @@ export type SoundName =
     | "crash"
     | "heartbeat"
     | "riser"
-    | "impact";
+    | "impact"
+    // Phare Ouest : tir réussi, tir arrêté par une protection.
+    | "bang"
+    | "ricochet";
 
 const STORAGE_KEY = "quizzy:muted";
 const MASTER_VOLUME = 0.22;
@@ -374,6 +377,14 @@ const SOUNDS: Record<SoundName, (c: AudioContext, out: AudioNode, opts: { pitch:
         tone(c, o, { freq: 110, to: 38, duration: 0.6, type: "sine", gain: 1 });
         noise(c, o, { duration: 0.5, from: 3000, to: 400, gain: 0.4, attack: 0.02 });
         [NOTE.C4, NOTE.G4, NOTE.C5].forEach((f) => tone(c, o, { freq: f, duration: 0.7, type: "sawtooth", gain: 0.09 }));
+    },
+    bang: (c, o) => {
+        noise(c, o, { duration: 0.35, from: 5000, to: 300, gain: 0.9, attack: 0.002 });
+        tone(c, o, { freq: 160, to: 45, duration: 0.25, type: "sine", gain: 0.9 });
+    },
+    ricochet: (c, o) => {
+        noise(c, o, { duration: 0.08, from: 6000, to: 2000, gain: 0.4, attack: 0.002 });
+        tone(c, o, { freq: 2600, to: 900, start: 0.03, duration: 0.45, type: "sine", gain: 0.25 });
     },
 };
 

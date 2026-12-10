@@ -35,12 +35,15 @@ export default function AnswerCard({
     freeText = false,
     canAnswer,
     onSubmit,
+    onSelect,
 }: {
     title: string;
     options?: AnswerOption[];
     freeText?: boolean;
     canAnswer: boolean;
     onSubmit: (value: string | number) => void;
+    /** Sélection ou saisie en cours, pas encore envoyée (Phare Ouest l'envoie seul à la fin du chrono). */
+    onSelect?: (value: string | number) => void;
 }) {
     const [selected, setSelected] = useState<string | number>("");
     // Dernière valeur envoyée : évite de renvoyer deux fois la même réponse
@@ -60,6 +63,7 @@ export default function AnswerCard({
     const choose = (key: string | number, index: number) => {
         if (!canAnswer) return;
         setSelected(key);
+        onSelect?.(key);
         play("select", { pitch: 1 + index * 0.06 });
         vibrate(8);
     };
@@ -108,6 +112,7 @@ export default function AnswerCard({
                             placeholder={canAnswer ? "Votre réponse…" : ""}
                             onChange={(e) => {
                                 setSelected(e.target.value);
+                                onSelect?.(e.target.value);
                                 if (locked !== null) setLocked(null);
                             }}
                             onKeyDown={(e) => {

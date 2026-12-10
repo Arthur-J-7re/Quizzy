@@ -77,6 +77,7 @@ const generateAutoEmission = vi.fn();
 let autoEmissionCrash: Error | null = null;
 const autoFillQuestions = vi.fn(async () => ({ questions: [] }));
 const drawMasqueMotRounds = vi.fn(async (_count: number): Promise<any> => null);
+const getRandomDocWithTags = vi.fn(async (_query: any): Promise<any> => null);
 vi.mock("../../function/masqueMotQuestions", () => ({ drawMasqueMotRounds: (n: number) => drawMasqueMotRounds(n) }));
 vi.mock("../../function/questionAutoFill", () => ({ autoFillQuestions: (...args: any[]) => (autoFillQuestions as any)(...args) }));
 
@@ -93,7 +94,7 @@ vi.mock("../../function/tagManager", () => ({
 
 vi.mock("../../function/getterPlay", () => ({
     default: {
-        getRandomDocWithTags: async () => null,
+        getRandomDocWithTags: (query: any) => getRandomDocWithTags(query),
     },
 }));
 
@@ -517,6 +518,26 @@ describe("Thread", () => {
             await room.getThread().start("alice");
             expect(eventsOf("masquemot:state")[0]?.payload).toMatchObject({ phase: "masking", emitter: "alice", guesser: "bob" });
             expect(emissions.find((e) => e.event === "masquemot:masking")?.target).toBe("socket-alice");
+            room.dispose();
+        });
+    });
+
+    describe("Phare Ouest", () => {
+        const step = { mode: "PHAREOUEST", phareOuestLives: 3 };
+
+        it("refuse de démarrer à un seul joueur", async () => {
+            const room = makeRoom({ steps: [step], players: { alice: makePlayer("alice", "creator") } });
+            await room.getThread().start("alice");
+            expect(eventsOf("emission:error")[0].payload).toEqual({ message: "Phare Ouest se joue à 2 joueurs ou plus." });
+            room.dispose();
+        });
+
+        it("ne tire que des QCM, réponses libres et Intrus", async () => {
+            const players = { alice: makePlayer("alice", "creator"), bob: makePlayer("bob", "player") };
+            const room = makeRoom({ steps: [step], players });
+            await room.getThread().start("alice");
+            expect(getRandomDocWithTags.mock.calls[0][0].allowedModes).toEqual(["QCM", "FREE", "INTRUS"]);
+            expect(eventsOf("phareouest:error")[0].payload.message).toBe("Aucune question ne correspond aux tags choisis.");
             room.dispose();
         });
     });

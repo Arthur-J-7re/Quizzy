@@ -14,6 +14,8 @@ import MasqueMotGame from "../MasqueMot/MasqueMotGame";
 import { drawMasqueMotRounds, type MasqueMotRound } from "../../function/masqueMotQuestions";
 import { sanitizeMasqueMotSettings } from "../../../shared-types/masqueMot";
 import BrGame, { type BrConfig } from "../BR/BrGame";
+import PhareOuestGame from "../PhareOuest/PhareOuestGame";
+import { sanitizePhareOuestSettings } from "../../../shared-types/phareOuest";
 import type { TimerHostVerdict } from "../../../shared-types/timer";
 import type { DuelHostVerdict } from "../../../shared-types/duel";
 import type { ShowView } from "../../../shared-types/show";
@@ -83,6 +85,7 @@ export default class Thread {
     /** Manches tirées pendant preflightError, consommées par startMasqueMot. */
     private masqueMotDraw: MasqueMotRound[] | null = null;
     private br: BrGame | null = null;
+    private phareOuest: PhareOuestGame | null = null;
 
     constructor(room: Room) {
         this.room = room;
@@ -211,6 +214,9 @@ export default class Thread {
             case "MASQUEMOT":
                 this.startMasqueMot(step);
                 break;
+            case "PHAREOUEST":
+                await this.startPhareOuest(step);
+                break;
             default:
                 logger.debug(`[thread] mode non implémenté : ${step.mode}`);
                 break;
@@ -273,6 +279,8 @@ export default class Thread {
         this.br = null;
         this.masqueMot?.dispose();
         this.masqueMot = null;
+        this.phareOuest?.dispose();
+        this.phareOuest = null;
     }
 
     private async startList(step: any): Promise<void> {
@@ -622,13 +630,14 @@ export default class Thread {
     private async buildQuestionDrawer(
         wantedTagNames: string[],
         blockedTagNames: string[],
-        forcedType: ForcedQuestionType
+        forcedType: ForcedQuestionType,
+        allowedModesOverride?: string[]
     ): Promise<QuestionDrawer> {
         const [wantedTagIds, blockedTagIds] = await Promise.all([
             tagManager.lookupTagIds(wantedTagNames ?? []),
             tagManager.lookupTagIds(blockedTagNames ?? []),
         ]);
-        const allowedModes = FORCED_TYPE_ALLOWED_MODES[forcedType];
+        const allowedModes = allowedModesOverride ?? FORCED_TYPE_ALLOWED_MODES[forcedType];
         const roomId = String(this.room.id);
         return async (excludedIds: number[]) => {
             const drawn = await getterPlay.getRandomDocWithTags({
@@ -685,6 +694,18 @@ export default class Thread {
         this.masqueMot.setSocketIdResolver((name) => this.players[name]?.socketId);
         this.masqueMot.onFinished((ranking) => this.finishStep(ranking));
         this.masqueMot.start([creator, other]);
+    }
+
+    /** Phare Ouest : tirage façon BR, restreint aux QCM, réponses libres et Intrus (servi en QCM). */
+    private async startPhareOuest(step: any): Promise<void> {
+        const drawQuestion = await this.buildQuestionDrawer(step.phareOuestWantedTags, step.phareOuestBlockedTags, "ALL", ["QCM", "FREE", "INTRUS"]);
+        const settings = sanitizePhareOuestSettings({
+            lives: step.phareOuestLives, target: step.phareOuestTarget, lastStandMin: step.phareOuestLastStand, answerMs: step.phareOuestAnswerMs,
+        });
+        this.phareOuest = new PhareOuestGame(String(this.room.id), io, settings, drawQuestion);
+        this.phareOuest.setSocketIdResolver((name) => this.players[name]?.socketId);
+        this.phareOuest.onFinished((ranking) => this.finishStep(ranking));
+        await this.phareOuest.start(this.stepRunner.playingPlayerNames());
     }
 
     private async startBR(step: any): Promise<void> {
@@ -766,6 +787,9 @@ export default class Thread {
             if (!result.ok) return result.error;
             this.autoQuizzes = result.quizzes;
         }
+        if (step.mode === "PHAREOUEST" && this.stepRunner.playingPlayerNames().length < 2) {
+            return "Phare Ouest se joue à 2 joueurs ou plus.";
+        }
         if (step.mode === "MASQUEMOT") {
             if (this.stepRunner.playingPlayerNames().length !== 2) return "Le Masque-mot se joue à deux exactement.";
             const { rounds } = masqueMotSettingsOf(step);
@@ -806,6 +830,7 @@ export default class Thread {
         this.points?.sendStateTo(username);
         this.br?.sendStateTo(username);
         this.masqueMot?.sendStateTo(username);
+        this.phareOuest?.sendStateTo(username);
 
         this.stepRunner.resendPendingBonusMalus();
     }
@@ -820,6 +845,7 @@ export default class Thread {
         this.timer?.sendPublicStateTo(socketId);
         this.points?.sendPublicStateTo(socketId);
         this.br?.sendPublicStateTo(socketId);
+        this.phareOuest?.sendPublicStateTo(socketId);
     }
 
     // --- Mode Grid ---------------------------------------------------------
@@ -838,6 +864,7 @@ export default class Thread {
         this.points?.answer(username, given);
         this.br?.answer(username, given);
         this.masqueMot?.answer(username, given);
+        this.phareOuest?.answer(username, given);
     }
 
     /**

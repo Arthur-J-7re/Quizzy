@@ -1,0 +1,59 @@
+/* Phare Ouest : préfixe po. N'animer que transform/opacity (cf. CLAUDE.md). */
+.poQuestion { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 16px; align-items: start; }
+@media (max-width: 800px) { .poQuestion { grid-template-columns: 1fr; } }
+.poAim { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.poAimHint { margin: 0; font-size: 0.85rem; color: var(--text-secondary, #71717a); text-align: center; }
+.poAction { margin: 0; font-weight: 700; }
+.poAction.point { color: #16a34a; }
+.poAction.protect { color: #2563eb; }
+.poAction.shoot { color: #dc2626; }
+
+.poCircle { position: relative; width: 100%; max-width: 300px; aspect-ratio: 1; margin: 0 auto; }
+.poCircle.large { max-width: min(500px, 56vh); }
+/* Le cercle reste au-dessus de l'arène des joueurs, fixée en bas d'écran. */
+.poReveal, .poEnd { padding-bottom: 32px; }
+.poLines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.poAimLine { stroke: #ef4444; stroke-width: 0.9; stroke-dasharray: 2.5 2; }
+.poShotLine { stroke: #ef4444; stroke-width: 0.7; animation: poFadeIn 0.18s var(--fx-out, ease-out) both; }
+.poShotLine.blocked { stroke: #3b82f6; stroke-dasharray: 2.5 2; }
+
+.poCenter { padding: 6px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.88); z-index: 1; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; max-width: 46%; }
+.poCenter small { color: var(--text-secondary, #71717a); font-size: 0.75rem; }
+.poCenter strong { font-size: 1.25rem; line-height: 1.2; }
+.poEndLine { margin-top: 6px; font-style: normal; font-weight: 700; color: #b45309; animation: poFadeIn 0.3s ease-out both; }
+
+.poSeat {
+    position: absolute; transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 0; border: none; background: none; font: inherit; color: inherit; cursor: default;
+    transition: opacity 0.25s;
+}
+.poSeat.clickable { cursor: pointer; }
+.poSeat:focus { outline: none; }
+.poSeat:focus-visible .poAvatar { outline: 2px solid var(--primary, #22c55e); outline-offset: 3px; border-radius: 50%; }
+.poSeat.clickable:hover .poAvatar { transform: scale(1.08); }
+.poSeat.dim { opacity: 0.45; }
+.poSeat:disabled { color: inherit; }
+.poAvatar { position: relative; display: inline-flex; transition: transform 0.15s var(--fx-spring, ease-out); }
+.poAvatar.poHurt { animation: poHurt 0.45s ease-out; }
+.poMark { position: absolute; right: -6px; bottom: -4px; font-size: 0.9rem; line-height: 1; }
+.poName { font-size: 0.75rem; font-weight: 700; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.poCircle.large .poName { font-size: 0.85rem; }
+.poStats { display: flex; gap: 6px; font-size: 0.7rem; white-space: nowrap; }
+.poHearts { color: #ef4444; letter-spacing: 1px; }
+.poPoints { color: var(--text-secondary, #52525b); font-weight: 600; }
+
+.poEnd { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.poEnd h2 { margin: 0; }
+.poEnd.winners h2 { color: #b45309; }
+.poEndReason { margin: 0; color: var(--text-secondary, #71717a); }
+
+@keyframes poFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes poHurt {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px) rotate(-4deg); }
+    75% { transform: translateX(4px) rotate(4deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .poShotLine, .poEndLine, .poAvatar.poHurt { animation: none; }
+}

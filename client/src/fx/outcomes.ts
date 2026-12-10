@@ -1,5 +1,5 @@
 import type { Socket } from "socket.io-client";
-import { MASQUE_MOT_EVENTS, type MasqueMotResult } from "shared-types";
+import { MASQUE_MOT_EVENTS, PHARE_OUEST_EVENTS, type MasqueMotResult, type PhareOuestResult } from "shared-types";
 import {
     BR_EVENTS,
     DUEL_EVENTS,
@@ -38,6 +38,16 @@ export const isGood = (v: Verdict) => v === "correct" || v === "survived";
 
 type AnswerLike = { player: string; correct: boolean; given: unknown; pointsEarned?: number };
 
+/** Phare Ouest : touché = raté (−1 vie), point gardé = bonne réponse, protégé ou tireur indemne = survie. */
+const fromPhareOuest = (r: PhareOuestResult): Outcome[] =>
+    r.answers.map(({ player, given, correct }) => {
+        const lost = r.events.find((e) => e.type === "lifeLost" && e.player === player);
+        if (lost?.type === "lifeLost") return lost.eliminated ? { player, verdict: "eliminated" } : { player, verdict: "wrong", detail: "-1 vie" };
+        if (!correct) return { player, verdict: given === null || given === undefined || given === "" ? "late" : "wrong" };
+        const kept = r.events.some((e) => e.type === "point" && e.player === player && e.kept);
+        return kept ? { player, verdict: "correct", points: 1 } : { player, verdict: "survived" };
+    });
+
 const fromAnswers = (answers: AnswerLike[]): Outcome[] =>
     answers.map((a) => {
         const empty = a.given === null || a.given === undefined || a.given === "";
@@ -66,6 +76,7 @@ export function onOutcomes(socket: Socket, handler: (outcomes: Outcome[]) => voi
         [POINTS_EVENTS.result, (r: PointsQuestionResult) => emit(fromAnswers(r.answers))],
         // Masque-mot : on gagne ou on perd à deux, même verdict pour l'émetteur et le devineur.
         [MASQUE_MOT_EVENTS.result, (r: MasqueMotResult) => emit(fromAnswers([r.emitter, r.guesser].map((player) => ({ player, correct: r.correct, given: r.given, pointsEarned: r.points }))))],
+        [PHARE_OUEST_EVENTS.result, (r: PhareOuestResult) => emit(fromPhareOuest(r))],
         [BR_EVENTS.result, (r: BrQuestionResult) =>
             emit(r.answers.map((a) => r.eliminated.includes(a.player)
                 ? { player: a.player, verdict: "eliminated" as const }

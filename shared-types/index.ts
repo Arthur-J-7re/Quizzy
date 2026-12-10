@@ -28,3 +28,4 @@ export * from "./admin";
 export * from "./duelMatch";
 export * from "./solo";
 export * from "./masqueMot";
+export * from "./phareOuest";

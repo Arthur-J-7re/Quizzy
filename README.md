@@ -128,3 +128,15 @@ manuellement (via un futur écran d'administration de l'émission, ou en test).
 ### Pick & Ban
 
 À implémenter.
+
+### Phare Ouest
+
+Mode de salon uniquement (refusé dans les émissions), à partir de 2 joueurs.
+Chacun commence avec 3 vies et 0 point. Avec sa réponse (QCM, libre ou intrus),
+on choisit une action, qui ne compte que si la réponse est bonne : **prendre le
+point** (par défaut), **tirer** sur un joueur (il perd une vie et son point, une
+seule vie même s'il est visé plusieurs fois) ou **se protéger**. Fin : un ou
+plusieurs joueurs atteignent 10 points ensemble (victoire partagée) ; sinon le
+dernier survivant gagne s'il a au moins 5 points ; sinon (ou si tout le monde
+meurt en même temps) tout le monde perd. Vies, objectif, seuil du survivant et
+temps de réponse se règlent à la création du salon.
