@@ -1,4 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+const increment = vi.fn();
+vi.mock("../../function/achievementManager", () => ({ default: { increment: (...a: unknown[]) => increment(...a) } }));
+
 import MasqueMotGame from "./MasqueMotGame";
 import { DEFAULT_MASQUE_MOT_SETTINGS, MASQUE_MOT_EVENTS as E, type MasqueMotSettings } from "../../../shared-types/masqueMot";
 
@@ -27,7 +30,7 @@ function setup(settings: Partial<MasqueMotSettings> = {}) {
     game.setSocketIdResolver((name) => ({ A: "sA", B: "sB" } as Record<string, string>)[name]);
     finished = vi.fn();
     game.onFinished(finished);
-    game.start(["A", "B"]);
+    game.start(["A", "B"], [11, 22]);
     return game;
 }
 
@@ -170,5 +173,47 @@ describe("MasqueMotGame", () => {
         expect(last("room", E.finished)).toMatchObject({ score: 180 });
         expect(last("room", E.finished).rounds).toHaveLength(2);
         expect(finished).toHaveBeenCalledWith([{ rank: 1, name: "A", score: 180 }, { rank: 1, name: "B", score: 180 }]);
+    });
+
+    describe("succès", () => {
+        // Même question répétée : on joue n manches, `wrong` en rate une.
+        function play(n: number, wrong = -1, ids: [number | undefined, number | undefined] = [11, 22]) {
+            increment.mockClear();
+            const io: any = { to: () => ({ emit: () => {} }) };
+            const game = new MasqueMotGame("room", io, { ...DEFAULT_MASQUE_MOT_SETTINGS, rounds: n }, Array(n).fill(ROUNDS[0]));
+            game.onFinished(() => {});
+            game.start(["A", "B"], ids);
+            for (let i = 0; i < n; i++) {
+                const [emitter, guesser] = i % 2 === 0 ? ["A", "B"] : ["B", "A"];
+                game.reveal(emitter, [0]);
+                game.answer(guesser, i === wrong ? "faux" : "4");
+                game.next(emitter);
+            }
+            return game;
+        }
+
+        it("10 manches toutes trouvées : parties et perfect pour les deux comptes", () => {
+            play(10);
+            expect(increment.mock.calls).toEqual([[11, "masqueMotPlayed"], [11, "masqueMotPerfect"], [22, "masqueMotPlayed"], [22, "masqueMotPerfect"]]);
+        });
+
+        it("9 manches trouvées ou une manche ratée : pas de perfect", () => {
+            play(9);
+            expect(increment.mock.calls).toEqual([[11, "masqueMotPlayed"], [22, "masqueMotPlayed"]]);
+            play(10, 3);
+            expect(increment.mock.calls).toEqual([[11, "masqueMotPlayed"], [22, "masqueMotPlayed"]]);
+        });
+
+        it("avec un invité ou deux fois le même compte : rien ; partie interrompue : rien", () => {
+            play(2, -1, [11, undefined]);
+            expect(increment).not.toHaveBeenCalled();
+            play(2, -1, [11, 11]);
+            expect(increment).not.toHaveBeenCalled();
+            increment.mockClear();
+            const game = setup();
+            game.setPresence("B", false);
+            vi.advanceTimersByTime(30_000);
+            expect(increment).not.toHaveBeenCalled();
+        });
     });
 });

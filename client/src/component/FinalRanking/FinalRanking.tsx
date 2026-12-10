@@ -7,6 +7,7 @@ import FastForwardRounded from "@mui/icons-material/FastForwardRounded";
 import MeetingRoomRounded from "@mui/icons-material/MeetingRoomRounded";
 import { AnimatedNumber } from "../../fx/AnimatedNumber";
 import { play } from "../../fx/sound";
+import { setCeremonyActive } from "../Achievements/achievementStore";
 import { burst, cannons, fireworks, reducedMotion, vibrate } from "../../fx/celebrate";
 import { useHotkey } from "../../fx/hooks";
 import { PlayerAvatar } from "../GameUI/gamePlayers";
@@ -267,6 +268,11 @@ export default function FinalRanking({
             burst({ x: 0.5, y: 0.35 }, 1);
         }
     };
+
+    // Pas d'annonce de succès pendant la mise en scène (« Passer » la fait aussi passer à « done »).
+    // Sans cleanup sur [phase] : il rouvrirait la file entre deux phases.
+    useEffect(() => setCeremonyActive(phase !== "done"), [phase]);
+    useEffect(() => () => setCeremonyActive(false), []);
 
     const clearTimers = () => {
         timers.current.forEach((t) => window.clearTimeout(t));

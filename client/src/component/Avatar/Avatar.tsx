@@ -24,7 +24,7 @@ export const AVATAR_COLORS = [
 ];
 
 export const AVATAR_LABELS = {
-    shape: ["Rond", "Carré", "Patate", "Œuf", "Fantôme"],
+    shape: ["Rond", "Carré", "Patate", "Œuf", "Fantôme", "Point d'interrogation"],
     eyes: [
         "Points", "Joyeux", "Grands yeux", "Clin d'œil", "Endormi", "Étoiles", "Cœurs", "Spirales", "Colère", "Cyclope",
         "Pétillants", "Louchon", "Larmes", "K.O.", "Blasé", "Robot", "Reptile", "Trois yeux", "Cils", "Méfiant",
@@ -37,8 +37,9 @@ export const AVATAR_LABELS = {
         "Aucun", "Chapeau de fête", "Couronne", "Lunettes", "Casque audio", "Casquette", "Nœud", "Auréole",
         "Haut-de-forme", "Moustache", "Fleur", "Cornes", "Antennes", "Bonnet", "Chapeau de sorcier", "Cache-œil",
         "Lunettes de soleil", "Monocle", "Masque de héros", "Bandeau", "Casquette à hélice", "Toque de chef", "Casque de viking", "Écharpe",
+        "Micro", "Badge fondateur", "Pinceau", "Bonnet de Père Noël", "Chapeau de cow-boy", "Bonnet de bouffon", "Étoile de shérif",
     ],
-    pattern: ["Aucun", "Taches", "Marinière", "Pois", "Ventre", "Tigre", "Étoiles", "Trempé"],
+    pattern: ["Aucun", "Taches", "Marinière", "Pois", "Ventre", "Tigre", "Étoiles", "Trempé", "Doré"],
 };
 
 // Un dossier par trait, un fichier par variante (cf. svg/LISEZMOI.md).

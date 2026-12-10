@@ -26,6 +26,7 @@ const NAV: NavTarget[] = [
     { key: "t", path: ROUTES.themes, label: "Mes thèmes", auth: true },
     { key: "e", path: ROUTES.emissions, label: "Mes émissions", auth: true },
     { key: "c", path: ROUTES.questionNew, label: "Nouvelle question", auth: true },
+    { key: "a", path: ROUTES.achievements, label: "Mes succès", auth: true },
 ];
 
 const CHORD_TIMEOUT = 1500;

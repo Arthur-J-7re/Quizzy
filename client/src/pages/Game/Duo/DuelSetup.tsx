@@ -124,6 +124,8 @@ export function DuelSetup() {
             withRef: false,
             numberOfParticipantMax: 2,
             emission: duelEmission(format),
+            // Rien ne compte pour les succès dans un duel entre amis.
+            friendDuel: true,
         });
         // Pas de réponse du serveur (déconnexion) : on ne laisse pas le bouton bloqué.
         window.setTimeout(() => setCreating(false), 5000);

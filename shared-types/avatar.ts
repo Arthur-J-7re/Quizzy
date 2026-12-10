@@ -4,6 +4,8 @@
  * listes fixes — jamais de SVG ni de couleur libre venant du client : le
  * serveur valide avec `sanitizeAvatar` avant de rediffuser au salon.
  */
+import { FREE_PIECES } from "./achievements";
+
 export interface AvatarConfig {
   color: number;
   shape: number;
@@ -20,11 +22,11 @@ export interface AvatarConfig {
  */
 export const AVATAR_OPTION_COUNTS: Record<keyof AvatarConfig, number> = {
   color: 10,
-  shape: 5,
+  shape: 6,
   eyes: 20,
   mouth: 14,
-  accessory: 24,
-  pattern: 8,
+  accessory: 31,
+  pattern: 9,
 };
 
 /**
@@ -90,6 +92,9 @@ export function defaultAvatar(name: string): AvatarConfig {
       continue;
     }
     out[key] = h % count;
+    // Accessoire à débloquer : 0, sans toucher au hachage (les autres traits gardent leur valeur).
+    if (key === "accessory" && !FREE_PIECES.accessory.includes(out[key])) out[key] = 0;
+    // shape : DEFAULT_AVATAR_COUNTS (4) reste sous les formes libres, jamais la forme 5 de la mission cachée.
     // `^` renvoie un entier signé 32 bits : >>> 0 évite un index négatif.
     h = (Math.floor(h / count) ^ hash(key + name)) >>> 0;
   }

@@ -9,6 +9,8 @@ import VisibilityOffRounded from "@mui/icons-material/VisibilityOffRounded";
 import PersonAddAlt1Rounded from "@mui/icons-material/PersonAddAlt1Rounded";
 import GroupRounded from "@mui/icons-material/GroupRounded";
 import EmojiEventsRounded from "@mui/icons-material/EmojiEventsRounded";
+import MilitaryTechRounded from "@mui/icons-material/MilitaryTechRounded";
+import CardGiftcardRounded from "@mui/icons-material/CardGiftcardRounded";
 import DoneAllRounded from "@mui/icons-material/DoneAllRounded";
 import CloseRounded from "@mui/icons-material/CloseRounded";
 import CheckRounded from "@mui/icons-material/CheckRounded";
@@ -28,6 +30,8 @@ const KIND: Record<NotificationType, { icon: ReactNode; tone: string }> = {
     friend_accepted: { icon: <GroupRounded fontSize="small" />, tone: "social" },
     challenge_approved: { icon: <EmojiEventsRounded fontSize="small" />, tone: "good" },
     challenge_rejected: { icon: <ReportRounded fontSize="small" />, tone: "bad" },
+    achievement_unlocked: { icon: <MilitaryTechRounded fontSize="small" />, tone: "good" },
+    cosmetic_granted: { icon: <CardGiftcardRounded fontSize="small" />, tone: "good" },
 };
 
 /**
@@ -92,6 +96,9 @@ export default function NotificationBell() {
         if ((n.type === "question_approved" || n.type === "question_rejected") && question) {
             close();
             navigate(ROUTES.questionEdit(question));
+        } else if (n.type === "achievement_unlocked" || n.type === "cosmetic_granted") {
+            close();
+            navigate(ROUTES.achievements);
         } else if (n.type === "friend_accepted") {
             close();
             setPanelOpen(true);

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import achievementManager from "./achievementManager";
 import { QuizzModel } from "../Collection/quizz";
 import { QuestionModel } from "../Collection/questions";
 import ChallengeAttempt from "../Collection/challengeAttempt";
@@ -61,7 +62,7 @@ const scoreOf = (session: SoloSession) =>
 async function persist(session: SoloSession): Promise<void> {
     if (!session.data.ranked) return;
     const finished = soloSessions.isFinished(session);
-    await ChallengeAttempt.updateOne({ attempt_id: session.id }, {
+    const res = await ChallengeAttempt.updateOne({ attempt_id: session.id, ...(finished ? { finishedAt: { $exists: false } } : {}) }, {
         $set: {
             answers: session.answers,
             servedIndex: session.index,
@@ -69,6 +70,9 @@ async function persist(session: SoloSession): Promise<void> {
             ...(finished ? { finishedAt: new Date(), points: scoreOf(session), scoringVersion: SCORING_VERSION } : {}),
         },
     });
+    // persist est rappelé à chaque requête une fois la série finie : seule la transition (finishedAt absent) compte.
+    const userId = session.owner.startsWith("user:") ? Number(session.owner.slice(5)) : NaN;
+    if (finished && res.modifiedCount && Number.isFinite(userId)) void achievementManager.increment(userId, "challenges");
 }
 
 /** Tentative classée reprise après un redémarrage du serveur : la question servie compte comme expirée. */

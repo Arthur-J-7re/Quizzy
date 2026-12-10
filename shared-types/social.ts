@@ -37,7 +37,7 @@ export const SOCIAL_EVENTS = {
   notificationsChanged: "notification:changed",
 } as const;
 
-export type NotificationType = "question_approved" | "question_rejected" | "entity_unpublished" | "friend_request" | "friend_accepted" | "challenge_approved" | "challenge_rejected";
+export type NotificationType = "question_approved" | "question_rejected" | "entity_unpublished" | "friend_request" | "friend_accepted" | "challenge_approved" | "challenge_rejected" | "achievement_unlocked" | "cosmetic_granted";
 
 /** Notification de la cloche. `payload` : `question_id` (modération) ou `friendship_id` (demande d'ami). */
 export interface AppNotification {

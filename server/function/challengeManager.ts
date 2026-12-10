@@ -3,8 +3,10 @@ import { QuestionModel } from "../Collection/questions";
 import User from "../Collection/user";
 import { HttpError } from "../utils/errorHandler";
 import { getQuizzBlockingCount } from "./publicationStatus";
+import userManager from "./userManager";
 import notificationManager from "./notificationManager";
 import ChallengeAttempt from "../Collection/challengeAttempt";
+import { sanitizeAvatar } from "../../shared-types/avatar";
 import { CHALLENGE_MIN_QUESTIONS, type ChallengeCard } from "../../shared-types/solo";
 
 /**
@@ -103,7 +105,7 @@ export async function listApprovedChallenges(userId: number | undefined, opts: {
     const attempts: any[] = ids.length ? await ChallengeAttempt.find({ quizz_id: { $in: ids }, finishedAt: { $ne: null } }).lean() : [];
     const creatorIds = [...new Set(quizzes.map((q) => q.creator))];
     const users: any[] = creatorIds.length ? await User.find({ user_id: { $in: creatorIds } }, { user_id: 1, username: 1, avatar: 1 }).lean() : [];
-    const byUser = new Map(users.map((u) => [u.user_id, u]));
+    const byUser = new Map((await userManager.restrictAvatars(users.map((u) => ({ ...u, avatar: sanitizeAvatar(u.avatar) })))).map((u) => [u.user_id, u]));
     const cards = quizzes.map((q): ChallengeCard => {
         const played = attempts.filter((a) => a.quizz_id === q.quizz_id);
         const mine = userId === undefined ? undefined : played.find((a) => a.user_id === userId);

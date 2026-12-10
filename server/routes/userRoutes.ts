@@ -6,6 +6,8 @@ import asyncHandler from "../utils/asyncHandler";
 import { HttpError } from "../utils/errorHandler";
 import { updateUsernameSchema } from "../validation/userSchemas";
 import { sanitizeAvatar } from "../../shared-types/avatar";
+import { restrictAvatar } from "../../shared-types/achievements";
+import achievementManager from "../function/achievementManager";
 import { getCreationsSummary } from "../function/creationsSummary";
 
 const routes = Router();
@@ -79,10 +81,24 @@ routes.put(
     // Uniquement des index dans les listes fixes : jamais de SVG ni de couleur libre.
     const avatar = sanitizeAvatar(req.body?.avatar);
     if (!avatar) throw new HttpError(400, "Avatar invalide.");
+    const restricted = restrictAvatar(avatar, await achievementManager.getAccess(getIdFromReq(req)));
+    if (restricted.accessory !== avatar.accessory || restricted.pattern !== avatar.pattern || restricted.shape !== avatar.shape) {
+      throw new HttpError(400, "Cette pièce n'est pas encore débloquée.");
+    }
     if (!(await userManager.updateAvatar(getIdFromReq(req), avatar))) {
       throw new HttpError(404, "Compte introuvable.");
     }
     res.json({ avatar });
+  })
+);
+
+routes.get(
+  "/achievements",
+  token.verifyToken,
+  asyncHandler(async (req, res) => {
+    const userId = getIdFromReq(req);
+    await achievementManager.checkSeniority(userId);
+    res.json(await achievementManager.summary(userId));
   })
 );
 

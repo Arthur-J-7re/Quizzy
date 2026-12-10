@@ -30,6 +30,8 @@ export default class EmissionStepRunner {
     public currentStep = 0;
     /** Appelé après `emission:finished`, avec le classement de la dernière étape (cf. Thread.onEmissionFinished). */
     public onEmissionFinished: ((stepRanking: { name: string; score: number }[]) => void) | null = null;
+    /** Appelé après `emission:finished`, avec le classement final (succès, cf. Thread). */
+    public onFinalRanking: ((finalRanking: { rank: number; name: string; score: number; eliminatedAt?: string }[]) => void) | null = null;
 
     /**
      * Score brut de l'épreuve qui vient de se terminer, en attente de
@@ -308,6 +310,12 @@ export default class EmissionStepRunner {
             // classement final reflète ce qu'ils ont réellement gagné.
             const finalRanking = this.buildFinalRanking();
             this.io.to(roomId).emit("emission:finished", { ranking: finalRanking });
+            try {
+                this.onFinalRanking?.(finalRanking);
+            } catch (error) {
+                // Les succès ne doivent jamais empêcher la fin de partie (duel : résultat et Elo).
+                logger.error("[thread] succès de fin de partie non comptés", error);
+            }
             this.onEmissionFinished?.(ranking);
             logger.debug(`[thread] émission terminée`);
         }

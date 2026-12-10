@@ -2,12 +2,13 @@ import { useSyncExternalStore } from "react";
 import type { Socket } from "socket.io-client";
 import {
     SOCIAL_ACTIONS, SOCIAL_EVENTS, SOCIAL_NAMESPACE,
-    type AppNotification, type AvatarConfig, type PresenceStatus, type SocialFriend, type SocialInvite, type SocialMessage,
+    type AppNotification, type AvatarConfig, type PresenceStatus, type ReservedKey, type SocialFriend, type SocialInvite, type SocialMessage,
 } from "shared-types";
 import makeRequest, { getToken } from "../../tools/requestScheme";
 import { confirmDialog, toast } from "../../fx/toast";
 
 import { ROUTES } from "../../routes";
+import { loadAchievements, onUnlocked, resetAchievements } from "../Achievements/achievementStore";
 /**
  * État de la bulle d'amis, partagé entre `SocialSync` (connexion, présence,
  * événements) et `FriendsBubble` (affichage), comme le store des toasts :
@@ -101,6 +102,7 @@ export async function connectSocial(userId: number) {
     s.on("connect", () => {
         set({ connected: true });
         void refreshFriends();
+        void loadAchievements();
     });
     s.on("disconnect", () => set({ connected: false }));
     s.on(SOCIAL_EVENTS.status, (data: { user_id: number; status: PresenceStatus }) => {
@@ -110,6 +112,7 @@ export async function connectSocial(userId: number) {
     s.on(SOCIAL_EVENTS.message, onMessage);
     s.on(SOCIAL_EVENTS.invited, onInvite);
     s.on(SOCIAL_EVENTS.notification, onNotification);
+    s.on("achievement:unlocked", (data: { id?: string; grant?: ReservedKey }) => onUnlocked(data, () => navigateTo(ROUTES.achievements)));
     s.on(SOCIAL_EVENTS.notificationsChanged, () => set((st) => ({ notifVersion: st.notifVersion + 1 })));
 }
 
@@ -118,6 +121,7 @@ export function disconnectSocial() {
     socket?.disconnect();
     socket = null;
     myId = null;
+    resetAchievements();
     state = INITIAL;
     listeners.forEach((l) => l());
 }

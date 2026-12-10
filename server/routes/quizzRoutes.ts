@@ -1,4 +1,5 @@
 import { Router } from "express";
+import achievementManager from "../function/achievementManager";
 import quizzManager from "../function/quizzManager";
 import questionManager from "../function/questionManager";
 import token from "../utils/jwt";
@@ -91,6 +92,7 @@ routes.post(
     if (data.questionList) {
       await questionManager.addQuizzToQuestion(data.questionList, retour.quizz_id);
     }
+    void achievementManager.increment(data.creator, "quizzCreated");
     res.status(201).json(retour);
   })
 );

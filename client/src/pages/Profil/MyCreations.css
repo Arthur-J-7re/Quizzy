@@ -488,3 +488,9 @@ button.mcNotice:hover {
         animation: none;
     }
 }
+
+/* Lien « Mes succès » de l'en-tête : hors d'une carte, pas de --mc ni de marge auto. */
+.mcHero .mcLink {
+    --mc: var(--primary-ink);
+    margin-right: 0;
+}

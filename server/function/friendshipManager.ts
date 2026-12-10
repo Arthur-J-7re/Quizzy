@@ -1,4 +1,5 @@
 import FriendshipModel from "../Collection/friendship";
+import achievementManager from "./achievementManager";
 import notificationManager from "./notificationManager";
 import userManager from "./userManager";
 import logger from "../utils/logger";
@@ -56,6 +57,8 @@ const acceptRequest = async (friendship_id: number, actingUserId: number) => {
         throw new HttpError(409, "Cette demande n'est plus en attente.");
     }
     await FriendshipModel.updateOne({ friendship_id }, { $set: { status: "accepted", respondedAt: new Date() } });
+    void achievementManager.increment(actingUserId, "friends");
+    void achievementManager.increment(friendship.requester, "friends");
     await notificationManager.removeFriendRequest(actingUserId, friendship_id);
     const recipientUsername = await userManager.getUsernameById(actingUserId);
     await notificationManager.create(

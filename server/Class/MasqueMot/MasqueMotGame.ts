@@ -10,6 +10,7 @@ import {
 } from "../../../shared-types/masqueMot";
 import PhaseTimerEngine, { ANSWER_GRACE_MS } from "../PhaseTimerEngine";
 import { acceptedAnswers, isMasqueMotCorrect, masqueMotPoints } from "../../function/masqueMotRules";
+import achievementManager from "../../function/achievementManager";
 import type { MasqueMotRound } from "../../function/masqueMotQuestions";
 
 interface Ranking { rank: number; name: string; score: number }
@@ -34,15 +35,17 @@ export default class MasqueMotGame extends PhaseTimerEngine<MasqueMotPhase, Rank
     private abortTimer?: NodeJS.Timeout;
     /** Minuteur de phase suspendu pendant une absence : à relancer avec son temps restant. */
     private pendingTimer: { remaining: number; grace: number; onEnd: () => void } | null = null;
+    private userIds: [number | undefined, number | undefined] = [undefined, undefined];
     private activeTimer: { grace: number; onEnd: () => void } | null = null;
 
     constructor(roomId: string, io: Server, private readonly settings: MasqueMotSettings, private readonly rounds: MasqueMotRound[]) {
         super(roomId, io, "waiting", { error: MASQUE_MOT_EVENTS.error });
     }
 
-    public start(players: [string, string]): void {
+    public start(players: [string, string], userIds: [number | undefined, number | undefined] = [undefined, undefined]): void {
         if (this.phase !== "waiting") return;
         this.players = players;
+        this.userIds = userIds;
         this.startRound(0);
     }
 
@@ -122,7 +125,21 @@ export default class MasqueMotGame extends PhaseTimerEngine<MasqueMotPhase, Rank
         this.stopTimer();
         this.broadcastState();
         this.io.to(this.roomId).emit(MASQUE_MOT_EVENTS.finished, { score: this.score, rounds: this.results });
+        this.countAchievements();
         this.finishWith(this.ranking());
+    }
+
+    /** Fin normale seulement (jamais `abort`) ; un succès raté ne doit pas bloquer la fin de partie. */
+    private countAchievements(): void {
+        const perfect = this.total >= 10 && this.results.length === this.total && this.results.every((r) => r.correct);
+        // Deux comptes distincts exigés : pas de farm avec son propre onglet invité.
+        const [a, b] = this.userIds;
+        if (a === undefined || b === undefined || a === b) return;
+        for (const id of this.userIds) {
+            if (id === undefined) continue;
+            void achievementManager.increment(id, "masqueMotPlayed");
+            if (perfect) void achievementManager.increment(id, "masqueMotPerfect");
+        }
     }
 
     private ranking(): Ranking[] {

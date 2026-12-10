@@ -1,7 +1,8 @@
 import { useContext, useEffect } from "react";
-import { sanitizeAvatar, type AvatarConfig } from "shared-types";
+import { restrictAvatar, sanitizeAvatar, type AvatarConfig } from "shared-types";
 import makeRequest, { getToken } from "../../tools/requestScheme";
 import { AuthContext } from "../../context/authentContext";
+import { currentAccess, loadAchievements } from "../Achievements/achievementStore";
 import { getMyAvatar, setMyAvatar, subscribeMyAvatar } from "./avatarStore";
 
 /**
@@ -13,6 +14,15 @@ import { getMyAvatar, setMyAvatar, subscribeMyAvatar } from "./avatarStore";
 
 /** Dernier avatar connu du serveur (JSON), pour ne pas renvoyer ce qu'il a déjà. */
 let synced: string | null = null;
+
+/**
+ * Une pièce verrouillée ferait refuser l'envoi (400) à chaque tentative : on l'écarte avant.
+ * Sans résumé (échec réseau), `null` : juger un compte avec l'accès d'un invité lui ferait perdre ses pièces.
+ */
+async function allowed(avatar: AvatarConfig): Promise<AvatarConfig | null> {
+    if (!currentAccess() && !(await loadAchievements())) return null;
+    return restrictAvatar(avatar, currentAccess());
+}
 
 /** Enregistre l'avatar sur le compte, puis l'applique localement. */
 export async function saveAccountAvatar(avatar: AvatarConfig): Promise<AvatarConfig> {
@@ -36,7 +46,8 @@ async function pullAccountAvatar() {
         return;
     }
     const local = getMyAvatar();
-    if (local) await saveAccountAvatar(local);
+    const ok = local && (await allowed(local));
+    if (ok) await saveAccountAvatar(ok);
 }
 
 const SAVE_DELAY_MS = 800;
@@ -62,7 +73,7 @@ export function AvatarAccountSync() {
             timer = window.setTimeout(() => {
                 const current = getMyAvatar();
                 if (cancelled || !current || !getToken() || JSON.stringify(current) === synced) return;
-                saveAccountAvatar(current).catch(() => undefined);
+                allowed(current).then((ok) => ok && saveAccountAvatar(ok)).catch(() => undefined);
             }, SAVE_DELAY_MS);
         });
         return () => {

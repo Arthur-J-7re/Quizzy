@@ -36,6 +36,8 @@ const QuestionSchema = new mongoose.Schema<QuestionDocument>({
     // directement ici (harmonisation de casse SPORT/sport/Sport -> un seul tag).
     tags: { type: [Number], default: [] },
     folder_id: { type: Number, required: false },
+    // Posé à la première approbation : un succès « question validée » ne se gagne qu'une fois par question.
+    approvalCounted: { type: Boolean, default: false },
     createdAt: { type: Date, default: Date.now },
 });
 

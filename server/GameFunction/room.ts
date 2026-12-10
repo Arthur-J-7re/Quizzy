@@ -9,6 +9,8 @@ import logger from "../utils/logger";
 import themeManager from "../function/themeManager";
 import { canRoomUse, isThemeEffectivelyPublic } from "../function/publicationStatus";
 import { sanitizeAvatar, sanitizeTaunt, TAUNT_ACTIONS } from "../../shared-types/avatar";
+import { restrictAvatar } from "../../shared-types/achievements";
+import achievementManager from "../function/achievementManager";
 import { RULES_EVENTS, sanitizeHost } from "../../shared-types/rules";
 import { MATCH_EVENTS } from "../../shared-types/duelMatch";
 import { masqueMotRoomError } from "../../shared-types/masqueMot";
@@ -75,6 +77,7 @@ const create = async (data : any, socket : any, io : any) => {
     );
     newRoom.creatorUserId = socket.data?.userId;
     newRoom.creatorSocketId = socket.id;
+    if (data.friendDuel === true) newRoom.friendDuel = true;
     if (teamCount > 0) newRoom.lobbyTeams = setTeamCount(newRoom.lobbyTeams, teamCount, []);
     rooms.set(roomId, newRoom);
     socket.emit("roomCreated", ({success : true, roomId : String(roomId)}));
@@ -221,7 +224,13 @@ const autoConnect = async (data:any, socket: any, io : any) => {
     await resumePlayer(socket, io, room, player);
 }
 
-const createUser = async (socket: any, data : any, io : any, room : Room, role : string) => {
+/** Avatar validé, puis ramené aux pièces auxquelles le compte (ou l'invité) a droit. */
+const allowedAvatar = async (raw : unknown, userId : number | undefined) => {
+    const avatar = sanitizeAvatar(raw);
+    return avatar ? restrictAvatar(avatar, await achievementManager.getAccess(userId)) : undefined;
+}
+
+const createUser = async (socket: any, data : any, io : any, room : Room, role : string, avatar : Awaited<ReturnType<typeof allowedAvatar>>) => {
     const name = String(data.player ?? "").trim();
     if (!name) return;
     if (name.length > 30){
@@ -250,7 +259,7 @@ const createUser = async (socket: any, data : any, io : any, room : Room, role :
         score : 0,
         life : 0,//à changer ici
         connected : true,
-        avatar : sanitizeAvatar(data.avatar) ?? undefined,
+        avatar,
     };
     room.addPlayer(newUser);
     room.touch();
@@ -269,6 +278,9 @@ const createUser = async (socket: any, data : any, io : any, room : Room, role :
 }
 
 const joinRoom = async (socket : any, data : any, io : any) => {
+    // Lu avant tout contrôle : un await entre « pseudo libre / salon non plein » et addPlayer
+    // laisserait deux connexions simultanées prendre le même pseudo ou dépasser la capacité.
+    const avatar = await allowedAvatar(data?.avatar, socket.data?.userId);
     const room = rooms.get(data.room_id);
     if (!room) return;
     const isCreator = isRoomCreator(room, socket);
@@ -281,10 +293,10 @@ const joinRoom = async (socket : any, data : any, io : any) => {
     }
     if (isCreator){
         if (!existing) room.creator = name;
-        await createUser(socket, data, io, room, "creator");
+        await createUser(socket, data, io, room, "creator", avatar);
         socket.emit("ownerOfRoom");
     } else if (existing || Object.keys(room.getPlayers()).length < room.numberOfParticipantMax){
-        await createUser(socket,data,io,room,"player");
+        await createUser(socket,data,io,room,"player",avatar);
         if (room.duel && room.players[name]?.socketId === socket.id){
             room.duel.bindName(socket.id, socket.data?.userId, name);
             io.to(room.id).emit("infoRoom", room.getInfo());
@@ -299,11 +311,13 @@ const joinRoom = async (socket : any, data : any, io : any) => {
  * n'accepte que le joueur lié à ce socket, et un avatar valide — jamais de
  * donnée libre rediffusée telle quelle aux autres.
  */
-const setAvatar = (data : any, socket : any, io : any) => {
+const setAvatar = async (data : any, socket : any, io : any) => {
     const room = rooms.get(socket.data?.room_id);
     const player = room?.players[socket.data?.username];
-    const avatar = sanitizeAvatar(data?.avatar);
-    if (!room || !player || !avatar || player.socketId !== socket.id) return;
+    if (!room || !player || player.socketId !== socket.id) return;
+    const avatar = await allowedAvatar(data?.avatar, socket.data?.userId);
+    // Le joueur a pu partir pendant la lecture des accès.
+    if (!avatar || player.socketId !== socket.id) return;
     player.avatar = avatar;
     io.to(room.id).emit("infoRoom", room.getInfo());
 }

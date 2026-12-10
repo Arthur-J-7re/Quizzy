@@ -21,13 +21,16 @@ vi.mock("../Collection/tag", () => ({
     TagModel: { find: () => ({ lean: async () => [{ tag_id: 1, name: "HISTOIRE" }, { tag_id: 2, name: "SPORT" }] }) },
 }));
 
+const increment = vi.fn();
+vi.mock("./achievementManager", () => ({ default: { increment: (...a: unknown[]) => increment(...a) } }));
+
 import { answerTraining, nextTraining, startTraining, stopTraining } from "./trainingPlay";
 
 const qcm = (id: number, tags: number[]) => ({ question_id: id, mode: "QCM", title: `Q${id}`, tags, choices: { ans1: "a", ans2: "b", ans3: "c", ans4: "d" }, answer: 1 });
 
 describe("trainingPlay", () => {
     beforeEach(() => {
-        bank.clear(); draws.length = 0;
+        bank.clear(); draws.length = 0; increment.mockClear();
         bank.set(1, qcm(1, [1]));
         bank.set(2, qcm(2, [2]));
     });
@@ -72,5 +75,19 @@ describe("trainingPlay", () => {
 
     it("refuse une série sans format", async () => {
         await expect(startTraining("guest:a", { tags: null, formats: [] })).rejects.toThrow("Choisis au moins un format.");
+    });
+
+    it("compte l'entraînement une seule fois par série, jamais pour un invité", async () => {
+        const mine = await startTraining("user:5", { tags: null, formats: ["QCM"] });
+        await nextTraining(mine.sessionId, "user:5");
+        await answerTraining(mine.sessionId, "user:5", 1);
+        await nextTraining(mine.sessionId, "user:5");
+        await answerTraining(mine.sessionId, "user:5", 1);
+        expect(increment.mock.calls).toEqual([[5, "trainings"]]);
+
+        const guest = await startTraining("guest:a", { tags: null, formats: ["QCM"] });
+        await nextTraining(guest.sessionId, "guest:a");
+        await answerTraining(guest.sessionId, "guest:a", 1);
+        expect(increment).toHaveBeenCalledTimes(1);
     });
 });

@@ -23,7 +23,7 @@ import ConqueteGame from "../Conquete/ConqueteGame";
 import { drawConqueteBoard } from "../../function/conqueteBoard";
 import { CONQUETE_PALETTE, conqueteQuizzError, sanitizeConqueteSettings, type ConqueteCellDef } from "../../../shared-types/conquete";
 import { sanitizeCinqEtagesSettings, type CinqEtagesTheme } from "../../../shared-types/cinqEtages";
-import { sanitizePhareOuestSettings } from "../../../shared-types/phareOuest";
+import { PHARE_OUEST_EVENTS, sanitizePhareOuestSettings, type PhareOuestFinished } from "../../../shared-types/phareOuest";
 import type { TimerHostVerdict } from "../../../shared-types/timer";
 import type { DuelHostVerdict } from "../../../shared-types/duel";
 import type { ShowView } from "../../../shared-types/show";
@@ -44,6 +44,9 @@ import { JOKER_MIN_QUESTIONS, trimJokerDraw, type JokerKind } from "../../../sha
 import { autoFillQuestions } from "../../function/questionAutoFill";
 import { autoEmissionDeps, generateAutoEmission } from "../../function/autoEmission";
 import { recalcStepCounts } from "../../../shared-types/emission";
+import achievementManager from "../../function/achievementManager";
+import { gameAchievementEntries, modeWinCounter } from "../../function/achievementGame";
+import { correctPlayers, isResultEvent, knockedOutPlayers, resultKey } from "../../function/correctAnswers";
 
 const cinqEtagesSettingsOf = (step: any) => sanitizeCinqEtagesSettings({
     themes: step.cinqEtagesThemes, answerMs: step.cinqEtagesAnswerMs, penalty: step.cinqEtagesPenalty, dcc: step.cinqEtagesDcc,
@@ -109,10 +112,104 @@ export default class Thread {
     /** Grille tirée pendant preflightError, consommée par startConquete. */
     private conqueteDraw: ConqueteCellDef[] | null = null;
 
+    // --- Succès : bonnes réponses relevées au passage, comptées en fin d'émission ---
+    /** Joueurs crédités par question (étape + clé de `resultKey`) : la dernière émission fait foi. */
+    private correctByKey = new Map<string, string[]>();
+    /** Résultats sans index de question (Timer) : simple cumul. */
+    private correctLoose: string[] = [];
+    /** Salon en équipes : dernier membre qui a répondu pour chaque équipe, crédité de ses bonnes réponses. */
+    // shortcut: un coéquipier dont la réponse arrive après celle qui a compté (ignorée par le moteur) prend le crédit ; limite acceptée.
+    private lastAnswerer = new Map<string, string>();
+    /** Phare Ouest : vainqueurs désignés par le moteur (une fin « personne ne gagne » n'en a aucun). */
+    private phareOuestWinners: string[] | null = null;
+    /** Mis hors jeu par le moteur (KO en BR, Phare Ouest) : comptent comme éliminés pour les succès. */
+    private knockedOut = new Set<string>();
+    /** Une fin d'émission ne se compte qu'une fois par lancement. */
+    private achievementsRecorded = false;
+
+    /**
+     * `io` passé aux moteurs : chaque `emit` d'un événement de résultat connu
+     * est relevé (bonnes réponses des succès), puis transmis tel quel. Seuls
+     * `to`/`in` sont interceptés : les moteurs n'utilisent que `io.to(x).emit`.
+     */
+    private readonly gameIo: any = new Proxy(io, {
+        get: (target, prop, receiver) => {
+            const value = Reflect.get(target, prop, receiver);
+            if (prop !== "to" && prop !== "in") return value;
+            return (...args: unknown[]) => {
+                const op = value.apply(target, args);
+                return new Proxy(op, {
+                    get: (opTarget, opProp, opReceiver) => {
+                        const fn = Reflect.get(opTarget, opProp, opReceiver);
+                        if (opProp !== "emit") return fn;
+                        return (event: string, ...rest: unknown[]) => {
+                            // Le jeu d'abord : un succès raté ne doit jamais bloquer l'envoi.
+                            const sent = fn.apply(opTarget, [event, ...rest]);
+                            try {
+                                if (isResultEvent(event)) this.recordResult(event, rest[0]);
+                                for (const name of knockedOutPlayers(event, rest[0])) this.knockedOut.add(name);
+                                if (event === PHARE_OUEST_EVENTS.finished) {
+                                    const end = (rest[0] as PhareOuestFinished | undefined)?.end;
+                                    this.phareOuestWinners = end?.kind === "winners" ? end.winners : [];
+                                }
+                            } catch (error) {
+                                logger.error("[thread] résultat non relevé pour les succès", error);
+                            }
+                            return sent;
+                        };
+                    },
+                });
+            };
+        },
+    });
+
     constructor(room: Room) {
         this.room = room;
         this.players = room.players;
         this.stepRunner = new EmissionStepRunner(room, this.players, io);
+        this.stepRunner.onFinalRanking = (ranking) => this.recordGameAchievements(ranking);
+    }
+
+    private recordResult(event: string, payload: unknown): void {
+        const credited = correctPlayers(event, payload)
+            .map((actor) => (this.teamOfActor(actor) ? this.lastAnswerer.get(actor) : actor))
+            .filter((name): name is string => Boolean(name));
+        const key = resultKey(event, payload);
+        if (key) this.correctByKey.set(`${this.currentStep}|${key}`, credited);
+        else this.correctLoose.push(...credited);
+    }
+
+    /** Bonnes réponses par pseudo depuis le lancement de l'émission (lu aussi par duelRoom). */
+    public correctAnswersSnapshot(): Record<string, number> {
+        const out: Record<string, number> = {};
+        for (const name of [...this.correctByKey.values()].flat().concat(this.correctLoose)) out[name] = (out[name] ?? 0) + 1;
+        return out;
+    }
+
+    /** Fin d'émission de salon : parties, victoires et bonnes réponses des comptes (cf. gameAchievementEntries). */
+    private recordGameAchievements(finalRanking: { rank: number; name: string; score: number; eliminatedAt?: string }[]): void {
+        // Duels (classé : compté par duelRoom ; entre amis : rien) et Masque-mot (compteurs propres) à part.
+        const steps = this.room.emission?.steps;
+        const masqueMot = Array.isArray(steps) && steps.some((s: any) => s?.mode === "MASQUEMOT");
+        if (this.achievementsRecorded || this.room.duel || this.room.friendDuel || masqueMot) return;
+        this.achievementsRecorded = true;
+        // Décision de l'utilisateur : le présentateur ne compte pas, l'arbitre si (il peut gagner).
+        const presenter = this.stepRunner.presentatorName();
+        const entries = gameAchievementEntries({
+            players: Object.values(this.players).filter((p) => p.name !== presenter).map((p) => ({
+                name: p.name,
+                userId: p.userId,
+                stillHere: p.connected !== false,
+                eliminated: this.room.isEliminated(p.name) || this.knockedOut.has(p.name),
+                teamOf: this.room.teamOf(p.name)?.id,
+            })),
+            ranking: finalRanking,
+            correctByPlayer: this.correctAnswersSnapshot(),
+            winners: this.phareOuestWinners ?? undefined,
+            modeWin: modeWinCounter(steps),
+            teams: this.room.isTeamRoom() && this.room.getTeams().length > 0,
+        });
+        if (entries.length) void achievementManager.incrementMany(entries).catch((error) => logger.error("[thread] succès de fin de partie non comptés", error));
     }
 
     public get started(): boolean {
@@ -200,6 +297,16 @@ export default class Thread {
             this.started = false;
             io.to(String(this.room.id)).emit("emission:error", { message: preflightError });
             return;
+        }
+
+        // Nouveau lancement (1ʳᵉ étape, relance comprise) : bonnes réponses et fin d'émission repartent de zéro.
+        if (this.stepRunner.currentStep === 0) {
+            this.correctByKey.clear();
+            this.correctLoose = [];
+            this.lastAnswerer.clear();
+            this.phareOuestWinners = null;
+            this.knockedOut.clear();
+            this.achievementsRecorded = false;
         }
 
         // Salon en équipes : les équipes du lobby sont formées au début de l'émission.
@@ -349,7 +456,7 @@ export default class Thread {
         if (quizz.mode === "NINE_POINTS") {
             this.ninePoints = new NinePointsGame(
                 String(this.room.id),
-                io,
+                this.gameIo,
                 {
                     questions: (quizz.questions ?? []).map(Number),
                     qualifyCount: Number(step.outputCount) || 1,
@@ -384,7 +491,7 @@ export default class Thread {
         };
         const loadQuestions = (ids: number[]) => questionManager.getQuestionsByIds(ids);
 
-        this.list = new ListGame(String(this.room.id), io, config, loadQuestions);
+        this.list = new ListGame(String(this.room.id), this.gameIo, config, loadQuestions);
         this.list.setSocketIdResolver((name) => this.socketTarget(name));
         this.list.onFinished((ranking) => this.finishStep(ranking));
         await this.list.start(this.playingActors());
@@ -433,7 +540,7 @@ export default class Thread {
                 .map((theme) => this.toGridThemeInput(theme));
 
             const emissionConfig: EmissionGridConfig = { ...baseConfig, activeThemes, eliminatedThemes };
-            this.grid = new EmissionGridGame(String(this.room.id), io, emissionConfig, loadQuestions);
+            this.grid = new EmissionGridGame(String(this.room.id), this.gameIo, emissionConfig, loadQuestions);
         } else {
             const quizz: any = await this.stepQuizz(step, (id) => quizzManager.getGridQuizz(id));
             if (!quizz) {
@@ -460,7 +567,7 @@ export default class Thread {
                 hasReferee: this.room.withRef,
                 refereeName: this.stepRunner.refereeName(),
             };
-            this.grid = new GridGame(String(this.room.id), io, config, loadQuestions);
+            this.grid = new GridGame(String(this.room.id), this.gameIo, config, loadQuestions);
         }
 
         this.grid.setSocketIdResolver((name) => this.socketTarget(name));
@@ -509,7 +616,7 @@ export default class Thread {
 
         this.pickBan = new PickBanGame(
             String(this.room.id),
-            io,
+            this.gameIo,
             config,
             (ids) => questionManager.getQuestionsByIds(ids)
         );
@@ -557,7 +664,7 @@ export default class Thread {
                 },
                 forcedType: step.timerForcedType ?? "ALL",
             };
-            this.timer = new EmissionTimerGame(String(this.room.id), io, emissionConfig, loadQuestions);
+            this.timer = new EmissionTimerGame(String(this.room.id), this.gameIo, emissionConfig, loadQuestions);
         } else {
             const quizz: any = await this.stepQuizz(step, (id) => quizzManager.getTimerOrFourInARowQuizz(id));
             if (!quizz) {
@@ -593,7 +700,7 @@ export default class Thread {
                     scoring: { correctPoints: 0, wrongPoints: 0, streakBonus: { everyN: 1, bonusPoints: 0 } },
                     forcedType: quizz.forcedType ?? "ALL",
                 };
-                this.timer = new FourInARowTimerGame(String(this.room.id), io, fourInARowConfig, loadQuestions);
+                this.timer = new FourInARowTimerGame(String(this.room.id), this.gameIo, fourInARowConfig, loadQuestions);
             } else {
                 playerNames = this.stepRunner.playingPlayerNames();
                 const config: TimerConfig = {
@@ -603,7 +710,7 @@ export default class Thread {
                     scoring: quizz.scoring ?? DEFAULT_TIMER_SCORING,
                     forcedType: quizz.forcedType ?? "ALL",
                 };
-                this.timer = new TimerGame(String(this.room.id), io, config, loadQuestions);
+                this.timer = new TimerGame(String(this.room.id), this.gameIo, config, loadQuestions);
             }
         }
 
@@ -650,13 +757,13 @@ export default class Thread {
                 hosted: this.room.withPresentator,
                 presentatorName: this.stepRunner.presentatorName(),
             };
-            this.duel = new FaceAFaceDuelGame(String(this.room.id), io, faceAFaceConfig, loadQuestions);
+            this.duel = new FaceAFaceDuelGame(String(this.room.id), this.gameIo, faceAFaceConfig, loadQuestions);
         } else {
             const config: DuelConfig = {
                 questions: (quizz.questions ?? []).map(Number),
                 timePerPlayerMs: step.duelTimePerPlayerMs ?? 60000,
             };
-            this.duel = new DuelGame(String(this.room.id), io, config, loadQuestions);
+            this.duel = new DuelGame(String(this.room.id), this.gameIo, config, loadQuestions);
         }
         this.duel.setSocketIdResolver((name) => this.players[name]?.socketId);
         this.duel.onFinished((ranking) => this.finishStep(ranking));
@@ -721,7 +828,7 @@ export default class Thread {
             refereeName: this.stepRunner.refereeName(),
         };
 
-        this.points = new PointsGame(String(this.room.id), io, config, drawQuestion);
+        this.points = new PointsGame(String(this.room.id), this.gameIo, config, drawQuestion);
         this.points.setSocketIdResolver((name) => this.socketTarget(name));
         this.points.onFinished((ranking) => this.finishStep(ranking));
         await this.points.start(this.playingActors());
@@ -735,10 +842,10 @@ export default class Thread {
         // Le chef du salon est émetteur à la première manche.
         const creator = names.find((n) => this.players[n]?.role === "creator") ?? names[0];
         const other = names.find((n) => n !== creator) ?? "";
-        this.masqueMot = new MasqueMotGame(String(this.room.id), io, masqueMotSettingsOf(step), rounds);
+        this.masqueMot = new MasqueMotGame(String(this.room.id), this.gameIo, masqueMotSettingsOf(step), rounds);
         this.masqueMot.setSocketIdResolver((name) => this.socketTarget(name));
         this.masqueMot.onFinished((ranking) => this.finishStep(ranking));
-        this.masqueMot.start([creator, other]);
+        this.masqueMot.start([creator, other], [this.players[creator]?.userId, this.players[other]?.userId]);
     }
 
     /** Phare Ouest : tirage façon BR, restreint aux QCM, réponses libres et Intrus (servi en QCM). */
@@ -747,7 +854,7 @@ export default class Thread {
         const settings = sanitizePhareOuestSettings({
             lives: step.phareOuestLives, target: step.phareOuestTarget, lastStandMin: step.phareOuestLastStand, answerMs: step.phareOuestAnswerMs,
         });
-        this.phareOuest = new PhareOuestGame(String(this.room.id), io, settings, drawQuestion);
+        this.phareOuest = new PhareOuestGame(String(this.room.id), this.gameIo, settings, drawQuestion);
         this.phareOuest.setSocketIdResolver((name) => this.socketTarget(name));
         this.phareOuest.onFinished((ranking) => this.finishStep(ranking));
         await this.phareOuest.start(this.stepRunner.playingPlayerNames());
@@ -766,7 +873,7 @@ export default class Thread {
             this.started = false;
             return;
         }
-        this.cinqEtages = new CinqEtagesGame(String(this.room.id), io, {
+        this.cinqEtages = new CinqEtagesGame(String(this.room.id), this.gameIo, {
             themes,
             settings: cinqEtagesSettingsOf(step),
             hasReferee: this.room.withRef,
@@ -797,7 +904,7 @@ export default class Thread {
             this.started = false;
             return;
         }
-        this.conquete = new ConqueteGame(String(this.room.id), io, {
+        this.conquete = new ConqueteGame(String(this.room.id), this.gameIo, {
             size,
             cells,
             settings,
@@ -825,7 +932,7 @@ export default class Thread {
             refereeName: this.stepRunner.refereeName(),
         };
 
-        this.br = new BrGame(String(this.room.id), io, config, drawQuestion);
+        this.br = new BrGame(String(this.room.id), this.gameIo, config, drawQuestion);
         this.br.setSocketIdResolver((name) => this.socketTarget(name));
         this.br.onFinished((ranking) => this.finishStep(ranking));
         await this.br.start(this.stepRunner.playingPlayerNames());
@@ -836,7 +943,7 @@ export default class Thread {
      * invalide (question supprimée) ou moins de 2 joueurs.
      */
     private async startJokerGame(config: { questions: number[]; choiceCount: number }): Promise<void> {
-        this.joker = new JokerGame(String(this.room.id), io, config, (ids: number[]) => questionManager.getQuestionsByIds(ids));
+        this.joker = new JokerGame(String(this.room.id), this.gameIo, config, (ids: number[]) => questionManager.getQuestionsByIds(ids));
         this.joker.setSocketIdResolver((name) => this.socketTarget(name));
         this.joker.onFinished((ranking) => this.finishStep(ranking));
         await this.joker.start(this.playingActors());
@@ -1057,6 +1164,7 @@ export default class Thread {
         // Salon en équipes : un membre répond pour son équipe. Timer (manche par
         // joueur) et Pick & Ban (config `teams`) gèrent leurs équipes eux-mêmes.
         const actor = this.actorOf(username);
+        if (actor !== username) this.lastAnswerer.set(actor, username);
         this.grid?.answer(actor, given);
         this.pickBan?.answer(username, given);
         this.list?.answer(actor, given);

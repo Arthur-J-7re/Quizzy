@@ -43,7 +43,7 @@ export default function roomSocket (io : any, socket : Socket) {
         const now = Date.now();
         if (now - lastAvatarAt < 250) return;
         lastAvatarAt = now;
-        room.setAvatar(data, socket, io);
+        void room.setAvatar(data, socket, io);
     })
 
     // Taunt : diffusé à tout le salon (sons + animations chez chacun), donc

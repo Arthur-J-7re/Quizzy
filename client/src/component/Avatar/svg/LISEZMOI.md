@@ -28,6 +28,7 @@ Un fichier de `corps/` doit donc rester **un dessin de silhouette pleine** : tou
 1. Déposer `N-nom.svg` dans le dossier du trait, à la suite des numéros existants.
 2. Augmenter le compteur du trait dans `AVATAR_OPTION_COUNTS` (`shared-types/avatar.ts`). Le serveur s'en sert aussi pour valider les avatars. Ne pas toucher à `DEFAULT_AVATAR_COUNTS` : les avatars par défaut des joueurs changeraient.
 3. Ajouter son libellé dans `AVATAR_LABELS` (`Avatar.tsx`).
+4. Pour un accessoire, un motif ou une forme : lui donner un statut dans `shared-types/achievements.ts` (libre, succès ou réservée), sinon la pièce reste fermée à tous sauf au super admin.
 
 En dev, la console signale un écart entre le nombre de fichiers, de libellés et le compteur.
 
