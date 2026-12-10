@@ -1,0 +1,104 @@
+/* Frise des étapes d'émission (StepTimeline). N'anime que transform (cartes, piste) et left/top du pion. */
+.stViewport {
+    position: relative;
+    height: 330px;
+    overflow: hidden;
+    border-radius: 18px;
+    margin-bottom: 14px;
+}
+.stTrack {
+    position: absolute;
+    inset: 0 auto 0 0;
+    display: flex;
+    align-items: center;
+    will-change: transform;
+}
+.stStep {
+    position: relative;
+    flex: none;
+    width: 250px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.stRoad {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    height: 8px;
+    margin-top: -4px;
+    border-radius: 4px;
+    background: repeating-linear-gradient(90deg, #d4d4d8 0 14px, transparent 14px 24px);
+}
+.stRoad.on { background: #22c55e; }
+.stCard {
+    position: relative;
+    z-index: 1;
+    width: 180px;
+    height: 180px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    background: #fff;
+    border: 3px solid #e4e4e7;
+    border-radius: 20px;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 6%);
+    text-align: center;
+    will-change: transform;
+}
+.stStep.next .stCard { z-index: 2; border-color: #5850e0; box-shadow: 0 0 0 6px rgb(88 80 224 / 13%), 0 16px 40px rgb(0 0 0 / 14%); }
+.stStep.done .stCard { border-color: #22c55e; }
+.stStep.done .stCard::after {
+    content: "✓";
+    position: absolute;
+    top: -12px;
+    right: -12px;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #22c55e;
+    color: #fff;
+    font-weight: 800;
+}
+.stStep.todo .stCard { opacity: 0.7; }
+.stNum { font-size: 10px; color: #71717a; text-transform: uppercase; letter-spacing: 0.08em; }
+.stArt { width: 52px; height: 52px; }
+.stArt svg { width: 100%; height: 100%; }
+.stName { font-size: 15px; font-weight: 800; line-height: 1.15; }
+.stMode { font-size: 11px; color: #71717a; }
+.stOut { font-size: 10px; font-weight: 700; color: #ef4444; }
+.stInfo { font-size: 11px; font-weight: 700; color: #5850e0; }
+.stPodium { display: flex; align-items: flex-end; gap: 3px; margin-top: 2px; }
+.stStand { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.stStand i { display: block; width: 22px; border-radius: 5px 5px 2px 2px; }
+.stStand.r0 i { height: 16px; }
+.stStand.r1 i { height: 11px; }
+.stStand.r2 i { height: 7px; }
+.stPawn {
+    position: absolute;
+    z-index: 5;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
+}
+.stPawn.out { opacity: 0.45; filter: grayscale(1); }
+
+@media (max-width: 600px) {
+    .stViewport { height: 260px; }
+    .stStep { width: 180px; }
+    .stCard { width: 136px; height: 136px; padding: 6px; }
+    .stArt { width: 38px; height: 38px; }
+    .stName { font-size: 13px; }
+    .stPodium, .stMode { display: none; }
+}
