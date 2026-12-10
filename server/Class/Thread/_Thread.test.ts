@@ -430,6 +430,132 @@ describe("Thread", () => {
         });
     });
 
+    describe("départage des ex æquo à la coupe", () => {
+        const tiedRanking = () => [{ name: "a", score: 2 }, { name: "b", score: 8 }, { name: "c", score: 8 }];
+        const setup = async (withPresentator: boolean, steps: any[] = [{ mode: "LIST", quizz: 1, outputCount: 1 }, { mode: "LIST", quizz: 1 }]) => {
+            const players = {
+                alice: makePlayer("alice", "creator"),
+                a: makePlayer("a", "player"),
+                b: makePlayer("b", "player"),
+                c: makePlayer("c", "player"),
+            };
+            const room = makeRoom({ steps, players, withPresentator });
+            const thread: any = room.getThread();
+            await thread.start("alice");
+            emissions = [];
+            return { room, thread };
+        };
+
+        it("met en pause quand le groupe d'ex æquo chevauche la coupe", async () => {
+            const { room, thread } = await setup(true);
+            thread.finishStep(tiedRanking());
+            thread.confirmBonusMalus("alice", {});
+            expect(eventsOf("emission:tieBreak").at(-1)?.payload).toMatchObject({ tied: ["b", "c"], slots: 1, cut: 1 });
+            expect(eventsOf("emission:stepFinished")).toHaveLength(0);
+            expect(["a", "b", "c"].some((n) => room.isEliminated(n))).toBe(false);
+            room.dispose();
+        });
+
+        it("resolveTie du créateur élimine les non retenus puis termine l'étape", async () => {
+            const { room, thread } = await setup(true);
+            thread.finishStep(tiedRanking());
+            thread.confirmBonusMalus("alice", {});
+            expect(thread.resolveTie("alice", ["c"])).toBe(true);
+            expect(room.isEliminated("c")).toBe(false);
+            expect(room.isEliminated("b")).toBe(true);
+            expect(room.isEliminated("a")).toBe(true);
+            expect(eventsOf("emission:stepFinished")).toHaveLength(1);
+            room.dispose();
+        });
+
+        it("refuse un choix invalide ou hors pause, sans effet", async () => {
+            const { room, thread } = await setup(true);
+            expect(thread.resolveTie("alice", ["b"])).toBe(false); // hors pause
+            thread.finishStep(tiedRanking());
+            thread.confirmBonusMalus("alice", {});
+            expect(thread.resolveTie("b", ["b"])).toBe(false); // pas le créateur
+            for (const bad of [["a"], ["b", "c"], ["b", "b"], "b"]) expect(thread.resolveTie("alice", bad)).toBe(false);
+            expect(eventsOf("emission:stepFinished")).toHaveLength(0);
+            expect(room.isEliminated("b")).toBe(false);
+            room.dispose();
+        });
+
+        it("sans présentateur, pas de pause : l'ordre stable tranche", async () => {
+            const { room, thread } = await setup(false);
+            thread.finishStep(tiedRanking());
+            expect(eventsOf("emission:tieBreak")).toHaveLength(0);
+            expect(room.isEliminated("c")).toBe(true);
+            expect(room.isEliminated("b")).toBe(false);
+            room.dispose();
+        });
+
+        it("pas d'égalité à la coupe : pas de pause", async () => {
+            const { room, thread } = await setup(true);
+            thread.finishStep([{ name: "a", score: 2 }, { name: "b", score: 9 }, { name: "c", score: 8 }]);
+            thread.confirmBonusMalus("alice", {});
+            expect(eventsOf("emission:tieBreak")).toHaveLength(0);
+            expect(eventsOf("emission:stepFinished")).toHaveLength(1);
+            room.dispose();
+        });
+
+        it("dernière étape : emission:finished après le départage", async () => {
+            const { room, thread } = await setup(true, [{ mode: "LIST", quizz: 1, outputCount: 1 }]);
+            thread.finishStep(tiedRanking());
+            thread.confirmBonusMalus("alice", {});
+            expect(eventsOf("emission:finished")).toHaveLength(0);
+            thread.resolveTie("alice", ["b"]);
+            expect(eventsOf("emission:finished")).toHaveLength(1);
+            room.dispose();
+        });
+
+        it("classement façon moteur (rangs de compétition) : la pause part", async () => {
+            const { room, thread } = await setup(true);
+            thread.finishStep([{ name: "b", score: 8, rank: 1 }, { name: "c", score: 8, rank: 1 }, { name: "a", score: 2, rank: 3 }]);
+            thread.confirmBonusMalus("alice", {});
+            expect(eventsOf("emission:tieBreak").at(-1)?.payload).toMatchObject({ tied: ["b", "c"], slots: 1 });
+            room.dispose();
+        });
+
+        it("le bandeau de fin d'étape place le choisi devant", async () => {
+            const { room, thread } = await setup(true);
+            thread.finishStep([{ name: "b", score: 8, rank: 1 }, { name: "c", score: 8, rank: 1 }, { name: "a", score: 2, rank: 3 }]);
+            thread.confirmBonusMalus("alice", {});
+            thread.resolveTie("alice", ["c"]);
+            const ranking = eventsOf("emission:stepFinished")[0].payload.ranking;
+            expect(ranking.map((e: any) => e.name)).toEqual(["c", "b", "a"]);
+            expect(ranking.map((e: any) => e.score)).toEqual([8, 8, 2]);
+            room.dispose();
+        });
+
+        it("renvoie la pause à la reconnexion", async () => {
+            const { room, thread } = await setup(true);
+            thread.finishStep(tiedRanking());
+            thread.confirmBonusMalus("alice", {});
+            emissions = [];
+            thread.sendStateTo("a");
+            expect(eventsOf("emission:tieBreak")).toHaveLength(1);
+            expect(eventsOf("emission:tieBreak")[0].target).not.toBe(String(room.id)); // au seul reconnecté
+            room.dispose();
+        });
+
+        it("en équipes, l'équipe non retenue sort avec tous ses membres", async () => {
+            const players: Record<string, User> = { alice: makePlayer("alice", "creator") };
+            for (const n of ["p1", "p2", "p3", "p4"]) players[n] = makePlayer(n, "player");
+            const room = makeRoom({ steps: [{ mode: "LIST", quizz: 1, outputCount: 1 }, { mode: "LIST", quizz: 1 }], players, withPresentator: true });
+            room.setTeamCount("alice", 2);
+            for (const [i, n] of ["p1", "p2", "p3", "p4"].entries()) room.joinTeam(n, i % 2);
+            const thread: any = room.getThread();
+            await thread.start("alice");
+            const [t1, t2] = room.getTeams();
+            thread.finishStep([{ name: t1.id, score: 5 }, { name: t2.id, score: 5 }]);
+            thread.confirmBonusMalus("alice", {});
+            expect(thread.resolveTie("alice", [t2.id])).toBe(true);
+            t1.members.forEach((m: string) => expect(room.isEliminated(m)).toBe(true));
+            t2.members.forEach((m: string) => expect(room.isEliminated(m)).toBe(false));
+            room.dispose();
+        });
+    });
+
     describe("joueurs éliminés", () => {
         it("ne jouent plus les étapes suivantes, ni le duel sans équipes", () => {
             const players = {

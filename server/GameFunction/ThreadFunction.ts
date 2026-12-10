@@ -1,5 +1,6 @@
 import room from "./room";
 import { Socket } from "socket.io";
+import { EMISSION_TIEBREAK_EVENTS } from "../../shared-types/emission";
 import { GRID_ACTIONS } from "../../shared-types/grid";
 import { PICKBAN_ACTIONS } from "../../shared-types/pickban";
 import { LIST_ACTIONS } from "../../shared-types/list";
@@ -357,6 +358,15 @@ export default function threadSocket (io : any, socket : Socket) {
             }
         }
         room.confirmBonusMalus(room_id, username, adjustments, socket);
+    })
+
+    // Réservé au présentateur : départage les ex æquo à la coupe.
+    socket.on(EMISSION_TIEBREAK_EVENTS.resolveTie, (data) => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        const qualified = data?.qualified;
+        if (!Array.isArray(qualified) || !qualified.every((n) => typeof n === "string")) return;
+        room.resolveTie(room_id, username, qualified, socket);
     })
 
     // Réservé au présentateur : remet à zéro les scores cumulés à la demande,

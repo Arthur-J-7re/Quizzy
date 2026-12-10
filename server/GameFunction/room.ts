@@ -646,6 +646,17 @@ const confirmBonusMalus = (room_id : string, requester : string, adjustments : R
     }
 }
 
+/** Réservé au présentateur : choisit les qualifiés parmi les ex æquo à la coupe. */
+const resolveTie = (room_id : string, requester : string, qualified : unknown, socket : any) => {
+    const room = rooms.get(room_id);
+    if (!room) return;
+    room.touch();
+    const ok = room.getThread().resolveTie(requester, qualified);
+    if (!ok) {
+        socket?.emit("emission:error", { message: "Départage refusé (droits insuffisants, choix invalide ou aucune égalité en attente)." });
+    }
+}
+
 /** Réservé au créateur du salon : élimine un joueur des futures épreuves à thème. */
 const eliminatePlayer = (room_id : string, requester : string, target : string, socket : any) => {
     const room = rooms.get(room_id);
@@ -762,6 +773,6 @@ const setDccMode = async (room_id :string, username:string, mode: string) => {
 export default {create, getInfo, connect,ping,start, inviteToRoom, autoConnect, disconnect, leave, showJoin, setAvatar, taunt, showRules, teamSetup, teamJoin, teamShuffle, teamDraft, stillHere,
     gridPick, gridAnswer: gameAnswer, timerHostJudge, timerClaimTurn, timerPickTheme, duelHostJudge, duelChoose, duelBuzz,
     pbDraftPick, pbDraftGive, pbDraftBan, pbChoose,
-    assignPlayerTheme, eliminatePlayer, confirmBonusMalus, resetScores,
+    assignPlayerTheme, eliminatePlayer, confirmBonusMalus, resolveTie, resetScores,
     listHostAdvance, ninePointsBuzz, ninePointsHostJudge, jokerUse, jokerBuzz, pointsHostAdvance, brHostAdvance, masqueMotReveal, masqueMotNext, masqueMotSync, refereeOverride, setShowView,
     /*getDccMode, setDccMode, getGameMode*/};

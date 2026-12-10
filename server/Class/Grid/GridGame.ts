@@ -455,9 +455,9 @@ export default class GridGame extends PhaseTimerEngine<GridPhase, GridRanking> {
     private finish(): void {
         this.clearPhaseTimer();
         this.phase = "finished";
-        const ranking: GridRanking[] = [...this.players]
-            .sort((a, b) => b.score - a.score)
-            .map((p, i) => ({ rank: i + 1, name: p.name, score: p.score, color: p.color }));
+        const sorted = [...this.players].sort((a, b) => b.score - a.score);
+        // Rang de compétition : les ex æquo partagent leur rang (sinon le départage de la coupe ne se déclenche jamais).
+        const ranking: GridRanking[] = sorted.map((p) => ({ rank: 1 + sorted.filter((o) => o.score > p.score).length, name: p.name, score: p.score, color: p.color }));
         this.broadcastState();
         this.io.to(this.roomId).emit(GRID_EVENTS.finished, { ranking });
         logger.debug(`[grid ${this.roomId}] partie terminée`);

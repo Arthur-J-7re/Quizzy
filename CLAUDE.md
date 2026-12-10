@@ -184,6 +184,11 @@ Les avatars (`component/Avatar/svg/`), les animateurs (`component/Host/hosts/<id
 - **Pick & Ban chronométré** (2026-12-07, pour qu'une équipe absente ne bloque plus) : 1 min 30 de découverte des images (phase `preview`, `PICKBAN_PREVIEW_MS`), puis 30 s par choix de draft et par choix du thème à jouer (`PICKBAN_CHOICE_MS`, le réglage par quizz a été retiré) ; sans choix, le premier thème disponible est pris.
 - Côté client, `Room` passe `myActor` (id d'équipe ou pseudo) aux plateaux à la place du pseudo ; `PlayerAvatar` empile les avatars des membres, avec la couleur de l'équipe en contour. Le podium de fin d'émission range les équipes (`buildFinalRanking`).
 
+### Départage du présentateur (branche `feat/departage-presentateur`)
+
+- **Déroulé** : en fin d'étape d'une émission avec présentateur, une fois les bonus/malus validés, si des ex æquo sont à cheval sur la coupe (qualifiés / éliminés), le serveur émet `emission:tieBreak` (`TieBreakState`, `shared-types/emission.ts`) à tout le salon, et le renvoie à la reconnexion. Le présentateur coche exactement `slots` joueurs parmi `tied` (`Entrée` valide) et envoie `emission:resolveTie { qualified }` ; le serveur vérifie le nombre et l'appartenance à `tied`, sinon `emission:error`. Puis `emission:stepFinished` ou `finished` comme d'habitude. Les autres voient « Le présentateur départage les ex æquo… ».
+- **Règle** : les ex æquo se jugent **après** le départage du mode, bonus/malus compris (`ranking` porte les scores ajustés). Sans présentateur, rien ne change. Écran : `renderTieBreak` dans `Room.tsx`, même habillage que le bonus/malus.
+
 ### Plateaux de jeu : kit `component/GameUI`
 
 Les plateaux (List, Points, BR, Grid, Pick & Ban, Timer, Duel, Face à face, 9 points, Joker, Phare Ouest, Cinq Étages, Conquête) partagent le même habillage. **Un nouveau plateau doit l'utiliser** :

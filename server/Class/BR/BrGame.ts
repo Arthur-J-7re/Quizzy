@@ -262,7 +262,12 @@ export default class BrGame extends PhaseTimerEngine<BrPhase, BrRanking> {
             const roundB = b.eliminatedAtRound ?? Infinity;
             return roundB - roundA;
         });
-        const ranking: BrRanking[] = ordered.map((p, i) => ({ rank: i + 1, name: p.name, score: i === 0 ? 1 : 0 }));
+        const ranking: BrRanking[] = ordered.map((p, i) => ({
+            // Même manche d'élimination = même rang.
+            rank: 1 + ordered.filter((o) => (o.eliminatedAtRound ?? Infinity) > (p.eliminatedAtRound ?? Infinity)).length,
+            name: p.name,
+            score: i === 0 ? 1 : 0,
+        }));
         this.broadcastState();
         this.io.to(this.roomId).emit(BR_EVENTS.finished, { ranking });
         logger.debug(`[br ${this.roomId}] partie terminée`);
