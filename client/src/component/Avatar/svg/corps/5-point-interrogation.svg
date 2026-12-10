@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
   <!-- Un vrai « ? » en trait épais, trou compris (forme pleine : le fichier sert aussi de masque). Le visage flotte un peu : yeux de part et d'autre du trou, bouche sur la tige. -->
-  <path d="M23.1 52.4 A27 27 0 1 1 59 75.5 L59 84 Q59 88 55 88 L48 88 Q44 88 44 84 L44 66 C44 61 46.5 57 50 57 A7 7 0 1 0 43 50.6 A10 10 0 0 1 23.1 52.4 Z" fill="var(--av-body, #22c55e)"/>
+  <path d="M23.1 56.4 A27 27 0 1 1 59 79.5 L59 84 Q59 88 55 88 L48 88 Q44 88 44 84 L44 70 C44 65 46.5 61 50 61 A7 7 0 1 0 43 54.6 A10 10 0 0 1 23.1 56.4 Z" fill="var(--av-body, #22c55e)"/>
   <circle cx="51.5" cy="94.5" r="5" fill="var(--av-body, #22c55e)"/>
 </svg>
