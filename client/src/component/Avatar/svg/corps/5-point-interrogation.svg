@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <!-- Boucle pleine pour porter le visage ; la fente à gauche, entre les yeux et la bouche, ouvre le crochet du « ? ». -->
-  <path d="M52 19 C72 19 85 31 85 46 C85 61 72 67 63 72 Q58 75 58 80 L58 82 Q58 86 54 86 L46 86 Q42 86 42 82 L42 79 C42 75 37 73 33 77 C29 81 21 81 17 76 C13 71 15 67 16 65 Q27 61 38 62.5 A2 2 0 0 0 38 58.5 Q27 58 17 56 C20 32 32 19 52 19 Z" fill="var(--av-body, #22c55e)"/>
+  <!-- Boucle pleine (les yeux), crochet qui se termine à gauche au-dessus du vide, menton (la bouche) qui revient vers la tige, puis le point. -->
+  <path d="M50 16 C70 16 86 29 86 45 C86 59 76 66 66 71 Q58 75 58 80 L58 82 Q58 86 54 86 L46 86 Q42 86 42 82 L42 79 C42 75 39 72 37.5 69 C36 66 37 63 40.5 62 Q43.5 61 43.5 59 Q43.5 57 40 57 Q30 57 24 60 C17 63.5 11 60 11.5 52 C13 30 30 16 50 16 Z" fill="var(--av-body, #22c55e)"/>
   <circle cx="50" cy="93.5" r="5.5" fill="var(--av-body, #22c55e)"/>
 </svg>
