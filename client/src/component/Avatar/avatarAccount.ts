@@ -3,7 +3,7 @@ import { restrictAvatar, sanitizeAvatar, type AvatarConfig } from "shared-types"
 import makeRequest, { getToken } from "../../tools/requestScheme";
 import { AuthContext } from "../../context/authentContext";
 import { currentAccess, loadAchievements } from "../Achievements/achievementStore";
-import { getMyAvatar, setMyAvatar, subscribeMyAvatar } from "./avatarStore";
+import { getGuestAvatar, getMyAvatar, setMyAvatar, subscribeMyAvatar, switchAvatarOwner } from "./avatarStore";
 
 /**
  * Avatar enregistré sur le compte (serveur) : il suit le joueur d'un
@@ -45,7 +45,7 @@ async function pullAccountAvatar() {
         setMyAvatar(server);
         return;
     }
-    const local = getMyAvatar();
+    const local = getMyAvatar() ?? getGuestAvatar();
     const ok = local && (await allowed(local));
     if (ok) await saveAccountAvatar(ok);
 }
@@ -63,6 +63,7 @@ export function AvatarAccountSync() {
 
     useEffect(() => {
         synced = null;
+        switchAvatarOwner(userId);
         if (userId === null) return;
         let timer: number | undefined;
         let cancelled = false;

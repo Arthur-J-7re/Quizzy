@@ -99,6 +99,9 @@ routes.post(
   asyncHandler(async (req, res) => {
     const userId = getIdFromReq(req);
     const data = { ...req.body, creator: userId };
+    // Rangée dès la création : seulement dans un dossier de questions à soi, vérifié avant de créer.
+    const folderId = Number.isInteger(req.body.folder_id) ? Number(req.body.folder_id) : null;
+    if (folderId !== null) await folderManager.assertUsableFolder(userId, folderId, "question");
 
     const create = {
       QCM: questionManager.createQCMQuestion,
@@ -118,6 +121,7 @@ routes.post(
       throw new HttpError(400, "La création de la question a échoué.");
     }
     const question_id = Number(retour.question_id);
+    if (folderId !== null) await questionManager.moveToFolder([question_id], folderId);
 
     // Rattachement à des thèmes/quizz lists existants + demande de
     // publication immédiate ("créer et publier") : réservé à la création,

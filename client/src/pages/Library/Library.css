@@ -43,9 +43,18 @@
 .librarySelectionRow {
     width: 90%;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 12px;
     margin-top: 12px;
+}
+
+/* Téléphone : une commande par ligne, sinon « Déplacer » sortait de l'écran. */
+@media (max-width: 600px) {
+    .librarySelectionRow > * {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
 }
 
 .librarySelectionCount {

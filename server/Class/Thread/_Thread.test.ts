@@ -907,7 +907,7 @@ describe("Thread", () => {
             await playList(room.getThread());
             expect(incrementMany).toHaveBeenCalledTimes(1);
             expect(incrementMany.mock.calls[0][0]).toEqual([
-                { userId: 1, counter: "played" }, { userId: 1, counter: "wins" }, { userId: 1, counter: "correctAnswers", by: 1 },
+                { userId: 1, counter: "played" }, { userId: 1, counter: "wins" }, { userId: 1, counter: "listWins" }, { userId: 1, counter: "correctAnswers", by: 1 },
                 { userId: 2, counter: "played" },
             ]);
             room.dispose();

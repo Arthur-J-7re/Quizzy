@@ -48,6 +48,9 @@ export default function RoomHub (){
 
     useEffect(() => {
         if (!socket) return;
+        // Le socket peut s'être connecté avant que cet écouteur existe : sans ça, la page
+        // restait sur « Connexion au serveur… » jusqu'au rechargement.
+        if (socket.connected) setConnected(true);
         socket.emit("infoRoom", room_id)
         const onConnect = () => {
             setConnected(true);

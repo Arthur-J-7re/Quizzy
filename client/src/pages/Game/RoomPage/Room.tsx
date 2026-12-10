@@ -443,7 +443,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         if (e.repeat) return;
         e.preventDefault();
         confirmTieRef.current();
-    }, { enabled: isPresentator && !!tieBreak });
+        // Le focus est dans la case qu'on vient de cocher : sans ça, Entrée était ignorée.
+    }, { enabled: isPresentator && !!tieBreak, allowInInputs: true });
 
     // Duel au hasard : compte à rebours du « Prêt », et Entrée pour se déclarer prêt.
     const [duelNow, setDuelNow] = useState(Date.now());
@@ -728,7 +729,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                 )}
                 {tieBreak.ranking.map((r, i) => (
                     <div key={r.name}>
-                        <div className={`emissionLobbyThemeRow${tieBreak.tied.includes(r.name) ? " emissionTieRow" : ""}`}>
+                        {/* label : un clic n'importe où sur la ligne coche le joueur, pas seulement la petite case. */}
+                        <label className={`emissionLobbyThemeRow${tieBreak.tied.includes(r.name) ? " emissionTieRow" : ""}`}>
                             {isPresentator && tieBreak.tied.includes(r.name) && (
                                 <input
                                     type="checkbox"
@@ -739,7 +741,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                             )}
                             <PlayerTag name={r.name} you={r.name === myActor} />
                             <span>{r.score} pts</span>
-                        </div>
+                        </label>
                         {i + 1 === tieBreak.cut && i + 1 < tieBreak.ranking.length && (
                             <p className="emissionHint">↑ qualifiés · éliminés ↓</p>
                         )}

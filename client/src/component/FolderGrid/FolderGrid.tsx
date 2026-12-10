@@ -47,6 +47,7 @@ export default function FolderGrid({
                             isActive ? "active" : "",
                             isDragOver ? "dragOver" : "",
                         ].filter(Boolean).join(" ")}
+                        title={opt.label}
                         onClick={() => onSelect(opt.value)}
                         onDragOver={isDropTarget ? (e) => { e.preventDefault(); setDragOverValue(opt.value); } : undefined}
                         onDragLeave={isDropTarget ? () => setDragOverValue((v) => (v === opt.value ? null : v)) : undefined}

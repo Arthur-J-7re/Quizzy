@@ -22,7 +22,7 @@ export interface AvatarConfig {
  */
 export const AVATAR_OPTION_COUNTS: Record<keyof AvatarConfig, number> = {
   color: 10,
-  shape: 6,
+  shape: 7,
   eyes: 20,
   mouth: 14,
   accessory: 31,

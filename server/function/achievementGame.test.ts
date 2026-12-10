@@ -165,7 +165,8 @@ describe("missions de mode", () => {
         expect(modeWinCounter([{ mode: "PHAREOUEST" }])).toBe("phareOuestWins");
         expect(modeWinCounter([{ mode: "JOKER" }, { mode: "JOKER" }])).toBe("jokerWins");
         expect(modeWinCounter([{ mode: "JOKER" }, { mode: "LIST" }])).toBeUndefined();
-        expect(modeWinCounter([{ mode: "LIST" }])).toBeUndefined();
+        expect(modeWinCounter([{ mode: "LIST" }])).toBe("listWins");
+        expect(modeWinCounter([{ mode: "TEAM_FORMATION" }])).toBeUndefined();
         expect(modeWinCounter([{ mode: "toString" }])).toBeUndefined();
     });
 

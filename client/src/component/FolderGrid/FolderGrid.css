@@ -9,7 +9,7 @@
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    width: 92px;
+    width: 112px;
     padding: 10px 6px;
     border: none;
     background: transparent;
@@ -51,7 +51,12 @@
     text-align: center;
     color: var(--primary-deep);
     max-width: 100%;
+    line-height: 1.25;
+    /* Deux lignes avant de couper : « Quizz de Noël » ne devient plus « Quizz de ». */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }

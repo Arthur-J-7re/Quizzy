@@ -7,18 +7,44 @@ import { sanitizeAvatar, type AvatarConfig } from "shared-types";
  * avatarAccount.ts le garde aligné avec l'avatar enregistré sur le serveur. `null` tant qu'il n'en a
  * pas choisi un (on affiche alors l'avatar par défaut dérivé du pseudo).
  */
-const KEY = "quizzy:avatar";
+const GUEST_KEY = "quizzy:avatar";
 const listeners = new Set<() => void>();
 
-function read(): AvatarConfig | null {
+/** Un emplacement par compte : sans ça, changer de compte gardait l'avatar du précédent. */
+const keyFor = (userId: number | null) => (userId === null ? GUEST_KEY : `${GUEST_KEY}:${userId}`);
+
+function storedUserId(): number | null {
     try {
-        return sanitizeAvatar(JSON.parse(localStorage.getItem(KEY) ?? "null"));
+        const id = JSON.parse(localStorage.getItem("user") ?? "null")?.id;
+        return typeof id === "number" ? id : null;
     } catch {
         return null;
     }
 }
 
-let current = read();
+function read(key: string): AvatarConfig | null {
+    try {
+        return sanitizeAvatar(JSON.parse(localStorage.getItem(key) ?? "null"));
+    } catch {
+        return null;
+    }
+}
+
+let owner = storedUserId();
+let current = read(keyFor(owner));
+
+/** Appelé à chaque connexion/déconnexion (avatarAccount) : on passe à l'emplacement du compte. */
+export function switchAvatarOwner(userId: number | null) {
+    if (userId === owner) return;
+    owner = userId;
+    current = read(keyFor(owner));
+    listeners.forEach((l) => l());
+}
+
+/** Avatar choisi en invité sur ce navigateur : repris par un compte qui n'en a encore aucun. */
+export function getGuestAvatar() {
+    return read(GUEST_KEY);
+}
 
 export function getMyAvatar() {
     return current;
@@ -27,7 +53,7 @@ export function getMyAvatar() {
 export function setMyAvatar(avatar: AvatarConfig) {
     current = avatar;
     try {
-        localStorage.setItem(KEY, JSON.stringify(avatar));
+        localStorage.setItem(keyFor(owner), JSON.stringify(avatar));
     } catch {
         /* navigation privée : gardé en mémoire seulement */
     }
