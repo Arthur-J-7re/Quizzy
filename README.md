@@ -31,6 +31,7 @@ Les deux `build` doivent passer sans erreur. Le `dev` du serveur tourne en
   - Toutes les routes passent par `asyncHandler` et remontent leurs erreurs à `utils/errorHandler.ts`, qui renvoie les bons codes HTTP.
   - `legacy/` — ancien système de Thread, hors compilation (cf. `server/legacy/README.md`).
 - `client/` — React + Vite + MUI.
+- `mcp/` — serveur MCP local d'import de questions depuis Claude Code (cf. `CLAUDE.md`, « Import de questions (MCP) »).
 - `shared-types/` — contrat de types partagé entre les deux. Résolu par alias
   (`paths` dans `client/tsconfig.app.json` **et** `resolve.alias` dans
   `client/vite.config.ts` : les deux doivent rester synchronisés).

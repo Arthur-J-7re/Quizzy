@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "quizzy": {
+      "command": "node",
+      "args": ["--env-file=mcp/.env", "mcp/src/index.ts"]
+    }
+  }
+}
