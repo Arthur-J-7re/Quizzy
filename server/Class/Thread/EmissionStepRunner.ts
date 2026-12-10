@@ -297,6 +297,7 @@ export default class EmissionStepRunner {
                 nextStepIndex: this.currentStep,
                 nextStepMode: nextStep.mode,
                 nextStepName: nextStep.name,
+                eliminated,
             });
             logger.debug(`[thread] étape ${this.currentStep - 1} terminée, passage à l'étape ${this.currentStep} (${nextStep.mode})`);
         } else {
