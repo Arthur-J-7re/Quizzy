@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <!-- Boucle pleine pour porter le visage ; la crosse à gauche, la tige et le point font le « ? ». -->
-  <path d="M52 19 C72 19 85 31 85 46 C85 61 72 67 63 72 Q58 75 58 80 L58 82 Q58 86 54 86 L46 86 Q42 86 42 82 L42 79 C42 75 37 73 33 77 C29 81 21 81 17 76 C13 71 15 64 16 60 C19 32 32 19 52 19 Z" fill="var(--av-body, #22c55e)"/>
+  <!-- Boucle pleine pour porter le visage ; la fente à gauche, entre les yeux et la bouche, ouvre le crochet du « ? ». -->
+  <path d="M52 19 C72 19 85 31 85 46 C85 61 72 67 63 72 Q58 75 58 80 L58 82 Q58 86 54 86 L46 86 Q42 86 42 82 L42 79 C42 75 37 73 33 77 C29 81 21 81 17 76 C13 71 15 67 16 65 Q27 61 38 62.5 A2 2 0 0 0 38 58.5 Q27 58 17 56 C20 32 32 19 52 19 Z" fill="var(--av-body, #22c55e)"/>
   <circle cx="50" cy="93.5" r="5.5" fill="var(--av-body, #22c55e)"/>
 </svg>
