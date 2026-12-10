@@ -231,3 +231,24 @@
         display: none;
     }
 }
+
+/* Petit téléphone (320-400 px) : la rangée d'icônes de 40 px débordait à droite. */
+@media (max-width: 400px) {
+    .bannerInner {
+        gap: 4px;
+        padding: 0 8px;
+    }
+    .logoBanner {
+        height: 30px;
+    }
+    .menuButtonContainer,
+    .bannerNav {
+        gap: 4px;
+    }
+    .bannerContainer .bannerLink,
+    .bannerContainer .menuButtonContainer button {
+        width: 36px;
+        min-width: 36px;
+        height: 36px;
+    }
+}
