@@ -33,12 +33,13 @@ Les PR #10 à #16 sont **empilées** : chaque branche contient la précédente. 
 
 ## 4. Fonctionnalités à venir (par ordre suggéré)
 
-1. **Missions de mode** pour d'autres modes (Conquête, Cinq Étages, Battle Royale…). Il suffit d'une entrée dans `MODE_WIN_COUNTER`, d'un compteur, d'un succès et de son dessin (cf. CLAUDE.md, « Succès et cosmétiques »). Il reste à choisir la liste et les récompenses.
-2. **Pistes du CLAUDE.md** :
+1. **Récompenses des missions de mode.** Depuis le 2026-12-10, chaque mode compte déjà ses victoires (`MODE_WIN_COUNTER` : `listWins`, `brWins`, `conqueteWins`…), même sans succès associé. Il reste à choisir les succès et leurs pièces : une entrée dans `ACHIEVEMENTS` par palier suffit, et les victoires passées comptent.
+2. ~~Nouvelle forme d'avatar : triangle~~ : fait le 2026-12-10 (`corps/6-triangle.svg`, libre).
+3. **Pistes du CLAUDE.md** :
    - un vrai écran de transition entre les étapes d'émission (`renderStepBanner` dans `Room.tsx`) ;
    - dans la bibliothèque : squelettes de chargement, états vides illustrés, raccourcis `J`/`K`, `E` (éditer) et `N` (nouveau) ;
    - dans Grid, Pick & Ban, Duel et Timer : cases et cartes animées (retournement, sélection).
-3. **Créer une question ou un thème sans quitter la page de création d'un quizz ou d'un thème.** C'est le gros chantier, à concevoir d'abord : fenêtre par-dessus la page, ou aller-retour qui garde le brouillon.
+4. **Créer une question ou un thème sans quitter la page de création d'un quizz ou d'un thème.** C'est le gros chantier, à concevoir d'abord : fenêtre par-dessus la page, ou aller-retour qui garde le brouillon.
 
 ## 5. Non vérifié
 

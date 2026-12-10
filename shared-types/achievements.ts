@@ -11,10 +11,17 @@ export type AchievementCounter =
   | "played" | "wins" | "teamWins" | "rankedDuelWins" | "masqueMotPlayed" | "masqueMotPerfect"
   | "trainings" | "challenges" | "quizzCreated" | "emissionsCreated" | "questionsApproved"
   | "friends" | "correctAnswers" | "seniorityDays" | "completed"
-  | "phareOuestWins" | "jokerWins";
+  | "phareOuestWins" | "jokerWins" | "listWins" | "pointsWins" | "brWins" | "gridWins" | "pickBanWins"
+  | "timerWins" | "duelWins" | "cinqEtagesWins" | "conqueteWins";
 
-/** Victoire dans une partie d'un seul mode : compteur propre au mode (missions de mode). */
-export const MODE_WIN_COUNTER: Partial<Record<string, AchievementCounter>> = { PHAREOUEST: "phareOuestWins", JOKER: "jokerWins" };
+/**
+ * Victoire dans une partie d'un seul mode : compteur propre au mode (missions de mode).
+ * Certains n'ont pas encore de succès : ils comptent dès maintenant pour que la récompense, une fois ajoutée, tienne compte des victoires passées.
+ */
+export const MODE_WIN_COUNTER: Partial<Record<string, AchievementCounter>> = {
+  PHAREOUEST: "phareOuestWins", JOKER: "jokerWins", LIST: "listWins", POINTS: "pointsWins", BR: "brWins", GRID: "gridWins",
+  PICKANDBAN: "pickBanWins", TIMER: "timerWins", DUEL: "duelWins", CINQETAGES: "cinqEtagesWins", CONQUETE: "conqueteWins",
+};
 
 export type PieceRef = { trait: "accessory" | "pattern" | "shape"; index: number };
 export type ReservedKey = "crown" | "founder" | "brush";
@@ -63,7 +70,7 @@ export const RESERVED_PIECES: Record<ReservedKey, PieceRef & { label: string }> 
 export const FREE_PIECES: Record<PieceRef["trait"], number[]> = {
   accessory: [0, 1, 3, 5, 6, 9, 10, 13, 19, 23, 27],
   pattern: [0, 1, 2, 3],
-  shape: [0, 1, 2, 3, 4],
+  shape: [0, 1, 2, 3, 4, 6],
 };
 
 /** `null` = invité : seules les pièces libres. */

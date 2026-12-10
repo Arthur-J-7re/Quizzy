@@ -24,7 +24,7 @@ export const AVATAR_COLORS = [
 ];
 
 export const AVATAR_LABELS = {
-    shape: ["Rond", "Carré", "Patate", "Œuf", "Fantôme", "Point d'interrogation"],
+    shape: ["Rond", "Carré", "Patate", "Œuf", "Fantôme", "Point d'interrogation", "Triangle"],
     eyes: [
         "Points", "Joyeux", "Grands yeux", "Clin d'œil", "Endormi", "Étoiles", "Cœurs", "Spirales", "Colère", "Cyclope",
         "Pétillants", "Louchon", "Larmes", "K.O.", "Blasé", "Robot", "Reptile", "Trois yeux", "Cils", "Méfiant",
@@ -95,13 +95,10 @@ export function AvatarSvg({ config, title }: { config: AvatarConfig; title?: str
         >
             {title && <title>{title}</title>}
             <g dangerouslySetInnerHTML={layer("shape")} />
-            {pattern.__html && (
-                <>
-                    <mask id={maskId} className="avatarMask" dangerouslySetInnerHTML={layer("shape")} />
-                    <g mask={`url(#${maskId})`} dangerouslySetInnerHTML={pattern} />
-                </>
-            )}
-            <g dangerouslySetInnerHTML={FACE} />
+            <mask id={maskId} className="avatarMask" dangerouslySetInnerHTML={layer("shape")} />
+            {pattern.__html && <g mask={`url(#${maskId})`} dangerouslySetInnerHTML={pattern} />}
+            {/* Reflet et joues découpés aussi : le reflet sortait du triangle, trop étroit en haut. */}
+            <g mask={`url(#${maskId})`} dangerouslySetInnerHTML={FACE} />
             <g dangerouslySetInnerHTML={layer("eyes")} />
             <g dangerouslySetInnerHTML={layer("mouth")} />
             <g dangerouslySetInnerHTML={layer("accessory")} />
