@@ -9,6 +9,7 @@ import FolderManager, { type FolderSummary } from "../../component/FolderManager
 import FolderGrid from "../../component/FolderGrid/FolderGrid";
 import makeRequest from "../../tools/requestScheme";
 import { getQuestionFilter } from "../../tools/props/Props";
+import { sendForReview } from "../../tools/sendForReview";
 import "../CommonCss.css";
 import "../Profil/profil.css";
 import "../../component/Card/Card.css";
@@ -23,12 +24,13 @@ export function MyQuestions() {
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
 
-    // Filtres reflétés dans l'URL (?scope=&folder=&tags=&type=&search=) pour
+    // Filtres reflétés dans l'URL (?scope=&status=&folder=&tags=&type=&search=) pour
     // que "retour arrière" depuis l'édition d'une question restaure la vue
     // qu'on avait quittée, au lieu de retomber systématiquement sur "Toutes".
     const [scope, setScope] = useState<"all" | "mine" | "public">(
         (searchParams.get("scope") as "all" | "mine" | "public") || "mine"
     );
+    const [status, setStatus] = useState(searchParams.get("status") ?? "");
     const [folderId, setFolderId] = useState<number | "none" | "">(() => {
         const raw = searchParams.get("folder");
         if (!raw) return "";
@@ -49,12 +51,13 @@ export function MyQuestions() {
     useEffect(() => {
         const next: Record<string, string> = {};
         if (scope !== "mine") next.scope = scope;
+        if (status) next.status = status;
         if (folderId !== "") next.folder = String(folderId);
         if (tagsInput) next.tags = tagsInput;
         if (typeAndSearch.type !== "all") next.type = typeAndSearch.type;
         if (typeAndSearch.searchText) next.search = typeAndSearch.searchText;
         setSearchParams(next, { replace: true });
-    }, [scope, folderId, tagsInput, typeAndSearch, setSearchParams]);
+    }, [scope, status, folderId, tagsInput, typeAndSearch, setSearchParams]);
 
     const [folders, setFolders] = useState<FolderSummary[]>([]);
     const [showFolderManager, setShowFolderManager] = useState(false);
@@ -78,6 +81,7 @@ export function MyQuestions() {
         setLoading(true);
         const params = new URLSearchParams();
         params.set("scope", scope);
+        if (status) params.set("status", status);
         if (folderId !== "") params.set("folder_id", String(folderId));
         const tags = tagsInput.split(",").map((t) => t.trim()).filter(Boolean);
         if (tags.length > 0) params.set("tags", tags.join(","));
@@ -95,7 +99,7 @@ export function MyQuestions() {
         } finally {
             setLoading(false);
         }
-    }, [scope, folderId, tagsInput, typeAndSearch]);
+    }, [scope, status, folderId, tagsInput, typeAndSearch]);
 
     useEffect(() => { fetchQuestions(0); }, [fetchQuestions]);
 
@@ -134,6 +138,19 @@ export function MyQuestions() {
         fetchQuestions(0);
     }, [fetchQuestions]);
 
+    const myId = Number(auth?.user?.id);
+    // « Tout cocher » ne prend que mes questions privées affichées : les seules que l'envoi accepte.
+    const selectAllPrivate = () => setSelectedIds(new Set(
+        questions.filter((q: { status?: string; creator?: number }) => q.status === "private" && Number(q.creator) === myId).map((q: { question_id: number }) => q.question_id),
+    ));
+
+    const sendSelection = async () => {
+        await sendForReview("/question/request-publication", { question_ids: [...selectedIds] });
+        setSelectedIds(new Set());
+        setSelectionMode(false);
+        fetchQuestions(0);
+    };
+
     if (!auth?.user) {
         return (
             <div>
@@ -159,6 +176,13 @@ export function MyQuestions() {
                         <MenuItem value="mine">Mes questions</MenuItem>
                         <MenuItem value="public">Questions publiques</MenuItem>
                         <MenuItem value="all">Toutes</MenuItem>
+                    </Select>
+                    <Select size="small" value={status} onChange={(e) => setStatus(e.target.value)} displayEmpty>
+                        <MenuItem value="">Tous les statuts</MenuItem>
+                        <MenuItem value="private">Privées</MenuItem>
+                        <MenuItem value="pending">En validation</MenuItem>
+                        <MenuItem value="rejected">Refusées</MenuItem>
+                        <MenuItem value="approved">Approuvées</MenuItem>
                     </Select>
                     <input
                         className="libraryTagsInput"
@@ -191,7 +215,7 @@ export function MyQuestions() {
 
                 <div className="librarySelectionRow">
                     <Button className="Button outline" onClick={() => { setSelectionMode((v) => !v); setSelectedIds(new Set()); }}>
-                        {selectionMode ? "Annuler la sélection" : "Déplacer des questions vers un dossier"}
+                        {selectionMode ? "Annuler la sélection" : "Sélectionner des questions"}
                     </Button>
                     {selectionMode && (
                         <>
@@ -209,6 +233,12 @@ export function MyQuestions() {
                                 onClick={() => { moveQuestionsToFolder([...selectedIds], moveTarget); setSelectionMode(false); }}
                             >
                                 Déplacer
+                            </Button>
+                            <Button className="Button outline" onClick={selectAllPrivate}>
+                                Tout cocher (privées)
+                            </Button>
+                            <Button className="Button" disabled={selectedIds.size === 0} onClick={() => void sendSelection()}>
+                                Envoyer en validation
                             </Button>
                         </>
                     )}
