@@ -438,6 +438,7 @@ export interface QuestionSearchQuery {
     tags?: string[];
     mode?: string;
     search?: string;
+    status?: QuestionStatus;
     skip?: number;
     limit?: number;
 }
@@ -467,6 +468,15 @@ const getFilteredQuestions = async (userId: number, query: QuestionSearchQuery) 
             delete filter.$or;
             filter.creator = userId;
             filter.folder_id = query.folder_id === "none" ? { $exists: false } : query.folder_id;
+        }
+
+        if (query.status) {
+            filter.status = query.status;
+            // Privée, en validation ou refusée : seules les miennes me sont visibles.
+            if (query.status !== "approved") {
+                delete filter.$or;
+                filter.creator = userId;
+            }
         }
 
         if (query.tags?.length) {
