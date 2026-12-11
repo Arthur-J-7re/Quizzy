@@ -67,7 +67,8 @@ export function ChipListInput({
                         onChange={(e) => setText(e.target.value)}
                         onBlur={add}
                         onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === ",") {
+                            // Ctrl/Cmd+Entrée reste aux raccourcis d'enregistrement.
+                            if ((e.key === "Enter" && !e.ctrlKey && !e.metaKey) || e.key === ",") {
                                 e.preventDefault();
                                 add();
                             } else if (e.key === "Backspace" && !text && values.length > 0) {
