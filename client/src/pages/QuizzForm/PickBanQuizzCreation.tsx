@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import NewThemeButton from "../../component/CreateTheme/QuickThemePanel";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button, FormControl, InputLabel, MenuItem, Select, Slider, Switch, TextField } from "@mui/material";
 import { QuizzModeNav } from "../../component/QuizzModeNav/QuizzModeNav";
@@ -325,7 +326,13 @@ function PickBanQuizzCreationForm({ existingQuizz, isModifying }: { existingQuiz
             <CreationCard
                 step={++step}
                 title={<>Thèmes ({selectedThemes.length} sélectionné{selectedThemes.length > 1 ? "s" : ""})</>}
-                aside={<Button className="Button outline" onClick={() => setShowImagePreview(true)}>Voir en jeu</Button>}
+                aside={<>
+                    <NewThemeButton minQuestions={2} onCreated={(t) => {
+                    setAvailableThemes((prev) => [...prev, t as unknown as ThemeSummary]);
+                    setSelectedThemeIds((prev) => [...prev, t.theme_id]);
+                }} />
+                    <Button className="Button outline" onClick={() => setShowImagePreview(true)}>Voir en jeu</Button>
+                </>}
             >
                 <p className="pbHint">
                     Chaque thème sélectionné devient une case de la draft. Une image est

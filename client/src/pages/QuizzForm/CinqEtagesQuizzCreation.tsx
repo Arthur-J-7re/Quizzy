@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useState } from "react";
+import NewThemeButton from "../../component/CreateTheme/QuickThemePanel";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button, MenuItem, Select, Switch, TextField } from "@mui/material";
 import SaveRounded from "@mui/icons-material/SaveRounded";
@@ -199,7 +200,11 @@ function CinqEtagesQuizzForm({ existingQuizz, isModifying }: { existingQuizz: { 
                     ))}
                 </div>
             </CreationCard>
-            <CreationCard step={++step} title="Ajouter un thème">
+            <CreationCard step={++step} title="Ajouter un thème"
+                aside={<NewThemeButton minQuestions={CINQ_ETAGES_RUNGS} onCreated={(t) => {
+                    setAvailable((prev) => [...prev, t as unknown as ThemeSummary]);
+                    addTheme(t as unknown as ThemeSummary);
+                }} />}>
                 <p className="ceqHint">Seuls les thèmes d'au moins 5 questions peuvent devenir une échelle.</p>
                 <TextField size="small" label="Rechercher un thème" value={search} onChange={(e) => setSearch(e.target.value)} fullWidth />
                 {available.length === 0 ? (

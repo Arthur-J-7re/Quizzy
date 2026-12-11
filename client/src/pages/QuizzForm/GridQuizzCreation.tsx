@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import NewThemeButton from "../../component/CreateTheme/QuickThemePanel";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button, FormControl, InputLabel, MenuItem, Select, Slider, Switch, TextField } from "@mui/material";
 import { GRID_COLORS, NEUTRAL_COLOR } from "shared-types";
@@ -321,7 +322,11 @@ function GridQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz: 
                 </div>
             </CreationCard>
 
-            <CreationCard step={++step} title={<>Thèmes ({selectedThemes.length} sélectionné{selectedThemes.length > 1 ? "s" : ""})</>}>
+            <CreationCard step={++step} title={<>Thèmes ({selectedThemes.length} sélectionné{selectedThemes.length > 1 ? "s" : ""})</>}
+                aside={<NewThemeButton minQuestions={cellsPerTheme} onCreated={(t) => {
+                    setAvailableThemes((prev) => [...prev, t as unknown as ThemeSummary]);
+                    setSelectedThemeIds((prev) => [...prev, t.theme_id]);
+                }} />}>
                 <p className="gridHint">
                     Un thème = un joueur. Sélectionnez-en au moins autant que de joueurs attendus.
                     Seuls les thèmes avec au moins {cellsPerTheme} question{cellsPerTheme > 1 ? "s" : ""} sont proposés,

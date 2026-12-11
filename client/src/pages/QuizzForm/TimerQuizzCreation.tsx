@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useState } from "react";
+import NewThemeButton from "../../component/CreateTheme/QuickThemePanel";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button, FormControl, InputLabel, MenuItem, Select, Slider, Switch, TextField } from "@mui/material";
 import { QuizzModeNav } from "../../component/QuizzModeNav/QuizzModeNav";
@@ -273,7 +274,11 @@ function TimerQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz:
                 />
             </CreationCard>
 
-            <CreationCard step={++step} title={<>Thèmes ({selectedThemes.length} sélectionné{selectedThemes.length > 1 ? "s" : ""})</>}>
+            <CreationCard step={++step} title={<>Thèmes ({selectedThemes.length} sélectionné{selectedThemes.length > 1 ? "s" : ""})</>}
+                aside={<NewThemeButton minQuestions={1} onCreated={(t) => {
+                    setAvailableThemes((prev) => [...prev, t as unknown as ThemeSummary]);
+                    setSelectedThemeIds((prev) => [...prev, t.theme_id]);
+                }} />}>
                 <p className="timerHint">Un thème = un joueur. Sélectionnez-en au moins autant que de joueurs attendus.</p>
                 {availableThemes.length === 0 ? (
                     <p className="filler">
