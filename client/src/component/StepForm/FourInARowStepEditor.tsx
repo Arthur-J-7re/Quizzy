@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useState } from "react";
+import NewThemeButton from "../CreateTheme/QuickThemePanel";
 import {
   Button,
   FormControl,
@@ -124,6 +125,12 @@ export function FourInARowStepEditor({
         <p className="filler">
           Choisissez 4 thèmes puis marquez lequel est le thème mystère (masqué aux joueurs tant qu'il n'est pas choisi).
         </p>
+        {selectedIds.length < SLOT_COUNT && (
+          <NewThemeButton minQuestions={1} targetLabel="à l'étape" onCreated={(t) => {
+            setAvailableThemes((prev) => [...prev, t as unknown as ThemeSummary]);
+            setSelectedIds((prev) => (prev.length < SLOT_COUNT ? [...prev, t.theme_id] : prev));
+          }} />
+        )}
         {selectedIds.length < SLOT_COUNT && (
           <div className="tagSpanDispencer">
             {visibleThemes.map((t) => (

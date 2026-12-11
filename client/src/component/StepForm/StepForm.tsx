@@ -1,3 +1,7 @@
+import { useNavigate } from "react-router-dom";
+import AddRounded from "@mui/icons-material/AddRounded";
+import { confirmDialog } from "../../fx/toast";
+import { ROUTES, QUIZZ_MODE_SLUG } from "../../routes";
 import { InputLabel, TextField, Select, FormControl, MenuItem, Button, Slider, Switch } from "@mui/material";
 import { getForcedQuestionTypeOptions } from "../../tools/props/Props";
 import { FourInARowStepEditor } from "./FourInARowStepEditor";
@@ -114,6 +118,17 @@ export function StepForm({
     && (!q.hostModeEnabled || hostModeEnabled)
     && (!step.minQuestionsRequired || (q.questions?.length ?? 0) >= step.minQuestionsRequired)
   ) ?? [];
+
+  const navigate = useNavigate();
+  // L'éditeur d'émission ne garde pas de brouillon : partir sans enregistrer perd l'émission en cours.
+  const goCreateQuizz = async () => {
+    const ok = await confirmDialog({
+      title: "Quitter l'éditeur d'émission ?",
+      message: "Vous allez sur la page de création de quizz. Ce qui n'est pas enregistré dans l'émission sera perdu : enregistrez-la d'abord si besoin. Le nouveau quizz apparaîtra dans la liste à votre retour.",
+      confirmLabel: "Créer un quizz",
+    });
+    if (ok) navigate(ROUTES.quizzNew(requiredQuizzMode));
+  };
 
   const canBeDynamic = playerThemeEnabled && DYNAMIC_CAPABLE_MODES.has(step.mode);
   const isDynamic = canBeDynamic && Boolean(step.dynamicThemeStep);
@@ -341,6 +356,11 @@ export function StepForm({
               ) : step.minQuestionsRequired ? (
                 <p className="filler">Cette épreuve exige un quizz d'au moins {step.minQuestionsRequired} questions.</p>
               ) : null}
+              {step.mode && requiredQuizzMode in QUIZZ_MODE_SLUG && (
+                <Button className="Button outline stepFormCreateQuizz" startIcon={<AddRounded />} onClick={() => void goCreateQuizz()}>
+                  Créer un quizz
+                </Button>
+              )}
             </FormControl>
           )}
         </>

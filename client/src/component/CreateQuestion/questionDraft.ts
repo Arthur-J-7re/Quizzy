@@ -4,6 +4,8 @@
  * partagés : changer de format en cours de route garde ce qui a été saisi
  * (propositions QCM ↔ DCC, réponses acceptées Libre ↔ Cash ↔ Face à face).
  */
+import { FORCED_TYPE_ALLOWED_MODES, type ForcedQuestionType } from "shared-types";
+
 export type QuestionMode = "QCM" | "FREE" | "DCC" | "VF" | "INTRUS" | "FACE_A_FACE";
 
 export type Carre = { ans1: string; ans2: string; ans3: string; ans4: string };
@@ -149,3 +151,15 @@ export function draftChecklist(d: QuestionDraft): CheckItem[] {
     items.push({ label: "Au moins un tag", ok: d.tags.length > 0 });
     return items;
 }
+
+/**
+ * Formats proposés à la création d'une question pour un quizz au type imposé (`forcedType`) :
+ * « ALL » ⇒ QCM, libre, DCC et Vrai/Faux.
+ */
+export function modesForForcedType(forcedType?: string): QuestionMode[] {
+    // Mêmes listes que filterQuestionsByForcedType côté serveur : un autre format serait écarté en partie.
+    return (FORCED_TYPE_ALLOWED_MODES[(forcedType ?? "ALL") as ForcedQuestionType] ?? FORCED_TYPE_ALLOWED_MODES.ALL) as QuestionMode[];
+}
+
+/** Formats jouables en Conquête (l'intrus y est servi en QCM). */
+export const CONQUETE_MODES: QuestionMode[] = ["QCM", "FREE", "DCC", "VF", "INTRUS"];

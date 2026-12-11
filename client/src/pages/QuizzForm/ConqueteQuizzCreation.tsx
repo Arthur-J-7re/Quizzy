@@ -1,8 +1,11 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button, Switch, TextField } from "@mui/material";
 import SaveRounded from "@mui/icons-material/SaveRounded";
-import { conqueteQuizzError, CONQUETE_BOUNDS, CONQUETE_HINT_MAX, DEFAULT_CONQUETE_SETTINGS } from "shared-types";
+import AddRounded from "@mui/icons-material/AddRounded";
+import { conqueteCellLabel, conqueteQuizzError, nextEmptyCell, CONQUETE_BOUNDS, CONQUETE_HINT_MAX, DEFAULT_CONQUETE_SETTINGS } from "shared-types";
+import QuickQuestionPanel, { type CreatedQuestion } from "../../component/CreateQuestion/QuickQuestionPanel";
+import { CONQUETE_MODES, type QuestionDraft } from "../../component/CreateQuestion/questionDraft";
 import { QuizzModeNav } from "../../component/QuizzModeNav/QuizzModeNav";
 import { Stepper } from "../../component/CreateRoom/Controls";
 import QuestionPicker from "../../component/QuestionPicker/QuestionPicker";
@@ -130,10 +133,43 @@ function ConqueteQuizzForm({ existingQuizz, isModifying }: { existingQuizz: Exis
     };
 
     const current = selected === null ? null : cells[selected];
+
+    // Création sur place, case par case : l'indice (obligatoire) vaut le 1er tag de la question
+    // tant que l'utilisateur ne l'a pas tapé (`quickHint === null`).
+    const [quickOpen, setQuickOpen] = useState(false);
+    const [quickHint, setQuickHint] = useState<string | null>(null);
+    const [firstTag, setFirstTag] = useState("");
+    const hintValue = (quickHint ?? firstTag).slice(0, CONQUETE_HINT_MAX);
+    const onDraftChange = useCallback((d: QuestionDraft) => setFirstTag(d.tags[0] ?? ""), []);
+    const hintCheck = useMemo(() => [{ label: "L'indice de la case", ok: hintValue.trim().length > 0 }], [hintValue]);
+    const openQuick = () => {
+        setQuickHint(current?.hint ? current.hint : null);
+        setQuickOpen(true);
+    };
+    // Grille du dernier rendu : la réponse du serveur arrive après une requête, pendant laquelle elle a pu changer.
+    const cellsRef = useRef(cells);
+    cellsRef.current = cells;
+    const onQuickCreated = (q: CreatedQuestion, { another }: { another: boolean }) => {
+        if (selected === null) return;
+        const cells = cellsRef.current;
+        merge([q]);
+        const next = cells.map((c, i) => (i === selected ? { question: q.question_id, hint: hintValue.trim() } : c));
+        setCells(next);
+        setQuickHint(null);
+        if (!another) return;
+        // Série : on passe à la case vide suivante ; grille pleine ⇒ le panneau se ferme.
+        const following = nextEmptyCell(next, selected);
+        if (following === null) {
+            setQuickOpen(false);
+            toast.info("La grille est pleine.");
+        } else {
+            setSelected(following);
+        }
+    };
     let step = 0;
 
     return (
-        <CreationPage
+        <CreationPage help="conquete"
             kicker="Bibliothèque · Quizz"
             title={isModifying ? "Modifier le quizz « Conquête »" : "Créer un quizz « Conquête »"}
             intro={<>Une grille de questions : chaque case cache une question et un indice. Chacun son tour,
@@ -161,21 +197,46 @@ function ConqueteQuizzForm({ existingQuizz, isModifying }: { existingQuizz: Exis
                         <button key={i} type="button" data-sfx="off"
                             className={`cqqCell${c.question !== null ? " filled" : ""}${selected === i ? " selected" : ""}`}
                             title={c.question !== null ? cache[c.question]?.title : "Case vide"}
-                            aria-label={`Case ${Math.floor(i / size) + 1}, ${(i % size) + 1}`}
+                            aria-label={`Case ${conqueteCellLabel(i, size)}`}
                             onClick={() => setSelected(i)}>
-                            {c.question !== null ? (c.hint || "…") : ""}
+                            {c.question !== null ? (c.hint || "…") : <span className="cqqCoord">{conqueteCellLabel(i, size)}</span>}
                         </button>
                     ))}
                 </div>
             </CreationCard>
             {current && selected !== null && (
-                <CreationCard step={++step} title={<>Case {Math.floor(selected / size) + 1} · {(selected % size) + 1}</>}>
+                <CreationCard step={++step} title={<>Case {conqueteCellLabel(selected, size)}</>}
+                    aside={<Button className="Button" startIcon={<AddRounded />} onClick={openQuick}>Nouvelle question</Button>}>
+                    <QuickQuestionPanel
+                        open={quickOpen}
+                        onClose={() => setQuickOpen(false)}
+                        targetLabel={`à la case ${conqueteCellLabel(selected, size)}`}
+                        onCreated={onQuickCreated}
+                        allowedModes={CONQUETE_MODES}
+                        onDraftChange={onDraftChange}
+                        extraChecklist={hintCheck}
+                        header={<>
+                            {current.question !== null && (
+                                <p className="cqqReplace">
+                                    La case {conqueteCellLabel(selected, size)} a déjà une question
+                                    (« {cache[current.question]?.title ?? `n° ${current.question}`} ») : la nouvelle la remplacera.
+                                </p>
+                            )}
+                            <label className="qfField">
+                                <span className="qfLabel">Indice de la case {conqueteCellLabel(selected, size)}</span>
+                                <input className="qfInput" value={hintValue} maxLength={CONQUETE_HINT_MAX}
+                                    placeholder="Ex. « SPORT » (montré aux joueurs avant de choisir la case)"
+                                    onChange={(e) => setQuickHint(e.target.value)} />
+                                <span className="qfHelp">{hintValue.length} / {CONQUETE_HINT_MAX} · pré-rempli avec le premier tag de la question</span>
+                            </label>
+                        </>}
+                    />
                     <div className="cqqEditor">
                         <TextField label="Indice" value={current.hint} fullWidth
                             onChange={(e) => patch(selected, { hint: e.target.value.slice(0, CONQUETE_HINT_MAX) })}
                             helperText={`${current.hint.length} / ${CONQUETE_HINT_MAX}`} />
                         <p className="cqqHint">
-                            {current.question !== null ? <>Question : <strong>{cache[current.question]?.title ?? `n° ${current.question}`}</strong></> : "Choisis une question ci-dessous."}
+                            {current.question !== null ? <>Question : <strong>{cache[current.question]?.title ?? `n° ${current.question}`}</strong></> : "Choisissez une question ci-dessous, ou créez-en une."}
                         </p>
                         <QuestionPicker
                             results={picker.results} folders={picker.folders} filter={picker.filter}

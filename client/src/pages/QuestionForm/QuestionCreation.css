@@ -371,3 +371,7 @@
     .qfLevels { gap: 4px; }
     .qfLevel { height: 32px; font-size: 0.8rem; }
 }
+
+/* Sections du formulaire dans le panneau de création sur place (QuestionFormFields compact). */
+.qfCompactBlock { display: flex; flex-direction: column; gap: 12px; }
+.qfCompactTitle { margin: 4px 0 0; font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #71717a; }

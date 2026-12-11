@@ -189,6 +189,11 @@ export function GlobalShortcuts() {
 
                         <h4>Création de question</h4>
                         <span className="fxShortcutsKeys"><Kbd>Ctrl</Kbd><Kbd>S</Kbd></span><span>Enregistrer la question</span>
+
+                        <h4>Création sur place (bouton « Nouvelle question » ou « Nouveau thème » d'un éditeur)</h4>
+                        <span className="fxShortcutsKeys"><Kbd>Ctrl</Kbd><Kbd>S</Kbd></span><span>Créer et ajouter à l'éditeur</span>
+                        <span className="fxShortcutsKeys"><Kbd>Ctrl</Kbd><Kbd>Entrée</Kbd></span><span>Question : créer, ajouter et en écrire une autre</span>
+                        <span className="fxShortcutsKeys"><Kbd>Échap</Kbd></span><span>Fermer le panneau (le brouillon est gardé)</span>
                     </div>
                 </DialogContent>
             </Dialog>

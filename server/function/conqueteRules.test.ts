@@ -3,7 +3,7 @@ import {
     applyAnswer, colorIndexOf, conqueteRanking, countByOwner, dccForcedType, freeIndexes, neighbors, randomFree,
 } from "./conqueteRules";
 import {
-    CONQUETE_PALETTE, conqueteQuizzError, sanitizeConqueteSettings,
+    CONQUETE_PALETTE, conqueteCellLabel, conqueteQuizzError, nextEmptyCell, sanitizeConqueteSettings,
 } from "../../shared-types/conquete";
 import { TEAM_COLORS } from "../../shared-types/teams";
 
@@ -83,5 +83,20 @@ describe("conqueteRules", () => {
         expect(CONQUETE_PALETTE).toHaveLength(10);
         expect(CONQUETE_PALETTE.slice(0, 6).map((c) => c.color)).toEqual(TEAM_COLORS.map((c) => c.color));
         expect(new Set(CONQUETE_PALETTE.map((c) => c.color)).size).toBe(10);
+    });
+});
+
+describe("éditeur Conquête : coordonnées et série", () => {
+    it("nomme les cases façon échecs, A1 en haut à gauche", () => {
+        expect(conqueteCellLabel(0, 5)).toBe("A1");
+        expect(conqueteCellLabel(7, 5)).toBe("C2");
+        expect(conqueteCellLabel(63, 8)).toBe("H8");
+    });
+
+    it("trouve la case vide suivante, en reprenant au début", () => {
+        const c = (q: (number | null)[]) => q.map((question) => ({ question }));
+        expect(nextEmptyCell(c([1, null, 2, null]), 1)).toBe(3);
+        expect(nextEmptyCell(c([null, 1, 2, 3]), 2)).toBe(0);
+        expect(nextEmptyCell(c([1, 2, 3, 4]), 0)).toBeNull();
     });
 });

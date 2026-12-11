@@ -3,6 +3,7 @@ import PrivateButton from "../PrivateButton/PrivateButton";
 import PublicationBlockedNotice from "../PublicationStatus/PublicationBlockedNotice";
 import { Button, FormControl, InputLabel, MenuItem, Select, TextField } from "@mui/material";
 import { useEffect, useState } from "react";
+import { modesForForcedType } from "../CreateQuestion/questionDraft";
 import { getQuestionModeLabel } from "../../tools/text/text";
 import { useQuestionPicker, useSelectedQuestionsCache } from "../../tools/hooks/useQuestionPicker";
 import QuestionPicker from "../QuestionPicker/QuestionPicker";
@@ -73,7 +74,7 @@ export default function CreateThemeForm(
 
     let step = 0;
     return (
-        <CreationPage
+        <CreationPage help="theme"
             kicker="Bibliothèque · Thème"
             title={isModifying ? "Modifier le thème" : "Créer un thème"}
             intro="Regroupez des questions autour d'un même thème pour les réutiliser dans vos quizz Grid."
@@ -130,6 +131,13 @@ export default function CreateThemeForm(
                     loading={picker.loading}
                     selectedIds={theme.questions}
                     onToggle={toggleQuestion}
+                    onCreate={(q) => {
+                        merge([q]);
+                        // Fonctionnel : en série, plusieurs questions arrivent sans rendu entre elles.
+                        setTheme((prev: any) => ({ ...prev, questions: [...prev.questions, q.question_id] }));
+                    }}
+                    createTargetLabel="au thème"
+                    allowedModes={modesForForcedType()}
                 />
             </CreationCard>
 

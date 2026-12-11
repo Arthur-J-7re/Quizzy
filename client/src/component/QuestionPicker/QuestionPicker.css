@@ -18,3 +18,5 @@
     font-size: 0.9rem;
     min-width: 200px;
 }
+
+.questionPickerCreate { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; color: #71717a; font-size: 14px; }

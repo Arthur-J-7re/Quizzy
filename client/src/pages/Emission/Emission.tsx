@@ -295,7 +295,7 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
 
   let card = 0;
   return (
-    <CreationPage
+    <CreationPage help="emission"
       kicker="Bibliothèque · Émission"
       title={isModifying ? "Modifier l'émission" : "Créer une émission"}
       intro="Enchaînez plusieurs épreuves (quizz classique, Grid, Pick & Ban, Timer) au sein d'une même émission."

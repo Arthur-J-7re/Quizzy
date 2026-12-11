@@ -4,6 +4,7 @@ import { Button, Switch, TextField } from "@mui/material";
 import { JOKER_CHOICE_MODES, JOKER_FREE_MODES, jokerCompatibilityError } from "shared-types";
 import { QuizzModeNav } from "../../component/QuizzModeNav/QuizzModeNav";
 import QuestionPicker from "../../component/QuestionPicker/QuestionPicker";
+import type { QuestionMode } from "../../component/CreateQuestion/questionDraft";
 import AutoFillPanel from "../../component/AutoFill/AutoFillPanel";
 import { AuthContext } from "../../context/authentContext";
 import makeRequest from "../../tools/requestScheme";
@@ -92,6 +93,9 @@ function QuestionColumn({
                     const q = eligible.find((r: QuestionSummary) => r.question_id === id) ?? selected.find((r) => r.question_id === id);
                     if (q) onToggle(q);
                 }}
+                onCreate={(q) => onToggle(q as unknown as QuestionSummary)}
+                allowedModes={allowedModes as QuestionMode[]}
+                createTargetLabel="au quizz"
             />
         </CreationCard>
     );
@@ -196,7 +200,7 @@ function JokerQuizzForm({ existingQuizz, isModifying }: { existingQuizz: Existin
 
     let step = 0;
     return (
-        <CreationPage
+        <CreationPage help="joker"
             kicker="Bibliothèque · Quizz"
             title={isModifying ? "Modifier le quizz « Joker en folie »" : "Créer un quizz « Joker en folie »"}
             intro={<>
