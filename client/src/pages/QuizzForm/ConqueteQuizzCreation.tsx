@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button, Switch, TextField } from "@mui/material";
 import SaveRounded from "@mui/icons-material/SaveRounded";
@@ -146,8 +146,12 @@ function ConqueteQuizzForm({ existingQuizz, isModifying }: { existingQuizz: Exis
         setQuickHint(current?.hint ? current.hint : null);
         setQuickOpen(true);
     };
+    // Grille du dernier rendu : la réponse du serveur arrive après une requête, pendant laquelle elle a pu changer.
+    const cellsRef = useRef(cells);
+    cellsRef.current = cells;
     const onQuickCreated = (q: CreatedQuestion, { another }: { another: boolean }) => {
         if (selected === null) return;
+        const cells = cellsRef.current;
         merge([q]);
         const next = cells.map((c, i) => (i === selected ? { question: q.question_id, hint: hintValue.trim() } : c));
         setCells(next);
@@ -211,7 +215,13 @@ function ConqueteQuizzForm({ existingQuizz, isModifying }: { existingQuizz: Exis
                         allowedModes={CONQUETE_MODES}
                         onDraftChange={onDraftChange}
                         extraChecklist={hintCheck}
-                        header={
+                        header={<>
+                            {current.question !== null && (
+                                <p className="cqqReplace">
+                                    La case {conqueteCellLabel(selected, size)} a déjà une question
+                                    (« {cache[current.question]?.title ?? `n° ${current.question}`} ») : la nouvelle la remplacera.
+                                </p>
+                            )}
                             <label className="qfField">
                                 <span className="qfLabel">Indice de la case {conqueteCellLabel(selected, size)}</span>
                                 <input className="qfInput" value={hintValue} maxLength={CONQUETE_HINT_MAX}
@@ -219,7 +229,7 @@ function ConqueteQuizzForm({ existingQuizz, isModifying }: { existingQuizz: Exis
                                     onChange={(e) => setQuickHint(e.target.value)} />
                                 <span className="qfHelp">{hintValue.length} / {CONQUETE_HINT_MAX} · pré-rempli avec le premier tag de la question</span>
                             </label>
-                        }
+                        </>}
                     />
                     <div className="cqqEditor">
                         <TextField label="Indice" value={current.hint} fullWidth
