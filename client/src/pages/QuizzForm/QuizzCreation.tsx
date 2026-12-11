@@ -334,7 +334,7 @@ export function QuizzCreation () {
                         onClick={() => changePrivate()}
                     />
                 </label>
-                <PublicationBlockedNotice blockedCount={blockedCount} entityLabel="quizz" sendUrl={quizz?.quizz_id ? `/quizz/${quizz.quizz_id}/request-publication` : undefined} />
+                <PublicationBlockedNotice key={blockedCount} blockedCount={blockedCount} entityLabel="quizz" sendUrl={quizz?.quizz_id ? `/quizz/${quizz.quizz_id}/request-publication` : undefined} />
                 <label className="quizzSliderLabel" id="answerDurationLabel">
                     Temps de réponse par question : {answerSeconds} s
                     <Slider

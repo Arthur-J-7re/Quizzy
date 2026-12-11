@@ -144,11 +144,18 @@ export function MyQuestions() {
         questions.filter((q: { status?: string; creator?: number }) => q.status === "private" && Number(q.creator) === myId).map((q: { question_id: number }) => q.question_id),
     ));
 
+    // Désactivé pendant l'envoi : un double-clic renvoyait la sélection et contredisait le premier toast.
+    const [sending, setSending] = useState(false);
     const sendSelection = async () => {
-        await sendForReview("/question/request-publication", { question_ids: [...selectedIds] });
-        setSelectedIds(new Set());
-        setSelectionMode(false);
-        fetchQuestions(0);
+        setSending(true);
+        try {
+            await sendForReview("/question/request-publication", { question_ids: [...selectedIds] });
+            setSelectedIds(new Set());
+            setSelectionMode(false);
+            fetchQuestions(0);
+        } finally {
+            setSending(false);
+        }
     };
 
     if (!auth?.user) {
@@ -237,7 +244,7 @@ export function MyQuestions() {
                             <Button className="Button outline" onClick={selectAllPrivate}>
                                 Tout cocher (privées)
                             </Button>
-                            <Button className="Button" disabled={selectedIds.size === 0} onClick={() => void sendSelection()}>
+                            <Button className="Button" disabled={selectedIds.size === 0 || sending} onClick={() => void sendSelection()}>
                                 Envoyer en validation
                             </Button>
                         </>
