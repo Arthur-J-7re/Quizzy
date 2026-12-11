@@ -494,7 +494,18 @@ const getFilteredQuestions = async (userId: number, query: QuestionSearchQuery) 
             filter.mode = query.mode;
         }
         if (query.search) {
-            filter.title = { $regex: escapeRegex(String(query.search).slice(0, 100)), $options: "i" };
+            const text = String(query.search).slice(0, 100);
+            // « sport » doit trouver les questions qui en parlent dans l'intitulé, mais aussi celles taguées SPORT.
+            const textMatch = { $or: [
+                { title: { $regex: escapeRegex(text), $options: "i" } },
+                { tags: { $in: await tagManager.searchTagIds(text) } },
+            ] };
+            if (filter.$or) {
+                filter.$and = [{ $or: filter.$or }, textMatch];
+                delete filter.$or;
+            } else {
+                Object.assign(filter, textMatch);
+            }
         }
 
         const skip = query.skip ?? 0;

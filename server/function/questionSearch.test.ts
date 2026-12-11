@@ -5,7 +5,8 @@ const { find, countDocuments } = vi.hoisted(() => ({
     countDocuments: vi.fn(async () => 0),
 }));
 vi.mock("../Collection/questions", () => ({ QuestionModel: { find, countDocuments } }));
-vi.mock("./tagManager", () => ({ default: { getNameMapForIds: async () => new Map(), lookupTagIds: async () => [] } }));
+const { searchTagIds } = vi.hoisted(() => ({ searchTagIds: vi.fn(async () => [] as number[]) }));
+vi.mock("./tagManager", () => ({ default: { getNameMapForIds: async () => new Map(), lookupTagIds: async () => [], searchTagIds } }));
 
 import questionManager from "./questionManager";
 
@@ -43,3 +44,27 @@ describe("recherche de questions : statut", () => {
         expect(await filterFor({ scope: "mine", status: "approved" })).toEqual({ creator: 7, status: "approved" });
     });
 });
+
+describe("recherche de questions : texte", () => {
+    beforeEach(() => find.mockClear());
+
+    it("cherche dans l'intitulé et dans les tags dont le nom contient le texte", async () => {
+        searchTagIds.mockResolvedValueOnce([4, 9]);
+        expect(await filterFor({ scope: "mine", search: "sport" })).toEqual({
+            creator: 7,
+            $or: [{ title: { $regex: "sport", $options: "i" } }, { tags: { $in: [4, 9] } }],
+        });
+        expect(searchTagIds).toHaveBeenCalledWith("sport");
+    });
+
+    it("garde le périmètre « Toutes » à côté du texte", async () => {
+        searchTagIds.mockResolvedValueOnce([4]);
+        expect(await filterFor({ scope: "all", search: "sport" })).toEqual({
+            $and: [
+                { $or: [{ creator: 7 }, { status: "approved" }] },
+                { $or: [{ title: { $regex: "sport", $options: "i" } }, { tags: { $in: [4] } }] },
+            ],
+        });
+    });
+});
+
