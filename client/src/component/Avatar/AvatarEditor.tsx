@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-    ACHIEVEMENTS, AVATAR_OPTION_COUNTS, canUsePiece, pieceStatus, randomAvatar, restrictAvatar,
+    ACHIEVEMENTS, AVATAR_OPTION_COUNTS, CATALOG_TRAITS, canUsePiece, pieceStatus, piecesDiffer, randomAvatar, restrictAvatar,
     type AvatarConfig, type PieceAccess,
 } from "shared-types";
 import CasinoRounded from "@mui/icons-material/CasinoRounded";
@@ -23,6 +23,19 @@ const TABS: { key: Trait; label: string }[] = [
     { key: "accessory", label: "Accessoire" },
 ];
 
+// L'index stocké ne bouge jamais (les avatars enregistrés changeraient) : l'ordre d'affichage est à part.
+const DISPLAY_ORDER: Partial<Record<Trait, number[]>> = {
+    shape: [0, 1, 6, 2, 3, 5, 4],
+};
+if (import.meta.env.DEV) {
+    for (const [t, order] of Object.entries(DISPLAY_ORDER) as [Trait, number[]][]) {
+        if ([...order].sort((a, b) => a - b).join() !== Array.from({ length: AVATAR_OPTION_COUNTS[t] }, (_, i) => i).join()) {
+            console.warn(`[Avatar] DISPLAY_ORDER.${t} doit lister chaque index une fois (AVATAR_OPTION_COUNTS.${t}).`);
+        }
+    }
+}
+const displayOrder = (t: Trait) => DISPLAY_ORDER[t] ?? Array.from({ length: AVATAR_OPTION_COUNTS[t] }, (_, i) => i);
+
 function optionLabel(trait: Trait, i: number) {
     if (trait === "color") return AVATAR_COLORS[i].name;
     return AVATAR_LABELS[trait][i];
@@ -30,9 +43,9 @@ function optionLabel(trait: Trait, i: number) {
 
 type Piece = { visible: boolean; usable: boolean; hint?: string };
 
-/** Accessoire, motif et forme sont au catalogue (formes 0 à 4 libres) ; le reste est toujours libre. */
+/** Tout sauf la couleur est au catalogue (cf. CATALOG_TRAITS). */
 function piece(trait: Trait, i: number, access: PieceAccess): Piece {
-    if (trait !== "accessory" && trait !== "pattern" && trait !== "shape") return { visible: true, usable: true };
+    if (trait === "color") return { visible: true, usable: true };
     const ref = { trait, index: i };
     if (canUsePiece(access, ref)) return { visible: true, usable: true };
     const status = pieceStatus(ref);
@@ -70,7 +83,7 @@ export function AvatarEditor({
     useEffect(() => {
         if (!summary && getToken()) return;
         const next = restrictAvatar(value, access);
-        if (next.accessory !== value.accessory || next.pattern !== value.pattern || next.shape !== value.shape) onChange(next);
+        if (piecesDiffer(next, value)) onChange(next);
     }, [value, access, summary, onChange]);
 
     const apply = (next: AvatarConfig, pitch = 1) => {
@@ -80,10 +93,12 @@ export function AvatarEditor({
     };
 
     const cycle = (delta: number) => {
-        const count = AVATAR_OPTION_COUNTS[tab];
+        const order = displayOrder(tab);
+        const count = order.length;
+        const at = Math.max(0, order.indexOf(value[tab]));
         // Saute les pièces verrouillées ou cachées.
         for (let step = 1; step <= count; step++) {
-            const i = (value[tab] + delta * step + count * step) % count;
+            const i = order[(at + delta * step + count * step) % count];
             if (piece(tab, i, access).usable) {
                 apply({ ...value, [tab]: i });
                 return;
@@ -104,7 +119,7 @@ export function AvatarEditor({
                     className="avatarEditorRandom"
                     onClick={() => {
                         const next = randomAvatar();
-                        for (const trait of ["accessory", "pattern", "shape"] as const) {
+                        for (const trait of CATALOG_TRAITS) {
                             const ok = Array.from({ length: AVATAR_OPTION_COUNTS[trait] }, (_, i) => i).filter((i) => piece(trait, i, access).usable);
                             next[trait] = ok[Math.floor(Math.random() * ok.length)];
                         }
@@ -134,7 +149,7 @@ export function AvatarEditor({
                     ))}
                 </div>
                 <div className="avatarEditorOptions" role="tabpanel">
-                    {Array.from({ length: AVATAR_OPTION_COUNTS[tab] }, (_, i) => {
+                    {displayOrder(tab).map((i) => {
                         const selected = value[tab] === i;
                         const p = piece(tab, i, access);
                         if (!p.visible) return null;

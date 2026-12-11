@@ -5,7 +5,7 @@ import { emitToUser } from "../social/emitter";
 import logger from "../utils/logger";
 import { sanitizeAvatar } from "../../shared-types/avatar";
 import {
-    ACHIEVEMENTS, newlyReached, restrictAvatar,
+    ACHIEVEMENTS, newlyReached, piecesDiffer, restrictAvatar,
     type AchievementCounter, type AchievementSummary, type PieceAccess, type ReservedKey,
 } from "../../shared-types/achievements";
 
@@ -149,7 +149,7 @@ const setGrants = async (userId: number, grants: ReservedKey[]): Promise<void> =
     const avatar = sanitizeAvatar(user?.avatar);
     if (!avatar) return;
     const fixed = restrictAvatar(avatar, await getAccess(userId));
-    if (fixed.accessory !== avatar.accessory || fixed.pattern !== avatar.pattern || fixed.shape !== avatar.shape) {
+    if (piecesDiffer(fixed, avatar)) {
         await User.updateOne({ user_id: userId }, { $set: { avatar: fixed } });
     }
     } catch (error) {

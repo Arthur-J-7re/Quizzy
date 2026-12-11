@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <!-- Boucle pleine pour porter le visage ; la crosse à gauche, la tige et le point font le « ? ». -->
-  <path d="M52 19 C72 19 85 31 85 46 C85 61 72 67 63 72 Q58 75 58 80 L58 82 Q58 86 54 86 L46 86 Q42 86 42 82 L42 79 C42 75 37 73 33 77 C29 81 21 81 17 76 C13 71 15 64 16 60 C19 32 32 19 52 19 Z" fill="var(--av-body, #22c55e)"/>
-  <circle cx="50" cy="93.5" r="5.5" fill="var(--av-body, #22c55e)"/>
+  <!-- Un vrai « ? » en trait épais, trou compris (forme pleine : le fichier sert aussi de masque). Le visage flotte un peu : yeux de part et d'autre du trou, bouche sur la tige. -->
+  <path d="M23.1 56.4 A27 27 0 1 1 59 79.5 L59 84 Q59 88 55 88 L48 88 Q44 88 44 84 L44 70 C44 65 46.5 61 50 61 A7 7 0 1 0 43 54.6 A10 10 0 0 1 23.1 56.4 Z" fill="var(--av-body, #22c55e)"/>
+  <circle cx="51.5" cy="94.5" r="5" fill="var(--av-body, #22c55e)"/>
 </svg>
