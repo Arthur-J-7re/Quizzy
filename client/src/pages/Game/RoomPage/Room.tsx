@@ -795,18 +795,29 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     }
 
     const renderStepBanner = () => {
-        if (!stepBanner) return null;
+        const timeline = (finishedIndex: number, still: boolean) => (
+            <StepTimeline
+                key={finishedIndex}
+                steps={room.emission?.steps ?? []}
+                finishedIndex={finishedIndex}
+                ranking={stepBanner?.ranking ?? []}
+                eliminated={stepBanner?.eliminated ?? []}
+                me={isPresentator ? null : myActor}
+                playerCount={player.filter((name) => !players[name]?.eliminated && !isPlayerPresentator(name)).length}
+                knockedOut={Boolean(players[username]?.eliminated)}
+                still={still}
+            />
+        );
+        // Page rechargée entre deux étapes : l'événement de fin est passé, on montre la frise figée sans récap.
+        if (!stepBanner) {
+            const { currentStep, totalSteps } = stepProgress;
+            return currentStep > 0 && currentStep < totalSteps
+                ? <section className="roomStepRecap">{timeline(currentStep - 1, true)}</section>
+                : null;
+        }
         return (
             <section className="roomStepRecap">
-                <StepTimeline
-                    key={stepBanner.nextStepIndex}
-                    steps={room.emission?.steps ?? []}
-                    finishedIndex={stepBanner.nextStepIndex - 1}
-                    ranking={stepBanner.ranking}
-                    eliminated={stepBanner.eliminated ?? []}
-                    me={isPresentator ? null : myActor}
-                    playerCount={player.filter((name) => !players[name]?.eliminated && !isPlayerPresentator(name)).length}
-                />
+                {timeline(stepBanner.nextStepIndex - 1, false)}
                 <ol className="roomStepRanking fxStagger">
                     {[...stepBanner.ranking].sort((a, b) => b.score - a.score).map((r: { name: string; score: number }, i: number) => (
                         <li key={r.name} className={r.name === username || r.name === myTeamId ? "me" : ""} style={{ "--i": i } as CSSProperties}>

@@ -16,6 +16,11 @@ export type StepTimelineProps = {
     me: string | null;
     /** Joueurs encore en lice. */
     playerCount: number;
+    /** Joueur éliminé (à cette étape ou avant) : son pion reste grisé sur l'étape finie. Fourni par Room,
+     *  car `eliminated` peut contenir des ids d'équipe (duos) que le client ne sait plus relier au joueur. */
+    knockedOut: boolean;
+    /** Frise sans animation (page rechargée entre deux étapes). */
+    still?: boolean;
 };
 
 const DURATION = 8000;
@@ -29,14 +34,13 @@ const PODIUM = ["#facc15", "#d4d4d8", "#fdba74"];
  * carte grossit. Web Animations plutôt que framer-motion : la séquence est une
  * suite de keyframes à offsets fixes, avec un easing par segment.
  */
-export default function StepTimeline({ steps, finishedIndex, ranking, eliminated, me, playerCount }: StepTimelineProps) {
+export default function StepTimeline({ steps, finishedIndex, ranking, eliminated, me, playerCount, knockedOut, still = false }: StepTimelineProps) {
     const { displayName } = useGamePlayers();
     const viewport = useRef<HTMLDivElement>(null);
     const track = useRef<HTMLDivElement>(null);
     const pawn = useRef<HTMLDivElement>(null);
     const cards = useRef<(HTMLDivElement | null)[]>([]);
     const next = finishedIndex + 1;
-    const knockedOut = me !== null && eliminated.includes(me);
 
     useLayoutEffect(() => {
         const vp = viewport.current, tr = track.current;
@@ -55,7 +59,7 @@ export default function StepTimeline({ steps, finishedIndex, ranking, eliminated
             upcoming.style.transform = big.transform;
             if (pawn.current) Object.assign(pawn.current.style, { left: at(target), top: edge(knockedOut ? 1 : BIG) });
         };
-        if (reducedMotion()) return final();
+        if (still || reducedMotion()) return final();
 
         const opts: KeyframeAnimationOptions = { duration: DURATION, fill: "forwards" };
         const kf = (frames: Keyframe[]) => frames.map((f) => ({ easing: EASE, ...f }));
