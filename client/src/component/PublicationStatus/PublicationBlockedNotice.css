@@ -7,3 +7,6 @@
     max-width: 500px;
     margin: 8px auto;
 }
+.publicationBlockedNotice p { margin: 0; }
+.publicationBlockedNotice .Button { margin-top: 8px; }
+.publicationBlockedSent { margin-top: 6px !important; font-weight: 600; color: #166534; }

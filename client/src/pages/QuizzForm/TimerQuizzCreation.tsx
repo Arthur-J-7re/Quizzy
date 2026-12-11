@@ -213,7 +213,7 @@ function TimerQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz:
                     Privé
                     <Switch checked={isPrivate} onChange={() => setPrivate((p) => !p)} />
                 </label>
-                <PublicationBlockedNotice blockedCount={blockedCount} entityLabel="quizz" />
+                <PublicationBlockedNotice blockedCount={blockedCount} entityLabel="quizz" sendUrl={existingQuizz?.quizz_id ? `/quizz/${existingQuizz.quizz_id}/request-publication` : undefined} />
             </CreationCard>
 
             <CreationCard step={++step} title="Rythme">
