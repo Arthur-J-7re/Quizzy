@@ -160,7 +160,7 @@ export const CREATION_HELP: Record<HelpTopic, { title: string; points: string[] 
             "Il faut exactement 4 thèmes, d'au moins 12 questions chacun. Un thème trop court est refusé, y compris au lancement d'un ancien quizz.",
             "Cochez le thème mystère : son titre reste caché aux joueurs tant qu'il n'est pas choisi.",
             "L'ordre des thèmes est celui de l'affichage. « Nouveau thème » en crée un à partir de questions existantes.",
-            "La durée d'un tour se règle dans l'étape de l'émission.",
+            "Un tour dure 90 secondes.",
             FROM_EMISSION,
         ],
     },

@@ -1,6 +1,6 @@
 import { useContext } from "react";
 import EditRounded from "@mui/icons-material/EditRounded";
-import { fourInARowQuizzError } from "shared-types";
+import { isQuizzCompatible, requiredQuizzModeOf } from "./stepQuizz";
 import { AuthContext } from "../../context/authentContext";
 import AddRounded from "@mui/icons-material/AddRounded";
 import { ROUTES, QUIZZ_MODE_SLUG } from "../../routes";
@@ -66,8 +66,6 @@ export const AVAILABLE_MODES = [
 /** Ces modes n'ont pas de quizz associé : rien à choisir dans le sélecteur. */
 const MODES_WITHOUT_QUIZZ = new Set(["TEAM_FORMATION"]);
 
-/** Le mode Duel n'a pas son propre type de quizz : il rejoue un quizz LIST. */
-const QUIZZ_MODE_FOR_STEP: Record<string, string> = { DUEL: "LIST" };
 
 export function StepForm({
   step,
@@ -106,22 +104,8 @@ export function StepForm({
   // l'option, sans quoi personne ne serait là pour juger. Une étape peut
   // aussi exiger un pool de questions minimum (ex. "Les 9 points gagnants" du
   // blueprint QPUC) : purement un filtre ici, rien à valider côté moteur.
-  const requiredQuizzMode = step.ninePointsStep
-    ? "NINE_POINTS"
-    : step.coupParCoupStep
-    ? "COUP_PAR_COUP"
-    : step.faceAFaceStep
-    ? "FACE_A_FACE_LIST"
-    : step.fourInARowStep
-    ? "FOUR_IN_A_ROW"
-    : QUIZZ_MODE_FOR_STEP[step.mode] ?? step.mode;
-  const compatibleQuizz = quizz?.filter((q) =>
-    q.mode === requiredQuizzMode
-    && (!q.hostModeEnabled || hostModeEnabled)
-    && (!step.minQuestionsRequired || (q.questions?.length ?? 0) >= step.minQuestionsRequired)
-    // Un ancien 4 à la suite aux thèmes trop courts serait refusé au lancement : on ne le propose pas.
-    && (q.mode !== "FOUR_IN_A_ROW" || fourInARowQuizzError(q.themes ?? [], q.mysteryThemeId) === null)
-  ) ?? [];
+  const requiredQuizzMode = requiredQuizzModeOf(step);
+  const compatibleQuizz = quizz?.filter((q) => isQuizzCompatible(q, step, hostModeEnabled)) ?? [];
 
   const auth = useContext(AuthContext);
   const selectedQuizz = quizz?.find((q) => String(q.quizz_id) === String(step.quizz));
@@ -315,7 +299,7 @@ export function StepForm({
                     Créer un quizz
                   </Button>
                   {canEditSelected && (
-                    <Button className="Button outline" startIcon={<EditRounded />} onClick={() => onLeaveForQuizz(ROUTES.quizzEdit(selectedQuizz.quizz_id, requiredQuizzMode), null)}>
+                    <Button className="Button outline" startIcon={<EditRounded />} onClick={() => onLeaveForQuizz(ROUTES.quizzEdit(selectedQuizz.quizz_id, selectedQuizz.mode), null)}>
                       Modifier ce quizz
                     </Button>
                   )}

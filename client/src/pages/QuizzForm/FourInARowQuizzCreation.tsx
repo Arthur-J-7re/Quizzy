@@ -32,7 +32,7 @@ export function FourInARowQuizzCreation() {
 }
 
 function FourInARowQuizzForm({ existingQuizz, isModifying }: {
-    existingQuizz: { quizz_id: number; title?: string; private?: boolean; themes?: ThemeSummary[]; mysteryThemeId?: number } | null;
+    existingQuizz: { quizz_id: number; title?: string; private?: boolean; themes?: ThemeSummary[]; mysteryThemeId?: number; turnDurationMs?: number } | null;
     isModifying: boolean;
 }) {
     const navigate = useNavigate();
@@ -70,7 +70,7 @@ function FourInARowQuizzForm({ existingQuizz, isModifying }: {
         const data = {
             mode: "FOUR_IN_A_ROW", creator: auth?.user?.id, title: title.trim(), private: isPrivate, tags: [],
             themes: selected.map((t) => ({ theme_id: t.theme_id, title: t.title, questions: t.questions })),
-            mysteryThemeId: effectiveMystery, turnDurationMs: 90000, hostModeEnabled: false, forcedType: "ALL",
+            mysteryThemeId: effectiveMystery, turnDurationMs: existingQuizz?.turnDurationMs ?? 90000, hostModeEnabled: false, forcedType: "ALL",
         };
         try {
             if (isModifying) {

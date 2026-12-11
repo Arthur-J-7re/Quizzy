@@ -48,7 +48,7 @@ Leurs règles ne sont pas toutes vérifiées. Au 4 à la suite, le formulaire ac
 
 - **Coup par Coup** : pas de minimum de questions ajouté, faute de règle connue. Seul le format Intrus à 7 entrées est contrôlé, comme aujourd'hui.
 - Le brouillon d'émission sert aussi au bouton « Créer un quizz » des autres étapes (Grid, Timer…), ajouté juste avant.
-- Les durées et barèmes de ces quizz gardent leurs valeurs par défaut. Le chrono du 4 à la suite reste réglé sur l'étape (`timerTurnDurationMs`).
+- Les durées et barèmes de ces quizz gardent leurs valeurs par défaut. Un tour de 4 à la suite dure 90 s (`quizz.turnDurationMs`, conservé en modification).
 
 ## Approches envisagées
 

@@ -12,7 +12,8 @@ import "../CommonCss.css";
 import "./emission.css";
 import {Step} from "../../tools/type/Step"
 import { EMISSION_BLUEPRINTS, recalcStepCounts } from "shared-types";
-import { clearEmissionDraft, pickCreatedQuizz, readEmissionDraft, saveEmissionDraft } from "./emissionDraft";
+import { clearEmissionDraft, currentHistoryIdx, pickCreatedQuizz, readEmissionDraft, saveEmissionDraft } from "./emissionDraft";
+import { isQuizzCompatible } from "../../component/StepForm/stepQuizz";
 import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
 import { CreationCard, CreationPage, OtherActionsCard, SaveCard } from "../../component/CreationLayout/CreationLayout";
 import SaveRounded from "@mui/icons-material/SaveRounded";
@@ -163,7 +164,10 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
           setQuizzList(res);
           // Le quizz créé pendant l'absence est choisi dans l'étape d'où l'on était parti.
           const created = draft ? pickCreatedQuizz<{ quizz_id: number; mode: string; creator?: unknown; title: string }>(res ?? [], draft, Number(auth.user.id)) : null;
-          if (draft && created) {
+          const target = draft ? draft.state.steps[draft.stepIndex] : undefined;
+          if (draft && created && target && !isQuizzCompatible(created, target, draft.state.hostModeEnabled)) {
+            toast.warning(`Quizz « ${created.title} » créé, mais il ne convient pas à l'étape ${draft.stepIndex + 1} : il n'a pas été choisi.`);
+          } else if (draft && created) {
             setSteps((prev) => prev.map((s, i) => (i === draft.stepIndex ? { ...s, quizz: created.quizz_id } : s)));
             toast.success(`Quizz « ${created.title} » choisi pour l'étape ${draft.stepIndex + 1}`);
           }
@@ -254,6 +258,7 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
     saveEmissionDraft({
       path: location.pathname,
       savedAt: Date.now(),
+      historyIdx: currentHistoryIdx(),
       stepIndex,
       quizzMode,
       maxQuizzIdBefore: quizzList.reduce((max, q) => Math.max(max, Number(q.quizz_id) || 0), 0),

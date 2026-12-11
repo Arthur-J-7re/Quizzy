@@ -69,6 +69,11 @@ vi.mock("../../function/quizzManager", () => {
             getConqueteQuizz: async (id: number) => id === 60 ? { quizz_id: 60, creator: 1, mode: "CONQUETE", size: 5, cells: Array.from({ length: 25 }, () => ({ question: 1, hint: "indice" })) }
                 : id === 61 ? { quizz_id: 61, creator: 1, mode: "CONQUETE", size: 5, cells: [{ question: 1, hint: "indice" }] } : null,
             getTimerQuizz: async () => null,
+            // 70 : ancien « 4 à la suite » enregistré avant la règle des 12 questions par thème.
+            getTimerOrFourInARowQuizz: async (id: number) => id === 70 ? {
+                quizz_id: 70, creator: 1, mode: "FOUR_IN_A_ROW", mysteryThemeId: 1,
+                themes: [1, 2, 3, 4].map((n) => ({ theme_id: n, title: `Thème ${n}`, questions: n === 3 ? [1, 2] : Array(12).fill(1) })),
+            } : null,
             jokerQuizzPlayabilityError: async (quizz: any) =>
                 quizz.questions.length < 15 ? "Ce quizz Joker ne respecte plus la composition : trop peu de questions." : null,
         },
@@ -176,6 +181,21 @@ describe("Thread", () => {
             await room.getThread().start("alice");
             expect(room.getThread().started).toBe(false);
             expect(eventsOf("emission:error")[0].payload.message).toContain("Manche 1");
+            expect(eventsOf("Starting game")).toHaveLength(0);
+            room.dispose();
+        });
+
+        it("refuse dès le lobby un 4 à la suite trop court placé plus loin dans l'émission", async () => {
+            const players = { alice: makePlayer("alice", "creator"), bob: makePlayer("bob", "player") };
+            const room = makeRoom({
+                steps: [{ mode: "LIST", quizz: 1 }, { mode: "TIMER", quizz: 70, fourInARowStep: true, name: "Le 4 à la suite" }],
+                players,
+            });
+            await room.getThread().start("alice");
+            expect(room.getThread().started).toBe(false);
+            const message = eventsOf("emission:error")[0].payload.message;
+            expect(message).toContain("Le 4 à la suite");
+            expect(message).toContain("Thème 3");
             expect(eventsOf("Starting game")).toHaveLength(0);
             room.dispose();
         });

@@ -983,6 +983,24 @@ export default class Thread {
         return quizz && await canRoomUse(quizz, this.room.creatorUserId, isQuizzEffectivelyPublic) ? quizz : null;
     }
 
+    /**
+     * Au lancement de l'émission, un « 4 à la suite » plus loin dans le déroulé (2ᵉ étape du modèle QPUC)
+     * aux thèmes trop courts est refusé dès le lobby, plutôt qu'au milieu de la partie.
+     */
+    private async laterFourInARowError(): Promise<string | null> {
+        if (this.stepRunner.currentStep !== 0 || this.autoQuizzes) return null;
+        const steps: any[] = Array.isArray(this.room.emission?.steps) ? this.room.emission.steps : [];
+        for (const s of steps.slice(1)) {
+            if (!s.fourInARowStep || !s.quizz) continue;
+            const quizz: any = await quizzManager.getTimerOrFourInARowQuizz(Number(s.quizz));
+            if (quizz?.mode !== "FOUR_IN_A_ROW") continue;
+            const invalid = fourInARowQuizzError(quizz.themes ?? [], quizz.mysteryThemeId);
+            const name = s.title || s.name;
+            if (invalid) return `${name ? `Épreuve « ${name} » : ` : ""}${invalid}`;
+        }
+        return null;
+    }
+
     /** Équipes comprises : preflightError tourne avant formTeams, donc `playingActors()` rendrait encore les pseudos. */
     private actorCountBeforeStart(): number {
         return this.room.isTeamRoom()
@@ -991,6 +1009,8 @@ export default class Thread {
     }
 
     private async preflightError(step: any): Promise<string | null> {
+        const laterFourInARow = await this.laterFourInARowError();
+        if (laterFourInARow) return laterFourInARow;
         if (this.room.isTeamRoom()) {
             const steps: any[] = Array.isArray(this.room.emission?.steps) ? this.room.emission.steps : [];
             const blocked = steps.map((s) => teamStepError(s)).find(Boolean);
