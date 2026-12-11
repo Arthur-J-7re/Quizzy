@@ -1,4 +1,7 @@
-import confetti from "canvas-confetti";
+import canvasConfetti from "canvas-confetti";
+
+// Sans worker : l'instance par défaut en crée un depuis un blob:, que la CSP de la prod (script-src 'self') bloque sans erreur, et plus rien ne s'affichait.
+const confetti = canvasConfetti.create(undefined, { resize: true, useWorker: false });
 
 /**
  * Confettis et vibrations. Tout passe par ici pour respecter une seule fois
