@@ -5,7 +5,7 @@ import SaveRounded from "@mui/icons-material/SaveRounded";
 import AddRounded from "@mui/icons-material/AddRounded";
 import { conqueteCellLabel, conqueteQuizzError, nextEmptyCell, CONQUETE_BOUNDS, CONQUETE_HINT_MAX, DEFAULT_CONQUETE_SETTINGS } from "shared-types";
 import QuickQuestionPanel, { type CreatedQuestion } from "../../component/CreateQuestion/QuickQuestionPanel";
-import type { QuestionDraft } from "../../component/CreateQuestion/questionDraft";
+import { CONQUETE_MODES, type QuestionDraft } from "../../component/CreateQuestion/questionDraft";
 import { QuizzModeNav } from "../../component/QuizzModeNav/QuizzModeNav";
 import { Stepper } from "../../component/CreateRoom/Controls";
 import QuestionPicker from "../../component/QuestionPicker/QuestionPicker";
@@ -208,6 +208,7 @@ function ConqueteQuizzForm({ existingQuizz, isModifying }: { existingQuizz: Exis
                         onClose={() => setQuickOpen(false)}
                         targetLabel={`à la case ${conqueteCellLabel(selected, size)}`}
                         onCreated={onQuickCreated}
+                        allowedModes={CONQUETE_MODES}
                         onDraftChange={onDraftChange}
                         extraChecklist={hintCheck}
                         header={

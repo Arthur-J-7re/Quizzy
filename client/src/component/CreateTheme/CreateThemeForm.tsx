@@ -3,6 +3,7 @@ import PrivateButton from "../PrivateButton/PrivateButton";
 import PublicationBlockedNotice from "../PublicationStatus/PublicationBlockedNotice";
 import { Button, FormControl, InputLabel, MenuItem, Select, TextField } from "@mui/material";
 import { useEffect, useState } from "react";
+import { modesForForcedType } from "../CreateQuestion/questionDraft";
 import { getQuestionModeLabel } from "../../tools/text/text";
 import { useQuestionPicker, useSelectedQuestionsCache } from "../../tools/hooks/useQuestionPicker";
 import QuestionPicker from "../QuestionPicker/QuestionPicker";
@@ -136,6 +137,7 @@ export default function CreateThemeForm(
                         setTheme((prev: any) => ({ ...prev, questions: [...prev.questions, q.question_id] }));
                     }}
                     createTargetLabel="au thème"
+                    allowedModes={modesForForcedType()}
                 />
             </CreationCard>
 

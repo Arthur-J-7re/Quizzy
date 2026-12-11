@@ -68,7 +68,8 @@ export default function QuickQuestionPanel({ open, onClose, onCreated, targetLab
         try {
             const res = await makeRequest("/question/create", "POST", buildPayload(draft, userId));
             if (!res?.success) { toast.error(res?.message ?? "La création de la question a échoué."); return; }
-            const [created] = await makeRequest(`/question/by-ids?ids=${res.question_id}`);
+            // La question existe déjà : un échec de relecture ne doit pas la faire passer pour perdue.
+            const [created] = await makeRequest(`/question/by-ids?ids=${res.question_id}`).catch(() => []);
             toast.success(`Question créée et ajoutée ${targetLabel}`);
             if (another) {
                 setDraft({ ...emptyDraft(allowedModes), mode: draft.mode, level: draft.level, tags: draft.tags });
@@ -88,7 +89,8 @@ export default function QuickQuestionPanel({ open, onClose, onCreated, targetLab
     };
 
     const keys = { enabled: open, allowInInputs: true, allowInModal: true };
-    useHotkey("Escape", close, keys);
+    // Un dialogue MUI ouvert au-dessus (aide « i ») se ferme seul : on garde le panneau.
+    useHotkey("Escape", () => { if (!document.querySelector(".MuiDialog-root")) close(); }, keys);
     useHotkey("mod+s", (e) => { e.preventDefault(); void save(false); }, keys);
     useHotkey("mod+Enter", (e) => { e.preventDefault(); void save(true); }, keys);
 

@@ -50,7 +50,7 @@ export function QuickThemePanel({ open, onClose, onCreated, minQuestions = 1, ta
             // Mêmes valeurs par défaut que le formulaire de thème (public demandé, sans image).
             const res = await makeRequest("/theme/create", "POST", { title: title.trim(), questions: ids, tags, private: false, imgOrString: false, img: "" });
             if (!res?.success) { toast.error("La création du thème a échoué."); return; }
-            const [created] = await makeRequest(`/theme/by-ids?ids=${res.theme_id}`);
+            const [created] = await makeRequest(`/theme/by-ids?ids=${res.theme_id}`).catch(() => []);
             onCreated(created ?? { theme_id: Number(res.theme_id), title: title.trim(), questions: ids });
             toast.success(`Thème créé et ajouté ${targetLabel}`, { celebrate: true });
             setTitle(""); setTags([]); setIds([]);
@@ -63,7 +63,7 @@ export function QuickThemePanel({ open, onClose, onCreated, minQuestions = 1, ta
     };
 
     const keys = { enabled: open, allowInInputs: true, allowInModal: true };
-    useHotkey("Escape", onClose, keys);
+    useHotkey("Escape", () => { if (!document.querySelector(".MuiDialog-root")) onClose(); }, keys);
     useHotkey("mod+s", (e) => { e.preventDefault(); void save(); }, keys);
 
     if (!open) return null;

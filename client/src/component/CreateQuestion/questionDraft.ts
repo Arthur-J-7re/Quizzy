@@ -152,13 +152,14 @@ export function draftChecklist(d: QuestionDraft): CheckItem[] {
     return items;
 }
 
-const STANDARD_MODES: QuestionMode[] = ["QCM", "FREE", "DCC", "VF", "INTRUS"];
-
 /**
  * Formats proposés à la création d'une question pour un quizz au type imposé (`forcedType`) :
- * « ALL » ⇒ les 5 formats habituels (Face à face reste propre à son étape).
+ * « ALL » ⇒ QCM, libre, DCC et Vrai/Faux.
  */
 export function modesForForcedType(forcedType?: string): QuestionMode[] {
-    if (!forcedType || forcedType === "ALL") return STANDARD_MODES;
-    return (FORCED_TYPE_ALLOWED_MODES[forcedType as ForcedQuestionType] ?? STANDARD_MODES) as QuestionMode[];
+    // Mêmes listes que filterQuestionsByForcedType côté serveur : un autre format serait écarté en partie.
+    return (FORCED_TYPE_ALLOWED_MODES[(forcedType ?? "ALL") as ForcedQuestionType] ?? FORCED_TYPE_ALLOWED_MODES.ALL) as QuestionMode[];
 }
+
+/** Formats jouables en Conquête (l'intrus y est servi en QCM). */
+export const CONQUETE_MODES: QuestionMode[] = ["QCM", "FREE", "DCC", "VF", "INTRUS"];

@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { modesForForcedType } from "../../component/CreateQuestion/questionDraft";
 import NewThemeButton from "../../component/CreateTheme/QuickThemePanel";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button, FormControl, InputLabel, MenuItem, Select, Slider, Switch, TextField } from "@mui/material";
@@ -414,6 +415,7 @@ function GridQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz: 
                         onToggle={toggleNeutralQuestion}
                         onCreate={(q) => setNeutralQuestions((prev) => [...prev, q.question_id])}
                         createTargetLabel="aux questions neutres"
+                        allowedModes={modesForForcedType()}
                     />
                 </CreationCard>
             )}

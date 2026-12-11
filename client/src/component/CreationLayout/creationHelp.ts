@@ -6,7 +6,7 @@ export type HelpTopic =
     | "question" | "theme" | "quizz" | "grid" | "pickban" | "timer" | "joker" | "cinqEtages" | "conquete" | "emission"
     | "quickQuestion" | "quickTheme";
 
-const PUBLICATION = "Ce que vous créez reste privé. Pour le rendre public, ses questions doivent être validées par un admin : envoyez-les en validation depuis « Mes questions », ou d'un coup depuis l'encart de publication du formulaire.";
+const PUBLICATION = "Un quizz, un thème ou une émission n'est public que si vous le demandez (case « Privé » décochée) et que toutes ses questions sont validées par un admin. Envoyez-les en validation depuis « Mes questions », ou toutes d'un coup depuis l'encart de publication du formulaire.";
 const CREATE_ON_THE_SPOT = "Il vous manque une question ? « Nouvelle question » la crée sans quitter la page et l'ajoute tout de suite.";
 const CREATE_THEME_ON_THE_SPOT = "Il vous manque un thème ? « Nouveau thème » le crée à partir de questions existantes et l'ajoute tout de suite.";
 
@@ -18,7 +18,7 @@ export const CREATION_HELP: Record<HelpTopic, { title: string; points: string[] 
             "Le format décide de la façon d'y répondre : QCM (4 propositions, une bonne), réponse libre (le joueur tape, plusieurs réponses acceptées possibles), Duo / Carré / Cash (2, 4 ou aucune proposition, au choix du joueur, et plus de points sans aide), Vrai ou faux, Intrus (7 entrées, une fausse) et Face à face (4 indices de plus en plus faciles).",
             "La difficulté va de 1 à 10. Elle range les questions par niveau, par exemple les barreaux de Cinq Étages.",
             "Les tags servent au tirage au hasard : une question sans tag n'est jamais tirée. Il en faut au moins un.",
-            "Une nouvelle question est privée. Elle ne sert aux tirages au hasard qu'une fois validée par un admin : envoyez-la en validation depuis « Mes questions ».",
+            "Une nouvelle question est privée. Elle ne sert aux tirages au hasard qu'une fois validée par un admin : envoyez-la en validation dès l'enregistrement, ou plus tard depuis « Mes questions ».",
             "« Ajouter directement à… » la range en même temps dans vos thèmes ou quizz Liste.",
             "Ctrl+S enregistre.",
         ],
@@ -38,7 +38,7 @@ export const CREATION_HELP: Record<HelpTopic, { title: string; points: string[] 
         title: "Créer un quizz Liste",
         points: [
             "Le quizz Liste pose ses questions dans l'ordre choisi, à tout le salon en même temps. On le joue en mode Quizz ou dans une étape d'émission.",
-            "Le type imposé limite les formats acceptés (QCM seulement, Cash…). Une question d'un autre format est refusée.",
+            "Le type imposé limite les formats joués (QCM seulement, Cash…). Une question d'un autre format est ignorée en partie, et le panneau « Nouvelle question » ne la propose pas.",
             "Le barème choisit comment les points sont comptés (fixes, selon la rapidité…).",
             "Cliquez sur une question pour l'ajouter ; l'ordre de la liste est l'ordre de la partie.",
             CREATE_ON_THE_SPOT,
@@ -125,7 +125,7 @@ export const CREATION_HELP: Record<HelpTopic, { title: string; points: string[] 
         title: "Créer une question sur place",
         points: [
             "La question est créée dans votre bibliothèque, puis ajoutée tout de suite à l'éditeur ouvert, même s'il n'est pas encore enregistré.",
-            "Seuls les formats acceptés par l'éditeur sont proposés (type imposé du quizz, colonne du Joker…).",
+            "Seuls les formats jouables là où la question va servir sont proposés (type imposé du quizz, colonne du Joker…).",
             "Il faut un intitulé, les réponses du format et au moins un tag.",
             "Ctrl+S crée la question et ferme le panneau. Ctrl+Entrée la crée et repart sur une question vide en gardant format, difficulté et tags, pratique pour en écrire plusieurs à la suite.",
             "Échap ferme le panneau sans rien perdre : le brouillon vous attend à la réouverture.",
