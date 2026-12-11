@@ -118,7 +118,7 @@ export const CREATION_HELP: Record<HelpTopic, { title: string; points: string[] 
             "Une émission enchaîne plusieurs étapes dans un même salon : quizz Liste, Points, Battle Royale, Grid, Pick & Ban, Timer, Duel…",
             "Partez d'un modèle ou composez le déroulé étape par étape. Chaque étape a son mode et, selon le mode, son quizz ou ses réglages.",
             "Entre deux étapes, une coupe peut éliminer les derniers du classement.",
-            "Une étape qui demande un quizz ne s'enregistre pas sans lui : choisissez-en un, ou « Créer un quizz » pour ouvrir la page de création du bon mode. Enregistrez l'émission avant : ce qui ne l'est pas est perdu en quittant la page.",
+            "Une étape qui demande un quizz ne s'enregistre pas sans lui : choisissez-en un, ou « Créer un quizz » pour ouvrir la page de création du bon mode : l'émission en cours est gardée, et le nouveau quizz est choisi dans l'étape à votre retour. « Modifier ce quizz » fonctionne de la même façon.",
             CREATE_ON_THE_SPOT,
             PUBLICATION,
         ],

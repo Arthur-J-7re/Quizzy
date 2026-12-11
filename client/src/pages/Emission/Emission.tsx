@@ -12,6 +12,7 @@ import "../CommonCss.css";
 import "./emission.css";
 import {Step} from "../../tools/type/Step"
 import { EMISSION_BLUEPRINTS, recalcStepCounts } from "shared-types";
+import { clearEmissionDraft, pickCreatedQuizz, readEmissionDraft, saveEmissionDraft } from "./emissionDraft";
 import DuplicateButton from "../../component/DuplicateButton/DuplicateButton";
 import { CreationCard, CreationPage, OtherActionsCard, SaveCard } from "../../component/CreationLayout/CreationLayout";
 import SaveRounded from "@mui/icons-material/SaveRounded";
@@ -64,7 +65,11 @@ export function EmissionCreation() {
 
 function EmissionCreationForm({ existingEmission, isModifying }: { existingEmission: any; isModifying: boolean }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const auth = useContext(AuthContext);
+  // Retour d'une page de quizz : on reprend l'émission là où on l'avait laissée.
+  const [draft] = useState(() => readEmissionDraft(location.pathname));
+  const restored = draft?.state;
 
   const [emission] = useState(
     existingEmission || {
@@ -73,12 +78,12 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
       tags: [],
     }
   );
-  const [title, setTitle] = useState(emission?.title || "");
+  const [title, setTitle] = useState(restored?.title ?? (emission?.title || ""));
 
   // Pas de contrôle "Privé" avant Phase 3 (ROADMAP.md) : une émission créée
   // ou modifiée via ce formulaire restait donc toujours privée, quoi qu'on
   // fasse — `private` n'était même pas envoyé à la création.
-  const [isPrivate, setPrivate] = useState<boolean>(existingEmission?.private ?? true);
+  const [isPrivate, setPrivate] = useState<boolean>(restored?.isPrivate ?? existingEmission?.private ?? true);
   const [blockedCount, setBlockedCount] = useState(0);
   useEffect(() => {
     if (isPrivate || !emission?.emission_id) {
@@ -94,14 +99,14 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
 
   // Options générales : décidées une fois pour toute l'émission, avant de
   // décrire son déroulé épreuve par épreuve.
-  const [numberOfPlayers, setNumberOfPlayers] = useState(emission?.options?.numberOfPlayers ?? 4);
-  const [teams, setTeams] = useState(emission?.options?.teams ?? false);
-  const [playerThemeEnabled, setPlayerThemeEnabled] = useState(emission?.options?.playerThemeEnabled ?? false);
-  const [hostModeEnabled, setHostModeEnabled] = useState(emission?.options?.hostModeEnabled ?? false);
+  const [numberOfPlayers, setNumberOfPlayers] = useState(restored?.numberOfPlayers ?? emission?.options?.numberOfPlayers ?? 4);
+  const [teams, setTeams] = useState(restored?.teams ?? emission?.options?.teams ?? false);
+  const [playerThemeEnabled, setPlayerThemeEnabled] = useState(restored?.playerThemeEnabled ?? emission?.options?.playerThemeEnabled ?? false);
+  const [hostModeEnabled, setHostModeEnabled] = useState(restored?.hostModeEnabled ?? emission?.options?.hostModeEnabled ?? false);
 
   const [quizzList, setQuizzList] = useState<any[]>([]);
   const [steps, setSteps] = useState<Step[]>(
-    emission?.steps?.length ? emission.steps : [DEFAULT_STEP]
+    restored?.steps ?? (emission?.steps?.length ? emission.steps : [DEFAULT_STEP])
   );
 
   // Un blueprint ne fait que préremplir title/options/steps une fois choisi :
@@ -109,13 +114,13 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
   // de mode figé, cf. ROADMAP.md, backlog "Blueprints d'émission"). Réservé
   // à la création : appliquer un blueprint sur une émission déjà construite
   // écraserait silencieusement le travail en cours.
-  const [blueprintId, setBlueprintId] = useState("");
+  const [blueprintId, setBlueprintId] = useState(restored?.blueprintId ?? "");
   // Les étapes venues d'un blueprint restent modifiables (quizz, réglages,
   // compteurs), mais leur nom et leur mode identifient l'épreuve : ils ne se
   // changent pas. On ne verrouille que les N premières étapes actuelles (N =
   // celles posées par le blueprint) : une étape ajoutée ensuite via "Ajouter
   // une étape" reste, elle, librement éditable.
-  const [blueprintLockedCount, setBlueprintLockedCount] = useState(0);
+  const [blueprintLockedCount, setBlueprintLockedCount] = useState(restored?.blueprintLockedCount ?? 0);
   const applyBlueprint = (id: string) => {
     setBlueprintId(id);
     const blueprint = EMISSION_BLUEPRINTS.find((b) => b.id === id);
@@ -156,6 +161,12 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
             `/quizz/available-quizz?id=${auth.user.id}`
           );
           setQuizzList(res);
+          // Le quizz créé pendant l'absence est choisi dans l'étape d'où l'on était parti.
+          const created = draft ? pickCreatedQuizz<{ quizz_id: number; mode: string; creator?: unknown; title: string }>(res ?? [], draft, Number(auth.user.id)) : null;
+          if (draft && created) {
+            setSteps((prev) => prev.map((s, i) => (i === draft.stepIndex ? { ...s, quizz: created.quizz_id } : s)));
+            toast.success(`Quizz « ${created.title} » choisi pour l'étape ${draft.stepIndex + 1}`);
+          }
         } catch (error) {
           console.error("Erreur lors du fetch :", error);
         }
@@ -163,7 +174,7 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
     };
 
     fetchData();
-  }, [auth?.user?.id]);
+  }, [auth?.user?.id, draft]);
 
   // L'entrée de la 1ère étape n'a pas de raison d'être différente du nombre
   // de joueurs attendus pour l'émission : dérivée, jamais saisie à la main
@@ -234,6 +245,21 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
   const endTask = (message: string, celebrate = false) => {
     toast.success(message, { celebrate });
     navigate(-1);
+  };
+
+  useEffect(() => { if (draft) clearEmissionDraft(); }, [draft]);
+
+  /** Part sur la page d'un quizz (création ou modification) en gardant l'émission en cours. */
+  const leaveForQuizz = (stepIndex: number, target: string, quizzMode: string | null) => {
+    saveEmissionDraft({
+      path: location.pathname,
+      savedAt: Date.now(),
+      stepIndex,
+      quizzMode,
+      maxQuizzIdBefore: quizzList.reduce((max, q) => Math.max(max, Number(q.quizz_id) || 0), 0),
+      state: { title, isPrivate, numberOfPlayers, teams, playerThemeEnabled, hostModeEnabled, steps, blueprintId, blueprintLockedCount },
+    });
+    navigate(target);
   };
 
   const setStep = (index: number, field: keyof Step, value: any) => {
@@ -405,7 +431,7 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
               locked={index < blueprintLockedCount}
               number={index}
               setStep={setStep}
-              onQuizzCreated={(newQuizz) => setQuizzList((prev) => [...prev, newQuizz])}
+              onLeaveForQuizz={(target, quizzMode) => leaveForQuizz(index, target, quizzMode)}
               onDelete={(i: number) => {
                 if (steps.length > 1) {
                     const updatedSteps = steps.filter((_, idx) => idx !== i);
