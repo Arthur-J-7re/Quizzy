@@ -4,9 +4,11 @@
  */
 export type HelpTopic =
     | "question" | "theme" | "quizz" | "grid" | "pickban" | "timer" | "joker" | "cinqEtages" | "conquete" | "emission"
+    | "ninePoints" | "faceAFace" | "coupParCoup" | "fourInARow"
     | "quickQuestion" | "quickTheme";
 
 const PUBLICATION = "Un quizz, un thème ou une émission n'est public que si vous le demandez (case « Privé » décochée) et que toutes ses questions sont validées par un admin. Envoyez-les en validation depuis « Mes questions », ou toutes d'un coup depuis l'encart de publication du formulaire.";
+const FROM_EMISSION = "Ce quizz sert uniquement au modèle d'émission : une fois enregistré, vous revenez à l'émission et il est choisi dans son étape.";
 const CREATE_ON_THE_SPOT = "Il vous manque une question ? « Nouvelle question » la crée sans quitter la page et l'ajoute tout de suite.";
 const CREATE_THEME_ON_THE_SPOT = "Il vous manque un thème ? « Nouveau thème » le crée à partir de questions existantes et l'ajoute tout de suite.";
 
@@ -119,6 +121,47 @@ export const CREATION_HELP: Record<HelpTopic, { title: string; points: string[] 
             "Une étape qui demande un quizz ne s'enregistre pas sans lui : choisissez-en un, ou « Créer un quizz » pour ouvrir la page de création du bon mode. Enregistrez l'émission avant : ce qui ne l'est pas est perdu en quittant la page.",
             CREATE_ON_THE_SPOT,
             PUBLICATION,
+        ],
+    },
+    ninePoints: {
+        title: "Créer un quizz « 9 points gagnants »",
+        points: [
+            "Première manche de « Questions pour un Champion » : les questions sont posées à tous, le premier qui répond juste marque.",
+            "Les questions valent 1, 2 puis 3 points, en boucle : rangez-les de la plus facile à la plus difficile.",
+            "Il faut au moins 30 questions, en réponse libre ou Duo / Carré / Cash.",
+            "« Remplir automatiquement » complète avec des questions validées ; « Nouvelle question » en crée une sans quitter la page.",
+            FROM_EMISSION,
+        ],
+    },
+    faceAFace: {
+        title: "Créer un quizz « Face à face »",
+        points: [
+            "Duel final de « Questions pour un Champion » : chaque question se dévoile indice par indice.",
+            "Il faut au moins 30 questions au format Face à face (4 indices, du plus difficile au plus facile).",
+            "Les questions sont posées dans l'ordre de la liste.",
+            "« Nouvelle question » crée une question Face à face sans quitter la page.",
+            FROM_EMISSION,
+        ],
+    },
+    coupParCoup: {
+        title: "Créer un quizz « Coup par Coup »",
+        points: [
+            "Deuxième manche des « 12 Coups de Midi » : chacun son tour, un joueur choisit une entrée et doit éviter l'intrus.",
+            "Seules les questions Intrus à exactement 7 entrées sont acceptées.",
+            "Les questions sont posées dans l'ordre de la liste.",
+            "« Nouvelle question » crée un Intrus sans quitter la page.",
+            FROM_EMISSION,
+        ],
+    },
+    fourInARow: {
+        title: "Créer un quizz « 4 à la suite »",
+        points: [
+            "Deuxième manche de « Questions pour un Champion » : chacun son tour, un joueur choisit un thème et doit enchaîner 4 bonnes réponses d'affilée avant la fin du chrono.",
+            "Il faut exactement 4 thèmes, d'au moins 12 questions chacun. Un thème trop court est refusé, y compris au lancement d'un ancien quizz.",
+            "Cochez le thème mystère : son titre reste caché aux joueurs tant qu'il n'est pas choisi.",
+            "L'ordre des thèmes est celui de l'affichage. « Nouveau thème » en crée un à partir de questions existantes.",
+            "La durée d'un tour se règle dans l'étape de l'émission.",
+            FROM_EMISSION,
         ],
     },
     quickQuestion: {

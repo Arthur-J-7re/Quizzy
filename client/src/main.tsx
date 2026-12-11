@@ -31,6 +31,8 @@ import { CinqEtagesQuizzCreation } from './pages/QuizzForm/CinqEtagesQuizzCreati
 import { ConqueteQuizzCreation } from './pages/QuizzForm/ConqueteQuizzCreation.tsx';
 import { TimerQuizzCreation } from './pages/QuizzForm/TimerQuizzCreation.tsx';
 import { JokerQuizzCreation } from './pages/QuizzForm/JokerQuizzCreation.tsx';
+import { CoupParCoupQuizzCreation, FaceAFaceQuizzCreation, NinePointsQuizzCreation } from './pages/QuizzForm/ListFamilyQuizzCreation.tsx';
+import { FourInARowQuizzCreation } from './pages/QuizzForm/FourInARowQuizzCreation.tsx';
 import { ThemeCreation } from './pages/ThemeCreation/ThemeCreation.tsx';
 import { EmissionCreation } from './pages/Emission/Emission.tsx';
 import { QrShare } from './pages/QrShare/QrShare.tsx';
@@ -77,6 +79,10 @@ const QUIZZ_PAGES: [string, () => JSX.Element][] = [
   ["CONQUETE", ConqueteQuizzCreation],
   ["TIMER", TimerQuizzCreation],
   ["JOKER", JokerQuizzCreation],
+  ["NINE_POINTS", NinePointsQuizzCreation],
+  ["FACE_A_FACE_LIST", FaceAFaceQuizzCreation],
+  ["COUP_PAR_COUP", CoupParCoupQuizzCreation],
+  ["FOUR_IN_A_ROW", FourInARowQuizzCreation],
 ];
 
 /**
