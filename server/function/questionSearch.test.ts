@@ -30,3 +30,16 @@ describe("recherche de questions : dossiers", () => {
         expect(await filterFor({ scope: "all", folder_id: 3 })).toEqual({ creator: 7, folder_id: 3 });
     });
 });
+
+describe("recherche de questions : statut", () => {
+    beforeEach(() => find.mockClear());
+
+    it("statut non approuvé : seulement mes questions, quel que soit le périmètre", async () => {
+        expect(await filterFor({ scope: "all", status: "private" })).toEqual({ creator: 7, status: "private" });
+        expect(await filterFor({ scope: "public", status: "rejected" })).toEqual({ creator: 7, status: "rejected" });
+    });
+
+    it("statut approuvé : se combine au périmètre", async () => {
+        expect(await filterFor({ scope: "mine", status: "approved" })).toEqual({ creator: 7, status: "approved" });
+    });
+});

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import themeManager from "../function/themeManager";
+import questionManager from "../function/questionManager";
 import token from "../utils/jwt";
 import getIdFromReq from "../utils/getIdFromReq";
 import asyncHandler from "../utils/asyncHandler";
@@ -59,6 +60,19 @@ routes.get(
     const theme_id = Number(req.params.id);
     await ownsTheme(userId, theme_id);
     res.json(await themeManager.getPublicationStatus(theme_id));
+  })
+);
+
+// Envoie en validation mes questions privées du thème, pour qu'il puisse devenir public.
+routes.post(
+  "/:id/request-publication",
+  token.verifyToken,
+  asyncHandler(async (req, res) => {
+    const userId = getIdFromReq(req);
+    const theme_id = Number(req.params.id);
+    await ownsTheme(userId, theme_id);
+    const theme = await themeManager.getThemeById(theme_id);
+    res.json(await questionManager.requestPublicationMany(userId, theme?.questions ?? []));
   })
 );
 

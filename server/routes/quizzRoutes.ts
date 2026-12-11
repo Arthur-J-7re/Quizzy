@@ -58,6 +58,19 @@ routes.get(
   })
 );
 
+// Envoie en validation mes questions privées du quizz, pour qu'il puisse devenir public.
+routes.post(
+  "/:id/request-publication",
+  token.verifyToken,
+  asyncHandler(async (req, res) => {
+    const userId = getIdFromReq(req);
+    const quizz_id = Number(req.params.id);
+    await ownsQuizz(userId, quizz_id);
+    const [quizz] = await quizzManager.getQuizzByIds([quizz_id]);
+    res.json(await questionManager.requestPublicationMany(userId, collectQuizzQuestionIds(quizz)));
+  })
+);
+
 routes.get(
   "/available-quizz",
   token.verifyToken,

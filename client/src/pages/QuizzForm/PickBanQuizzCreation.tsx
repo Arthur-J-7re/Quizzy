@@ -254,7 +254,7 @@ function PickBanQuizzCreationForm({ existingQuizz, isModifying }: { existingQuiz
                     Privé
                     <Switch checked={isPrivate} onChange={() => setPrivate((p) => !p)} />
                 </label>
-                <PublicationBlockedNotice blockedCount={blockedCount} entityLabel="quizz" />
+                <PublicationBlockedNotice key={blockedCount} blockedCount={blockedCount} entityLabel="quizz" sendUrl={existingQuizz?.quizz_id ? `/quizz/${existingQuizz.quizz_id}/request-publication` : undefined} />
                 <label className="pbInlineLabel">
                     Autoriser le bannissement (manche "Ban" entre Pick et Give)
                     <Switch checked={allowBan} onChange={() => setAllowBan((p) => !p)} />

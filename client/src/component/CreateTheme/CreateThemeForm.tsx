@@ -95,7 +95,7 @@ export default function CreateThemeForm(
                     fullWidth
                 />
                 <PrivateButton entity={theme} setEntity={setTheme} />
-                <PublicationBlockedNotice blockedCount={blockedCount} entityLabel="thème" />
+                <PublicationBlockedNotice key={blockedCount} blockedCount={blockedCount} entityLabel="thème" sendUrl={theme?.theme_id ? `/theme/${theme.theme_id}/request-publication` : undefined} />
                 <FormControl size="small" className="themeFolderSelect">
                     <InputLabel shrink>Dossier</InputLabel>
                     <Select

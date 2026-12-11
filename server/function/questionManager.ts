@@ -438,6 +438,7 @@ export interface QuestionSearchQuery {
     tags?: string[];
     mode?: string;
     search?: string;
+    status?: QuestionStatus;
     skip?: number;
     limit?: number;
 }
@@ -467,6 +468,15 @@ const getFilteredQuestions = async (userId: number, query: QuestionSearchQuery) 
             delete filter.$or;
             filter.creator = userId;
             filter.folder_id = query.folder_id === "none" ? { $exists: false } : query.folder_id;
+        }
+
+        if (query.status) {
+            filter.status = query.status;
+            // Privée, en validation ou refusée : seules les miennes me sont visibles.
+            if (query.status !== "approved") {
+                delete filter.$or;
+                filter.creator = userId;
+            }
         }
 
         if (query.tags?.length) {
@@ -605,6 +615,20 @@ const requestPublication = async (question_id: number) => {
 };
 
 /**
+ * Envoi en validation en masse : seules les questions du demandeur encore privées passent en
+ * `pending` ; les refusées restent à corriger une par une, celles des autres ne bougent jamais.
+ */
+const requestPublicationMany = async (userId: number, ids: number[]): Promise<{ sent: number; skipped: number }> => {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return { sent: 0, skipped: 0 };
+    const { modifiedCount } = await QuestionModel.updateMany(
+        { question_id: { $in: unique }, creator: userId, status: "private" },
+        { $set: { status: "pending" }, $unset: { rejectionReason: "" } },
+    );
+    return { sent: modifiedCount, skipped: unique.length - modifiedCount };
+};
+
+/**
  * Approbation admin : passe la question en `approved`, avec d'éventuelles
  * corrections (orthographe, tags, réponses...) appliquées au passage —
  * `edits` porte les mêmes champs qu'un update créateur (title/level/tags et
@@ -701,6 +725,6 @@ deleteQuestion, handleDeletedQuizz, addQuizzToQuestion,
 getQuestionByCreator, getQuestionById, getQuestionsByIds, getAvailableQuestions,
 getFilteredQuestions,
 getQuizzOfQuestion, getCreatorOfQuestion,
-getPendingBacklog, requestPublication, approveQuestion, rejectQuestion,
+getPendingBacklog, requestPublication, requestPublicationMany, approveQuestion, rejectQuestion,
 claimQuestionReview, releaseQuestionReview
 };

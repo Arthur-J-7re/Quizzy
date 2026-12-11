@@ -372,7 +372,7 @@ function EmissionCreationForm({ existingEmission, isModifying }: { existingEmiss
             />
           </label>
         </div>
-        <PublicationBlockedNotice blockedCount={blockedCount} entityLabel="émission" />
+        <PublicationBlockedNotice key={blockedCount} blockedCount={blockedCount} entityLabel="émission" sendUrl={emission?.emission_id ? `/emission/${emission.emission_id}/request-publication` : undefined} />
         {playerThemeEnabled && (
           <p className="emissionHint">
             Activez « étape dynamique » sur chaque épreuve Grid ou Timer qui doit

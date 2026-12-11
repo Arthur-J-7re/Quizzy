@@ -9,6 +9,7 @@ import assertOwner from "../utils/assertOwner";
 import folderManager from "../function/folderManager";
 import { parseFolderMove } from "../function/folderUpdate";
 import { HttpError } from "../utils/errorHandler";
+import { QUESTION_STATUS_VALUES } from "../../shared-types/questionStatus";
 import { autoFillSchema } from "../validation/autoFillSchemas";
 import { autoFillQuestions } from "../function/questionAutoFill";
 
@@ -40,6 +41,19 @@ const parseFolderIdParam = (raw: unknown): number | "none" | undefined => {
   return Number.isFinite(n) ? n : undefined;
 };
 
+// Envoi en validation de plusieurs questions (sélection de Mes questions) : seules mes privées partent.
+routes.post(
+  "/request-publication",
+  token.verifyToken,
+  asyncHandler(async (req, res) => {
+    const ids = req.body?.question_ids;
+    if (!Array.isArray(ids) || ids.length > 500 || !ids.every((id) => Number.isInteger(id))) {
+      throw new HttpError(400, "Liste de questions invalide (500 au plus).");
+    }
+    res.json(await questionManager.requestPublicationMany(getIdFromReq(req), ids));
+  })
+);
+
 routes.get(
   "/search",
   token.verifyToken,
@@ -57,6 +71,7 @@ routes.get(
       tags,
       mode: req.query.mode ? String(req.query.mode) : undefined,
       search: req.query.search ? String(req.query.search) : undefined,
+      status: QUESTION_STATUS_VALUES.find((s) => s === req.query.status),
       skip: req.query.skip ? Number(req.query.skip) : undefined,
       limit: req.query.limit ? Number(req.query.limit) : undefined,
     }));

@@ -6,7 +6,8 @@ import getIdFromReq from "../utils/getIdFromReq";
 import asyncHandler from "../utils/asyncHandler";
 import assertOwner from "../utils/assertOwner";
 import { HttpError } from "../utils/errorHandler";
-import { isEmissionEffectivelyPublic } from "../function/publicationStatus";
+import { collectEmissionQuestionIds, isEmissionEffectivelyPublic } from "../function/publicationStatus";
+import questionManager from "../function/questionManager";
 import { emissionHasMasqueMot } from "../../shared-types/masqueMot";
 import { emissionHasPhareOuest } from "../../shared-types/phareOuest";
 
@@ -56,6 +57,19 @@ routes.get(
     const emission_id = Number(req.params.id);
     await ownsEmission(userId, emission_id);
     res.json(await emissionManager.getPublicationStatus(emission_id));
+  })
+);
+
+// Envoie en validation mes questions privées des quizz de l'émission, pour qu'elle puisse devenir publique.
+routes.post(
+  "/:id/request-publication",
+  token.verifyToken,
+  asyncHandler(async (req, res) => {
+    const userId = getIdFromReq(req);
+    const emission_id = Number(req.params.id);
+    await ownsEmission(userId, emission_id);
+    const [emission] = await emissionManager.getEmissionsByIds([emission_id]);
+    res.json(await questionManager.requestPublicationMany(userId, await collectEmissionQuestionIds(emission)));
   })
 );
 
