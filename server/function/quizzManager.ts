@@ -1,3 +1,6 @@
+import { fourInARowQuizzError } from "../../shared-types/fourInARow";
+
+const FACE_A_FACE_MIN_QUESTIONS = 30;
 import {QuizzModel, ListQuizzModel, GridQuizzModel, PickAndBanQuizzModel, CinqEtagesQuizzModel, ConqueteQuizzModel, TimerQuizzModel, FourInARowQuizzModel, CoupParCoupQuizzModel, FaceAFaceQuizzModel, NinePointsQuizzModel, JokerQuizzModel} from "../Collection/quizz";
 import { cinqEtagesQuizzError } from "../../shared-types/cinqEtages";
 import { conqueteQuizzError } from "../../shared-types/conquete";
@@ -359,6 +362,8 @@ const updateTimerQuizzObj = async (quizzObj : any) =>{
  */
 const createFourInARowQuizz = async (data : any) =>{
     try {
+        const invalid = fourInARowQuizzError(data.themes ?? [], data.mysteryThemeId);
+        if (invalid) return { success: false, error: invalid };
         const newQuizz = await FourInARowQuizzModel.create({
             creator: Number(data.creator),
             mode: QuizzMode.FOUR_IN_A_ROW,
@@ -385,6 +390,8 @@ const createFourInARowQuizz = async (data : any) =>{
 
 const updateFourInARowQuizzObj = async (quizzObj : any) =>{
     try {
+        const invalid = fourInARowQuizzError(quizzObj.themes ?? [], quizzObj.mysteryThemeId);
+        if (invalid) return { success: false, error: invalid };
         const quizzUPdated = await FourInARowQuizzModel.updateOne({ quizz_id: quizzObj.quizz_id},{$set : {
             tags: quizzObj.tags,
             title: quizzObj.title,
@@ -426,7 +433,8 @@ const assertOnlyCoupParCoupCompatible = async (questionIds: number[]): Promise<s
  * Face : uniquement des questions FACE_A_FACE.
  */
 const assertOnlyFaceAFaceCompatible = async (questionIds: number[]): Promise<string | null> => {
-    if (!questionIds || questionIds.length === 0) return null;
+    // Même minimum que l'étape du modèle QPUC (minQuestionsRequired : 30).
+    if ((questionIds?.length ?? 0) < FACE_A_FACE_MIN_QUESTIONS) return `Un quizz Face à face doit contenir au moins ${FACE_A_FACE_MIN_QUESTIONS} questions.`;
     const found = await QuestionModel.find({ question_id: { $in: questionIds } }).select("question_id mode");
     const byId = new Map(found.map((q: any) => [q.question_id, q]));
     for (const id of questionIds) {

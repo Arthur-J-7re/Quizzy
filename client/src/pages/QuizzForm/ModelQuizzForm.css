@@ -1,0 +1,7 @@
+/* Pages des quizz réservés aux modèles d'émission (préfixe lfq). */
+.lfqInline { display: flex; align-items: center; gap: 8px; }
+.lfqProblems { margin: 0; padding-left: 18px; color: #b45309; font-size: 14px; }
+.lfqList { margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 4px; }
+.lfqList li > * { vertical-align: middle; }
+.lfqList li button { margin-left: 6px; padding: 2px; border: 0; background: none; color: #71717a; cursor: pointer; border-radius: 6px; }
+.lfqList li button:hover { color: #b91c1c; background: #fef2f2; }

@@ -34,3 +34,4 @@ export * from "./conquete";
 export * from "./teams";
 export * from "./roomIdle";
 export * from "./achievements";
+export * from "./fourInARow";

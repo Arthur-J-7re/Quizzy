@@ -84,4 +84,4 @@
     display: flex;
     justify-content: flex-end;
 }
-.stepFormCreateQuizz { align-self: flex-start; margin-top: 8px; }
+.stepFormQuizzActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }

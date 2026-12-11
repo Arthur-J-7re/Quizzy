@@ -14,6 +14,11 @@ export const QUIZZ_MODE_SLUG: Record<string, string> = {
     JOKER: "joker",
     CINQETAGES: "cinq-etages",
     CONQUETE: "conquete",
+    // Quizz réservés aux modèles d'émission : pages ouvertes depuis l'éditeur d'émission seulement.
+    NINE_POINTS: "9-points",
+    FACE_A_FACE_LIST: "face-a-face",
+    COUP_PAR_COUP: "coup-par-coup",
+    FOUR_IN_A_ROW: "4-a-la-suite",
 };
 
 const quizzBase = (mode = "LIST") => {

@@ -1,11 +1,11 @@
-import { useNavigate } from "react-router-dom";
+import { useContext } from "react";
+import EditRounded from "@mui/icons-material/EditRounded";
+import { isQuizzCompatible, requiredQuizzModeOf } from "./stepQuizz";
+import { AuthContext } from "../../context/authentContext";
 import AddRounded from "@mui/icons-material/AddRounded";
-import { confirmDialog } from "../../fx/toast";
 import { ROUTES, QUIZZ_MODE_SLUG } from "../../routes";
 import { InputLabel, TextField, Select, FormControl, MenuItem, Button, Slider, Switch } from "@mui/material";
 import { getForcedQuestionTypeOptions } from "../../tools/props/Props";
-import { FourInARowStepEditor } from "./FourInARowStepEditor";
-import { ListFamilyStepEditor } from "./ListFamilyStepEditor";
 import "./StepForm.css";
 
 interface Step {
@@ -66,8 +66,6 @@ export const AVAILABLE_MODES = [
 /** Ces modes n'ont pas de quizz associé : rien à choisir dans le sélecteur. */
 const MODES_WITHOUT_QUIZZ = new Set(["TEAM_FORMATION"]);
 
-/** Le mode Duel n'a pas son propre type de quizz : il rejoue un quizz LIST. */
-const QUIZZ_MODE_FOR_STEP: Record<string, string> = { DUEL: "LIST" };
 
 export function StepForm({
   step,
@@ -79,7 +77,7 @@ export function StepForm({
   setStep,
   number,
   onDelete,
-  onQuizzCreated,
+  onLeaveForQuizz,
   isFirst
 }: {
   step: Step;
@@ -93,8 +91,8 @@ export function StepForm({
   setStep: any;
   number: number;
   onDelete: any;
-  /** Prévient le parent qu'un quizz vient d'être créé depuis cette étape (cf. FourInARowStepEditor), pour l'ajouter à la liste sans la recharger. */
-  onQuizzCreated?: (quizz: any) => void;
+  /** Part sur la page d'un quizz (création : `quizzMode`, modification : `null`) en gardant l'émission en cours. */
+  onLeaveForQuizz?: (target: string, quizzMode: string | null) => void;
   isFirst: boolean;
 }) {
   // Le sélecteur de quizz ne propose que les quizz compatibles avec le mode
@@ -106,29 +104,12 @@ export function StepForm({
   // l'option, sans quoi personne ne serait là pour juger. Une étape peut
   // aussi exiger un pool de questions minimum (ex. "Les 9 points gagnants" du
   // blueprint QPUC) : purement un filtre ici, rien à valider côté moteur.
-  const requiredQuizzMode = step.ninePointsStep
-    ? "NINE_POINTS"
-    : step.coupParCoupStep
-    ? "COUP_PAR_COUP"
-    : step.faceAFaceStep
-    ? "FACE_A_FACE_LIST"
-    : QUIZZ_MODE_FOR_STEP[step.mode] ?? step.mode;
-  const compatibleQuizz = quizz?.filter((q) =>
-    q.mode === requiredQuizzMode
-    && (!q.hostModeEnabled || hostModeEnabled)
-    && (!step.minQuestionsRequired || (q.questions?.length ?? 0) >= step.minQuestionsRequired)
-  ) ?? [];
+  const requiredQuizzMode = requiredQuizzModeOf(step);
+  const compatibleQuizz = quizz?.filter((q) => isQuizzCompatible(q, step, hostModeEnabled)) ?? [];
 
-  const navigate = useNavigate();
-  // L'éditeur d'émission ne garde pas de brouillon : partir sans enregistrer perd l'émission en cours.
-  const goCreateQuizz = async () => {
-    const ok = await confirmDialog({
-      title: "Quitter l'éditeur d'émission ?",
-      message: "Vous allez sur la page de création de quizz. Ce qui n'est pas enregistré dans l'émission sera perdu : enregistrez-la d'abord si besoin. Le nouveau quizz apparaîtra dans la liste à votre retour.",
-      confirmLabel: "Créer un quizz",
-    });
-    if (ok) navigate(ROUTES.quizzNew(requiredQuizzMode));
-  };
+  const auth = useContext(AuthContext);
+  const selectedQuizz = quizz?.find((q) => String(q.quizz_id) === String(step.quizz));
+  const canEditSelected = Boolean(selectedQuizz) && Number(selectedQuizz.creator) === Number(auth?.user?.id);
 
   const canBeDynamic = playerThemeEnabled && DYNAMIC_CAPABLE_MODES.has(step.mode);
   const isDynamic = canBeDynamic && Boolean(step.dynamicThemeStep);
@@ -287,50 +268,6 @@ export function StepForm({
                 />
               </div>
             )
-          ) : step.fourInARowStep ? (
-            <FourInARowStepEditor
-              step={step}
-              quizzList={quizz}
-              setStep={setStep}
-              number={number}
-              onQuizzCreated={onQuizzCreated}
-            />
-          ) : step.ninePointsStep ? (
-            <ListFamilyStepEditor
-              step={step}
-              quizzList={quizz}
-              setStep={setStep}
-              number={number}
-              onQuizzCreated={onQuizzCreated}
-              targetQuizzMode="NINE_POINTS"
-              questionMode={["FREE", "DCC"]}
-              label="9 points gagnants"
-              hint="Au moins 30 questions à réponse libre. Sélectionnez-les dans l'ordre facile → moyenne → difficile : elles valent 1, 2 puis 3 points en boucle."
-            />
-          ) : step.coupParCoupStep ? (
-            <ListFamilyStepEditor
-              step={step}
-              quizzList={quizz}
-              setStep={setStep}
-              number={number}
-              onQuizzCreated={onQuizzCreated}
-              targetQuizzMode="COUP_PAR_COUP"
-              questionMode="INTRUS"
-              extraFilter={(q) => (q.entries?.length ?? 0) === 7}
-              extraFilterHint="à exactement 7 entrées"
-              label="Coup par Coup"
-            />
-          ) : step.faceAFaceStep ? (
-            <ListFamilyStepEditor
-              step={step}
-              quizzList={quizz}
-              setStep={setStep}
-              number={number}
-              onQuizzCreated={onQuizzCreated}
-              targetQuizzMode="FACE_A_FACE_LIST"
-              questionMode="FACE_A_FACE"
-              label="Face à Face"
-            />
           ) : (
             <FormControl fullWidth>
               <InputLabel>Choisir un quizz</InputLabel>
@@ -356,10 +293,17 @@ export function StepForm({
               ) : step.minQuestionsRequired ? (
                 <p className="filler">Cette épreuve exige un quizz d'au moins {step.minQuestionsRequired} questions.</p>
               ) : null}
-              {step.mode && requiredQuizzMode in QUIZZ_MODE_SLUG && (
-                <Button className="Button outline stepFormCreateQuizz" startIcon={<AddRounded />} onClick={() => void goCreateQuizz()}>
-                  Créer un quizz
-                </Button>
+              {step.mode && requiredQuizzMode in QUIZZ_MODE_SLUG && onLeaveForQuizz && (
+                <div className="stepFormQuizzActions">
+                  <Button className="Button outline" startIcon={<AddRounded />} onClick={() => onLeaveForQuizz(ROUTES.quizzNew(requiredQuizzMode), requiredQuizzMode)}>
+                    Créer un quizz
+                  </Button>
+                  {canEditSelected && (
+                    <Button className="Button outline" startIcon={<EditRounded />} onClick={() => onLeaveForQuizz(ROUTES.quizzEdit(selectedQuizz.quizz_id, selectedQuizz.mode), null)}>
+                      Modifier ce quizz
+                    </Button>
+                  )}
+                </div>
               )}
             </FormControl>
           )}
