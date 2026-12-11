@@ -19,3 +19,22 @@ function art(raw: string) {
 export const MODE_ART: Record<string, () => JSX.Element> = Object.fromEntries(
     Object.entries(files).map(([path, raw]) => [path.split("/").pop()!.replace(/\.svg$/, ""), art(raw)]),
 );
+
+/** Mode d'étape côté serveur → clé d'illustration (9 points et Face à face sont des étapes LIST marquées). */
+export const MODE_ART_KEY: Record<string, string> = {
+    LIST: "List",
+    POINTS: "Points",
+    BR: "BR",
+    GRID: "Grid",
+    PICKANDBAN: "PickBan",
+    TIMER: "Timer",
+    DUEL: "Duel",
+    JOKER: "Joker",
+    PHAREOUEST: "PhareOuest",
+    CINQETAGES: "CinqEtages",
+    CONQUETE: "Conquete",
+};
+
+export function stepArtKey(step: { mode: string; ninePointsStep?: boolean }): string | undefined {
+    return step.ninePointsStep ? "NinePoints" : MODE_ART_KEY[step.mode];
+}

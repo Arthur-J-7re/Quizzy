@@ -335,6 +335,7 @@ describe("Thread", () => {
             expect(thread.currentStep).toBe(1);
             const stepFinished = eventsOf("emission:stepFinished")[0].payload;
             expect(stepFinished.nextStepIndex).toBe(1);
+            expect(stepFinished.eliminated).toEqual([]);
             expect(eventsOf("emission:finished")).toHaveLength(0);
             room.dispose();
         });
@@ -428,6 +429,7 @@ describe("Thread", () => {
             thread.finishStep(ranking, { keepOrder: true });
             expect(thread.stepRunner.activePlayersInLastRankingOrder()).toEqual(["alice", "bob", "carol"]);
             expect(room.isEliminated("dave")).toBe(true);
+            expect(eventsOf("emission:stepFinished")[0].payload.eliminated).toEqual(["dave"]);
             room.dispose();
         });
 
