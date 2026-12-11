@@ -42,6 +42,7 @@ export function MyThemes() {
     useEffect(() => { loadFolders(); }, [loadFolders]);
 
     const [themes, setThemes] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
 
     const [selectionMode, setSelectionMode] = useState(false);
     const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
@@ -50,8 +51,13 @@ export function MyThemes() {
     const loadThemes = useCallback(async () => {
         const params = new URLSearchParams();
         if (folderId !== "") params.set("folder_id", String(folderId));
-        const list = await makeRequest(`/theme?${params.toString()}`);
-        setThemes(list ?? []);
+        setLoading(true);
+        try {
+            const list = await makeRequest(`/theme?${params.toString()}`);
+            setThemes(list ?? []);
+        } finally {
+            setLoading(false);
+        }
     }, [folderId]);
 
     useEffect(() => { loadThemes(); }, [loadThemes]);
@@ -152,8 +158,10 @@ export function MyThemes() {
                 </div>
 
                 <CardArea
-                    title={`Vos thèmes (${themes.length})`}
-                    emptyText="Aucun thème ne correspond à ce filtre"
+                    title={loading && themes.length === 0 ? "Vos thèmes" : `Vos thèmes (${themes.length})`}
+                    emptyText={folderId === "" ? "Tu n'as pas encore de thème." : "Aucun thème dans ce dossier."}
+                    emptyAction="Créer un thème"
+                    loading={loading}
                     cards={themeCards}
                     link={ROUTES.themeNew}
                     draggable={false}

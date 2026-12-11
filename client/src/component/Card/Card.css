@@ -175,3 +175,39 @@
     justify-self: center;
     max-width: 100%;
 }
+/* Squelette de carte (chargement) : même boîte qu'une vraie carte, sans survol. */
+.questionCardContainer.cardSkeleton {
+    min-height: 96px;
+    justify-content: flex-start;
+    gap: 8px;
+    cursor: default;
+}
+.questionCardContainer.cardSkeleton:hover { border-color: var(--border); box-shadow: var(--shadow-sm); }
+.cardSkeleton .fxSkeleton { animation-delay: calc(var(--i, 0) * 90ms); }
+.cardSkeletonBottom { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
+
+/* État vide illustré : toute la largeur de la grille. */
+.cardEmpty {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 28px 12px;
+    text-align: center;
+    color: var(--muted-foreground);
+}
+.cardEmpty p { margin: 0; font-size: 15px; font-weight: 600; }
+.cardEmptyAction {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 700;
+    font-size: 14px;
+    text-decoration: none;
+}
+.cardEmptyAction:hover { filter: brightness(1.05); }

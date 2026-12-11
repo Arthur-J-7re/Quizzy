@@ -17,6 +17,7 @@ export function MyQuizzes() {
     const navigate = useNavigate();
     const [quizz, setQuizz] = useState<any[]>([]);
     const [quizzCards, setQuizzCards] = useState<QuizzCard[]>([]);
+    const [loading, setLoading] = useState(true);
 
     const buttonPressedQuizz = (quizzCard: QuizzCard) => {
         const q = quizzCard.getContent();
@@ -30,6 +31,8 @@ export function MyQuizzes() {
                 setQuizz(await makeRequest("/quizz"));
             } catch (error) {
                 console.error("Erreur lors du fetch :", error);
+            } finally {
+                setLoading(false);
             }
         };
         fetchData();
@@ -55,7 +58,7 @@ export function MyQuizzes() {
     return (
         <div>
             <div className="profilBlock">
-                <CardArea title="Vos quizz" emptyText="Creez vos premiers quizz"
+                <CardArea title="Vos quizz" emptyText="Tu n'as pas encore de quizz." emptyAction="Créer un quizz" loading={loading}
                     cards={quizzCards} link={ROUTES.quizzNew()} draggable={false} setUsedCard={() => {}} />
             </div>
         </div>

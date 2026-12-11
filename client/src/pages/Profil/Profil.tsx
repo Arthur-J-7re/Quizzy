@@ -121,7 +121,7 @@ export function Profil() {
                     <span className="mcKicker">Ta bibliothèque</span>
                     <h1>Mes créations</h1>
                     <p>
-                        {total === null ? "Chargement…" : total === 0
+                        {total === null ? (failed ? "" : <span className="fxSkeleton" style={{ width: 220, height: 16 }} aria-label="Chargement" />) : total === 0
                             ? "Rien pour l'instant : à toi de jouer !"
                             : <>{total} création{total > 1 ? "s" : ""}{qs && qs.approved > 0 && <> · {qs.approved} question{qs.approved > 1 ? "s" : ""} jouable{qs.approved > 1 ? "s" : ""} par tous</>}</>}
                     </p>
@@ -159,7 +159,7 @@ export function Profil() {
                         <article key={kind} className={`mcCard ${kind}`}>
                             <button type="button" className="mcCardMain" onClick={() => navigate(k.list)}>
                                 <span className="mcIcon">{k.icon}</span>
-                                <span className="mcCount">{count ?? "–"}</span>
+                                <span className="mcCount">{count ?? (summary || failed ? "–" : <span className="fxSkeleton" style={{ width: 36, height: 30 }} aria-hidden />)}</span>
                                 <span className="mcLabel">{k.label}</span>
                                 <span className="mcDesc">{k.description}</span>
                                 {kind === "question" && qs && summary.counts.question > 0 && (

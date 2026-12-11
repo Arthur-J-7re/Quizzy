@@ -16,6 +16,7 @@ export function MyEmissions() {
     const navigate = useNavigate();
     const [emissions, setEmissions] = useState<any[]>([]);
     const [emissionCards, setEmissionCards] = useState<EmissionCard[]>([]);
+    const [loading, setLoading] = useState(true);
 
     const buttonPressedEmission = (emissionCard: EmissionCard) => {
         navigate(ROUTES.emissionEdit(emissionCard.getId()), { state: { emission: emissionCard.getContent() } });
@@ -28,6 +29,8 @@ export function MyEmissions() {
                 setEmissions(await makeRequest("/emission"));
             } catch (error) {
                 console.error("Erreur lors du fetch :", error);
+            } finally {
+                setLoading(false);
             }
         };
         fetchData();
@@ -53,7 +56,7 @@ export function MyEmissions() {
     return (
         <div>
             <div className="profilBlock">
-                <CardArea title="Vos Émissions" emptyText="Créez vos premières émissions"
+                <CardArea title="Vos Émissions" emptyText="Tu n'as pas encore d'émission." emptyAction="Créer une émission" loading={loading}
                     cards={emissionCards} link={ROUTES.emissionNew} draggable={false} setUsedCard={() => {}} />
             </div>
         </div>

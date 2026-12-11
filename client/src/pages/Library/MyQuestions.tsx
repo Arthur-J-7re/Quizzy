@@ -61,7 +61,7 @@ export function MyQuestions() {
 
     const [questions, setQuestions] = useState<any[]>([]);
     const [total, setTotal] = useState(0);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
 
     const [selectionMode, setSelectionMode] = useState(false);
     const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
@@ -215,8 +215,10 @@ export function MyQuestions() {
                 </div>
 
                 <CardArea
-                    title={`Vos questions (${total})`}
-                    emptyText="Aucune question ne correspond à ces filtres"
+                    title={loading && questions.length === 0 ? "Vos questions" : `Vos questions (${total})`}
+                    emptyText="Aucune question ne correspond à ces filtres."
+                    emptyAction="Créer une question"
+                    loading={loading}
                     cards={questionCards}
                     link={ROUTES.questionNew}
                     draggable={false}

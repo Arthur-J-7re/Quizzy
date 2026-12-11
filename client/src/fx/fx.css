@@ -395,6 +395,19 @@ button:not([class*="Mui"]) {
     color: #fafafa;
 }
 
+/* ---------- Squelettes de chargement ---------- */
+/* Bloc gris avec un reflet qui passe : à poser à la place d'un texte ou d'une carte pas encore chargés. */
+.fxSkeleton {
+    display: block;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #ececf0 0%, #f6f6f8 40%, #ececf0 80%) 0 0 / 300% 100%;
+    animation: fxSkeleton 1.4s ease-in-out infinite;
+}
+@keyframes fxSkeleton {
+    from { background-position: 100% 0; }
+    to { background-position: 0 0; }
+}
+
 /* ---------- Accessibilité : mouvement réduit ---------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -404,7 +417,8 @@ button:not([class*="Mui"]) {
     .fxPulse,
     .fxCountdown-urgent,
     .fxNumberBump,
-    .fxChordHint {
+    .fxChordHint,
+    .fxSkeleton {
         animation: none !important;
     }
     .MuiButton-root:active,
