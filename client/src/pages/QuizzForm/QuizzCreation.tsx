@@ -290,7 +290,7 @@ export function QuizzCreation () {
 
     let step = 0;
     return (
-        <CreationPage
+        <CreationPage help="quizz"
             kicker="Bibliothèque · Quizz"
             title={creating ? "Créer un quizz « Liste »" : "Modifier le quizz"}
             intro="Choisissez librement des questions et l'ordre dans lequel elles seront posées."

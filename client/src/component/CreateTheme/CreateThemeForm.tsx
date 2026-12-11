@@ -73,7 +73,7 @@ export default function CreateThemeForm(
 
     let step = 0;
     return (
-        <CreationPage
+        <CreationPage help="theme"
             kicker="Bibliothèque · Thème"
             title={isModifying ? "Modifier le thème" : "Créer un thème"}
             intro="Regroupez des questions autour d'un même thème pour les réutiliser dans vos quizz Grid."

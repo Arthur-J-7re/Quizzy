@@ -149,7 +149,7 @@ export function QuestionCreationForm() {
     const mode = QUESTION_MODES.find((m) => m.key === draft.mode) ?? QUESTION_MODES[0];
 
     return (
-        <CreationPage
+        <CreationPage help="question"
             kicker="Bibliothèque · Question"
             title={editing ? "Modifier la question" : "Créer une question"}
             meta={editing && (

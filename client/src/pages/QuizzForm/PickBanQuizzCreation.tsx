@@ -215,7 +215,7 @@ function PickBanQuizzCreationForm({ existingQuizz, isModifying }: { existingQuiz
 
     let step = 0;
     return (
-        <CreationPage
+        <CreationPage help="pickban"
             kicker="Bibliothèque · Quizz"
             title={isModifying ? "Modifier le quizz « Pick & Ban »" : "Créer un quizz « Pick & Ban »"}
             intro={<>

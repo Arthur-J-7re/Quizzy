@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import CheckCircleRounded from "@mui/icons-material/CheckCircleRounded";
 import RadioButtonUncheckedRounded from "@mui/icons-material/RadioButtonUncheckedRounded";
+import InfoButton from "./InfoButton";
+import type { HelpTopic } from "./creationHelp";
 import "./CreationLayout.css";
 
 /**
@@ -8,13 +10,15 @@ import "./CreationLayout.css";
  * émission) : titre, formulaire en cartes numérotées à gauche, colonne
  * collante à droite (`side` : vérifications et boutons d'enregistrement).
  */
-export function CreationPage({ kicker, title, meta, intro, side, children }: {
+export function CreationPage({ kicker, title, meta, intro, help, side, children }: {
     kicker: string;
     title: string;
     /** Sous le titre : format, statut… */
     meta?: ReactNode;
     /** Court texte d'explication sous le titre. */
     intro?: ReactNode;
+    /** Bouton « i » à côté du titre, texte dans creationHelp.ts. */
+    help?: HelpTopic;
     side: ReactNode;
     children: ReactNode;
 }) {
@@ -22,7 +26,7 @@ export function CreationPage({ kicker, title, meta, intro, side, children }: {
         <div className="qfPage">
             <header className="qfHead">
                 <span className="qfKicker">{kicker}</span>
-                <h1>{title}</h1>
+                {help ? <div className="qfTitleRow"><h1>{title}</h1><InfoButton topic={help} /></div> : <h1>{title}</h1>}
                 {meta && <div className="qfHeadMeta">{meta}</div>}
                 {intro && <p className="qfIntro">{intro}</p>}
             </header>

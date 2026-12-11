@@ -200,7 +200,7 @@ function JokerQuizzForm({ existingQuizz, isModifying }: { existingQuizz: Existin
 
     let step = 0;
     return (
-        <CreationPage
+        <CreationPage help="joker"
             kicker="Bibliothèque · Quizz"
             title={isModifying ? "Modifier le quizz « Joker en folie »" : "Créer un quizz « Joker en folie »"}
             intro={<>

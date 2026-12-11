@@ -9,6 +9,7 @@ import { useHotkey } from "../../fx/hooks";
 import { useQuestionPicker, useSelectedQuestionsCache } from "../../tools/hooks/useQuestionPicker";
 import QuestionPicker from "../QuestionPicker/QuestionPicker";
 import { ChipListInput } from "../CreateQuestion/QuestionEditors";
+import InfoButton from "../CreationLayout/InfoButton";
 import "../CreationLayout/CreationLayout.css";
 import "../CreateQuestion/QuickQuestionPanel.css";
 
@@ -72,7 +73,7 @@ export function QuickThemePanel({ open, onClose, onCreated, minQuestions = 1, ta
             <aside className="qqpPanel qqpWide" role="dialog" aria-modal="true" aria-label="Nouveau thème">
                 <header className="qqpHead">
                     <strong>Nouveau thème <span className="qqpTarget">{targetLabel}</span></strong>
-                    <button type="button" className="qqpClose" onClick={onClose} aria-label="Fermer (Échap)"><CloseRounded /></button>
+                    <span className="qqpHeadActions"><InfoButton topic="quickTheme" /><button type="button" className="qqpClose" onClick={onClose} aria-label="Fermer (Échap)"><CloseRounded /></button></span>
                 </header>
                 <div className="qqpBody qfPage">
                     <label className="qfField">

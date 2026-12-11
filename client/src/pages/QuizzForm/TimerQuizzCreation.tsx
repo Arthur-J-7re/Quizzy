@@ -177,7 +177,7 @@ function TimerQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz:
 
     let step = 0;
     return (
-        <CreationPage
+        <CreationPage help="timer"
             kicker="Bibliothèque · Quizz"
             title={isModifying ? "Modifier le quizz « Timer »" : "Créer un quizz « Timer »"}
             intro={<>

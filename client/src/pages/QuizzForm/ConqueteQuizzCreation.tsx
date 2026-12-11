@@ -165,7 +165,7 @@ function ConqueteQuizzForm({ existingQuizz, isModifying }: { existingQuizz: Exis
     let step = 0;
 
     return (
-        <CreationPage
+        <CreationPage help="conquete"
             kicker="Bibliothèque · Quizz"
             title={isModifying ? "Modifier le quizz « Conquête »" : "Créer un quizz « Conquête »"}
             intro={<>Une grille de questions : chaque case cache une question et un indice. Chacun son tour,

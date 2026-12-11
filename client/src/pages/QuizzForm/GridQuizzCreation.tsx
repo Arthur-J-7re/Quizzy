@@ -246,7 +246,7 @@ function GridQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz: 
 
     let step = 0;
     return (
-        <CreationPage
+        <CreationPage help="grid"
             kicker="Bibliothèque · Quizz"
             title={isModifying ? "Modifier le quizz « Grid »" : "Créer un quizz « Grid »"}
             intro={<>

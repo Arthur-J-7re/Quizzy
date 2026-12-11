@@ -8,6 +8,7 @@ import { errorMessage, toast } from "../../fx/toast";
 import { useHotkey } from "../../fx/hooks";
 import { QuestionFormFields } from "./QuestionFormFields";
 import { buildPayload, draftChecklist, draftFromSeed, type CheckItem, type QuestionDraft, type QuestionMode } from "./questionDraft";
+import InfoButton from "../CreationLayout/InfoButton";
 import "../CreationLayout/CreationLayout.css";
 import "../../pages/QuestionForm/QuestionCreation.css";
 import "./QuickQuestionPanel.css";
@@ -98,7 +99,7 @@ export default function QuickQuestionPanel({ open, onClose, onCreated, targetLab
             <aside className="qqpPanel" role="dialog" aria-modal="true" aria-label="Nouvelle question">
                 <header className="qqpHead">
                     <strong>Nouvelle question <span className="qqpTarget">{targetLabel}</span></strong>
-                    <button type="button" className="qqpClose" onClick={close} aria-label="Fermer (Échap)"><CloseRounded /></button>
+                    <span className="qqpHeadActions"><InfoButton topic="quickQuestion" /><button type="button" className="qqpClose" onClick={close} aria-label="Fermer (Échap)"><CloseRounded /></button></span>
                 </header>
                 <div className="qqpBody qfPage" key={formKey}>
                     {header}

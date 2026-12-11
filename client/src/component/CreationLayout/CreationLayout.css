@@ -342,3 +342,9 @@
 @media (max-width: 600px) {
     .qfCard { padding: 16px; }
 }
+
+/* Bouton « Comment ça marche ? » des formulaires et des panneaux de création. */
+.qfTitleRow { display: flex; align-items: center; gap: 10px; }
+.qfInfoButton { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid #e4e4e7; background: #fff; color: #52525b; cursor: pointer; }
+.qfInfoButton:hover { border-color: #22c55e; color: #15803d; }
+.qfInfoList { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; line-height: 1.5; color: #3f3f46; }

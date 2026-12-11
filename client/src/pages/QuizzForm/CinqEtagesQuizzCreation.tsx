@@ -150,7 +150,7 @@ function CinqEtagesQuizzForm({ existingQuizz, isModifying }: { existingQuizz: { 
     let step = 0;
 
     return (
-        <CreationPage
+        <CreationPage help="cinqEtages"
             kicker="Bibliothèque · Quizz"
             title={isModifying ? "Modifier le quizz « Cinq Étages »" : "Créer un quizz « Cinq Étages »"}
             intro={<>Chaque thème devient une échelle de 5 barreaux, de 1 point (en bas) à 5 points (en haut).
