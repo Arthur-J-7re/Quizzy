@@ -32,6 +32,13 @@ export const StepSchema = new mongoose.Schema({
     // précise (cf. Room.playerThemes, keyed par index d'étape). Réglages
     // numériques portés directement par l'étape plutôt que par un quizz.
     dynamicThemeStep: Boolean,
+    // Marqueurs des étapes de modèle (cf. shared-types/emission.ts) : sans eux, une émission enregistrée
+    // perdait son 9 points ou son Face à face (illustration « Quizz », équipes non refusées).
+    ninePointsStep: Boolean,
+    faceAFaceStep: Boolean,
+    coupParCoupStep: Boolean,
+    fourInARowStep: Boolean,
+    minQuestionsRequired: Number,
     gridWidth: Number,
     gridHeight: Number,
     gridCellsPerTheme: Number,

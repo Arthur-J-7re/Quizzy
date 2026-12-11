@@ -14,8 +14,10 @@ export type StepTimelineProps = {
     eliminated: string[];
     /** Acteur du joueur (pseudo ou id d'équipe) ; null pour le présentateur, qui n'a pas de pion. */
     me: string | null;
-    /** Joueurs encore en lice. */
+    /** Joueurs (ou équipes, cf. countsTeams) encore en lice. */
     playerCount: number;
+    /** Étape en équipes : la coupe se fait sur les équipes. */
+    countsTeams?: boolean;
     /** Joueur éliminé (à cette étape ou avant) : son pion reste grisé sur l'étape finie. Fourni par Room,
      *  car `eliminated` peut contenir des ids d'équipe (duos) que le client ne sait plus relier au joueur. */
     knockedOut: boolean;
@@ -34,8 +36,8 @@ const PODIUM = ["#facc15", "#d4d4d8", "#fdba74"];
  * carte grossit. Web Animations plutôt que framer-motion : la séquence est une
  * suite de keyframes à offsets fixes, avec un easing par segment.
  */
-export default function StepTimeline({ steps, finishedIndex, ranking, eliminated, me, playerCount, knockedOut, still = false }: StepTimelineProps) {
-    const { displayName } = useGamePlayers();
+export default function StepTimeline({ steps, finishedIndex, ranking, eliminated, me, playerCount, countsTeams = false, knockedOut, still = false }: StepTimelineProps) {
+    const { displayName, teams } = useGamePlayers();
     const viewport = useRef<HTMLDivElement>(null);
     const track = useRef<HTMLDivElement>(null);
     const pawn = useRef<HTMLDivElement>(null);
@@ -59,7 +61,16 @@ export default function StepTimeline({ steps, finishedIndex, ranking, eliminated
             upcoming.style.transform = big.transform;
             if (pawn.current) Object.assign(pawn.current.style, { left: at(target), top: edge(knockedOut ? 1 : BIG) });
         };
-        if (still || reducedMotion()) return final();
+        // Une fois l'animation finie, la frise suit les changements de taille (rotation d'un téléphone,
+        // passage sous 600 px) : les positions figées en px ne centraient plus la carte.
+        let settled = false;
+        const settle = () => { settled = true; final(); };
+        const resize = new ResizeObserver(() => { if (settled) final(); });
+        resize.observe(vp);
+        if (still || reducedMotion()) {
+            settle();
+            return () => resize.disconnect();
+        }
 
         const opts: KeyframeAnimationOptions = { duration: DURATION, fill: "forwards" };
         const kf = (frames: Keyframe[]) => frames.map((f) => ({ easing: EASE, ...f }));
@@ -87,10 +98,11 @@ export default function StepTimeline({ steps, finishedIndex, ranking, eliminated
             window.setTimeout(() => play("pop"), DURATION * 0.78),
         ];
         // Fin : l'état final passe en style inline et les animations sont libérées.
-        anims[0].onfinish = () => { final(); anims.forEach((a) => a.cancel()); };
+        anims[0].onfinish = () => { settle(); anims.forEach((a) => a.cancel()); };
         return () => {
             timers.forEach(clearTimeout);
             anims.forEach((a) => a.cancel());
+            resize.disconnect();
         };
         // Joué une fois par fin d'étape : Room remonte le composant (clé) à chaque nouvelle étape.
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -98,6 +110,7 @@ export default function StepTimeline({ steps, finishedIndex, ranking, eliminated
 
     const podium = [...ranking].sort((a, b) => b.score - a.score).slice(0, 3);
     const out = eliminated.map(displayName);
+    const outTeams = eliminated.length > 0 && eliminated.every((n) => teams?.some((t) => t.id === n));
     const qualified = steps[next]?.outputCount ?? 0;
 
     return (
@@ -116,7 +129,7 @@ export default function StepTimeline({ steps, finishedIndex, ranking, eliminated
                                 <strong className="stName">{step.name || MODE_LABEL[step.mode] || step.mode}</strong>
                                 <span className="stMode">{MODE_LABEL[step.mode] ?? step.mode}</span>
                                 {i === finishedIndex && out.length > 0 && (
-                                    <span className="stOut">✗ {out.slice(0, 3).join(", ")}{out.length > 3 ? ` +${out.length - 3}` : ""} {out.length > 1 ? "éliminés" : "éliminé"}</span>
+                                    <span className="stOut">✗ {out.slice(0, 3).join(", ")}{out.length > 3 ? ` +${out.length - 3}` : ""} {`éliminé${outTeams ? "e" : ""}${out.length > 1 ? "s" : ""}`}</span>
                                 )}
                                 {i === finishedIndex && podium.length > 0 && (
                                     <span className="stPodium" aria-hidden>
@@ -130,8 +143,8 @@ export default function StepTimeline({ steps, finishedIndex, ranking, eliminated
                                 )}
                                 {state === "next" && (
                                     <span className="stInfo">
-                                        {playerCount} joueur{playerCount > 1 ? "s" : ""}
-                                        {qualified > 0 && qualified < playerCount ? ` · ${qualified} qualifié${qualified > 1 ? "s" : ""}` : ""}
+                                        {playerCount} {countsTeams ? "équipe" : "joueur"}{playerCount > 1 ? "s" : ""}
+                                        {qualified > 0 && qualified < playerCount ? ` · ${qualified} qualifié${countsTeams ? "e" : ""}${qualified > 1 ? "s" : ""}` : ""}
                                     </span>
                                 )}
                             </div>

@@ -13,4 +13,11 @@ describe("StepSchema", () => {
         expect(o).toMatchObject({ conqueteSize: 6, conqueteAnswerMs: 20000, conqueteDcc: "AUTO", conqueteWantedTags: ["a"], conqueteBlockedTags: ["b"],
             cinqEtagesThemes: 4, cinqEtagesAnswerMs: 15000, cinqEtagesPenalty: true, cinqEtagesDcc: "CARRE", cinqEtagesWantedTags: ["c"] });
     });
+
+    it("conserve les marqueurs d'étape des modèles (9 points, Face à face, Coup par coup, 4 à la suite)", () => {
+        const o: any = new StepModel({
+            mode: "LIST", ninePointsStep: true, faceAFaceStep: true, coupParCoupStep: true, fourInARowStep: true, minQuestionsRequired: 30,
+        }).toObject();
+        expect(o).toMatchObject({ ninePointsStep: true, faceAFaceStep: true, coupParCoupStep: true, fourInARowStep: true, minQuestionsRequired: 30 });
+    });
 });
