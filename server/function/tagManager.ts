@@ -112,4 +112,12 @@ const searchTags = async (query: string) => {
     }
 };
 
-export default { resolveTags, lookupTagIds, getNameMapForIds, getAllTags, searchTags };
+/** Ids des tags dont le nom contient le texte : la recherche de questions regarde aussi les tags. */
+const searchTagIds = async (query: string): Promise<number[]> => {
+    const safe = query.trim();
+    if (!safe) return [];
+    const tags = await TagModel.find({ name: new RegExp(escapeRegex(safe), "i") }).select("tag_id");
+    return tags.map((t: any) => Number(t.tag_id));
+};
+
+export default { resolveTags, lookupTagIds, getNameMapForIds, getAllTags, searchTags, searchTagIds };
