@@ -1,3 +1,4 @@
+import { fourInARowQuizzError } from "../../../shared-types/fourInARow";
 import Room from "../Room";
 import User from "../../Interface/User";
 import { teamStepError } from "../../../shared-types/teams";
@@ -1063,6 +1064,12 @@ export default class Thread {
         if (!quizz) {
             const name = step.title || step.name;
             return `${name ? `Épreuve « ${name} » : ` : ""}${needed.label} introuvable. Choisis-en un dans l'émission (ou vérifie qu'il est toujours accessible).`;
+        }
+        if (quizz.mode === "FOUR_IN_A_ROW") {
+            // Ancien quizz enregistré avant la règle des 12 questions : refusé dès le lobby.
+            const invalid = fourInARowQuizzError(quizz.themes ?? [], quizz.mysteryThemeId);
+            const name = step.title || step.name;
+            return invalid ? `${name ? `Épreuve « ${name} » : ` : ""}${invalid}` : null;
         }
         if (step.mode !== "LIST" || quizz.mode !== "JOKER") return null;
         const playabilityError = await quizzManager.jokerQuizzPlayabilityError(quizz);

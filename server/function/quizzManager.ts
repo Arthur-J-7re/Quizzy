@@ -1,3 +1,4 @@
+import { fourInARowQuizzError } from "../../shared-types/fourInARow";
 import {QuizzModel, ListQuizzModel, GridQuizzModel, PickAndBanQuizzModel, CinqEtagesQuizzModel, ConqueteQuizzModel, TimerQuizzModel, FourInARowQuizzModel, CoupParCoupQuizzModel, FaceAFaceQuizzModel, NinePointsQuizzModel, JokerQuizzModel} from "../Collection/quizz";
 import { cinqEtagesQuizzError } from "../../shared-types/cinqEtages";
 import { conqueteQuizzError } from "../../shared-types/conquete";
@@ -359,6 +360,8 @@ const updateTimerQuizzObj = async (quizzObj : any) =>{
  */
 const createFourInARowQuizz = async (data : any) =>{
     try {
+        const invalid = fourInARowQuizzError(data.themes ?? [], data.mysteryThemeId);
+        if (invalid) return { success: false, error: invalid };
         const newQuizz = await FourInARowQuizzModel.create({
             creator: Number(data.creator),
             mode: QuizzMode.FOUR_IN_A_ROW,
@@ -385,6 +388,8 @@ const createFourInARowQuizz = async (data : any) =>{
 
 const updateFourInARowQuizzObj = async (quizzObj : any) =>{
     try {
+        const invalid = fourInARowQuizzError(quizzObj.themes ?? [], quizzObj.mysteryThemeId);
+        if (invalid) return { success: false, error: invalid };
         const quizzUPdated = await FourInARowQuizzModel.updateOne({ quizz_id: quizzObj.quizz_id},{$set : {
             tags: quizzObj.tags,
             title: quizzObj.title,
