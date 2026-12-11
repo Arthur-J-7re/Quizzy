@@ -13,3 +13,6 @@
 .cqqCell.filled.filled { border: 2px solid #22c55e; background: #f0fdf4; }
 .cqqCell.selected.selected { border-color: #5850e0; box-shadow: 0 0 0 3px #5850e033; }
 .cqqEditor { margin-top: 16px; display: grid; gap: 12px; }
+
+/* Coordonnées façon échecs d'une case vide (A1 en haut à gauche). */
+.cqqCoord { color: #a1a1aa; font-size: 11px; font-weight: 600; }
