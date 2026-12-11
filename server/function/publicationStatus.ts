@@ -62,12 +62,20 @@ export async function isThemeEffectivelyPublic(theme: any): Promise<boolean> {
  * (dynamicThemeStep) ne référencent aucun quizz fixe (contenu résolu au
  * lancement), donc n'imposent aucune contrainte ici.
  */
-const stepQuizzIds = (emission: any): number[] => {
+export const stepQuizzIds = (emission: any): number[] => {
     const steps = Array.isArray(emission?.steps) ? emission.steps : [];
     return steps
         .filter((s: any) => typeof s?.quizz === "number" && !s?.dynamicThemeStep)
         .map((s: any) => s.quizz);
 };
+
+/** Toutes les questions des quizz fixes d'une émission (envoi en validation depuis l'éditeur d'émission). */
+export async function collectEmissionQuestionIds(emission: any): Promise<number[]> {
+    const quizzIds = [...new Set(stepQuizzIds(emission))];
+    if (quizzIds.length === 0) return [];
+    const quizzes = await QuizzModel.find({ quizz_id: { $in: quizzIds } });
+    return [...new Set(quizzes.flatMap((q: any) => collectQuizzQuestionIds(q)))];
+}
 
 /** Nombre de "problèmes" bloquant la publication : quizz manquants + quizz référencés non publiables. */
 export async function getEmissionBlockingCount(emission: any): Promise<number> {
