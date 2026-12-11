@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AnsweredCount } from "../GameUI/gamePlayers";
 import { useHotkey } from "../../fx/hooks";
 import { Socket } from "socket.io-client";
 import {
@@ -194,7 +195,7 @@ export default function ListBoard({
                     )}
                     {active && hasAnswered && (
                         <p className="gLockedNote" role="status">
-                            Réponse verrouillée · {state.answeredNames.length} joueur{state.answeredNames.length > 1 ? "s ont" : " a"} répondu
+                            Réponse verrouillée · <AnsweredCount names={state.answeredNames} />
                         </p>
                     )}
                     {!active && (

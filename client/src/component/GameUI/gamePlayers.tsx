@@ -90,3 +90,11 @@ export function PlayerTag({
         </span>
     );
 }
+
+/** « N joueurs ont répondu », ou « N équipes » quand les réponses viennent d'équipes (salon en équipes). */
+export function AnsweredCount({ names }: { names: string[] }) {
+    const { teams } = useGamePlayers();
+    const n = names.length;
+    const ofTeams = n > 0 && names.every((name) => teams?.some((t) => t.id === name));
+    return <>{n} {ofTeams ? "équipe" : "joueur"}{n > 1 ? "s ont" : " a"} répondu</>;
+}
