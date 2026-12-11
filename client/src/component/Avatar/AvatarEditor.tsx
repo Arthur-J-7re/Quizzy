@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { BodyPortal } from "../../fx/BodyPortal";
 import {
-    ACHIEVEMENTS, AVATAR_OPTION_COUNTS, CATALOG_TRAITS, canUsePiece, pieceStatus, piecesDiffer, randomAvatar, restrictAvatar,
+    ACHIEVEMENTS, AVATAR_OPTION_COUNTS, CATALOG_TRAITS, canUsePiece, pieceStatus, piecesDiffer, randomAvatar, restrictAvatar, sortPieces,
     type AvatarConfig, type PieceAccess,
 } from "shared-types";
 import CasinoRounded from "@mui/icons-material/CasinoRounded";
@@ -34,14 +35,19 @@ if (import.meta.env.DEV) {
         }
     }
 }
-const displayOrder = (t: Trait) => DISPLAY_ORDER[t] ?? Array.from({ length: AVATAR_OPTION_COUNTS[t] }, (_, i) => i);
+// Libres d'abord, puis les pièces de mission groupées par type (cf. sortPieces) ; les couleurs gardent leur ordre.
+const displayOrder = (t: Trait) => {
+    const base = DISPLAY_ORDER[t] ?? Array.from({ length: AVATAR_OPTION_COUNTS[t] }, (_, i) => i);
+    return t === "color" ? base : sortPieces(t, base);
+};
 
 function optionLabel(trait: Trait, i: number) {
     if (trait === "color") return AVATAR_COLORS[i].name;
     return AVATAR_LABELS[trait][i];
 }
 
-type Piece = { visible: boolean; usable: boolean; hint?: string };
+type Mission = (typeof ACHIEVEMENTS)[number];
+type Piece = { visible: boolean; usable: boolean; hint?: string; mission?: Mission };
 
 /** Tout sauf la couleur est au catalogue (cf. CATALOG_TRAITS). */
 function piece(trait: Trait, i: number, access: PieceAccess): Piece {
@@ -53,7 +59,7 @@ function piece(trait: Trait, i: number, access: PieceAccess): Piece {
     // Pièce réservée (donnée par l'admin) ou de mission cachée : invisible tant qu'on ne l'a pas.
     if (!ach || ach.hidden) return { visible: false, usable: false };
     const label = ach.label;
-    return { visible: true, usable: false, hint: access ? label : `${label} · Crée un compte pour débloquer` };
+    return { visible: true, usable: false, hint: access ? label : `${label} · Crée un compte pour débloquer`, mission: ach };
 }
 
 /**
@@ -77,6 +83,9 @@ export function AvatarEditor({
     const [bump, setBump] = useState(0);
 
     const { summary, access } = useAchievements();
+    // Bulle de mission d'une pièce verrouillée : survol, focus clavier ou toucher.
+    const [tip, setTip] = useState<{ index: number; rect: DOMRect } | null>(null);
+    useEffect(() => setTip(null), [tab]);
 
     // Avatar mémorisé avec une pièce devenue inaccessible. Un compte dont le résumé
     // n'est pas encore arrivé n'est pas jugé : on lui retirerait des pièces à tort.
@@ -158,8 +167,14 @@ export function AvatarEditor({
                                 key={`${tab}-${i}`}
                                 type="button"
                                 className={`avatarEditorOption${selected ? " selected" : ""}${p.usable ? "" : " locked"}`}
-                                onClick={() => p.usable && apply({ ...value, [tab]: i }, 1 + i * 0.04)}
-                                title={p.usable ? optionLabel(tab, i) : `${optionLabel(tab, i)} (verrouillé) : ${p.hint}`}
+                                onClick={(e) => p.usable
+                                    ? apply({ ...value, [tab]: i }, 1 + i * 0.04)
+                                    : setTip(tip?.index === i ? null : { index: i, rect: e.currentTarget.getBoundingClientRect() })}
+                                onMouseEnter={(e) => !p.usable && setTip({ index: i, rect: e.currentTarget.getBoundingClientRect() })}
+                                onFocus={(e) => !p.usable && setTip({ index: i, rect: e.currentTarget.getBoundingClientRect() })}
+                                onMouseLeave={() => setTip(null)}
+                                onBlur={() => setTip(null)}
+                                title={p.usable ? optionLabel(tab, i) : undefined}
                                 aria-label={optionLabel(tab, i)}
                                 aria-pressed={selected}
                                 // aria-disabled plutôt que disabled : l'infobulle d'un bouton désactivé ne s'affiche pas.
@@ -177,6 +192,45 @@ export function AvatarEditor({
                     })}
                 </div>
             </div>
+            {tip && <MissionTip trait={tab} index={tip.index} rect={tip.rect} piece={piece(tab, tip.index, access)} counters={summary?.counters} />}
         </div>
+    );
+}
+
+/** Bulle au-dessus d'une pièce verrouillée : nom, mission et progression (ou invitation à créer un compte). */
+function MissionTip({ trait, index, rect, piece: p, counters }: {
+    trait: Trait; index: number; rect: DOMRect; piece: Piece; counters?: Partial<Record<string, number>>;
+}) {
+    const m = p.mission;
+    const done = m && counters ? Math.min(counters[m.counter] ?? 0, m.threshold) : null;
+    // Ancrée au bouton en position fixe : la grille d'options défile et rognerait une bulle en absolu.
+    const below = rect.top < 150;
+    const left = Math.min(Math.max(rect.left + rect.width / 2, 130), window.innerWidth - 130);
+    return (
+        <BodyPortal>
+            <div
+                className={`avatarTip${below ? " below" : ""}`}
+                role="tooltip"
+                style={{ left, top: below ? rect.bottom + 10 : rect.top - 10 }}
+            >
+                <span className="avatarTipKicker"><Lock fontSize="inherit" /> À débloquer</span>
+                <strong className="avatarTipName">{optionLabel(trait, index)}</strong>
+                {m ? (
+                    <>
+                        <span className="avatarTipMission">Mission : {m.label}</span>
+                        {done !== null ? (
+                            <span className="avatarTipProgress">
+                                <span className="avatarTipBar"><i style={{ width: `${(done / m.threshold) * 100}%` }} /></span>
+                                {done} / {m.threshold}
+                            </span>
+                        ) : (
+                            <span className="avatarTipGuest">Créez un compte pour suivre vos missions.</span>
+                        )}
+                    </>
+                ) : (
+                    <span className="avatarTipMission">{p.hint}</span>
+                )}
+            </div>
+        </BodyPortal>
     );
 }

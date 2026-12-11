@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-    ACHIEVEMENTS, RESERVED_PIECES, canUsePiece, newlyReached, pieceStatus, restrictAvatar,
+    ACHIEVEMENTS, RESERVED_PIECES, canUsePiece, newlyReached, pieceStatus, restrictAvatar, sortPieces,
 } from "../../shared-types/achievements";
 import { AVATAR_KEYS, AVATAR_OPTION_COUNTS, defaultAvatar } from "../../shared-types/avatar";
 
@@ -110,5 +110,15 @@ describe("catalogue des succès", () => {
                 if (key !== "accessory") expect(a[key], `${name} ${key}`).toBe(old[key]);
             }
         }
+    });
+});
+
+describe("sortPieces", () => {
+    it("met les pièces libres d'abord, puis celles des missions dans l'ordre du catalogue, puis les réservées", () => {
+        // Accessoires : 4 (played1), 8 (wins1), 2 (couronne, réservée), 0 et 1 libres.
+        expect(sortPieces("accessory", [2, 8, 4, 1, 0])).toEqual([1, 0, 4, 8, 2]);
+    });
+    it("garde l'ordre d'entrée à rang égal (formes libres dans l'ordre d'affichage)", () => {
+        expect(sortPieces("shape", [0, 1, 6, 2, 3, 5, 4])).toEqual([0, 1, 6, 2, 3, 4, 5]);
     });
 });
