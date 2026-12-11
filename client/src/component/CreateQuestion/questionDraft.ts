@@ -4,6 +4,8 @@
  * partagés : changer de format en cours de route garde ce qui a été saisi
  * (propositions QCM ↔ DCC, réponses acceptées Libre ↔ Cash ↔ Face à face).
  */
+import { FORCED_TYPE_ALLOWED_MODES, type ForcedQuestionType } from "shared-types";
+
 export type QuestionMode = "QCM" | "FREE" | "DCC" | "VF" | "INTRUS" | "FACE_A_FACE";
 
 export type Carre = { ans1: string; ans2: string; ans3: string; ans4: string };
@@ -148,4 +150,15 @@ export function draftChecklist(d: QuestionDraft): CheckItem[] {
     }
     items.push({ label: "Au moins un tag", ok: d.tags.length > 0 });
     return items;
+}
+
+const STANDARD_MODES: QuestionMode[] = ["QCM", "FREE", "DCC", "VF", "INTRUS"];
+
+/**
+ * Formats proposés à la création d'une question pour un quizz au type imposé (`forcedType`) :
+ * « ALL » ⇒ les 5 formats habituels (Face à face reste propre à son étape).
+ */
+export function modesForForcedType(forcedType?: string): QuestionMode[] {
+    if (!forcedType || forcedType === "ALL") return STANDARD_MODES;
+    return (FORCED_TYPE_ALLOWED_MODES[forcedType as ForcedQuestionType] ?? STANDARD_MODES) as QuestionMode[];
 }

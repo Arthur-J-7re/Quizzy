@@ -407,6 +407,8 @@ function GridQuizzCreationForm({ existingQuizz, isModifying }: { existingQuizz: 
                         loading={questionPicker.loading}
                         selectedIds={neutralQuestions}
                         onToggle={toggleNeutralQuestion}
+                        onCreate={(q) => setNeutralQuestions((prev) => [...prev, q.question_id])}
+                        createTargetLabel="aux questions neutres"
                     />
                 </CreationCard>
             )}

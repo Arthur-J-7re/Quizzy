@@ -130,6 +130,12 @@ export default function CreateThemeForm(
                     loading={picker.loading}
                     selectedIds={theme.questions}
                     onToggle={toggleQuestion}
+                    onCreate={(q) => {
+                        merge([q]);
+                        // Fonctionnel : en série, plusieurs questions arrivent sans rendu entre elles.
+                        setTheme((prev: any) => ({ ...prev, questions: [...prev.questions, q.question_id] }));
+                    }}
+                    createTargetLabel="au thème"
                 />
             </CreationCard>
 

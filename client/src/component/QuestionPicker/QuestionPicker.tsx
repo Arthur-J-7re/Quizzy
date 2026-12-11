@@ -1,4 +1,8 @@
-import { MenuItem, Select } from "@mui/material";
+import { useState } from "react";
+import { Button, MenuItem, Select } from "@mui/material";
+import AddRounded from "@mui/icons-material/AddRounded";
+import QuickQuestionPanel, { type CreatedQuestion } from "../CreateQuestion/QuickQuestionPanel";
+import type { QuestionMode } from "../CreateQuestion/questionDraft";
 import { QuestionSearchBar } from "../QuestionSearchBar/QuestionSearchBar";
 import FolderGrid from "../FolderGrid/FolderGrid";
 import { getQuestionModeLabel } from "../../tools/text/text";
@@ -9,7 +13,8 @@ import "./QuestionPicker.css";
  * Sélecteur de questions (dossier/scope/type/texte) réutilisé par
  * CreateThemeForm / QuizzCreation / GridQuizzCreation (section "questions
  * génériques"). Purement présentationnel : la sélection reste possédée par
- * l'appelant (cf. useQuestionPicker).
+ * l'appelant (cf. useQuestionPicker). Avec `onCreate`, un bouton « + Nouvelle question »
+ * ouvre le panneau de création sur place : partout où l'on cherche une question, on peut en créer une.
  */
 export default function QuestionPicker({
     results,
@@ -19,6 +24,9 @@ export default function QuestionPicker({
     loading,
     selectedIds,
     onToggle,
+    onCreate,
+    allowedModes,
+    createTargetLabel = "",
 }: {
     results: any[];
     folders: { folder_id: number; name: string }[];
@@ -27,9 +35,31 @@ export default function QuestionPicker({
     loading: boolean;
     selectedIds: number[];
     onToggle: (question_id: number) => void;
+    /** Reçoit chaque question créée dans le panneau (plusieurs en série). */
+    onCreate?: (question: CreatedQuestion) => void;
+    allowedModes?: QuestionMode[];
+    createTargetLabel?: string;
 }) {
+    const [creating, setCreating] = useState(false);
     return (
         <div className="questionPicker">
+            {onCreate && (
+                <>
+                    <div className="questionPickerCreate">
+                        <Button className="Button" startIcon={<AddRounded />} onClick={() => setCreating(true)}>
+                            Nouvelle question
+                        </Button>
+                        <span>Il vous en manque une ? Créez-la sans quitter la page.</span>
+                    </div>
+                    <QuickQuestionPanel
+                        open={creating}
+                        onClose={() => setCreating(false)}
+                        onCreated={(q) => onCreate(q)}
+                        targetLabel={createTargetLabel}
+                        allowedModes={allowedModes}
+                    />
+                </>
+            )}
             <div className="questionPickerFilters">
                 <QuestionSearchBar
                     search={filter.search}

@@ -7,6 +7,10 @@ import AutoFillPanel from "../AutoFill/AutoFillPanel";
 import type { AutoFillProfile } from "shared-types";
 
 import CloseRounded from "@mui/icons-material/CloseRounded";
+import AddRounded from "@mui/icons-material/AddRounded";
+import QuickQuestionPanel from "../CreateQuestion/QuickQuestionPanel";
+import type { QuestionMode } from "../CreateQuestion/questionDraft";
+import "../QuestionPicker/QuestionPicker.css";
 const AUTO_FILL_PROFILE_BY_QUIZZ_MODE: Record<string, AutoFillProfile> = {
     COUP_PAR_COUP: "COUP_PAR_COUP",
     FACE_A_FACE_LIST: "FACE_A_FACE",
@@ -88,6 +92,7 @@ export function ListFamilyStepEditor({
         );
     };
 
+    const [quickOpen, setQuickOpen] = useState(false);
     const canCreate = title.trim().length > 0 && selectedIds.length > 0;
 
     const createQuizz = async () => {
@@ -136,6 +141,20 @@ export function ListFamilyStepEditor({
                     value={picker.filter.search}
                     onChange={(e) => picker.setFilter((prev) => ({ ...prev, search: e.target.value }))}
                     fullWidth
+                />
+                <div className="questionPickerCreate">
+                    <Button className="Button" startIcon={<AddRounded />} onClick={() => setQuickOpen(true)}>Nouvelle question</Button>
+                    <span>Il vous en manque une ? Créez-la sans quitter la page.</span>
+                </div>
+                <QuickQuestionPanel
+                    open={quickOpen}
+                    onClose={() => setQuickOpen(false)}
+                    targetLabel="au quizz de l'étape"
+                    allowedModes={acceptedModes as QuestionMode[]}
+                    onCreated={(q) => {
+                        setTitles((prev) => ({ ...prev, [q.question_id]: q.title }));
+                        setSelectedIds((prev) => [...prev, q.question_id]);
+                    }}
                 />
                 {hint && <p className="filler">{hint}</p>}
                 {AUTO_FILL_PROFILE_BY_QUIZZ_MODE[targetQuizzMode] && (

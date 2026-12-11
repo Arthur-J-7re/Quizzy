@@ -11,6 +11,7 @@ import { getForcedQuestionTypeOptions } from "../../tools/props/Props";
 import { getQuestionModeLabel } from "../../tools/text/text";
 import { useQuestionPicker } from "../../tools/hooks/useQuestionPicker";
 import QuestionPicker from "../../component/QuestionPicker/QuestionPicker";
+import { modesForForcedType } from "../../component/CreateQuestion/questionDraft";
 import AutoFillPanel from "../../component/AutoFill/AutoFillPanel";
 import PublicationBlockedNotice from "../../component/PublicationStatus/PublicationBlockedNotice";
 
@@ -390,6 +391,9 @@ export function QuizzCreation () {
                     loading={picker.loading}
                     selectedIds={selectedQuestions.map((q) => q.question_id)}
                     onToggle={toggleQuestionById}
+                    onCreate={(q) => setSelectedQuestions((prev) => [...prev, q])}
+                    allowedModes={modesForForcedType(forcedType)}
+                    createTargetLabel="au quizz"
                 />
             </CreationCard>
 
