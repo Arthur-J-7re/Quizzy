@@ -125,6 +125,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     // infoRoom partiel) garde le sien dans les classements, au lieu de
     // retomber sur l'avatar par défaut alors que l'arène affichait le bon.
     const knownAvatars = useRef<Record<string, AvatarConfig>>({});
+    // Équipes déjà vues : une fois dissoutes, le récap d'étape et la frise affichaient leurs ids bruts (« team-3 »).
+    const knownTeams = useRef<Record<string, TeamInfo>>({});
     for (const [name, info] of Object.entries(players)) {
         if (info?.avatar) knownAvatars.current[name] = info.avatar;
     }
@@ -156,7 +158,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
     // En mode équipe, les classements (Timer/Pick&Ban) sont keyed par id
     // d'équipe ("team-1") : sans résolution, les récaps affichaient cet id
     // brut au lieu du nom lisible ("Duo 1").
-    const displayName = (name: string) => teams.find((t) => t.id === name)?.name ?? name;
+    const displayName = (name: string) => (teams.find((t) => t.id === name) ?? knownTeams.current[name])?.name ?? name;
 
     // Une étape LIST peut tourner sur le moteur « 9 points gagnants » (quizz
     // NINE_POINTS, choisi côté serveur) : son premier état suffit à basculer
@@ -323,6 +325,7 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                 setMode(data.mode ?? null);
                 setStepProgress({ currentStep: data.currentStep ?? 0, totalSteps: data.totalSteps ?? 1 });
                 setTeams(data.teams ?? []);
+                for (const t of (data.teams ?? []) as TeamInfo[]) knownTeams.current[t.id] = t;
                 setLobbyTeams(data.lobbyTeams ?? { count: 0, assignments: {} });
                 setDuel(data.duel ?? null);
                 if (data.started) setInGame(true);
@@ -803,7 +806,10 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
                 ranking={stepBanner?.ranking ?? []}
                 eliminated={stepBanner?.eliminated ?? []}
                 me={isPresentator ? null : myActor}
-                playerCount={player.filter((name) => !players[name]?.eliminated && !isPlayerPresentator(name)).length}
+                playerCount={teams.length > 0
+                    ? teams.filter((t) => t.members.some((m) => !players[m]?.eliminated)).length
+                    : player.filter((name) => !players[name]?.eliminated && !isPlayerPresentator(name)).length}
+                countsTeams={teams.length > 0}
                 knockedOut={Boolean(players[username]?.eliminated)}
                 still={still}
             />
@@ -1011,7 +1017,8 @@ export default function Room ({roomInfo, Username} : {roomInfo : any, Username :
         avatars: { ...knownAvatars.current, ...Object.fromEntries(player.map((name) => [name, players[name]?.avatar ?? knownAvatars.current[name] ?? null])) },
         displayName,
         // Classements par équipe (ids « team-1 ») : avatars des membres empilés.
-        teams: teams.map((t) => ({ id: t.id, members: t.members, color: t.color })),
+        teams: [...teams, ...Object.values(knownTeams.current).filter((k) => !teams.some((t) => t.id === k.id))]
+            .map((t) => ({ id: t.id, members: t.members, color: t.color })),
     };
     if (roomName){
         if (!inGame){
