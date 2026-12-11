@@ -159,7 +159,7 @@ export function MyThemes() {
 
                 <CardArea
                     title={loading && themes.length === 0 ? "Vos thèmes" : `Vos thèmes (${themes.length})`}
-                    emptyText={folderId === "" ? "Tu n'as pas encore de thème." : "Aucun thème dans ce dossier."}
+                    emptyText={folderId === "" ? "Vous n'avez pas encore de thème." : "Aucun thème dans ce dossier."}
                     emptyAction="Créer un thème"
                     loading={loading}
                     cards={themeCards}

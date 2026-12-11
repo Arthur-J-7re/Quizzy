@@ -56,7 +56,7 @@ export function MyEmissions() {
     return (
         <div>
             <div className="profilBlock">
-                <CardArea title="Vos Émissions" emptyText="Tu n'as pas encore d'émission." emptyAction="Créer une émission" loading={loading}
+                <CardArea title="Vos Émissions" emptyText="Vous n'avez pas encore d'émission." emptyAction="Créer une émission" loading={loading}
                     cards={emissionCards} link={ROUTES.emissionNew} draggable={false} setUsedCard={() => {}} />
             </div>
         </div>

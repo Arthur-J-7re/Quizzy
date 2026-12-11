@@ -58,7 +58,7 @@ export function MyQuizzes() {
     return (
         <div>
             <div className="profilBlock">
-                <CardArea title="Vos quizz" emptyText="Tu n'as pas encore de quizz." emptyAction="Créer un quizz" loading={loading}
+                <CardArea title="Vos quizz" emptyText="Vous n'avez pas encore de quizz." emptyAction="Créer un quizz" loading={loading}
                     cards={quizzCards} link={ROUTES.quizzNew()} draggable={false} setUsedCard={() => {}} />
             </div>
         </div>
