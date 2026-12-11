@@ -58,6 +58,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   a("grid1", "gridWins", 1, "Gagner une partie de Grid", eyes(17)),
   a("cinqEtages1", "cinqEtagesWins", 1, "Gagner une partie de Cinq Étages", acc(23)),
   a("conquete1", "conqueteWins", 1, "Gagner une partie de Conquête", eyes(16)),
+  a("timer1", "timerWins", 1, "Gagner une partie de Timer", eyes(7)),
+  a("duelMode1", "duelWins", 1, "Gagner une partie de Duel", mouth(8)),
   a("duel1", "rankedDuelWins", 1, "Gagner un duel classé", acc(18)),
   a("masqueMot1", "masqueMotPlayed", 1, "Jouer une partie de Masque-mot", acc(17)),
   a("masqueMotPerfect", "masqueMotPerfect", 1, "Réussir un Masque-mot parfait (10 manches)", acc(7)),
@@ -85,9 +87,9 @@ export const FREE_PIECES: Record<PieceRef["trait"], number[]> = {
   pattern: [0, 1, 2, 3],
   shape: [0, 1, 2, 3, 6],
   // Cyclope (9), Reptile (16) et Trois yeux (17) : missions de mode.
-  eyes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 18, 19],
+  eyes: [0, 1, 2, 3, 4, 5, 6, 8, 10, 11, 12, 13, 14, 15, 18, 19],
   // Bisou (7) et Bec (12) : missions de mode.
-  mouth: [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 13],
+  mouth: [0, 1, 2, 3, 4, 5, 6, 9, 10, 11, 13],
 };
 
 /** `null` = invité : seules les pièces libres. */
