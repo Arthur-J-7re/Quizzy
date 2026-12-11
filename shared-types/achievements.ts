@@ -147,3 +147,20 @@ export function newlyReached(counters: Partial<Record<AchievementCounter, number
   if (!all.includes("complete") && ACHIEVEMENTS.every((x) => x.hidden || all.includes(x.id))) reached.push("complete");
   return reached;
 }
+
+/**
+ * Ordre d'affichage des pièces d'un trait dans l'éditeur : libres d'abord, puis celles des missions
+ * dans l'ordre du catalogue (regroupé par type de mission), puis les réservées. Tri stable : à rang
+ * égal, l'ordre reçu (ex. ordre d'affichage des formes) est gardé.
+ */
+export function sortPieces(trait: PieceRef["trait"], indexes: number[]): number[] {
+  const rank = (index: number) => {
+    const s = pieceStatus({ trait, index });
+    if (s.kind === "free") return 0;
+    if (s.kind === "achievement") return 1 + ACHIEVEMENTS.findIndex((a) => a.id === s.achievementId);
+    return s.kind === "reserved" ? 1000 : 2000;
+  };
+  return indexes.map((index, pos) => ({ index, pos, r: rank(index) }))
+    .sort((a, b) => a.r - b.r || a.pos - b.pos)
+    .map((x) => x.index);
+}

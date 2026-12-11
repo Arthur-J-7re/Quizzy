@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-    ACHIEVEMENTS, AVATAR_OPTION_COUNTS, CATALOG_TRAITS, canUsePiece, pieceStatus, piecesDiffer, randomAvatar, restrictAvatar,
+    ACHIEVEMENTS, AVATAR_OPTION_COUNTS, CATALOG_TRAITS, canUsePiece, pieceStatus, piecesDiffer, randomAvatar, restrictAvatar, sortPieces,
     type AvatarConfig, type PieceAccess,
 } from "shared-types";
 import CasinoRounded from "@mui/icons-material/CasinoRounded";
@@ -34,7 +34,11 @@ if (import.meta.env.DEV) {
         }
     }
 }
-const displayOrder = (t: Trait) => DISPLAY_ORDER[t] ?? Array.from({ length: AVATAR_OPTION_COUNTS[t] }, (_, i) => i);
+// Libres d'abord, puis les pièces de mission groupées par type (cf. sortPieces) ; les couleurs gardent leur ordre.
+const displayOrder = (t: Trait) => {
+    const base = DISPLAY_ORDER[t] ?? Array.from({ length: AVATAR_OPTION_COUNTS[t] }, (_, i) => i);
+    return t === "color" ? base : sortPieces(t, base);
+};
 
 function optionLabel(trait: Trait, i: number) {
     if (trait === "color") return AVATAR_COLORS[i].name;
