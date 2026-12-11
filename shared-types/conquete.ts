@@ -163,3 +163,17 @@ export function conqueteEmission(
     }],
   };
 }
+
+/** Nom d'une case dans l'éditeur, façon échecs : lettre de colonne puis numéro de ligne, A1 en haut à gauche. */
+export function conqueteCellLabel(index: number, size: number): string {
+  return `${String.fromCharCode(65 + (index % size))}${Math.floor(index / size) + 1}`;
+}
+
+/** Première case sans question après `from` (ordre de lecture), en reprenant au début ; null si la grille est pleine. */
+export function nextEmptyCell(cells: { question: number | null }[], from: number): number | null {
+  for (let step = 1; step <= cells.length; step++) {
+    const i = (from + step) % cells.length;
+    if (cells[i].question === null) return i;
+  }
+  return null;
+}
