@@ -70,6 +70,24 @@ const remove = async (notification_id: number, user_id: number) => {
 };
 
 /**
+ * Tri en masse de la cloche. Les demandes d'ami restent : elles attendent une
+ * réponse (Accepter/Refuser), et leur suppression ne la donnerait pas.
+ */
+const removeMany = async (user_id: number, onlyRead: boolean) => {
+    try {
+        const { deletedCount } = await NotificationModel.deleteMany({
+            recipient: user_id,
+            type: { $ne: "friend_request" },
+            ...(onlyRead ? { read: true } : {}),
+        });
+        return { success: true, deleted: deletedCount };
+    } catch (error) {
+        logger.error("erreur lors de la suppression des notifications", error);
+        return { success: false };
+    }
+};
+
+/**
  * Une demande d'ami acceptée ou refusée (depuis la bulle comme depuis la
  * cloche) n'a plus rien à faire dans la cloche : ses boutons Accepter/Refuser
  * pointaient sur une demande traitée.
@@ -83,4 +101,4 @@ const removeFriendRequest = async (recipient: number, friendship_id: number) => 
     }
 };
 
-export default { create, getForUser, getUnreadCount, markRead, markAllRead, remove, removeFriendRequest };
+export default { create, getForUser, getUnreadCount, markRead, markAllRead, remove, removeMany, removeFriendRequest };

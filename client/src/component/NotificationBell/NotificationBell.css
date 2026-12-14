@@ -103,6 +103,44 @@
     padding: 4px 8px 10px;
 }
 
+.nbFoot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 8px 10px;
+    border-top: 1px solid var(--border);
+}
+
+/* padding fixé : index.css en donne un à tout <button>. */
+.nbFootBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--foreground);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.nbFootBtn:hover {
+    background: var(--muted);
+}
+
+.nbFootBtn.danger {
+    color: #dc2626;
+}
+
+.nbFootBtn.danger:hover {
+    border-color: #fca5a5;
+    background: #fef2f2;
+}
+
 /* text-align : CreateQuestionCss.css centre tous les h3. */
 .nbScroll h3 {
     margin: 12px 10px 4px;

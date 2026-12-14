@@ -14,9 +14,11 @@ import CardGiftcardRounded from "@mui/icons-material/CardGiftcardRounded";
 import DoneAllRounded from "@mui/icons-material/DoneAllRounded";
 import CloseRounded from "@mui/icons-material/CloseRounded";
 import CheckRounded from "@mui/icons-material/CheckRounded";
+import DeleteSweepRounded from "@mui/icons-material/DeleteSweepRounded";
 import type { AppNotification, NotificationType } from "shared-types";
 import { AuthContext } from "../../context/authentContext";
 import makeRequest from "../../tools/requestScheme";
+import { confirmDialog } from "../../fx/toast";
 import { ago } from "../../tools/relativeTime";
 import { respondToRequest, setPanelOpen, useSocial } from "../Friends/socialStore";
 import "./NotificationBell.css";
@@ -67,6 +69,8 @@ export default function NotificationBell() {
     const list = items ?? [];
     const unread = list.filter((n) => !n.read);
     const read = list.filter((n) => n.read);
+    const deletable = list.filter((n) => n.type !== "friend_request");
+    const readDeletable = deletable.filter((n) => n.read);
     const close = () => setAnchorEl(null);
 
     const patch = (id: number, change: Partial<AppNotification> | null) =>
@@ -88,6 +92,18 @@ export default function NotificationBell() {
     const remove = (n: AppNotification) => {
         patch(n.notification_id, null);
         void makeRequest(`/notification/${n.notification_id}`, "DELETE").catch(() => {});
+    };
+
+    // Les demandes d'ami attendent une réponse : le serveur les garde aussi.
+    const removeMany = async (onlyRead: boolean) => {
+        if (!onlyRead && !(await confirmDialog({
+            title: "Tout supprimer ?",
+            message: "Toutes tes notifications seront effacées, sauf les demandes d'ami.",
+            danger: true,
+            confirmLabel: "Tout supprimer",
+        }))) return;
+        setItems((prev) => prev && prev.filter((n) => n.type === "friend_request" || (onlyRead && !n.read)));
+        void makeRequest(`/notification${onlyRead ? "?read=1" : ""}`, "DELETE").catch(() => void load());
     };
 
     const openNotification = (n: AppNotification) => {
@@ -206,6 +222,18 @@ export default function NotificationBell() {
                         </section>
                     )}
                 </div>
+                {deletable.length > 0 && (
+                    <footer className="nbFoot">
+                        {readDeletable.length > 0 && (
+                            <button type="button" className="nbFootBtn" onClick={() => void removeMany(true)}>
+                                Supprimer les lues
+                            </button>
+                        )}
+                        <button type="button" className="nbFootBtn danger" onClick={() => void removeMany(false)}>
+                            <DeleteSweepRounded fontSize="inherit" /> Tout supprimer
+                        </button>
+                    </footer>
+                )}
             </Popover>
         </>
     );
