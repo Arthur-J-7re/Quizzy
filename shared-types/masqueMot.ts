@@ -37,13 +37,27 @@ export function sanitizeMasqueMotSettings(raw: unknown): MasqueMotSettings {
 
 /** Un jeton sans lettre ni chiffre (« ? », « : », guillemets) n'est pas un mot : il se colle à son voisin. */
 const isPunctuation = (token: string) => !/[\p{L}\p{N}]/u.test(token);
+/** Élision (« d'eau », « qu'il ») : l'article compte comme un mot à part. */
+const ELISION = /^([^\p{L}\p{N}]*(?:jusqu|lorsqu|puisqu|quoiqu|qu|[cdjlmnst])['’])(?=[\p{L}\p{N}])/iu;
+const TRAILING_QUESTION = /\s*\?\s*$/;
+
+/** Le « ? » final est affiché après les cases, jamais dans la dernière. */
+export const endsWithQuestionMark = (title: string) => TRAILING_QUESTION.test(String(title ?? ""));
 
 export function splitQuestionWords(title: string): string[] {
   const words: string[] = [];
   let pending = "";
-  for (const token of String(title ?? "").trim().split(/\s+/).filter(Boolean)) {
+  const tokens = String(title ?? "").replace(TRAILING_QUESTION, "").trim().split(/\s+/).filter(Boolean)
+    .flatMap((token) => {
+      const parts: string[] = [];
+      let m;
+      while ((m = token.match(ELISION))) { parts.push(m[1]); token = token.slice(m[1].length); }
+      return [...parts, token];
+    });
+  for (const token of tokens) {
     if (isPunctuation(token)) {
-      if (words.length > 0 && !pending) words[words.length - 1] += ` ${token}`;
+      // Une ponctuation ouvrante (« ( “) va avec le mot suivant.
+      if (words.length > 0 && !pending && !/^[«(“[]/.test(token)) words[words.length - 1] += ` ${token}`;
       else pending += `${token} `;
       continue;
     }
@@ -104,12 +118,15 @@ export interface MasqueMotMasking {
   total: number;
   words: string[];
   theme: string | null;
+  /** La question finit par « ? », affiché après les cases. */
+  ask?: boolean;
 }
 
 /** 10 cases (null = masquée ou vide) ; `answer` seulement chez l'émetteur. */
 export interface MasqueMotRevealed {
   slots: (string | null)[];
   answer?: string;
+  ask?: boolean;
 }
 
 export interface MasqueMotResult {
@@ -118,6 +135,7 @@ export interface MasqueMotResult {
   emitter: string;
   guesser: string;
   words: string[];
+  ask?: boolean;
   visible: number[];
   correctAnswer: string;
   given: string;

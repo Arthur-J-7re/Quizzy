@@ -55,6 +55,8 @@ function DecoySlots() {
     );
 }
 
+const QuestionMark = ({ ask }: { ask?: boolean }) => (ask ? <span className="mmMark">?</span> : null);
+
 const padSlots = (slots: (string | null)[]) => Array.from({ length: MASQUE_MOT_SLOTS }, (_, i) => slots[i] ?? null);
 
 export default function MasqueMotBoard({ socket, username }: { socket: Socket; username: string }) {
@@ -181,6 +183,7 @@ export default function MasqueMotBoard({ socket, username }: { socket: Socket; u
                     {padSlots(masking.words).map((w, i) => (
                         <Slot key={i} index={i} word={w} covered={w === null || hidden.has(i)} onToggle={canMask ? () => toggle(i) : undefined} />
                     ))}
+                    <QuestionMark ask={masking.ask} />
                 </div>
                 <p className="mmCount">{masking.words.length - hidden.size} mot{masking.words.length - hidden.size > 1 ? "s" : ""} affiché{masking.words.length - hidden.size > 1 ? "s" : ""} · {100 - 10 * (masking.words.length - hidden.size)} pts si {partner} trouve</p>
                 <Button variant="contained" className="primary-button fxPulse" onClick={sendReveal} disabled={!canMask}>
@@ -199,12 +202,12 @@ export default function MasqueMotBoard({ socket, username }: { socket: Socket; u
         const slots = padSlots(revealed.slots);
         stage = isEmitter ? (
             <div className="gStage mmStage">
-                <div className="mmSlots">{slots.map((w, i) => <Slot key={i} index={i} word={w} covered={w === null} />)}</div>
+                <div className="mmSlots">{slots.map((w, i) => <Slot key={i} index={i} word={w} covered={w === null} />)}<QuestionMark ask={revealed.ask} /></div>
                 <GameWaiting username={state.guesser} title={`${state.guesser} cherche…`} hint={<>La réponse : <strong>{revealed.answer}</strong></>} compact />
             </div>
         ) : (
             <div className="gStage mmStage">
-                <div className="mmSlots">{slots.map((w, i) => <Slot key={i} index={i} word={w} covered={w === null} />)}</div>
+                <div className="mmSlots">{slots.map((w, i) => <Slot key={i} index={i} word={w} covered={w === null} />)}<QuestionMark ask={revealed.ask} /></div>
                 <form className="mmAnswer" onSubmit={(e) => { e.preventDefault(); submit(); }}>
                     <input className="mmInput" autoFocus value={typed} disabled={!canAnswer} onChange={(e) => setTyped(e.target.value)} placeholder="Ta réponse" maxLength={200} aria-label="Ta réponse" />
                     <Button type="submit" variant="contained" className="primary-button" disabled={!canAnswer || !typed.trim()}>Valider</Button>
