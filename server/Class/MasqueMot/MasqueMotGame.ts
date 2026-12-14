@@ -3,6 +3,7 @@ import {
     MASQUE_MOT_ABSENT_MS,
     MASQUE_MOT_EVENTS,
     MASQUE_MOT_SLOTS,
+    endsWithQuestionMark,
     type MasqueMotPhase,
     type MasqueMotResult,
     type MasqueMotSettings,
@@ -100,6 +101,7 @@ export default class MasqueMotGame extends PhaseTimerEngine<MasqueMotPhase, Rank
             emitter: this.emitter,
             guesser: this.guesser,
             words: this.round.words,
+            ask: this.ask(),
             visible: this.visible,
             correctAnswer: acceptedAnswers(this.round.question)[0] ?? "",
             given,
@@ -217,14 +219,19 @@ export default class MasqueMotGame extends PhaseTimerEngine<MasqueMotPhase, Rank
             total: this.total,
             words: this.round.words,
             theme: this.settings.showTheme ? this.round.theme : null,
+            ask: this.ask(),
         });
     }
 
     private sendRevealed(username: string): void {
         const slots = Array.from({ length: MASQUE_MOT_SLOTS }, (_, i) => (this.visible.includes(i) ? this.round.words[i] ?? null : null));
         this.emitTo(username, MASQUE_MOT_EVENTS.revealed, username === this.emitter
-            ? { slots, answer: acceptedAnswers(this.round.question)[0] ?? "" }
-            : { slots });
+            ? { slots, ask: this.ask(), answer: acceptedAnswers(this.round.question)[0] ?? "" }
+            : { slots, ask: this.ask() });
+    }
+
+    private ask(): boolean {
+        return endsWithQuestionMark(this.round.question?.title);
     }
 
     // --------------------------------------------------------------- timers

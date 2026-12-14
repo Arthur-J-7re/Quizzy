@@ -1,14 +1,18 @@
 import { describe, it, expect } from "vitest";
 import {
     DEFAULT_MASQUE_MOT_SETTINGS, emissionHasMasqueMot, masqueMotEmission, masqueMotRoomError,
-    sanitizeMasqueMotSettings, splitQuestionWords,
+    sanitizeMasqueMotSettings, splitQuestionWords, endsWithQuestionMark,
 } from "../../shared-types/masqueMot";
 import { isMasqueMotCorrect, masqueMotPoints } from "./masqueMotRules";
 
 describe("Masque-mot : règles", () => {
     it("découpe en mots, ponctuation isolée collée", () => {
-        expect(splitQuestionWords("Combien y a-t-il de tortues ninja ?")).toEqual(["Combien", "y", "a-t-il", "de", "tortues", "ninja ?"]);
-        expect(splitQuestionWords("  « Titanic »   sort  en ? ")).toEqual(["« Titanic »", "sort", "en ?"]);
+        expect(splitQuestionWords("Combien y a-t-il de tortues ninja ?")).toEqual(["Combien", "y", "a-t-il", "de", "tortues", "ninja"]);
+        expect(splitQuestionWords("  « Titanic »   sort  en ? ")).toEqual(["« Titanic »", "sort", "en"]);
+        expect(splitQuestionWords("Quelle est la capitale d'Italie?")).toEqual(["Quelle", "est", "la", "capitale", "d'", "Italie"]);
+        expect(splitQuestionWords("Qu’il pleuve aujourd'hui, « l'eau » : quoi ?")).toEqual(["Qu’", "il", "pleuve", "aujourd'hui,", "« l'", "eau » :", "quoi"]);
+        expect(endsWithQuestionMark("Qui est-ce ?")).toBe(true);
+        expect(endsWithQuestionMark("Citez un fruit.")).toBe(false);
         expect(splitQuestionWords("")).toEqual([]);
     });
 
