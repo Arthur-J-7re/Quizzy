@@ -9,6 +9,7 @@ import { Avatar } from "../Avatar/Avatar";
 import { useMyAvatar } from "../Avatar/avatarStore";
 import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
 import CollectionsBookmarkOutlined from "@mui/icons-material/CollectionsBookmarkOutlined";
+import EmojiEventsOutlined from "@mui/icons-material/EmojiEventsOutlined";
 import SettingsOutlined from "@mui/icons-material/SettingsOutlined";
 import AdminPanelSettingsOutlined from "@mui/icons-material/AdminPanelSettingsOutlined";
 import LogoutRounded from "@mui/icons-material/LogoutRounded";
@@ -93,6 +94,10 @@ const ProfileMenu = () => {
         <MenuItem className="profilMenuItem" onClick={() => go(ROUTES.profile)}>
           <span className="profilMenuIcon"><CollectionsBookmarkOutlined fontSize="small" /></span>
           Mes créations
+        </MenuItem>
+        <MenuItem className="profilMenuItem" onClick={() => go(ROUTES.achievements)}>
+          <span className="profilMenuIcon"><EmojiEventsOutlined fontSize="small" /></span>
+          Mes succès
         </MenuItem>
         <MenuItem className="profilMenuItem" onClick={() => go(ROUTES.accountEdit)}>
           <span className="profilMenuIcon"><SettingsOutlined fontSize="small" /></span>

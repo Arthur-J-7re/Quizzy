@@ -41,6 +41,15 @@ routes.put(
   })
 );
 
+// ?read=1 : seulement les lues ; sinon toutes (sauf demandes d'ami).
+routes.delete(
+  "/",
+  token.verifyToken,
+  asyncHandler(async (req, res) => {
+    res.json(await notificationManager.removeMany(getIdFromReq(req), req.query.read === "1"));
+  })
+);
+
 routes.delete(
   "/:id",
   token.verifyToken,
