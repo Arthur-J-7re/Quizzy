@@ -7,4 +7,6 @@
  */
 export const REFEREE_ACTIONS = {
   override: "referee:override",
+  /** Battle Royale : valide le panneau de correction, tel quel ou modifié. */
+  validate: "referee:validate",
 } as const;

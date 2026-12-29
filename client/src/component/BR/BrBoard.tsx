@@ -8,12 +8,13 @@ import {
     type BrQuestionPayload,
     type BrQuestionResult,
     type BrRanking,
+    type BrReview,
     type BrState,
 } from "shared-types";
 import FinalRanking from "../FinalRanking/FinalRanking";
 import GameQuestionAnswer from "../GameQuestionAnswer/GameQuestionAnswer";
 import { formatGivenAnswer } from "../List/formatGivenAnswer";
-import RefereeOverrideButton, { isRefereeEligible } from "../Referee/RefereeOverrideButton";
+import BrReviewPanel from "./BrReviewPanel";
 import { GameHud } from "../GameUI/GameHud";
 import { GameWaiting } from "../GameUI/GameWaiting";
 import { HostBar } from "../GameUI/HostBar";
@@ -47,6 +48,7 @@ export default function BrBoard({
     const [state, setState] = useState<BrState | null>(null);
     const [active, setActive] = useState<BrQuestionPayload | null>(null);
     const [lastResult, setLastResult] = useState<BrQuestionResult | null>(null);
+    const [review, setReview] = useState<BrReview | null>(null);
     const [ranking, setRanking] = useState<BrRanking[] | null>(null);
     const [error, setError] = useState("");
     const [countdown, setCountdown] = useState<number | null>(null);
@@ -89,9 +91,16 @@ export default function BrBoard({
         const onQuestion = (payload: BrQuestionPayload) => {
             setActive(payload);
             setLastResult(null);
+            setReview(null);
             startCountdown(payload.durationMs);
         };
+        const onReview = (next: BrReview) => {
+            setReview(next);
+            setActive(null);
+            startCountdown(next.remainingMs);
+        };
         const onResult = (result: BrQuestionResult) => {
+            setReview(null);
             setLastResult(result);
             setActive(null);
             stopCountdown();
@@ -110,6 +119,7 @@ export default function BrBoard({
 
         socket.on(BR_EVENTS.state, onState);
         socket.on(BR_EVENTS.question, onQuestion);
+        socket.on(BR_EVENTS.review, onReview);
         socket.on(BR_EVENTS.result, onResult);
         socket.on(BR_EVENTS.finished, onFinished);
         socket.on(BR_EVENTS.error, onError);
@@ -117,6 +127,7 @@ export default function BrBoard({
         return () => {
             socket.off(BR_EVENTS.state, onState);
             socket.off(BR_EVENTS.question, onQuestion);
+            socket.off(BR_EVENTS.review, onReview);
             socket.off(BR_EVENTS.result, onResult);
             socket.off(BR_EVENTS.finished, onFinished);
             socket.off(BR_EVENTS.error, onError);
@@ -172,7 +183,7 @@ export default function BrBoard({
                 title="Battle Royale"
                 subtitle={finished ? "Partie terminée" : `Manche ${state.index + 1}`}
                 countdown={countdown}
-                countdownSound={!hasAnswered && !isEliminated && !isPresentator}
+                countdownSound={review ? isReferee : !hasAnswered && !isEliminated && !isPresentator}
                 right={<span className="brAlive"><FavoriteRounded fontSize="inherit" /> {alive} en vie</span>}
             />
 
@@ -185,31 +196,27 @@ export default function BrBoard({
                             Question suivante ▶ <kbd className="fxKbd">Espace</kbd>
                         </button>
                     ) : (
-                        <span className="gHostNext">Les joueurs répondent…</span>
+                        <span className="gHostNext">{review ? "L'arbitre corrige…" : "Les joueurs répondent…"}</span>
                     )}
                 </HostBar>
             )}
 
             <div className="gLayout withSide">
                 <div className="gMainColumn">
-                    {!finished && !lastResult && (
+                    {review && <BrReviewPanel socket={socket} review={review} username={username} isReferee={isReferee} />}
+                    {!finished && !lastResult && !review && (
                         <div className="gStage">
                             {isEliminated && (
-                                <GameWaiting
-                                    username={username}
-                                    tone="danger"
-                                    title="Tu es éliminé·e"
-                                    hint="Tu suis la fin de la partie en spectateur."
-                                />
+                                <p className="gLockedNote" role="status">Vous êtes éliminé·e : vous suivez la partie en spectateur.</p>
                             )}
                             {/* Après l'envoi, la carte reste affichée (réponse verrouillée) jusqu'au résultat. */}
-                            {!isEliminated && active?.question && (
+                            {active?.question && (
                                 <GameQuestionAnswer
                                     question={active.question}
                                     socket={socket}
                                     room_id=""
                                     username={username}
-                                    canAnswer={!hasAnswered}
+                                    canAnswer={!hasAnswered && !isEliminated}
                                     answerEvent={BR_ACTIONS.answer}
                                 />
                             )}
@@ -218,7 +225,7 @@ export default function BrBoard({
                                     Réponse verrouillée · <AnsweredCount names={state.answeredNames} />
                                 </p>
                             )}
-                            {!isEliminated && !active && (
+                            {!active && (
                                 <GameWaiting
                                     username={username}
                                     title={nextLabel}
@@ -232,11 +239,9 @@ export default function BrBoard({
                             <AnswerReveal question={lastResult.question} answers={lastResult.answers} username={username} next={finished ? undefined : nextLabel} />
                         </div>
                     )}
-                    {/* Sous la carte révélée, le détail par joueur ne sert plus qu'à l'arbitre (corrections). */}
-                    {lastResult && (isReferee || !hasAnswerReveal(lastResult.question)) && (
+                    {lastResult && !hasAnswerReveal(lastResult.question) && (
                         <ResultReveal
                             question={lastResult.question}
-                            showQuestion={!hasAnswerReveal(lastResult.question)}
                             next={finished ? undefined : nextLabel}
                             username={username}
                             rows={lastResult.answers.map((a) => ({
@@ -246,15 +251,6 @@ export default function BrBoard({
                                 badge: lastResult.eliminated.includes(a.player) ? (
                                     <span className="brOut"><HeartBrokenRounded fontSize="inherit" /> Éliminé</span>
                                 ) : !a.correct && a.livesLost ? `−${a.livesLost} vie${a.livesLost > 1 ? "s" : ""}` : undefined,
-                                action: (
-                                    <RefereeOverrideButton
-                                        socket={socket}
-                                        isReferee={isReferee}
-                                        eligible={isRefereeEligible(lastResult.question.mode, a.given)}
-                                        playerName={a.player}
-                                        currentCorrect={a.correct}
-                                    />
-                                ),
                             }))}
                         />
                     )}

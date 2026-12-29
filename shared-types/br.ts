@@ -1,6 +1,6 @@
 import { Question } from "./question";
 
-export type BrPhase = "waiting" | "question" | "reveal" | "finished";
+export type BrPhase = "waiting" | "question" | "review" | "reveal" | "finished";
 
 export interface BrPlayerState {
   name: string;
@@ -33,6 +33,14 @@ export interface BrQuestionResult {
   eliminated: string[];
 }
 
+/** Correction de l'arbitre, montrée à tout le salon avant que les vies ne bougent. */
+export interface BrReview {
+  question: Question;
+  /** Verdicts du serveur, puis ceux de l'arbitre à chaque changement. */
+  answers: Omit<BrAnswerResult, "livesLost">[];
+  remainingMs: number;
+}
+
 export interface BrRanking {
   rank: number;
   name: string;
@@ -43,6 +51,7 @@ export interface BrRanking {
 export const BR_EVENTS = {
   state: "br:state",
   question: "br:question",
+  review: "br:review",
   result: "br:result",
   finished: "br:finished",
   error: "br:error",

@@ -115,6 +115,7 @@ export default function AnswerCard({
                             className="freeAnswerInput"
                             value={selected as string}
                             autoFocus={canAnswer}
+                            readOnly={!canAnswer}
                             placeholder={canAnswer ? "Votre réponse…" : ""}
                             onChange={(e) => {
                                 setSelected(e.target.value);

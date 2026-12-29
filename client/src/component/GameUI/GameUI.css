@@ -897,6 +897,23 @@
 .gRevealMine.ok .gRevealBadge { background: var(--primary); color: var(--primary-foreground, #fff); }
 
 /* Attente de la suite, en pied de carte. */
+/* Téléphone : la réponse passe sous le nom, entière ; sur une ligne avec la pastille et le bouton d'arbitre, elle était coupée à quelques lettres. */
+@media (max-width: 640px) {
+    .gRevealRow, .gRevealMine { flex-wrap: wrap; }
+    .gRevealRow .gPlayer { flex: 1; max-width: none; }
+    .gRevealGiven {
+        order: 1;
+        flex: 1 1 100%;
+        text-align: left;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        font-size: 1.05rem;
+        font-weight: 600;
+    }
+    .gRevealRow.ko .gRevealGiven { text-decoration: none; }
+    .gReveal .refereeOverrideButton { order: 2; flex: 1 1 100%; min-height: 40px; margin-left: 0; }
+}
+
 .gRevealNext {
     position: relative;
     display: flex;

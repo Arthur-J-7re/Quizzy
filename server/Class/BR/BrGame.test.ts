@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import BrGame, { type BrConfig } from "./BrGame";
+import BrGame, { REFEREE_REVIEW_MS, type BrConfig } from "./BrGame";
 import type { BrState } from "../../../shared-types/br";
 
 interface Emission {
@@ -132,21 +132,84 @@ describe("BrGame", () => {
         hostedGame.dispose();
     });
 
-    it("arbitre : overrideAnswer inverse un verdict de réponse libre et restitue la vie perdue", async () => {
-        // BR termine immédiatement s'il ne reste qu'un joueur (alivePlayers()
-        // <= 1) : il en faut 2 pour que la manche soit réellement jouée.
-        const freeQuestion = { question_id: 1, mode: "FREE", title: "Q1", answers: ["paris"] };
-        const refConfig: BrConfig = { numberOfLife: 2, answerDurationMs: 3000, hasReferee: true, refereeName: "ref" };
-        const refGame = new BrGame("room1", io, refConfig, async () => freeQuestion);
-        refGame.setSocketIdResolver((name) => `socket-${name}`);
+    describe("arbitre : panneau de correction", () => {
+        const free = { question_id: 1, mode: "FREE", title: "Q1", answers: ["paris"] };
+        const lives = (name: string) => lastState().players.find((p) => p.name === name)!.lives;
+        const startRef = async (question: any, numberOfLife = 2) => {
+            vi.useFakeTimers();
+            game.dispose();
+            game = new BrGame("room1", io, { numberOfLife, answerDurationMs: 3000, hasReferee: true, refereeName: "ref" }, async () => question);
+            game.setSocketIdResolver((name) => `socket-${name}`);
+            await game.start(["alice", "bob"]);
+        };
 
-        await refGame.start(["alice", "bob"]);
-        refGame.answer("alice", "wrong answer");
-        refGame.answer("bob", "paris");
-        expect(lastState().players.find((p) => p.name === "alice")!.lives).toBe(1);
+        it("montre les verdicts du serveur à tous, sans toucher aux vies avant la validation", async () => {
+            await startRef(free);
+            game.answer("alice", "lyon");
+            game.answer("bob", "paris");
+            expect(eventsOf("br:review")[0]).toMatchObject({
+                target: "room1",
+                payload: { question: { answers: ["paris"] }, answers: [{ player: "alice", given: "lyon", correct: false }, { player: "bob", correct: true }] },
+            });
+            expect(eventsOf("br:result")).toHaveLength(0);
+            expect(lastState().phase).toBe("review");
+            expect(lives("alice")).toBe(2);
+            game.validateReview();
+            expect(eventsOf("br:result")).toHaveLength(1);
+            expect(lives("alice")).toBe(1);
+            game.validateReview();
+            expect(lives("alice")).toBe(1);
+        });
 
-        refGame.overrideAnswer("alice", true);
-        expect(lastState().players.find((p) => p.name === "alice")!.lives).toBe(2);
-        refGame.dispose();
+        it("arbitre déconnecté : pas de panneau, résultat direct", async () => {
+            vi.useFakeTimers();
+            game.dispose();
+            game = new BrGame("room1", io, { numberOfLife: 2, answerDurationMs: 3000, hasReferee: true, refereeName: "ref", isRefereeConnected: () => false }, async () => free);
+            await game.start(["alice", "bob"]);
+            game.answer("alice", "lyon");
+            game.answer("bob", "paris");
+            expect(eventsOf("br:review")).toHaveLength(0);
+            expect(lives("alice")).toBe(1);
+        });
+
+        it("applique les corrections dans les deux sens, y compris une élimination décisive", async () => {
+            await startRef(free, 1);
+            game.answer("alice", "lyon");
+            game.answer("bob", "paris");
+            game.overrideAnswer("alice", true);
+            expect(eventsOf("br:review").at(-1)!.payload.answers[0].correct).toBe(true);
+            game.overrideAnswer("bob", false);
+            game.validateReview();
+            expect(eventsOf("br:result")[0].payload.eliminated).toEqual(["bob"]);
+            game.overrideAnswer("bob", true);
+            expect(lives("bob")).toBe(0);
+        });
+
+        it("sans validation, applique les verdicts du serveur au bout du délai", async () => {
+            await startRef(free);
+            game.answer("alice", "lyon");
+            game.answer("bob", "paris");
+            await vi.advanceTimersByTimeAsync(REFEREE_REVIEW_MS - 1);
+            expect(eventsOf("br:result")).toHaveLength(0);
+            await vi.advanceTimersByTimeAsync(1);
+            expect(lives("alice")).toBe(1);
+        });
+
+        it("pas de correction pour un QCM, ni si personne n'a répondu ; renvoyée à la reconnexion", async () => {
+            await startRef(questions[1]);
+            game.answer("alice", 1);
+            game.answer("bob", 2);
+            expect(eventsOf("br:review")).toHaveLength(0);
+            expect(eventsOf("br:result")).toHaveLength(1);
+            emissions.length = 0;
+            await startRef(free);
+            await vi.advanceTimersByTimeAsync(4000);
+            expect(eventsOf("br:review")).toHaveLength(0);
+            await startRef(free);
+            game.answer("alice", "lyon");
+            await vi.advanceTimersByTimeAsync(4000);
+            game.sendStateTo("bob");
+            expect(eventsOf("br:review").at(-1)).toMatchObject({ target: "socket-bob", payload: { answers: [{ player: "alice" }, { player: "bob", given: null }] } });
+        });
     });
 });

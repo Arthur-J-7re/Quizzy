@@ -202,3 +202,25 @@
     font-weight: 700;
     color: var(--muted-foreground);
 }
+
+/* ---------- Correction de l'arbitre ---------- */
+
+.brAccepted {
+    color: var(--muted-foreground);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
+.brValidate {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 16px;
+    border-radius: 14px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 800;
+}

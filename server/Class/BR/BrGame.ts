@@ -5,6 +5,7 @@ import {
     type BrPlayerState,
     type BrQuestionResult,
     type BrRanking,
+    type BrReview,
     type BrState,
 } from "../../../shared-types/br";
 import { verify } from "../../GameFunction/threadHelper";
@@ -28,9 +29,11 @@ export interface BrConfig {
     /** Le créateur du salon est présentateur : c'est lui qui lance la question suivante (pas d'auto-avance). */
     hosted?: boolean;
     presentatorName?: string;
-    /** Le créateur du salon est arbitre : peut inverser un verdict de réponse libre pendant la pause "reveal". */
+    /** Le créateur du salon est arbitre : il valide les réponses libres avant le résultat (phase "review"). */
     hasReferee?: boolean;
     refereeName?: string;
+    /** Faux si l'arbitre est déconnecté : pas de correction, les verdicts du serveur partent. */
+    isRefereeConnected?: () => boolean;
 }
 
 interface BrPlayer {
@@ -43,6 +46,8 @@ interface BrPlayer {
 
 /** Temps d'affichage du corrigé avant d'enchaîner sur la question suivante. */
 const REVEAL_DURATION_MS = 4000;
+/** Sans validation d'un arbitre connecté mais distrait, les verdicts du serveur s'appliquent. */
+export const REFEREE_REVIEW_MS = 60000;
 
 /**
  * Moteur du mode Battle Royale : questions tirées une par une par tag (comme
@@ -125,7 +130,7 @@ export default class BrGame extends PhaseTimerEngine<BrPhase, BrRanking> {
             question: this.sanitizeQuestion(this.currentQuestion),
         });
         this.broadcastState();
-        this.startPhaseTimer(this.config.answerDurationMs, () => this.resolveQuestion(), ANSWER_GRACE_MS);
+        this.startPhaseTimer(this.config.answerDurationMs, () => this.closeAnswers(), ANSWER_GRACE_MS);
     }
 
     /** Réponse d'un joueur encore en vie à la question en cours. */
@@ -145,12 +150,41 @@ export default class BrGame extends PhaseTimerEngine<BrPhase, BrRanking> {
         this.broadcastState();
 
         if (this.answers.size >= this.alivePlayers().length) {
-            this.resolveQuestion();
+            this.closeAnswers();
         }
     }
 
-    private resolveQuestion(): void {
+    /** Fin des réponses : l'arbitre corrige d'abord s'il y a une réponse libre, sinon résultat direct. */
+    private closeAnswers(): void {
         if (this.phase !== "question") return;
+        const toReview = this.config.hasReferee && this.config.isRefereeConnected?.() !== false && [...this.answers.values()].some((a) => this.isFreeAnswer(a.given));
+        if (!toReview) {
+            this.resolveQuestion();
+            return;
+        }
+        this.phase = "review";
+        this.startPhaseTimer(REFEREE_REVIEW_MS, () => this.resolveQuestion());
+        this.io.to(this.roomId).emit(BR_EVENTS.review, this.buildReview());
+        this.broadcastState();
+    }
+
+    private buildReview(): BrReview {
+        return {
+            question: this.revealQuestion(this.currentQuestion),
+            answers: this.alivePlayers().map(({ name }) => {
+                const entry = this.answers.get(name);
+                return { player: name, given: entry?.given ?? null, correct: entry?.correct ?? false };
+            }),
+            remainingMs: this.remainingMs() ?? 0,
+        };
+    }
+
+    /** Validation de l'arbitre, ou son départ (vérifiés par Thread) : applique les verdicts affichés. */
+    public validateReview(): void {
+        if (this.phase === "review") this.resolveQuestion();
+    }
+
+    private resolveQuestion(): void {
         this.clearPhaseTimer();
         this.phase = "reveal";
 
@@ -190,6 +224,12 @@ export default class BrGame extends PhaseTimerEngine<BrPhase, BrRanking> {
         }
     }
 
+    /** Réponse que l'arbitre peut corriger : FREE, ou DCC joué en Cash. */
+    private isFreeAnswer(given: unknown): boolean {
+        const mode = given && typeof given === "object" ? (given as any).mode : undefined;
+        return this.currentQuestion?.mode === "FREE" || (this.currentQuestion?.mode === "DCC" && mode === "CASH");
+    }
+
     /** Réservé au présentateur : lance la question suivante depuis l'écran de correction. */
     public hostAdvance(username: string): void {
         if (!this.config.hosted || username !== this.config.presentatorName) return;
@@ -198,54 +238,14 @@ export default class BrGame extends PhaseTimerEngine<BrPhase, BrRanking> {
     }
 
     /**
-     * Réservé à l'arbitre : inverse le verdict d'un joueur sur une réponse
-     * libre (FREE, ou DCC joué en Cash) pendant la pause "reveal". Ici ce
-     * n'est pas un score mais des vies qui sont ajustées — une correction
-     * faux→juste peut annuler l'élimination de cette manche précise.
+     * Réservé à l'arbitre : change un verdict sur une réponse libre pendant la
+     * correction. Les vies ne bougent qu'à la validation (cf. resolveQuestion).
      */
     public overrideAnswer(username: string, correct: boolean): void {
-        if (!this.config.hasReferee || this.phase !== "reveal") return;
-        const player = this.players.find((p) => p.name === username);
         const entry = this.answers.get(username);
-        if (!player || !entry || !this.currentQuestion) return;
-
-        const givenMode = entry.given && typeof entry.given === "object" ? (entry.given as any).mode : undefined;
-        const isFreeAnswer = this.currentQuestion.mode === "FREE" || (this.currentQuestion.mode === "DCC" && givenMode === "CASH");
-        if (!isFreeAnswer || entry.correct === correct) return;
-
-        if (correct) {
-            // Faux -> juste : la vie perdue sur cette manche est restituée.
-            player.lives += 1;
-            if (player.eliminatedAtRound === this.currentIndex) {
-                player.alive = true;
-                player.eliminatedAtRound = null;
-            }
-        } else {
-            // Juste -> faux : la vie épargnée sur cette manche est reprise.
-            player.lives = Math.max(0, player.lives - 1);
-            if (player.lives === 0 && player.alive) {
-                player.alive = false;
-                player.eliminatedAtRound = this.currentIndex;
-            }
-        }
+        if (this.phase !== "review" || !entry || !this.isFreeAnswer(entry.given) || entry.correct === correct) return;
         this.answers.set(username, { ...entry, correct });
-
-        const eliminated = this.players
-            .filter((p) => p.eliminatedAtRound === this.currentIndex)
-            .map((p) => p.name);
-        const answers: BrQuestionResult["answers"] = [...this.answers.entries()].map(([name, e]) => ({
-            player: name,
-            given: e.given ?? null,
-            correct: e.correct,
-            livesLost: e.correct ? 0 : 1,
-        }));
-        this.io.to(this.roomId).emit(BR_EVENTS.result, {
-            index: this.currentIndex,
-            question: this.revealQuestion(this.currentQuestion),
-            answers,
-            eliminated,
-        });
-        this.broadcastState();
+        this.io.to(this.roomId).emit(BR_EVENTS.review, this.buildReview());
     }
 
     /**
@@ -294,6 +294,7 @@ export default class BrGame extends PhaseTimerEngine<BrPhase, BrRanking> {
     /** Renvoie l'état courant à un seul joueur (reconnexion, arrivée tardive). */
     public sendStateTo(username: string): void {
         this.emitTo(username, BR_EVENTS.state, this.buildState());
+        if (this.phase === "review") this.emitTo(username, BR_EVENTS.review, this.buildReview());
     }
 
     /** Renvoie l'état courant à un spectateur `/show` (jamais de joueur inscrit). */

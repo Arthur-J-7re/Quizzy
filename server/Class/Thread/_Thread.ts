@@ -931,6 +931,7 @@ export default class Thread {
             presentatorName: this.stepRunner.presentatorName(),
             hasReferee: this.room.withRef,
             refereeName: this.stepRunner.refereeName(),
+            isRefereeConnected: () => this.isActorConnected(this.stepRunner.refereeName() ?? ""),
         };
 
         this.br = new BrGame(String(this.room.id), this.gameIo, config, drawQuestion);
@@ -1223,6 +1224,12 @@ export default class Thread {
         this.br?.overrideAnswer(target, correct);
         this.cinqEtages?.overrideAnswer(target, correct);
         this.conquete?.overrideAnswer(target, correct);
+    }
+
+    /** Battle Royale : l'arbitre valide le panneau de correction. */
+    public refereeValidate(requester: string): void {
+        if (this.players[requester]?.role !== "creator" || !this.room.withRef) return;
+        this.br?.validateReview();
     }
 
     // --- Mode Points ---------------------------------------------------------
