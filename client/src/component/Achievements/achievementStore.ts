@@ -46,7 +46,7 @@ document.addEventListener("visibilitychange", () => {
 
 // ---------- Annonce ----------
 
-const GRANT_LABEL: Record<ReservedKey, string> = { crown: "la couronne", founder: "le badge fondateur", brush: "le pinceau" };
+const GRANT_LABEL: Record<ReservedKey, string> = { crown: "la couronne", founder: "le badge fondateur", brush: "le pinceau", shoes: "les chaussures de course" };
 
 type Unlocked = { id?: string; grant?: ReservedKey };
 const CEREMONY_SETTLE_MS = 1500;

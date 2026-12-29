@@ -15,7 +15,7 @@ interface SearchResult {
 
 const KEYS = Object.keys(RESERVED_PIECES) as ReservedKey[];
 
-/** Attribution des pièces réservées (couronne, badge fondateur, pinceau) : la route serveur (super admin) fait foi. */
+/** Attribution des pièces réservées (couronne, badge fondateur, pinceau, chaussures de course) : la route serveur (super admin) fait foi. */
 export function AdminCosmetics() {
     const [query, setQuery] = useState("");
     const [results, setResults] = useState<SearchResult[] | null>(null);
@@ -70,7 +70,7 @@ export function AdminCosmetics() {
     const base = target?.avatar ?? (target ? defaultAvatar(target.username) : null);
 
     return (
-        <AdminShell title="Pièces" subtitle="Donne ou retire les pièces réservées d'un joueur : la couronne, le badge fondateur et le pinceau.">
+        <AdminShell title="Pièces" subtitle="Donne ou retire les pièces réservées d'un joueur : la couronne, le badge fondateur, le pinceau et les chaussures de course.">
             <section className="adminCard">
                 <div className="adminCardHead"><h2>Choisir un joueur</h2></div>
                 <label className="adminSearch">

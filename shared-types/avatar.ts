@@ -25,7 +25,7 @@ export const AVATAR_OPTION_COUNTS: Record<keyof AvatarConfig, number> = {
   shape: 7,
   eyes: 20,
   mouth: 14,
-  accessory: 31,
+  accessory: 32,
   pattern: 9,
 };
 

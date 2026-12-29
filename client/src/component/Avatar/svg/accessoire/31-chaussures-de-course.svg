@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Paire de profil, pointes vers l'extérieur ; la seconde est le miroir de la première. -->
+  <g>
+    <path d="M47 83 L36 83 Q34 88 27 89 Q20 90 20 95 L48 95 L48 85 Q48 83 47 83 Z" fill="#ef4444" stroke="#991b1b" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M19.5 94.5 L48.5 94.5 L48.5 97 Q48.5 98.5 47 98.5 L22 98.5 Q19 98.5 19.5 94.5 Z" fill="#fff" stroke="#991b1b" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M37 86 L33.5 88.5 M34 84.8 L31 87.4" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M46 88 Q41 93 35 92" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(100 0) scale(-1 1)">
+    <path d="M47 83 L36 83 Q34 88 27 89 Q20 90 20 95 L48 95 L48 85 Q48 83 47 83 Z" fill="#ef4444" stroke="#991b1b" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M19.5 94.5 L48.5 94.5 L48.5 97 Q48.5 98.5 47 98.5 L22 98.5 Q19 98.5 19.5 94.5 Z" fill="#fff" stroke="#991b1b" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M37 86 L33.5 88.5 M34 84.8 L31 87.4" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M46 88 Q41 93 35 92" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>
