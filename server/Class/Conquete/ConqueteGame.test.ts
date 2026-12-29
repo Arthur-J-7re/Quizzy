@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import ConqueteGame, { type ConqueteRanking } from "./ConqueteGame";
 import { ANSWER_GRACE_MS } from "../PhaseTimerEngine";
 import {
-    CONQUETE_PICK_MS, CONQUETE_REVEAL_MS, DEFAULT_CONQUETE_SETTINGS, type ConqueteSettings,
+    CONQUETE_FIRST_PICK_MS, CONQUETE_PICK_MS, CONQUETE_REVEAL_MS, DEFAULT_CONQUETE_SETTINGS, type ConqueteSettings,
 } from "../../../shared-types/conquete";
 
 interface Emission { target: string; event: string; payload: any }
@@ -64,7 +64,7 @@ describe("ConqueteGame", () => {
     it("démarre sur le choix du premier joueur, avec grille et couleurs", async () => {
         await game.start(["A", "B"]);
         const s = lastState();
-        expect(s).toMatchObject({ phase: "pick", turn: "A", size: 5, colors: { A: 0, B: 1 }, remainingMs: CONQUETE_PICK_MS });
+        expect(s).toMatchObject({ phase: "pick", turn: "A", size: 5, colors: { A: 0, B: 1 }, remainingMs: CONQUETE_FIRST_PICK_MS });
         expect(s.cells).toHaveLength(25);
         expect(s.cells[7]).toEqual({ hint: "T7", owner: null, gray: false });
     });
@@ -131,11 +131,16 @@ describe("ConqueteGame", () => {
         expect(lastState().cells[0].gray).toBe(true);
     });
 
-    it("tire une case libre après 15 s sans choix", async () => {
+    it("tire une case libre sans choix : 60 s au premier tour de la partie, 15 s ensuite", async () => {
         make({ random: () => 0 });
         await game.start(["A", "B"]);
-        vi.advanceTimersByTime(CONQUETE_PICK_MS);
+        vi.advanceTimersByTime(CONQUETE_FIRST_PICK_MS - 1);
+        expect(eventsOf("conquete:question")).toHaveLength(0);
+        vi.advanceTimersByTime(1);
         expect(eventsOf("conquete:question")[0]).toMatchObject({ player: "A", cell: 0 });
+        game.answer("A", BAD);
+        vi.advanceTimersByTime(CONQUETE_REVEAL_MS);
+        expect(lastState()).toMatchObject({ phase: "pick", turn: "B", remainingMs: CONQUETE_PICK_MS });
     });
 
     it("recouvre les cases d'un autre : ses comptes baissent", async () => {

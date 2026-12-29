@@ -23,6 +23,8 @@ export const CONQUETE_BOUNDS = {
 
 /** Temps pour choisir une case ; passé ce délai, le serveur en tire une libre. */
 export const CONQUETE_PICK_MS = 15000;
+/** Premier choix de la partie : le temps de lire tous les indices de la grille. */
+export const CONQUETE_FIRST_PICK_MS = 60000;
 /** Pause après chaque résultat (l'arbitre peut y corriger une réponse libre). */
 export const CONQUETE_REVEAL_MS = 4000;
 export const CONQUETE_HINT_MAX = 40;
