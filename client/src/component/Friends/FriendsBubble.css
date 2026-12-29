@@ -541,6 +541,13 @@
     cursor: default;
 }
 
+/* Sous 16 px, Safari iOS zoome la page au focus et sort le panneau de l'écran. */
+@media (hover: none) {
+    .fbPanel .fbField.fbField.fbField {
+        font-size: 16px;
+    }
+}
+
 /* ---------- Dans le salon (header masqué) ---------- */
 
 .fbTrigger.roomFriends {

@@ -62,12 +62,23 @@ export function FriendsBubble({ roomId, inRoom = [], className = "" }: {
         const place = () => {
             const r = triggerRef.current?.getBoundingClientRect();
             if (!r) return;
-            setPos({ top: r.bottom + 10, right: Math.max(8, window.innerWidth - r.right) });
+            // Zone réellement visible : sur iPhone, le clavier recouvre la page sans la redimensionner,
+            // et les messages restaient cachés derrière lui ou au-dessus de l'écran.
+            const vv = window.visualViewport;
+            const viewTop = vv?.offsetTop ?? 0;
+            const viewBottom = viewTop + (vv?.height ?? window.innerHeight);
+            let top = Math.max(r.bottom + 10, viewTop + 8);
+            if (viewBottom - top < 360) top = viewTop + 8;
+            setPos({ top, right: Math.max(8, window.innerWidth - r.right), maxHeight: viewBottom - top - 8 });
         };
         place();
+        window.visualViewport?.addEventListener("resize", place);
+        window.visualViewport?.addEventListener("scroll", place);
         window.addEventListener("resize", place);
         window.addEventListener("scroll", place, { passive: true });
         return () => {
+            window.visualViewport?.removeEventListener("resize", place);
+            window.visualViewport?.removeEventListener("scroll", place);
             window.removeEventListener("resize", place);
             window.removeEventListener("scroll", place);
         };
@@ -363,7 +374,13 @@ function ChatView({ peer, peerId, myId }: { peer?: SocialFriend; peerId: number;
     useEffect(() => { inputRef.current?.focus(); }, [peerId]);
     useLayoutEffect(() => {
         const el = listRef.current;
-        if (el) el.scrollTop = el.scrollHeight;
+        if (!el) return;
+        const toEnd = () => { el.scrollTop = el.scrollHeight; };
+        toEnd();
+        // Le clavier du téléphone raccourcit le fil : le dernier message doit rester visible.
+        const observer = new ResizeObserver(toEnd);
+        observer.observe(el);
+        return () => observer.disconnect();
     }, [thread?.length]);
 
     const send = async () => {

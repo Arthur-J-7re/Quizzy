@@ -149,9 +149,10 @@ export async function refreshFriends() {
             if (c.unreadCount) unread[c.peer_id] = c.unreadCount;
             preview[c.peer_id] = c.lastMessage;
         }
-        // La conversation ouverte reste lue.
-        if (state.open && state.activePeer !== null) delete unread[state.activePeer];
         set({ friends: friends ?? [], pending: pending ?? [], unread, preview, loaded: true });
+        // Conversation ouverte rechargée aussi : iOS coupe le socket dès que Safari passe en arrière-plan,
+        // et les messages reçus entre-temps n'apparaissaient jamais (ni en non-lus).
+        if (state.activePeer !== null && isReading(state.activePeer)) void loadThread(state.activePeer);
     } catch (e) {
         console.error("Erreur lors du chargement des amis", e);
     }

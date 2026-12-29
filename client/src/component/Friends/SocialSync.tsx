@@ -1,7 +1,7 @@
 import { useContext, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../../context/authentContext";
-import { connectSocial, disconnectSocial, setOwnStatus, setSocialNavigator } from "./socialStore";
+import { connectSocial, disconnectSocial, refreshFriends, setOwnStatus, setSocialNavigator } from "./socialStore";
 
 /**
  * Sans geste (souris, clavier, défilement) pendant ce délai, on passe « absent ».
@@ -45,7 +45,12 @@ export function SocialSync() {
             if (idle) { idle = false; setOwnStatus("online"); }
             armIdle();
         };
-        const onVisible = () => { if (document.visibilityState === "visible") onActivity(); };
+        const onVisible = () => {
+            if (document.visibilityState !== "visible") return;
+            onActivity();
+            // Au réveil d'un téléphone, le socket peut être mort sans le savoir encore : on rattrape tout de suite.
+            void refreshFriends();
+        };
         // Fixe le statut annoncé au handshake (un compte précédent a pu le laisser à « absent »).
         setOwnStatus("online");
         armIdle();
