@@ -54,7 +54,7 @@ export function verifyDcc (name : string, question: any,answer : any){
     }
 }
 
-/** Comparaison texte normalisée (accents/espaces/casse ignorés) — partagée entre FREE et FACE_A_FACE. */
+/** Comparaison texte normalisée (cf. normalizeText) — partagée entre FREE et FACE_A_FACE. */
 function verifyFreeText(answer: unknown, candidates: string[]): boolean {
     const normalizedUserAnswer = normalizeText(String(answer));
     return candidates.some((candidate) => normalizeText(candidate) === normalizedUserAnswer);
@@ -171,10 +171,29 @@ export function shuffledPairOrder<T>(seed: string, a: T, b: T): [T, T] {
     return rand() < 0.5 ? [a, b] : [b, a];
 }
 
+/** Article en tête, suivi d'une espace (ou d'une apostrophe) : « Lens » et « Un » seul restent entiers. */
+const LEADING_ARTICLE = /^(?:(?:de )?l'\s*|d'\s*|(?:de la|le|la|les|un|une|des|du|the) )(?=\S)/;
+
+/**
+ * Forme comparée des réponses tapées : accents, casse, espaces, article de
+ * tête, apostrophes, guillemets, traits d'union et ponctuation finale ne
+ * comptent pas. Les claviers d'iPhone tapent « ’ » et non « ' ».
+ */
 export function normalizeText(str: string): string {
-    return str
-        .normalize("NFD")                  // décompose les caractères accentués
-        .replace(/[\u0300-\u036f]/g, "")   // enlève les diacritiques (accents)
-        .replace(/\s+/g, "")               // enlève tous les espaces
-        .toLowerCase();                    // met tout en minuscule
+    const base = str
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/œ/g, "oe").replace(/æ/g, "ae")
+        .replace(/[’‘`´ʼ]/g, "'")
+        .replace(/["«»“”]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    const bare = base
+        .replace(LEADING_ARTICLE, "")
+        .replace(/(\p{L})[-‐‑–](?=\p{L})/gu, "$1")
+        .replace(/[.!?…]+$/, "")
+        .replace(/['\s]/g, "");
+    // Réponse faite seulement de ponctuation : on la garde telle quelle plutôt que vide.
+    return bare || base.replace(/\s/g, "");
 }
