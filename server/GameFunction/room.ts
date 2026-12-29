@@ -538,6 +538,13 @@ const refereeOverride = (room_id : string, requester : string, target : string, 
     room.getThread().refereeOverride(requester, target, correct);
 }
 
+const refereeValidate = (room_id : string, requester : string) => {
+    const room = rooms.get(room_id);
+    if (!room) return;
+    room.touch();
+    room.getThread().refereeValidate(requester);
+}
+
 /** Quizz "9 points gagnants" : buzz d'un joueur (arbitré par NinePointsGame). */
 const ninePointsBuzz = (room_id : string, username : string) => {
     const room = rooms.get(room_id);
@@ -712,6 +719,8 @@ const disconnect = (socket : any, io : any) => {
         player.connected = false;
         room.duel?.playerLeft(username, room.getThread().started);
         room.getThread().masqueMotPresence(username, false);
+        // Arbitre parti en pleine correction : elle se termine avec les verdicts affichés.
+        room.getThread().refereeValidate(username);
         io.to(room_id).emit("infoRoom", room.getInfo());
     }
 }
@@ -788,5 +797,5 @@ export default {create, getInfo, connect,ping,start, inviteToRoom, autoConnect, 
     gridPick, gridAnswer: gameAnswer, timerHostJudge, timerClaimTurn, timerPickTheme, duelHostJudge, duelChoose, duelBuzz,
     pbDraftPick, pbDraftGive, pbDraftBan, pbChoose,
     assignPlayerTheme, eliminatePlayer, confirmBonusMalus, resolveTie, resetScores,
-    listHostAdvance, ninePointsBuzz, ninePointsHostJudge, jokerUse, jokerBuzz, pointsHostAdvance, brHostAdvance, masqueMotReveal, masqueMotNext, masqueMotSync, refereeOverride, setShowView,
+    listHostAdvance, ninePointsBuzz, ninePointsHostJudge, jokerUse, jokerBuzz, pointsHostAdvance, brHostAdvance, masqueMotReveal, masqueMotNext, masqueMotSync, refereeOverride, refereeValidate, setShowView,
     /*getDccMode, setDccMode, getGameMode*/};

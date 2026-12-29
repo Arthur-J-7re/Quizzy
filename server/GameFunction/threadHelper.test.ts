@@ -15,6 +15,21 @@ describe("verify", () => {
         expect(verify("alice", question, "  ZOLA  ")).toBe(true);
         expect(verify("alice", question, "Balzac")).toBe(false);
     });
+
+    it.each([
+        ["L'Italie", "italie"], ["Italie", "l’Italie"], ["La Joconde", "joconde"], ["Tour Eiffel", "la tour eiffel"],
+        ["Les Misérables", "Misérables"], ["Un chat", "le chat"], ["De l'eau", "eau"], ["The Beatles", "beatles"],
+        ["Spider-Man", "spiderman"], ["Aujourd'hui", "aujourd’hui"], ["Cœur", "coeur"], ["Mamma Mia !", "mamma mia"],
+    ])("réponse libre : « %s » accepte « %s »", (expected, given) => {
+        expect(verify("alice", { mode: "FREE", answers: [expected] }, given)).toBe(true);
+        expect(verify("alice", { mode: "DCC", cash: [expected] }, { mode: "CASH", value: given })).toBe(true);
+    });
+
+    it.each([
+        ["Lens", "ens"], ["Laval", "val"], ["Undertaker", "dertaker"], ["Un", "le"], ["3.14", "314"], ["-5", "5"], ["C#", "C"], ["L'eau", ""], ["?", "!"],
+    ])("réponse libre : « %s » refuse « %s »", (expected, given) => {
+        expect(verify("alice", { mode: "FREE", answers: [expected] }, given)).toBe(false);
+    });
 });
 
 describe("resolveIntrusAsQcm", () => {

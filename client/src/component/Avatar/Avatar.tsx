@@ -38,6 +38,7 @@ export const AVATAR_LABELS = {
         "Haut-de-forme", "Moustache", "Fleur", "Cornes", "Antennes", "Bonnet", "Chapeau de sorcier", "Cache-œil",
         "Lunettes de soleil", "Monocle", "Masque de héros", "Bandeau", "Casquette à hélice", "Toque de chef", "Casque de viking", "Écharpe",
         "Micro", "Badge fondateur", "Pinceau", "Bonnet de Père Noël", "Chapeau de cow-boy", "Bonnet de bouffon", "Étoile de shérif",
+        "Chaussures de course",
     ],
     pattern: ["Aucun", "Taches", "Marinière", "Pois", "Ventre", "Tigre", "Étoiles", "Trempé", "Doré"],
 };

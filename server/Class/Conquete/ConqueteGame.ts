@@ -1,6 +1,7 @@
 import type { Server } from "socket.io";
 import {
     CONQUETE_EVENTS,
+    CONQUETE_FIRST_PICK_MS,
     CONQUETE_PICK_MS,
     CONQUETE_REVEAL_MS,
     type ConqueteCellDef,
@@ -91,10 +92,11 @@ export default class ConqueteGame extends PhaseTimerEngine<ConquetePhase, Conque
             this.finish();
             return;
         }
+        const pickMs = this.turnIndex < 0 ? CONQUETE_FIRST_PICK_MS : CONQUETE_PICK_MS;
         this.turnIndex = next;
         this.phase = "pick";
         // Chrono lancé avant l'état : sinon `remainingMs` part à 0 et le client n'affiche pas de compte à rebours.
-        this.startPhaseTimer(CONQUETE_PICK_MS, () => {
+        this.startPhaseTimer(pickMs, () => {
             const cell = randomFree(this.cells, this.random);
             if (cell !== null) this.choose(cell);
         });

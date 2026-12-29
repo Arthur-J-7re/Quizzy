@@ -389,4 +389,9 @@ export default function threadSocket (io : any, socket : Socket) {
         if (!target) return;
         room.refereeOverride(room_id, username, target, Boolean(data?.correct));
     })
+    socket.on(REFEREE_ACTIONS.validate, () => {
+        const { room_id, username } = socket.data ?? {};
+        if (!room_id || !username) return;
+        room.refereeValidate(room_id, username);
+    })
 }

@@ -10,7 +10,7 @@ import {
 } from "../../shared-types/achievements";
 
 const EVENT = "achievement:unlocked";
-const GRANT_LABEL: Record<ReservedKey, string> = { crown: "la couronne", founder: "le badge fondateur", brush: "le pinceau" };
+const GRANT_LABEL: Record<ReservedKey, string> = { crown: "la couronne", founder: "le badge fondateur", brush: "le pinceau", shoes: "les chaussures de course" };
 const DAY_MS = 86_400_000;
 
 // Lu à chaque pièce d'avatar écrite ou diffusée : un aller-retour Mongo par joueur à chaque fois serait trop.

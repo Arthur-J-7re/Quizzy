@@ -26,7 +26,7 @@ export const MODE_WIN_COUNTER: Partial<Record<string, AchievementCounter>> = {
 /** Traits dont certaines pièces se débloquent (les couleurs restent toutes libres). */
 export const CATALOG_TRAITS = ["accessory", "pattern", "shape", "eyes", "mouth"] as const;
 export type PieceRef = { trait: (typeof CATALOG_TRAITS)[number]; index: number };
-export type ReservedKey = "crown" | "founder" | "brush";
+export type ReservedKey = "crown" | "founder" | "brush" | "shoes";
 
 const acc = (index: number): PieceRef => ({ trait: "accessory", index });
 const pat = (index: number): PieceRef => ({ trait: "pattern", index });
@@ -80,6 +80,7 @@ export const RESERVED_PIECES: Record<ReservedKey, PieceRef & { label: string }> 
   crown: { ...acc(2), label: "Couronne" },
   founder: { ...acc(25), label: "Badge fondateur" },
   brush: { ...acc(26), label: "Pinceau" },
+  shoes: { ...acc(31), label: "Chaussures de course" },
 };
 
 export const FREE_PIECES: Record<PieceRef["trait"], number[]> = {
